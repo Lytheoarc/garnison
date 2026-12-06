@@ -5,8 +5,7 @@
   --texte: #e8e0cc;
   --discret: #a39a85;
   --accent: #c9a25a;
-  --joueur: #5b8fd6;
-  --portee: rgba(201, 162, 90, 0.22);
+  --erreur: #d17f6f;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -19,10 +18,114 @@ html, body {
   color: var(--texte);
 }
 
-.test {
-  max-width: 40rem;
-  margin: 15vh auto;
-  padding: 0 1.5rem;
+body {
+  display: flex;
+  flex-direction: column;
 }
 
-.discret { color: var(--discret); }
+.barre {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--bord);
+  background: var(--panneau);
+}
+
+.barre h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.tour { font-weight: 600; }
+.espace { flex: 1; }
+.discret { color: var(--discret); font-size: 0.85rem; }
+
+button {
+  font: inherit;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--fond);
+  cursor: pointer;
+}
+
+button.secondaire {
+  background: transparent;
+  color: var(--accent);
+}
+
+.jeu {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+#plateau {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  cursor: pointer;
+}
+
+.cote {
+  width: 18rem;
+  padding: 0.8rem 1rem;
+  border-left: 1px solid var(--bord);
+  background: var(--panneau);
+  overflow: auto;
+}
+
+.cote h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: var(--accent);
+}
+
+.journal {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.erreur { color: var(--erreur); }
+.aide { margin-top: 1.2rem; }
+.version { margin-top: 0.5rem; }
+
+.console {
+  border-top: 1px solid var(--bord);
+  background: #0f0e0a;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.console-sortie {
+  max-height: 12rem;
+  overflow: auto;
+  padding: 0.5rem 1rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.console-sortie .commande { color: var(--accent); }
+
+.console-ligne {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 1rem 0.6rem;
+}
+
+.console-ligne input {
+  flex: 1;
+  font: inherit;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--bord);
+  color: var(--texte);
+  outline: none;
+}

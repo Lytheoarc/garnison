@@ -4,13 +4,37 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Garnison</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="test">
+  <header class="barre">
     <h1>Garnison</h1>
-    <p>Page de test : le site est en ligne.</p>
-    <p class="discret">Étape 1 · dépôt et mise en ligne automatique</p>
+    <span id="tour" class="tour">Tour 1</span>
+    <span id="graine" class="discret"></span>
+    <span class="espace"></span>
+    <button id="fin-du-tour" type="button">Fin du tour</button>
+    <button id="bouton-console" type="button" class="secondaire">Console</button>
+  </header>
+
+  <main class="jeu">
+    <canvas id="plateau" aria-label="Carte de combat"></canvas>
+    <aside class="cote">
+      <h2>Journal</h2>
+      <ol id="journal" class="journal"></ol>
+      <p class="discret aide">Clique une case éclairée pour déplacer la recrue (4 m par tour), puis « Fin du tour ».</p>
+      <p class="discret version">Étape 3 · socle</p>
+    </aside>
   </main>
+
+  <section id="console" class="console" hidden>
+    <div id="console-sortie" class="console-sortie"></div>
+    <form id="console-formulaire" class="console-ligne">
+      <span aria-hidden="true">&gt;</span>
+      <input id="console-saisie" autocomplete="off" spellcheck="false" placeholder="aide" aria-label="Commande">
+    </form>
+  </section>
+
+  <script type="module" src="src/ui/app.js"></script>
 </body>
 </html>
