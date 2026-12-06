@@ -1,0 +1,12 @@
+id	nom	faction	comportement	MV	MEL	TIR	FOR	ROB	PV	INI	ATT	SF	equipement	menace	regles
+chef-pillard	Chef pillard	Brigands	chef	4	4	3	3	3	1	4	1	7	epee, dague, armure-legere	50	prête son SF aux alliés à 6 m
+pillard	Pillard	Brigands	brute	4	3	3	3	3	1	3	1	6	gourdin, dague	25	
+coupe-jarret	Coupe-jarret	Brigands	brute	4	3	3	3	3	1	4	1	6	dague, dague	25	deux dagues : +1 Attaque
+archer-brigand	Archer brigand	Brigands	tireur	4	3	3	3	3	1	3	1	6	arc-court, dague	30	
+chef-des-affames	Chef des affamés	Brigands	chef	4	3	3	3	3	1	4	1	7	epee, dague	40	mission 1 seulement
+affame	Affamé	Brigands	brute	4	2	2	3	3	1	3	1	5	gourdin	15	mission 1 seulement
+loup	Loup	Bêtes sauvages	bête	8	3	0	3	3	1	4	1	5	morsure	20	meute : +1 pour toucher si un autre loup est au contact de la même cible
+loup-alpha	Loup alpha	Bêtes sauvages	chef	8	4	0	4	3	1	4	2	6	morsure	45	les loups à 6 m utilisent son SF
+sanglier	Sanglier	Bêtes sauvages	bête	7	3	0	4	4	1	3	1	6	morsure	30	charge : +1 FOR au premier round
+araignee-geante	Araignée géante	Bêtes sauvages	bête	5	3	0	4	3	1	4	1	6	morsure	35	grimpe sans test d'Initiative
+ours	Ours	Bêtes sauvages	bête	6	3	0	5	5	2	2	2	7	morsure	80	provoque la peur

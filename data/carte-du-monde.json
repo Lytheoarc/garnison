@@ -1,0 +1,78 @@
+{
+  "_aide": "Carte du monde fixe. x et y en lieues (x vers l'est, y vers le sud), Krähenfurt au centre. Chaque lieu a un type de mission-lieu (voir generation-cartes.json) et un anneau de difficulté. Les routes donnent les jours de marche.",
+  "ville": { "id": "krahenfurt", "nom": "Krähenfurt", "x": 0, "y": 0 },
+  "anneaux": [
+    { "anneau": 1, "difficulte": 1, "jours": "1" },
+    { "anneau": 2, "difficulte": 2, "jours": "2" },
+    { "anneau": 3, "difficulte": 3, "jours": "3 à 4" },
+    { "anneau": 4, "difficulte": 4, "jours": "5 et plus" }
+  ],
+  "nations": [
+    { "id": "hohenbrand", "nom": "Margraviat de Hohenbrand", "peuple": "humains", "direction": "nord" },
+    { "id": "grisefonte", "nom": "Clans de Grisefonte", "peuple": "nains", "direction": "est" },
+    { "id": "marais-lents", "nom": "Tribus des Marais-Lents", "peuple": "hommes-lézards", "direction": "sud" }
+  ],
+  "lieux": [
+    { "id": "gue-aux-saules", "nom": "Gué-aux-Saules", "type": "gue", "anneau": 1, "x": 7, "y": 4 },
+    { "id": "moulin-de-brennach", "nom": "Moulin de Brennach", "type": "moulin-abandonne", "anneau": 1, "x": -6, "y": -5 },
+    { "id": "chapelle-saint-odric", "nom": "Chapelle Saint-Odric", "type": "chapelle-en-ruine", "anneau": 1, "x": 2, "y": -8 },
+    { "id": "lisiere-du-dornwald", "nom": "Lisière du Dornwald", "type": "lisiere-de-foret", "anneau": 1, "x": -8, "y": 3 },
+    { "id": "bac-de-kesselfurt", "nom": "Bac de Kesselfurt", "type": "bac-sur-la-riviere", "anneau": 1, "x": 3, "y": 8 },
+
+    { "id": "haldorf", "nom": "Haldorf", "type": "village-pille", "anneau": 2, "x": -4, "y": -16 },
+    { "id": "relais-de-la-pie", "nom": "Relais de la Pie", "type": "relais-de-poste", "anneau": 2, "x": 12, "y": -10 },
+    { "id": "pont-de-kesselbruck", "nom": "Pont de Kesselbrück", "type": "pont", "anneau": 2, "x": 15, "y": 5 },
+    { "id": "champ-des-corbeaux", "nom": "Champ des Corbeaux", "type": "champ-de-bataille-oublie", "anneau": 2, "x": -15, "y": -6 },
+    { "id": "saline-de-salzbruck", "nom": "Saline de Salzbrück", "type": "saline", "anneau": 2, "x": 6, "y": 16 },
+    { "id": "vignoble-de-rotenhang", "nom": "Vignoble de Rotenhang", "type": "vignoble-en-terrasses", "anneau": 2, "x": -12, "y": 11 },
+    { "id": "domaine-de-vaumont", "nom": "Domaine de Vaumont", "type": "domaine-de-chasse", "anneau": 2, "x": -17, "y": 2 },
+
+    { "id": "foire-de-hohenmarkt", "nom": "Foire de Hohenmarkt", "type": "foire-aux-bestiaux", "anneau": 3, "x": 3, "y": -25, "nation": "hohenbrand" },
+    { "id": "tour-de-grimmwacht", "nom": "Tour de Grimmwacht", "type": "tour-en-ruine", "anneau": 3, "x": 20, "y": -16 },
+    { "id": "mine-de-schwarzgrube", "nom": "Mine de Schwarzgrube", "type": "mine-effondree", "anneau": 3, "x": 25, "y": 2, "nation": "grisefonte" },
+    { "id": "cimetiere-d-aschenfeld", "nom": "Cimetière d'Aschenfeld", "type": "cimetiere", "anneau": 3, "x": -22, "y": -14 },
+    { "id": "aqueduc-des-moines", "nom": "Aqueduc des Moines", "type": "aqueduc-en-ruine", "anneau": 3, "x": 18, "y": 18 },
+    { "id": "pilotis-de-sumpfhaus", "nom": "Pilotis de Sumpfhaus", "type": "village-sur-pilotis", "anneau": 3, "x": -4, "y": 25, "nation": "marais-lents" },
+
+    { "id": "col-de-grisefonte", "nom": "Col de Grisefonte", "type": "col-de-montagne", "anneau": 4, "x": 34, "y": -6, "nation": "grisefonte" },
+    { "id": "fort-de-wolfsrast", "nom": "Fort de Wolfsrast", "type": "fort-abandonne", "anneau": 4, "x": 16, "y": -30, "nation": "hohenbrand" },
+    { "id": "foret-de-steinholz", "nom": "Forêt de Steinholz", "type": "foret-petrifiee", "anneau": 4, "x": -33, "y": 4 },
+    { "id": "marais-des-lents", "nom": "Marais des Lents", "type": "marais", "anneau": 4, "x": 8, "y": 33, "nation": "marais-lents" },
+    { "id": "camp-des-ecorcheurs", "nom": "Camp des Écorcheurs", "type": "camp-de-brigands", "anneau": 4, "x": -24, "y": 24 },
+    { "id": "grotte-de-frostklamm", "nom": "Grotte de Frostklamm", "type": "grotte-de-glace", "anneau": 4, "x": 28, "y": -22, "saison": "hiver" }
+  ],
+  "routes": [
+    ["krahenfurt", "gue-aux-saules", 1],
+    ["krahenfurt", "moulin-de-brennach", 1],
+    ["krahenfurt", "chapelle-saint-odric", 1],
+    ["krahenfurt", "lisiere-du-dornwald", 1],
+    ["krahenfurt", "bac-de-kesselfurt", 1],
+
+    ["chapelle-saint-odric", "haldorf", 1],
+    ["moulin-de-brennach", "haldorf", 1],
+    ["chapelle-saint-odric", "relais-de-la-pie", 1],
+    ["gue-aux-saules", "pont-de-kesselbruck", 1],
+    ["moulin-de-brennach", "champ-des-corbeaux", 1],
+    ["bac-de-kesselfurt", "saline-de-salzbruck", 1],
+    ["lisiere-du-dornwald", "vignoble-de-rotenhang", 1],
+    ["lisiere-du-dornwald", "domaine-de-vaumont", 1],
+
+    ["haldorf", "foire-de-hohenmarkt", 1],
+    ["relais-de-la-pie", "tour-de-grimmwacht", 1],
+    ["pont-de-kesselbruck", "mine-de-schwarzgrube", 1],
+    ["champ-des-corbeaux", "cimetiere-d-aschenfeld", 1],
+    ["saline-de-salzbruck", "aqueduc-des-moines", 2],
+    ["saline-de-salzbruck", "pilotis-de-sumpfhaus", 1],
+    ["vignoble-de-rotenhang", "pilotis-de-sumpfhaus", 2],
+    ["aqueduc-des-moines", "mine-de-schwarzgrube", 2],
+
+    ["mine-de-schwarzgrube", "col-de-grisefonte", 2],
+    ["foire-de-hohenmarkt", "fort-de-wolfsrast", 2],
+    ["tour-de-grimmwacht", "fort-de-wolfsrast", 2],
+    ["tour-de-grimmwacht", "grotte-de-frostklamm", 2],
+    ["cimetiere-d-aschenfeld", "foret-de-steinholz", 2],
+    ["domaine-de-vaumont", "foret-de-steinholz", 3],
+    ["pilotis-de-sumpfhaus", "marais-des-lents", 2],
+    ["vignoble-de-rotenhang", "camp-des-ecorcheurs", 3]
+  ]
+}

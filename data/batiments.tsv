@@ -1,0 +1,45 @@
+id	nom	quartier	palier	cout1	cout2	prod1	prod2	regles1	regles2	effet1	effet2	classe	v1
+cantine	Cantine	Grenier	camp	400 B, 200 V	800 B, 300 P			entretien:-25	entretien:-50	entretien de la garnison -25 %	entretien -50 %		oui
+puits	Puits	Grenier	camp	400 P	800 P					pertes dues aux incendies et maladies -50 % ; requis pour le village	pertes -75 % ; Ferme +100 V		oui
+boulangerie	Boulangerie	Grenier	camp	500 B, 300 P	900 B, 500 P	200 V	400 V			+200 V par mission	+400 V		oui
+moulin	Moulin	Grenier	camp	600 B, 400 P	1200 B, 800 P			bonus:ferme+boulangerie:25	bonus:ferme+boulangerie:50	Ferme et Boulangerie +25 % ; demande une meule	Ferme et Boulangerie +50 %		non
+cabane-de-chasseur	Cabane de chasseur	Grenier	camp	300 B	700 B	150 V	300 V			+150 V ; un lot de plus en mission de chasse	+300 V ; chiens de chasse en vente	maitre-des-betes	oui
+bucheron	Bûcheron	Chantiers	camp	400 B	800 B	200 B	400 B			+200 B par mission	+400 B		oui
+fendeur-de-bois	Fendeur de bois	Chantiers	camp	300 B	600 B			convertit:100 B:200 C	convertit:200 B:400 C	100 B deviennent 200 bois de chauffage par mission	200 B deviennent 400 bois de chauffage		oui
+carriere	Carrière	Chantiers	camp	500 B	900 B, 300 P	200 P	400 P			+200 P par mission	+400 P	maitre-d-oeuvre	oui
+marche	Marché	Marché	camp	500 B, 200 P	1000 B, 500 P			troc:2:1	troc:3:2	6 objets renouvelés à chaque retour ; troc de ressources à 2 pour 1	10 objets ; troc à 3 pour 2	intendant	oui
+herboriste	Herboriste	Sanctuaire	camp	300 B	600 B					remède : -1 mission d'absence pour 15 écus	remèdes à moitié prix, antidote	rebouteux	oui
+palissade	Palissade	Remparts	camp	800 B	1200 B					couvert léger ; milice +1 en défense automatique	pieux : les assaillants qui chargent perdent leur bonus	sapeur	oui
+ferme	Ferme	Grenier	hameau	600 B, 200 P	1000 B, 400 P	300 V	500 V			+300 V par mission	+500 V		oui
+boucherie	Boucherie	Grenier	hameau	400 B, 200 P	800 B, 300 P	200 V	350 V			+200 V par mission	+350 V		non
+cabane-de-pecheur	Cabane de pêcheur	Grenier	hameau	300 B	600 B	200 V	350 V			+200 V par mission, au bord de l'eau	+350 V		non
+forestier	Forestier	Chantiers	hameau	300 B	600 B			bonus:bucheron:25	bonus:bucheron:50	Bûcheron +25 %	Bûcheron +50 %		non
+forge	Forge	Artisans	hameau	500 B, 300 P, 100 F	900 B, 600 P, 300 F					armes de base en vente	armes de qualité : +1 pour toucher, prix doublé ; Nain prospecteur possible	forgeron	oui
+tannerie	Tannerie	Artisans	hameau	400 B	800 B					armure légère -25 %	armure légère -50 %		non
+caserne	Caserne	Militaire	hameau	600 B, 400 P	1200 B, 800 P			garnison:10	garnison:13	garnison portée à 10 places	13 places ; recrues proposées avec 1 progression		oui
+chapelle	Chapelle	Sanctuaire	hameau	600 P	1500 P, 2 R					bénédiction avant mission : +1 SF pour 10 écus	Temple : +1 R par saison ; bénédiction qui relance une blessure grave sauf la mort ; Frère d'armes possible	pretre	oui
+hotel-de-ville	Hôtel de ville	Conseil	hameau	1000 P, 500 B	2000 P, 500 F			chantiers:3	chantiers:4	3 chantiers à la fois ; requis pour le bourg	4 chantiers à la fois ; requis pour la cité	echevin	oui
+tour-de-guet	Tour de guet	Remparts	hameau	400 B	800 P					carte visible un anneau plus loin ; attaques annoncées une mission à l'avance	deux anneaux ; Rôdeur elfe possible		oui
+paturage	Pâturage	Grenier	village	500 B	900 B, 200 P	200 V	300 V			+200 V par mission	+300 V ; Boucherie +100 V		non
+verger	Verger	Grenier	village	500 B	900 B	200 V	400 V			+200 V par mission, à partir de la saison suivante	+400 V		non
+grenier	Grenier	Grenier	village	500 B, 300 P	1000 B, 600 P					stock de Vivres +1000 ; pertes d'événements -50 %	stock +2000 ; aucune perte		non
+mine	Mine	Chantiers	village	600 B, 400 P	1200 B, 800 P	150 F	300 F			+150 F par mission ; région minière ou alliance naine	+300 F		non
+entrepot	Entrepôt	Chantiers	village	500 B, 300 P	1000 B, 800 P					stock maximum +1000 par ressource	stock maximum +2500 par ressource		non
+empenneur	Empenneur	Artisans	village	400 B	800 B					arcs et flèches ; arcs -25 %	flèches de chasse : +1 aux jets de blessure à l'arc		non
+camp-d-entrainement	Camp d'entraînement	Militaire	village	500 B	1000 B, 400 P					1 XP pour 20 écus, une fois par mission et par personnage	1 XP pour 10 écus	maitre-d-armes	non
+ecuries	Écuries	Militaire	village	600 B	1200 B, 300 P					trajets -1 jour	trajets -2 jours ; montures après la V1		non
+taverne	Taverne	Marché	village	500 B	900 B, 300 P					+1 recrue proposée et une rumeur par saison	+2 recrues et deux rumeurs ; Halfelin possible	recruteur	non
+cimetiere	Cimetière	Sanctuaire	village	300 P	700 P					+1 SF en défense de la ville	ossuaire : +1 R par saison	fossoyeur	non
+armurerie	Armurerie	Artisans	bourg	600 P, 300 F	1200 P, 600 F					armure légère et casque en vente	armure lourde ; armures -20 %		non
+charronnerie	Charronnerie	Artisans	bourg	800 B, 200 F	1500 B, 500 F			transport:1000	transport:2000	charrette : capacité 1000	calèche : capacité 2000	charretier	non
+arene	Arène	Militaire	bourg	800 B, 400 P	1500 P					combat d'entraînement entre missions : +1 XP au vainqueur	paris : +3D6 écus ; recrue aguerrie possible	gladiateur	non
+comptoir-commercial	Comptoir commercial	Marché	bourg	800 B, 400 P	1500 B, 800 P					objets des nations amies	+1 relation par saison avec un partenaire		non
+ecole	École	Conseil	bourg	700 P	1500 P					compétences de Savoir pour tous les archétypes	recrues +1 XP ; Apprenti sorcier possible	cartographe	non
+ambassade	Ambassade	Conseil	bourg	800 P	1600 P					+1 relation par saison avec une nation	+1 relation par saison avec deux nations	emissaire	non
+monument	Monument	Conseil	bourg	1500 P	3000 P				compte:2	+1 SF en défense ; marque un grand événement dans la chronique	compte pour 2 bâtiments dans le niveau de la ville		non
+murailles	Murailles de pierre	Remparts	bourg	1500 P	3000 P					couvert lourd ; passage par les portes ; requises pour la ville	chemin de ronde en hauteur		non
+tours-d-archers	Tours d'archers	Remparts	ville	800 P, 300 B	1600 P					2 archers de la milice	3 archers, portée +6 m		non
+porte-fortifiee	Porte fortifiée	Remparts	ville	800 P, 200 F	1600 P, 500 F					point de passage obligé	herse : les assaillants y perdent un round		non
+relais-des-eclaireurs	Relais des éclaireurs	Remparts	ville	500 B	1000 B					une 4e mission proposée	détails de chaque mission révélés		non
+poudrerie	Poudrerie	Artisans	ville	1000 P, 500 F	2000 P, 1000 F					armes à poudre en vente, poudre -25 %	répare les canons des remparts	artificier	non
+batterie-de-canons	Batterie de canons	Remparts	ville	1000 P	2000 P, 1000 F					canons rapportés en mission : un tir puissant par round	deux tirs par round		non

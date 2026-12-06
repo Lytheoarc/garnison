@@ -1,0 +1,18 @@
+id	nom	type	prix	rarete	portee	force	regles	v1
+dague	Dague	mêlée	2	commune		utilisateur	la première est offerte ; la cible a +1 à sa sauvegarde d'armure	oui
+gourdin	Gourdin	mêlée	3	commune		utilisateur	assommant : un 2 au jet de blessure compte comme Sonné	oui
+hache	Hache	mêlée	5	commune		utilisateur	tranchante : -1 de plus à la sauvegarde d'armure	oui
+epee	Épée	mêlée	10	commune		utilisateur	parade	oui
+lance	Lance	mêlée	10	commune		utilisateur	frappe en premier au premier round	oui
+hallebarde	Hallebarde	mêlée	10	commune		utilisateur +1	à deux mains	oui
+arme-lourde	Arme lourde	mêlée	15	commune		utilisateur +2	à deux mains ; frappe en dernier	oui
+fleau	Fléau	mêlée	15	commune		utilisateur +2	le bonus de Force ne vaut qu'au premier round	oui
+morsure	Morsure	naturelle	0	commune		utilisateur	arme naturelle : ne se perd ni ne se vend	oui
+fronde	Fronde	tir	2	commune	18	3	deux tirs sur une cible à 9 m ou moins	oui
+arc-court	Arc court	tir	5	commune	16	3		oui
+arc	Arc	tir	10	commune	24	3		oui
+arc-long	Arc long	tir	15	commune	30	3		oui
+couteaux-de-lancer	Couteaux de lancer	tir	15	commune	6	utilisateur	aucun malus de portée ni de mouvement	oui
+arbalete	Arbalète	tir	25	commune	30	4	lente : ne tire pas si le tireur a bougé	oui
+pistolet	Pistolet	tir	15	8	6	4	poudre ; -2 à la sauvegarde d'armure ; un tour pour recharger	non
+arquebuse	Arquebuse	tir	35	8	24	4	poudre ; -2 à la sauvegarde ; ne tire pas si le tireur a bougé ; un tour pour recharger	non

@@ -1,0 +1,128 @@
+// Cohérence des données de data/ : chaque tableau se lit et se tient avec les autres.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { chargerDonnees, lireListe, lireQuantites, lireRegles, CARACTERISTIQUES } from '../src/core/donnees.js';
+
+const donnees = await chargerDonnees((f) => readFile(new URL(`../data/${f}`, import.meta.url), 'utf8'));
+const idsArmes = new Set(donnees.armes.map((a) => a.id));
+const idsArmures = new Set(donnees.armures.map((a) => a.id));
+const maximums = new Map(donnees.maximums.map((m) => [m.peuple, m]));
+
+function idsUniques(liste, nom) {
+  const vus = new Set();
+  for (const e of liste) {
+    assert.ok(e.id, `${nom} : une ligne sans id`);
+    assert.ok(!vus.has(e.id), `${nom} : id en double « ${e.id} »`);
+    vus.add(e.id);
+  }
+}
+
+test('les ids sont uniques', () => {
+  for (const nom of ['archetypes', 'ennemis', 'armes', 'armures', 'batiments']) idsUniques(donnees[nom], nom);
+});
+
+test('profils des archétypes : entiers, dans les maximums du peuple, équipement connu', () => {
+  for (const a of donnees.archetypes) {
+    const max = maximums.get(a.peuple);
+    assert.ok(max, `${a.id} : peuple inconnu « ${a.peuple} »`);
+    for (const c of CARACTERISTIQUES) {
+      assert.ok(Number.isInteger(a[c]) && a[c] >= 0, `${a.id} : ${c} n'est pas un entier`);
+      assert.ok(a[c] <= max[c], `${a.id} : ${c} ${a[c]} dépasse le maximum ${max[c]}`);
+    }
+    for (const objet of lireListe(a.equipement)) {
+      assert.ok(idsArmes.has(objet) || idsArmures.has(objet), `${a.id} : équipement inconnu « ${objet} »`);
+    }
+  }
+});
+
+test('ennemis : profils entiers, équipement connu, menace par 5', () => {
+  for (const e of donnees.ennemis) {
+    for (const c of CARACTERISTIQUES) assert.ok(Number.isInteger(e[c]) && e[c] >= 0, `${e.id} : ${c}`);
+    for (const objet of lireListe(e.equipement)) {
+      assert.ok(idsArmes.has(objet) || idsArmures.has(objet), `${e.id} : équipement inconnu « ${objet} »`);
+    }
+    assert.ok(Number.isInteger(e.menace) && e.menace > 0 && e.menace % 5 === 0, `${e.id} : menace ${e.menace}`);
+  }
+});
+
+test('armes et armures : prix entiers, portée pour les armes de tir', () => {
+  for (const a of donnees.armes) {
+    assert.ok(Number.isInteger(a.prix) && a.prix >= 0, `${a.id} : prix`);
+    assert.ok(a.rarete === 'commune' || Number.isInteger(a.rarete), `${a.id} : rareté`);
+    if (a.type === 'tir') assert.ok(Number.isInteger(a.portee) && a.portee > 0, `${a.id} : portée`);
+  }
+  for (const a of donnees.armures) assert.ok(Number.isInteger(a.prix) && a.prix >= 0, `${a.id} : prix`);
+});
+
+test('bâtiments : palier connu, coûts par 50 et au plus 3 000 par ressource (Reliques à l\'unité)', () => {
+  const paliers = new Set(donnees.economie.niveaux.map((n) => n.id));
+  const codes = new Set(['entretien', 'bonus', 'convertit', 'chantiers', 'troc', 'transport', 'compte', 'garnison']);
+  for (const b of donnees.batiments) {
+    assert.ok(paliers.has(b.palier), `${b.id} : palier inconnu « ${b.palier} »`);
+    for (const champ of ['cout1', 'cout2']) {
+      const cout = lireQuantites(b[champ]);
+      assert.ok(Object.keys(cout).length > 0, `${b.id} : ${champ} vide`);
+      for (const [r, n] of Object.entries(cout)) {
+        const valide = r === 'R' ? Number.isInteger(n) && n <= 10 : n % 50 === 0 && n <= 3000;
+        assert.ok(valide, `${b.id} : ${champ} ${n} ${r}`);
+      }
+    }
+    for (const champ of ['regles1', 'regles2']) {
+      for (const r of lireRegles(b[champ])) assert.ok(codes.has(r.code), `${b.id} : code inconnu « ${r.code} »`);
+    }
+  }
+});
+
+test('niveaux de ville : seuils croissants, bâtiments requis existants', () => {
+  const ids = new Set(donnees.batiments.map((b) => b.id));
+  let precedent = -1;
+  for (const n of donnees.economie.niveaux) {
+    assert.ok(n.batiments > precedent, `${n.id} : seuil non croissant`);
+    precedent = n.batiments;
+    for (const r of n.requis) assert.ok(ids.has(r.split(':')[0]), `${n.id} : requis inconnu « ${r} »`);
+  }
+});
+
+test('carte du monde : routes valides, tous les lieux joignables, anneaux cohérents', () => {
+  const carte = donnees.carteDuMonde;
+  const lieux = new Map([[carte.ville.id, carte.ville], ...carte.lieux.map((l) => [l.id, l])]);
+  const typesConnus = new Set(Object.keys(donnees.generationCartes.lieux));
+  for (const l of carte.lieux) assert.ok(typesConnus.has(l.type), `${l.id} : type de lieu inconnu « ${l.type} »`);
+  const voisins = new Map();
+  for (const [a, b, jours] of carte.routes) {
+    assert.ok(lieux.has(a) && lieux.has(b), `route ${a} - ${b} : lieu inconnu`);
+    assert.ok(Number.isInteger(jours) && jours > 0, `route ${a} - ${b} : jours`);
+    for (const [x, y] of [[a, b], [b, a]]) {
+      if (!voisins.has(x)) voisins.set(x, []);
+      voisins.get(x).push([y, jours]);
+    }
+  }
+  const distance = new Map([[carte.ville.id, 0]]);
+  const file = [carte.ville.id];
+  while (file.length) {
+    file.sort((x, y) => distance.get(x) - distance.get(y));
+    const lieu = file.shift();
+    for (const [v, j] of voisins.get(lieu) ?? []) {
+      const d = distance.get(lieu) + j;
+      if (!distance.has(v) || d < distance.get(v)) { distance.set(v, d); file.push(v); }
+    }
+  }
+  const joursAttendus = { 1: [1, 1], 2: [2, 2], 3: [3, 4], 4: [5, 99] };
+  for (const l of carte.lieux) {
+    assert.ok(distance.has(l.id), `${l.id} : injoignable`);
+    const [min, max] = joursAttendus[l.anneau];
+    const d = distance.get(l.id);
+    assert.ok(d >= min && d <= max, `${l.id} : ${d} jours pour l'anneau ${l.anneau}`);
+  }
+});
+
+test('génération des cartes : densités entre 0 et 1, au plus 30 % de cases bloquantes', () => {
+  for (const [id, lieu] of Object.entries(donnees.generationCartes.lieux)) {
+    for (const champ of ['arbres', 'rochers']) {
+      assert.ok(lieu[champ] >= 0 && lieu[champ] <= 1, `${id} : ${champ}`);
+    }
+    assert.ok(lieu.rochers <= 0.3, `${id} : trop de rochers`);
+    assert.ok(lieu.batiments[0] <= lieu.batiments[1], `${id} : bâtiments min > max`);
+  }
+});

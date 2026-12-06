@@ -1,0 +1,185 @@
+{
+  "_aide": "Chiffres de l'économie de la ville. Les ressources se comptent par 50 ou 100. Pourcentages en nombres entiers.",
+  "ressources": {
+    "B": "Bois",
+    "P": "Pierre",
+    "F": "Fer",
+    "V": "Vivres",
+    "R": "Reliques",
+    "C": "Bois de chauffage"
+  },
+  "depart": {
+    "V": 800,
+    "B": 300
+  },
+  "garnison": {
+    "placesAuCamp": 7,
+    "entretienParPersonnageEtParSaison": {
+      "V": 100
+    }
+  },
+  "chauffage": {
+    "parMissionEnHiver": 300
+  },
+  "chantiers": {
+    "aLaFois": 2,
+    "dureeEnMissions": 1
+  },
+  "niveaux": [
+    {
+      "id": "camp",
+      "nom": "Camp",
+      "batiments": 0,
+      "requis": []
+    },
+    {
+      "id": "hameau",
+      "nom": "Hameau",
+      "batiments": 3,
+      "requis": []
+    },
+    {
+      "id": "village",
+      "nom": "Village",
+      "batiments": 6,
+      "requis": [
+        "puits"
+      ]
+    },
+    {
+      "id": "bourg",
+      "nom": "Bourg",
+      "batiments": 10,
+      "requis": [
+        "hotel-de-ville"
+      ]
+    },
+    {
+      "id": "ville",
+      "nom": "Ville",
+      "batiments": 15,
+      "requis": [
+        "murailles"
+      ]
+    },
+    {
+      "id": "cite",
+      "nom": "Cité",
+      "batiments": 18,
+      "requis": [
+        "hotel-de-ville:2"
+      ]
+    }
+  ],
+  "missions": {
+    "recompenseParAnneau": {
+      "1": 700,
+      "2": 1000,
+      "3": 1300,
+      "4": 1600
+    },
+    "partDesRessources": {
+      "B": 35,
+      "P": 35,
+      "F": 10,
+      "V": 20
+    },
+    "chanceDeReussite": 80,
+    "orParPersonnage": "2D6"
+  },
+  "exploration": {
+    "valeurDuLot": 100,
+    "deParPersonnageDebout": "D6",
+    "lotsSelonLaSomme": [
+      [
+        1,
+        5,
+        1
+      ],
+      [
+        6,
+        11,
+        2
+      ],
+      [
+        12,
+        17,
+        3
+      ],
+      [
+        18,
+        24,
+        4
+      ],
+      [
+        25,
+        30,
+        5
+      ],
+      [
+        31,
+        35,
+        6
+      ],
+      [
+        36,
+        999,
+        7
+      ]
+    ],
+    "ressourcesAuChoix": [
+      "B",
+      "P",
+      "F",
+      "V"
+    ]
+  },
+  "transport": {
+    "a-pied": 300,
+    "mules": 600,
+    "charrette": 1000,
+    "caleche": 2000
+  },
+  "saisons": [
+    {
+      "id": "printemps",
+      "nom": "Printemps",
+      "production": {
+        "B": 50
+      },
+      "bonus": "Bois +50 %",
+      "malus": "aucun"
+    },
+    {
+      "id": "ete",
+      "nom": "Été",
+      "production": {
+        "V": 50
+      },
+      "bonus": "Vivres +50 % (récoltes)",
+      "malus": "chaleur : les personnages en armure lourde ont -1 MV"
+    },
+    {
+      "id": "automne",
+      "nom": "Automne",
+      "production": {
+        "V": 25,
+        "P": -25
+      },
+      "bonus": "Vivres +25 %, un lot de plus en mission de chasse",
+      "malus": "Pierre -25 % (pluies, carrières boueuses)"
+    },
+    {
+      "id": "hiver",
+      "nom": "Hiver",
+      "production": {},
+      "bonus": "attaques de la ville deux fois moins fréquentes",
+      "malus": "300 bois de chauffage par mission, trajets +1 jour"
+    }
+  ],
+  "rythme": {
+    "missionsParSaison": 3,
+    "saisonsParAn": 4,
+    "missionsPourLaCite": 12
+  }
+}
