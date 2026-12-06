@@ -145,7 +145,6 @@ export function creerMission(donnees, options = {}) {
     choix: null,
     prets: {},
     replis: {},
-    mouvementLibre: false,
     butin: 0,
     issue: null,
   };

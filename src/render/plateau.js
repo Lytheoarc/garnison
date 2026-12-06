@@ -18,6 +18,7 @@ const COULEURS = {
   echelle: '#d8c79a',
   marche: 'rgba(214, 178, 96, 0.40)',
   course: 'rgba(205, 92, 52, 0.24)',
+  desengagement: 'rgba(150, 110, 210, 0.32)',
   survol: '#e8e0cc',
   joueur: '#5b8fd6',
   joueurFait: '#3b5d8c',
@@ -179,6 +180,7 @@ export class Plateau {
           t += 300;
           break;
         case 'charge': texte(e.id, 'Charge', COULEURS.cibleOk); break;
+        case 'desengagement': texte(e.id, 'Se désengage', COULEURS.cibleTir); t += 250; break;
         case 'phase': t += 450; break;
         case 'ordre': t += 300; break;
         default: break;
@@ -224,7 +226,7 @@ export class Plateau {
   // ---------- Dessin ----------
 
   /**
-   * vue : { selection, portee (Map clé → nœud avec mode), ciblesOk (Set d'ids), ciblesTir (Set d'ids),
+   * vue : { selection, portee (Map clé → nœud avec mode et désengagement), ciblesOk (Set d'ids), ciblesTir (Set d'ids),
    *         fleche { de, vers, possible, texte }, survol, choix (Set d'ids) }
    */
   dessiner(etat, vue = {}) {
@@ -251,7 +253,7 @@ export class Plateau {
     // Portée de déplacement
     for (const [k, n] of portee) {
       const [q, r] = k.split(',').map(Number);
-      this.hexagone(q, r, n.mode === 'course' ? COULEURS.course : COULEURS.marche, null);
+      this.hexagone(q, r, n.desengagement ? COULEURS.desengagement : n.mode === 'course' ? COULEURS.course : COULEURS.marche, null);
     }
     if (survol) this.hexagone(survol.q, survol.r, null, COULEURS.survol, 2);
 

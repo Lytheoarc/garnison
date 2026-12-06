@@ -48,17 +48,46 @@ test('un déplacement normal ne finit pas au contact d\'un ennemi', () => {
   for (const n of portee.values()) assert.ok(distance(n, e) > 1);
 });
 
-test('un personnage au contact d\'un ennemi debout ne peut pas s\'éloigner', () => {
-  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 19)]);
-  assert.equal(Q.casesDeplacement(etat, trouver(etat, 'p1')).size, 0);
-  refuse(appliquer(etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(12, 22) }), /au contact/);
-  // Si l'ennemi est à terre, on peut partir.
-  const libre = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 19, { etat: 'a-terre' })]);
-  assert.ok(Q.casesDeplacement(libre, trouver(libre, 'p1')).size > 0);
+test('se désengager : chaque ennemi debout au contact porte un coup d\'opportunité, puis on marche, sans tirer ce tour', () => {
+  const etat = combatDEssai([unite('joueurs', 'tireur', 12, 20), unite('ennemis', 'affame', 12, 19)], { alea: aleaPour([1]) });
+  const e = trouver(etat, 'e1');
+  const portee = Q.casesDeplacement(etat, trouver(etat, 'p1'));
+  assert.ok(portee.size > 0);
+  for (const n of portee.values()) {
+    assert.ok(n.desengagement && n.mode === 'marche' && n.cout <= 4, 'en marchant seulement');
+    assert.ok(distance(n, e) > 1, 'on quitte le contact');
+  }
+  const vers = pos(12, 23);
+  const { etat: apres, evenements } = jouer(etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...vers });
+  assert.deepEqual(evenements.map((x) => x.type), ['desengagement', 'coup', 'deplacement']);
+  const coup = evenements[1];
+  assert.deepEqual([coup.id, coup.cible, coup.gratuit, coup.toucher.auto, coup.blesser.de, coup.blesser.ok], ['e1', 'p1', true, true, 1, false]);
+  const p = trouver(apres, 'p1');
+  assert.deepEqual([p.q, p.r], [vers.q, vers.r]);
+  assert.equal(Q.pourquoiPasDeTir(apres, p), "s'est désengagé");
+});
+
+test('désengagement raté : abattu par le coup d\'opportunité, le personnage reste sur place', () => {
+  const etat = combatDEssai([
+    unite('joueurs', 'spadassin', 12, 20), unite('joueurs', 'spadassin', 4, 20), unite('ennemis', 'affame', 12, 19),
+  ], { alea: aleaPour([4, 1]) });
+  const depart = trouver(etat, 'p1');
+  const { etat: apres, evenements } = jouer(etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(12, 23) });
+  assert.deepEqual(evenements.map((x) => x.type), ['desengagement', 'coup', 'blessure']);
+  const p = trouver(apres, 'p1');
+  assert.deepEqual([p.q, p.r, p.etat], [depart.q, depart.r, 'a-terre']);
+});
+
+test('à côté d\'un ennemi à terre, on part sans coup d\'opportunité', () => {
+  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 19, { etat: 'a-terre' })]);
+  const portee = Q.casesDeplacement(etat, trouver(etat, 'p1'));
+  assert.ok(portee.size > 0 && [...portee.values()].every((n) => !n.desengagement));
+  const { evenements } = jouer(etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(12, 23) });
+  assert.deepEqual(evenements.map((x) => x.type), ['deplacement']);
 });
 
 test('charge : jusqu\'à 2 × MV vers un ennemi visible, elle finit au contact', () => {
-  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 14)]);
+  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 14)], { phase: 'charges' });
   const options = Q.ciblesCharge(etat, trouver(etat, 'p1'));
   assert.deepEqual(options.map((o) => [o.cible, o.cout]), [['e1', 5]]);
   const { etat: apres, evenements } = jouer(etat, { type: 'charger', joueur: 'j1', id: 'p1', cible: 'e1' });
@@ -70,21 +99,27 @@ test('charge : jusqu\'à 2 × MV vers un ennemi visible, elle finit au contact',
 });
 
 test('charge trop longue : refusée, avec la distance réelle', () => {
-  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 6)]);
+  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 6)], { phase: 'charges' });
   const analyse = Q.analyseCharge(etat, trouver(etat, 'p1'), trouver(etat, 'e1'));
   assert.equal(analyse.possible, false);
   assert.equal(analyse.metres, 13);
   refuse(appliquer(etat, { type: 'charger', joueur: 'j1', id: 'p1', cible: 'e1' }), /trop loin : 13 m pour 8 m/);
 });
 
-test('les charges se font avant les autres déplacements', () => {
-  const etat = combatDEssai([
-    unite('joueurs', 'spadassin', 6, 20), unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 14),
-  ]);
-  const { etat: apres } = jouer(etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(5, 20) });
-  refuse(appliquer(apres, { type: 'charger', joueur: 'j1', id: 'p2', cible: 'e1' }), /charges se font avant/);
-  // Dans l'autre ordre, tout passe.
-  jouer(etat, { type: 'charger', joueur: 'j1', id: 'p2', cible: 'e1' }, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(5, 20) });
+test('les charges ont leur phase, avant le mouvement, et personne n\'est obligé de charger', () => {
+  const unites = () => [unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 14)];
+  const charges = combatDEssai(unites(), { phase: 'charges' });
+  refuse(appliquer(charges, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(12, 19) }), /phase de charges/);
+  const sansCharge = jouer(charges, { type: 'pret', joueur: 'j1' });
+  assert.equal(sansCharge.etat.phase, 'mouvement');
+  refuse(appliquer(combatDEssai(unites()), { type: 'charger', joueur: 'j1', id: 'p1', cible: 'e1' }), /phase de mouvement/);
+});
+
+test('sans charge possible, la phase des charges passe d\'office', () => {
+  const etat = { ...combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 2)]), camp: 'ennemis', phase: 'corps-a-corps', attente: 'auto', file: [] };
+  const { etat: apres, evenements } = avancerJusqua(etat, (e) => e.attente === 'joueurs');
+  assert.ok(evenements.some((e) => e.type === 'phase-passee' && e.phase === 'charges'));
+  assert.deepEqual([apres.round, apres.phase], [2, 'mouvement']);
 });
 
 test('ligne de vue : derrière un mur, ni charge ni tir', () => {
@@ -137,11 +172,12 @@ test('tours des deux camps : « Prêt » passe au tir, puis au corps à corps, p
   assert.deepEqual([apresPret.etat.phase, apresPret.etat.attente], ['tir', 'auto']);
   refuse(appliquer(apresPret.etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(12, 19) }), /pas aux joueurs/);
   const { etat: round2, evenements } = avancerJusqua(apresPret.etat, (e) => e.attente === 'joueurs');
-  assert.deepEqual([round2.round, round2.camp, round2.phase], [2, 'joueurs', 'mouvement']);
+  // L'affamé s'est approché à 8 m : le groupe a la main dès la phase des charges.
+  assert.deepEqual([round2.round, round2.camp, round2.phase], [2, 'joueurs', 'charges']);
   const phases = evenements.filter((e) => e.type === 'phase').map((e) => `${e.camp} ${e.phase}`);
   assert.deepEqual(phases, [
-    'joueurs corps-a-corps', 'ennemis recuperation', 'ennemis mouvement', 'ennemis tir', 'ennemis corps-a-corps',
-    'joueurs recuperation', 'joueurs mouvement',
+    'joueurs corps-a-corps', 'ennemis recuperation', 'ennemis charges', 'ennemis mouvement', 'ennemis tir',
+    'ennemis corps-a-corps', 'joueurs recuperation', 'joueurs charges',
   ]);
   assert.ok(evenements.some((e) => e.type === 'phase-passee' && e.phase === 'tir'), 'le tir sans tireur est passé');
   // L'affamé a couru vers le groupe pendant son tour.

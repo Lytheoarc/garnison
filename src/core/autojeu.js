@@ -8,12 +8,10 @@ import * as Q from './requetes.js';
 /** Prochaine action du groupe pendant que les joueurs ont la main, ou un « Prêt ». */
 export function prochaineActionDuGroupe(etat) {
   const unites = Q.presents(etat, 'joueurs').filter((u) => !etat.prets[u.joueur]);
-  const passes = etat.phase === 'mouvement' ? ['charges', 'mouvements'] : ['tir'];
-  for (const passe of passes) {
-    for (const u of unites) {
-      const action = decider(etat, u.id, passe);
-      if (action) return { ...action, joueur: u.joueur };
-    }
+  const passe = { charges: 'charges', mouvement: 'mouvements', tir: 'tir' }[etat.phase];
+  for (const u of passe ? unites : []) {
+    const action = decider(etat, u.id, passe);
+    if (action) return { ...action, joueur: u.joueur };
   }
   const joueur = Object.keys(etat.prets).find((j) => !etat.prets[j]) ?? etat.joueurs[0].id;
   return { type: 'pret', joueur };

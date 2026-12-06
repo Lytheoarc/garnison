@@ -16,6 +16,8 @@ export function normaliserTypes(cases) {
       cout,
       couvert: c.couvert === 'total' ? 2 : c.couvert === 'léger' ? 1 : 0,
       bloqueVue: Boolean(c.bloqueVue),
+      texteCouvert: c.couvert,
+      textePassage: c.passage,
     };
   }
   return types;

@@ -113,8 +113,9 @@ export function budgets(etat, u) {
   const regle = C(etat);
   const marche = u.tour.demi ? Math.floor(u.profil.MV / 2) : u.profil.MV;
   const proche = presents(etat, campAdverse(u.camp)).some((e) => distance(e, u) <= regle.course.interditeSiEnnemiA);
-  const course = u.tour.demi || proche ? null : u.profil.MV * regle.course.multiplicateur;
-  return { marche, course, proche };
+  const desengagement = retenu(etat, u);
+  const course = u.tour.demi || proche || desengagement ? null : u.profil.MV * regle.course.multiplicateur;
+  return { marche, course, proche, desengagement };
 }
 
 /** Raison pour laquelle un personnage ne peut pas se déplacer, ou null. */
@@ -126,7 +127,6 @@ export function pourquoiImmobile(etat, u) {
   if (u.fuite) return 'en fuite';
   if (u.tour.inactif) return 'vient de se reprendre';
   if (u.tour.bouge) return 'a déjà bougé ce tour-ci';
-  if (retenu(etat, u)) return "au contact d'un ennemi";
   return null;
 }
 
@@ -135,25 +135,29 @@ export const peutBouger = (etat, u) => pourquoiImmobile(etat, u) === null;
 /**
  * Cases où un personnage peut aller ce tour-ci : Map clé → nœud avec `mode` (marche ou course).
  * Un déplacement normal ne finit ni ne passe au contact d'un ennemi : seule la charge y mène.
+ * Retenu au contact, on peut se désengager en marchant : le nœud porte alors `desengagement`.
  */
 export function casesDeplacement(etat, u) {
   if (!peutBouger(etat, u)) return new Map();
-  const { marche, course } = budgets(etat, u);
+  const { marche, course, desengagement } = budgets(etat, u);
   const res = carte.chemins(etat.carte, etat.regles, u, course ?? marche, {
     bloquees: occupees(etat, u.id),
     interdites: casesAuContact(etat, campAdverse(u.camp)),
     grimpeur: Boolean(u.grimpeur),
   });
   res.delete(cle(u.q, u.r));
-  for (const n of res.values()) n.mode = n.cout <= marche ? 'marche' : 'course';
+  for (const n of res.values()) {
+    n.mode = n.cout <= marche ? 'marche' : 'course';
+    if (desengagement) n.desengagement = true;
+  }
   return res;
 }
 
 export function pourquoiPasDeCharge(etat, u) {
   const raison = pourquoiImmobile(etat, u);
   if (raison) return raison;
+  if (retenu(etat, u)) return "déjà au contact d'un ennemi";
   if (u.tour.demi) return 'vient de se relever';
-  if (etat.mouvementLibre) return 'les charges se font avant les autres déplacements';
   return null;
 }
 
@@ -214,6 +218,7 @@ export function pourquoiPasDeTir(etat, u) {
   if (u.fuite) return 'en fuite';
   if (u.tour.inactif) return 'vient de se reprendre';
   if (u.tour.tire) return 'a déjà tiré';
+  if (u.tour.desengage) return "s'est désengagé";
   if (u.tour.couru) return 'a couru';
   if (u.tour.charge) return 'a chargé';
   if (auContact(etat, u)) return 'au corps à corps';

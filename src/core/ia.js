@@ -50,6 +50,8 @@ function deciderCharge(etat, u, style) {
 }
 
 function deciderMouvement(etat, u, style) {
+  // L'IA ne se désengage jamais : elle reste au corps à corps.
+  if (Q.retenu(etat, u)) return null;
   const portee = Q.casesDeplacement(etat, u);
   if (!portee.size) return null;
   const adversaires = Q.presents(etat, Q.campAdverse(u.camp));

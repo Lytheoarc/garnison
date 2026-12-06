@@ -87,6 +87,15 @@ test('chef : reste en retrait de ses affamés, hors de portée de charge', () =>
   assert.ok(plusProche(trouver(apres, 'e1')) > 9, 'hors de portée de charge');
 });
 
+test('l\'IA ne se désengage jamais d\'un corps à corps', () => {
+  const etat = combatDEssai([
+    unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 19), unite('ennemis', 'chef-des-affames', 11, 20),
+  ]);
+  const tour = { ...etat, camp: 'ennemis' };
+  assert.equal(decider(tour, 'e1', 'mouvements'), null);
+  assert.equal(decider(tour, 'e2', 'mouvements'), null);
+});
+
 test('tireur ennemi : reste en place s\'il a une cible, et tire sur la plus exposée', () => {
   const etat = combatDEssai([
     unite('joueurs', 'spadassin', 12, 20), unite('joueurs', 'spadassin', 20, 20), unite('ennemis', 'archer-brigand', 12, 10),

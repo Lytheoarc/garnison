@@ -1,9 +1,10 @@
 // Moteur du combat (étapes 4 à 6) : tours des deux camps, phases, déplacements, charges, tir,
 // corps à corps, blessures, moral et fin du combat.
 //
-// Un round : le tour des joueurs, puis celui des ennemis. Chaque tour suit quatre phases :
-// récupération, mouvement, tir, corps à corps. Pendant le mouvement et le tir des joueurs,
-// le moteur attend leurs actions puis leur « Prêt » (etat.attente = 'joueurs'). Tout le reste
+// Un round : le tour des joueurs, puis celui des ennemis. Chaque tour suit cinq phases :
+// récupération, charges, mouvement, tir, corps à corps. Pendant les charges, le mouvement et le tir
+// des joueurs, le moteur attend leurs actions puis leur « Prêt » (etat.attente = 'joueurs') ; une
+// phase où personne ne peut rien faire passe d'office. Tout le reste
 // (récupération, tour ennemi, coups au corps à corps) se déroule pas à pas avec l'action
 // « avancer » (etat.attente = 'auto'), pour que l'interface puisse animer chaque pas.
 // Un joueur choisit sa cible au corps à corps quand vient son coup (etat.attente = 'choix').
@@ -17,12 +18,14 @@ import * as R from './regles.js';
 import * as Q from './requetes.js';
 import { decider, choisirCibleMelee } from './ia.js';
 
-export const VERSION_ETAT = 2;
-export const PHASES = ['recuperation', 'mouvement', 'tir', 'corps-a-corps'];
-export const NOMS_PHASES = { recuperation: 'Récupération', mouvement: 'Mouvement', tir: 'Tir', 'corps-a-corps': 'Corps à corps' };
+export const VERSION_ETAT = 3;
+export const PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
+export const NOMS_PHASES = { recuperation: 'Récupération', charges: 'Charges', mouvement: 'Mouvement', tir: 'Tir', 'corps-a-corps': 'Corps à corps' };
 const GRAVITE = { debout: 0, 'a-terre': 1, sonne: 2, 'hors-de-combat': 3 };
 
-export const tourVide = () => ({ bouge: false, couru: false, charge: false, tire: false, demi: false, releve: false, engage: false, inactif: false });
+export const tourVide = () => ({
+  bouge: false, couru: false, charge: false, tire: false, demi: false, releve: false, engage: false, inactif: false, desengage: false,
+});
 
 // ---------- Outils internes ----------
 
@@ -106,7 +109,7 @@ function deplacer(etat, action) {
 }
 
 function charger(etat, action) {
-  const erreur = controlerJoueur(etat, action, 'mouvement');
+  const erreur = controlerJoueur(etat, action, 'charges');
   if (erreur) return refus(etat, erreur);
   const u = Q.combattant(etat, action.id);
   const cible = Q.combattant(etat, action.cible);
@@ -233,15 +236,13 @@ function debutPhase(x) {
     }
     if (doitTesterDeroute(s, camp)) s.file.push({ type: 'deroute', camp });
     for (const u of miens) if (u.fuite || u.etat !== 'debout') s.file.push({ type: 'recuperation', id: u.id });
+  } else if (s.phase === 'charges') {
+    if (camp === 'joueurs') s.file.push({ type: 'main' });
+    else for (const u of ordreIA(s, miens)) s.file.push({ type: 'ia', id: u.id, passe: 'charges' });
   } else if (s.phase === 'mouvement') {
-    s.mouvementLibre = false;
     for (const u of miens) if (u.fuite && u.etat === 'debout') s.file.push({ type: 'fuite', id: u.id });
     if (camp === 'joueurs') s.file.push({ type: 'main' });
-    else {
-      const ordre = ordreIA(s, miens);
-      for (const u of ordre) s.file.push({ type: 'ia', id: u.id, passe: 'charges' });
-      for (const u of ordre) s.file.push({ type: 'ia', id: u.id, passe: 'mouvements' });
-    }
+    else for (const u of ordreIA(s, miens)) s.file.push({ type: 'ia', id: u.id, passe: 'mouvements' });
   } else if (s.phase === 'tir') {
     if (camp === 'joueurs') s.file.push({ type: 'main' });
     else for (const u of ordreIA(s, miens)) if (Q.armeDeTir(s, u)) s.file.push({ type: 'ia', id: u.id, passe: 'tir' });
@@ -290,8 +291,10 @@ function donnerLaMain(x) {
   ev.push({ type: 'main', camp: s.camp, phase: s.phase });
 }
 
+/** Un joueur a-t-il encore une action possible dans la phase ? Se désengager compte. */
 export function joueurPeutAgir(s, j) {
   const unites = Q.presents(s, 'joueurs').filter((u) => u.joueur === j);
+  if (s.phase === 'charges') return unites.some((u) => Q.ciblesCharge(s, u).length > 0);
   if (s.phase === 'mouvement') return unites.some((u) => Q.peutBouger(s, u));
   if (s.phase === 'tir') return unites.some((u) => Q.ciblesTir(s, u).length > 0);
   return false;
@@ -377,14 +380,28 @@ function chute(x, u, hauteur) {
   if (blessures) infliger(x, u, blessures);
 }
 
+/**
+ * Déplacement normal. Un personnage retenu au contact se désengage : chaque ennemi debout
+ * à son contact lui porte d'abord un coup d'opportunité ; s'il tombe, il reste sur place.
+ */
 function deplacerUnite(x, u, portee, k) {
   const noeud = portee.get(k);
-  x.s.mouvementLibre = true;
+  const adversaires = Q.ennemisAuContact(x.s, u).filter(Q.actif);
   u.tour.bouge = true;
+  if (adversaires.length) {
+    u.tour.desengage = true;
+    x.ev.push({ type: 'desengagement', id: u.id, ennemis: adversaires.map((e) => e.id) });
+    for (const e of adversaires) {
+      if (!Q.surCarte(u) || u.etat !== 'debout') break;
+      attaque(x, e, u, Q.armesMelee(x.s, e)[0], true);
+    }
+    if (!Q.surCarte(u) || u.etat !== 'debout') return;
+  }
   if (noeud.mode === 'course') u.tour.couru = true;
   parcourir(x, u, carte.etapesVers(portee, k), noeud.mode);
 }
 
+/** Charge : jusqu'à 2 × MV vers un ennemi visible, elle finit au contact. */
 function chargerUnite(x, u, option) {
   const cible = Q.combattant(x.s, option.cible);
   u.tour.bouge = true;

@@ -102,6 +102,17 @@ button {
 }
 
 button:disabled { opacity: 0.4; cursor: default; }
+#pret.pret-final {
+  background: var(--vert);
+  border-color: var(--vert);
+  box-shadow: 0 0 0 0 rgba(127, 191, 106, 0.7);
+  animation: invite 1.6s ease-out infinite;
+}
+@keyframes invite {
+  0% { box-shadow: 0 0 0 0 rgba(127, 191, 106, 0.7); }
+  70% { box-shadow: 0 0 0 10px rgba(127, 191, 106, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(127, 191, 106, 0); }
+}
 button.secondaire { background: transparent; color: var(--accent); }
 button.danger { background: var(--ennemi); border-color: var(--ennemi); color: var(--texte); }
 
@@ -240,6 +251,40 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 .ecran-fin h2 { margin: 0 0 0.6rem; font-size: 1.5rem; }
 .ecran-fin ul { padding-left: 1.2rem; line-height: 1.5; }
 
+/* Fiche d'un personnage (double clic) */
+.fiche-modale {
+  position: absolute;
+  z-index: 9;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(40rem, 94%);
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panneau);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.fiche-modale .fiche-entete { display: flex; align-items: center; gap: 0.6rem; }
+.fiche-modale .fiche-entete h2 { margin: 0; font-size: 1.25rem; flex: 1; }
+.fiche-modale h3 { margin: 0.9rem 0 0.3rem; font-size: 0.95rem; color: var(--accent); }
+.fiche-modale ul { margin: 0.2rem 0; padding-left: 1.2rem; }
+.fiche-modale p { margin: 0.3rem 0; }
+.profil-ligne, .equipement { border-collapse: collapse; margin: 0.4rem 0; font-variant-numeric: tabular-nums; }
+.profil-ligne th, .profil-ligne td { padding: 0.2rem 0.55rem; border: 1px solid var(--bord); text-align: center; }
+.profil-ligne tr:first-child th { color: var(--accent); }
+.profil-ligne td { font-weight: 700; font-size: 1rem; }
+.profil-ligne tr.discret td { font-weight: 400; font-size: 0.8rem; }
+.profil-ligne th:first-child { text-align: left; font-weight: 400; color: var(--discret); }
+.profil-ligne td.bonus { color: var(--accent); }
+.equipement { width: 100%; font-size: 0.82rem; }
+.equipement th, .equipement td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--bord); text-align: left; vertical-align: top; }
+.equipement th { color: var(--discret); font-weight: 600; }
+
 /* Frise de l'ordre des coups */
 .frise-bloc { margin-bottom: 0.8rem; }
 .frise { margin: 0; padding-left: 1.4rem; font-size: 0.85rem; line-height: 1.6; }
@@ -249,22 +294,66 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 .frise li.fait { opacity: 0.5; }
 .frise li.tombe { text-decoration: line-through; }
 
-/* Journal de combat */
+/* Journal de combat : rounds, tours, phases, puis une ligne par action */
 .journal {
   flex: 1;
   min-height: 6rem;
   overflow: auto;
   margin: 0;
-  padding-left: 0;
+  padding: 0 0.2rem 0 0;
   list-style: none;
   font-size: 0.82rem;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
-.journal li { padding: 0.1rem 0; border-bottom: 1px solid rgba(59, 53, 42, 0.4); }
-.journal li.titre { margin-top: 0.5rem; color: var(--accent); font-weight: 700; border-bottom-color: var(--accent); }
-.journal li.phase { color: var(--discret); font-weight: 600; }
-.journal li.fort { font-weight: 600; }
+.journal .j-round {
+  margin: 0.9rem 0 0.3rem;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.journal .j-round:first-child { margin-top: 0.2rem; }
+.journal .j-tour {
+  margin: 0.4rem 0 0.1rem;
+  padding: 0.05rem 0.45rem;
+  border-left: 3px solid var(--joueur);
+  background: rgba(91, 143, 214, 0.08);
+  font-weight: 600;
+}
+.journal .j-tour.ennemis { border-left-color: var(--ennemi); background: rgba(192, 86, 63, 0.08); }
+.journal .j-phase {
+  margin: 0.3rem 0 0.05rem 0.6rem;
+  color: var(--discret);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.journal .j-ligne { margin-left: 0.6rem; padding: 0.08rem 0 0.08rem 0.4rem; border-left: 1px solid var(--bord); }
+.journal .j-discret { color: var(--discret); }
+.journal .j-fort { font-weight: 600; }
+.journal .j-fin { margin-top: 0.6rem; padding: 0.3rem 0.5rem; border: 1px solid var(--accent); border-radius: 4px; font-weight: 700; }
+.journal .j-petit { font-size: 0.75rem; color: var(--discret); }
+.journal .j-etat { white-space: nowrap; }
+.journal b.joueurs { color: #8fb4ea; }
+.journal b.ennemis { color: #e08a74; }
+.journal i { color: var(--accent); font-style: normal; font-size: 0.75rem; }
+.de {
+  display: inline-block;
+  min-width: 1.35em;
+  margin: 0 0.05em;
+  padding: 0 0.2em;
+  border-radius: 3px;
+  background: #3b352a;
+  color: var(--texte);
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.de.ok { background: #2f5a2a; color: #dff3d6; }
+.de.ko { background: #5e2b24; color: #f5d9d2; }
 
 .erreur { color: var(--erreur); }
 .aide { margin-top: 0.8rem; font-size: 0.85rem; color: var(--discret); }

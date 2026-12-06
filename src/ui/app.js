@@ -1,9 +1,10 @@
 // Point d'entrée de la page : charge les données, relie la session, le plateau, les panneaux,
-// le journal de combat et la console. Aucune règle ici : tout passe par la session et les
-// lectures de requetes.js.
+// le journal de combat, la fiche des personnages et la console. Aucune règle ici : tout passe
+// par la session et les lectures de requetes.js.
 
 import { chargerDonnees } from '../core/donnees.js';
 import { creerPartie, exporter, importer } from '../core/etat.js';
+import { joueurPeutAgir } from '../core/combat.js';
 import * as Q from '../core/requetes.js';
 import { cle } from '../core/hex.js';
 import { prochaineActionDuGroupe } from '../core/autojeu.js';
@@ -11,10 +12,13 @@ import { choisirCibleMelee } from '../core/ia.js';
 import { SessionLocale } from '../net/session-locale.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
 import { ConsoleDeDeveloppement } from './console.js';
-import { ETATS, CAMPS, NOMS_PHASES, pct, seuil, armure, decrire, titreIssue, resumeIssue } from './textes.js';
+import { Journal } from './journal.js';
+import { ficheHtml } from './fiche.js';
+import { ETATS, CAMPS, NOMS_PHASES, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase } from './textes.js';
 
 const CLE_SAUVEGARDE = 'garnison-combat';
 const MOI = 'j1'; // en local, un seul joueur mène tout le groupe ; le réseau arrive à l'étape 7
+const DELAI_DOUBLE_CLIC = 260;
 const $ = (id) => document.getElementById(id);
 
 // ---------- Données ----------
@@ -59,10 +63,12 @@ const etatInitial = (!parametres.has('graine') && chargerSauvegarde())
 
 const session = new SessionLocale(etatInitial);
 const plateau = new Plateau($('plateau'));
-const ui = { selection: null, survol: null, souris: null, auto: false, ordre: [], repliArme: null };
+const journal = new Journal($('journal'));
+const ui = { selection: null, survol: null, souris: null, auto: false, ordre: [], repliArme: null, fiche: null, finVue: null, analyse: null };
 let precedent = etatInitial;
 let cache = { portee: new Map(), ciblesOk: new Set(), ciblesTir: new Set() };
 let minuterie = null;
+let clicDiffere = null;
 
 const consoleDev = new ConsoleDeDeveloppement({
   panneau: $('console'), sortie: $('console-sortie'), formulaire: $('console-formulaire'), saisie: $('console-saisie'),
@@ -75,9 +81,11 @@ const consoleDev = new ConsoleDeDeveloppement({
 const combattantSur = (etat, c) => etat.combattants.find((u) => Q.surCarte(u) && u.q === c.q && u.r === c.r);
 const selectionne = (etat) => (ui.selection ? Q.combattant(etat, ui.selection) : null);
 
+/** Ce personnage a-t-il une action normale à faire dans la phase ? Se désengager ne compte pas. */
 function peutAgir(etat, u) {
   if (!u || u.camp !== 'joueurs' || etat.attente !== 'joueurs' || etat.prets[u.joueur]) return false;
-  if (etat.phase === 'mouvement') return Q.peutBouger(etat, u);
+  if (etat.phase === 'charges') return Q.ciblesCharge(etat, u).length > 0;
+  if (etat.phase === 'mouvement') return Q.peutBouger(etat, u) && !Q.retenu(etat, u);
   if (etat.phase === 'tir') return Q.ciblesTir(etat, u).length > 0;
   return false;
 }
@@ -101,12 +109,9 @@ function recalculer() {
   const u = selectionne(etat);
   cache = { portee: new Map(), ciblesOk: new Set(), ciblesTir: new Set() };
   if (!u || u.camp !== 'joueurs' || etat.attente !== 'joueurs') return;
-  if (etat.phase === 'mouvement') {
-    cache.portee = Q.casesDeplacement(etat, u);
-    for (const o of Q.ciblesCharge(etat, u)) cache.ciblesOk.add(o.cible);
-  } else if (etat.phase === 'tir') {
-    for (const t of Q.ciblesTir(etat, u)) cache.ciblesTir.add(t.cible);
-  }
+  if (etat.phase === 'charges') for (const o of Q.ciblesCharge(etat, u)) cache.ciblesOk.add(o.cible);
+  else if (etat.phase === 'mouvement') cache.portee = Q.casesDeplacement(etat, u);
+  else if (etat.phase === 'tir') for (const t of Q.ciblesTir(etat, u)) cache.ciblesTir.add(t.cible);
 }
 
 /** Ce que montre une flèche de charge ou de tir vers l'ennemi survolé. */
@@ -114,14 +119,8 @@ function analyseSurvol(etat) {
   const u = selectionne(etat);
   const cible = ui.survol && combattantSur(etat, ui.survol);
   if (!u || !cible || cible.camp === u.camp || etat.attente !== 'joueurs') return null;
-  if (etat.phase === 'mouvement') {
-    const a = Q.analyseCharge(etat, u, cible);
-    return { type: 'charge', u, cible, a };
-  }
-  if (etat.phase === 'tir' && Q.armeDeTir(etat, u)) {
-    const a = Q.analyseTir(etat, u, cible);
-    return { type: 'tir', u, cible, a };
-  }
+  if (etat.phase === 'charges') return { type: 'charge', u, cible, a: Q.analyseCharge(etat, u, cible) };
+  if (etat.phase === 'tir' && Q.armeDeTir(etat, u)) return { type: 'tir', u, cible, a: Q.analyseTir(etat, u, cible) };
   return null;
 }
 
@@ -144,7 +143,7 @@ function construireVue() {
 let vue = construireVue();
 plateau.source = () => ({ etat: session.etat, vue });
 
-// ---------- Infobulle : chances avant d'agir ----------
+// ---------- Infobulle : chances avant d'agir, cases particulières ----------
 function lignesCorps(etat, u, cible, premierRound) {
   const arme = Q.armesMelee(etat, u)[0];
   const d = Q.detailsCorps(etat, u, cible, arme, premierRound);
@@ -182,21 +181,28 @@ function contenuInfobulle(etat) {
     ];
   }
   if (!ui.survol) return null;
-  const k = cle(ui.survol.q, ui.survol.r);
-  const n = cache.portee.get(k);
+  const lignes = [];
+  const n = cache.portee.get(cle(ui.survol.q, ui.survol.r));
   if (n) {
     const u = selectionne(etat);
-    const lignes = [`<strong>${n.mode === 'course' ? 'Course' : 'Marche'} · ${n.cout} m</strong>`];
-    if (n.mode === 'course') lignes.push('Pas de tir après une course.');
+    if (n.desengagement) {
+      const contact = Q.ennemisAuContact(etat, u).filter(Q.actif).length;
+      lignes.push(`<strong>Se désengager · ${n.cout} m</strong>`);
+      lignes.push(`${contact} ennemi${contact > 1 ? 's' : ''} au contact ${contact > 1 ? 'portent' : 'porte'} d'abord un coup d'opportunité, touché d'office.`);
+      lignes.push('Pas de tir ce tour-ci.');
+    } else {
+      lignes.push(`<strong>${n.mode === 'course' ? 'Course' : 'Marche'} · ${n.cout} m</strong>`);
+      if (n.mode === 'course') lignes.push('Pas de tir après une course.');
+    }
     if (n.tests) lignes.push(`${n.tests} test${n.tests > 1 ? 's' : ''} d'Initiative : réussi sur 1 à ${u.profil.INI} (${pct(Math.min(6, u.profil.INI) / 6)}).`);
-    return lignes;
   }
   const u = combattantSur(etat, ui.survol);
   if (u) {
     const etatTexte = u.fuite ? 'En fuite' : ETATS[u.etat];
-    return [`<strong>${u.nom}${u.surnom ? ` ${u.surnom}` : ''}</strong>`, `${u.metier} · ${etatTexte} · PV ${u.pv}/${u.profil.PV}`];
+    lignes.push(`<strong>${u.nom}${u.surnom ? ` ${u.surnom}` : ''}</strong>`, `${u.metier} · ${etatTexte} · PV ${u.pv}/${u.profil.PV}`, '<span class="discret">Double clic : fiche complète</span>');
   }
-  return null;
+  lignes.push(...descriptionCase(etat, ui.survol.q, ui.survol.r));
+  return lignes.length ? lignes : null;
 }
 
 function afficherInfobulle() {
@@ -209,8 +215,8 @@ function afficherInfobulle() {
   bulle.innerHTML = lignes.map((l) => `<div>${l}</div>`).join('');
   bulle.hidden = false;
   const zone = $('plateau').getBoundingClientRect();
-  const x = Math.min(ui.souris.x + 16, zone.width - bulle.offsetWidth - 8);
-  const y = Math.min(ui.souris.y + 16, zone.height - bulle.offsetHeight - 8);
+  const x = Math.min(ui.souris.x + 22, zone.width - bulle.offsetWidth - 8);
+  const y = Math.min(ui.souris.y + 22, zone.height - bulle.offsetHeight - 8);
   bulle.style.left = `${Math.max(8, x)}px`;
   bulle.style.top = `${Math.max(8, y)}px`;
 }
@@ -228,8 +234,12 @@ function afficherBandeau(etat) {
   $('bandeau').dataset.camp = etat.issue ? 'fin' : etat.camp;
   $('mission').textContent = `${etat.mission.nom} · ${etat.mission.lieu}`;
   const aMoi = etat.attente === 'joueurs' && !etat.prets[MOI];
-  $('pret').disabled = !aMoi;
-  $('pret').title = etat.attente === 'joueurs' ? `Fin ${etat.phase === 'tir' ? 'des tirs' : 'du mouvement'} : phase suivante` : '';
+  const pret = $('pret');
+  pret.disabled = !aMoi;
+  // Plus aucune action normale possible : le bouton change de couleur pour inviter à passer.
+  const fini = aMoi && !Q.presents(etat, 'joueurs').some((u) => u.joueur === MOI && peutAgir(etat, u));
+  pret.classList.toggle('pret-final', fini);
+  pret.title = !aMoi ? '' : fini ? 'Plus rien à faire dans cette phase : passer à la suivante' : `Fin de la phase ${NOMS_PHASES[etat.phase].toLowerCase()}`;
   $('repli').disabled = Boolean(etat.issue);
 }
 
@@ -246,6 +256,7 @@ function fiche(etat, u, etiquette) {
   const marques = [];
   if (u.camp === etat.camp && Q.surCarte(u)) {
     if (u.tour.charge) marques.push('a chargé');
+    else if (u.tour.desengage) marques.push("s'est désengagé");
     else if (u.tour.couru) marques.push('a couru');
     else if (u.tour.bouge) marques.push('a bougé');
     if (u.tour.tire) marques.push('a tiré');
@@ -257,12 +268,13 @@ function fiche(etat, u, etiquette) {
     <div class="discret">${u.metier} · <span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div>
     <div class="profil">${profil}</div>
     <div class="discret">${equipement}</div>`;
-  if (u.camp === 'joueurs' && Q.surCarte(u)) {
-    li.addEventListener('click', () => {
-      ui.selection = u.id;
-      rafraichir();
-    });
-  }
+  li.title = 'Double clic : fiche complète';
+  li.addEventListener('click', () => {
+    if (u.camp !== 'joueurs' || !Q.surCarte(u)) return;
+    ui.selection = u.id;
+    rafraichir();
+  });
+  li.addEventListener('dblclick', () => ouvrirFiche(u.id));
   return li;
 }
 
@@ -350,20 +362,27 @@ function afficherFin(etat) {
   $('fermer-fin').addEventListener('click', () => { ecran.hidden = true; });
 }
 
-// ---------- Journal de combat ----------
-function journaliser(evenements, etat) {
-  const liste = $('journal');
-  for (const e of evenements) {
-    const ligne = decrire(e, etat);
-    if (!ligne) continue;
-    const item = document.createElement('li');
-    item.textContent = ligne.texte;
-    if (ligne.classe) item.className = ligne.classe;
-    liste.append(item);
-    if (e.type === 'jet' || e.type === 'refus') consoleDev.ecrire(ligne.texte, e.type === 'refus' ? 'erreur' : '');
+// ---------- Fiche d'un personnage (double clic) ----------
+function ouvrirFiche(id) {
+  ui.fiche = id;
+  afficherFicheOuverte();
+}
+
+function fermerFiche() {
+  ui.fiche = null;
+  $('fiche-perso').hidden = true;
+}
+
+function afficherFicheOuverte() {
+  const panneau = $('fiche-perso');
+  const u = ui.fiche && Q.combattant(session.etat, ui.fiche);
+  if (!u) {
+    panneau.hidden = true;
+    return;
   }
-  while (liste.children.length > 400) liste.firstChild.remove();
-  liste.scrollTop = liste.scrollHeight;
+  panneau.innerHTML = ficheHtml(session.etat, donnees, u, etiquettes(session.etat).get(u.id));
+  panneau.hidden = false;
+  panneau.querySelector('.fermer-fiche').addEventListener('click', fermerFiche);
 }
 
 // ---------- Rafraîchissement ----------
@@ -377,6 +396,7 @@ function rafraichir() {
   afficherFrise(etat);
   afficherChoix(etat);
   afficherFin(etat);
+  if (ui.fiche) afficherFicheOuverte();
   afficherInfobulle();
   plateau.dessiner(etat, vue);
 }
@@ -412,13 +432,18 @@ session.ecouter((etat, evenements) => {
     plateau.animations = [];
     ui.selection = null;
     ui.ordre = [];
-    $('journal').replaceChildren();
-    $('fin').hidden = true;
     ui.finVue = null;
+    fermerFiche();
+    journal.vider();
+    $('fin').hidden = true;
     plateau.ajuster(etat.carte);
   }
   for (const e of evenements) if (e.type === 'ordre') ui.ordre = e.ids;
-  journaliser(evenements, etat);
+  journal.ajouter(evenements, etat);
+  for (const e of evenements) {
+    if (e.type === 'refus') consoleDev.ecrire(`Refusé : ${e.raison}`, 'erreur');
+    if (e.type === 'jet') consoleDev.ecrire(`${e.expression} = ${e.total} (${e.des.join(', ')})`);
+  }
   const duree = nouvelle ? 0 : plateau.animer(evenements, etat, precedent);
   precedent = etat;
   ajusterSelection(etat);
@@ -433,13 +458,23 @@ function caseSouris(evenement) {
   return plateau.caseSous(ui.souris.x, ui.souris.y, session.etat.carte);
 }
 
+/** Un clic qui agit sur un ennemi attend un instant : un double clic ouvre la fiche à la place. */
+function differer(action) {
+  clearTimeout(clicDiffere);
+  clicDiffere = setTimeout(() => {
+    clicDiffere = null;
+    action();
+  }, DELAI_DOUBLE_CLIC);
+}
+
 $('plateau').addEventListener('click', (evenement) => {
+  if (evenement.detail > 1) return; // second clic d'un double clic
   const c = caseSouris(evenement);
   const etat = session.etat;
   if (!c || etat.issue) return;
   const u = combattantSur(etat, c);
   if (etat.attente === 'choix') {
-    if (u && etat.choix.cibles.includes(u.id)) session.envoyer({ type: 'choisir', joueur: MOI, cible: u.id });
+    if (u && etat.choix.cibles.includes(u.id)) differer(() => session.envoyer({ type: 'choisir', joueur: MOI, cible: u.id }));
     return;
   }
   if (etat.attente !== 'joueurs') return;
@@ -450,8 +485,8 @@ $('plateau').addEventListener('click', (evenement) => {
     return;
   }
   if (u && choisi) {
-    if (etat.phase === 'mouvement') session.envoyer({ type: 'charger', joueur: MOI, id: choisi.id, cible: u.id });
-    else if (etat.phase === 'tir') session.envoyer({ type: 'tirer', joueur: MOI, id: choisi.id, cible: u.id });
+    if (etat.phase === 'charges') differer(() => session.envoyer({ type: 'charger', joueur: MOI, id: choisi.id, cible: u.id }));
+    else if (etat.phase === 'tir') differer(() => session.envoyer({ type: 'tirer', joueur: MOI, id: choisi.id, cible: u.id }));
     return;
   }
   if (choisi && cache.portee.has(cle(c.q, c.r))) {
@@ -460,6 +495,14 @@ $('plateau').addEventListener('click', (evenement) => {
   }
   ui.selection = null;
   rafraichir();
+});
+
+$('plateau').addEventListener('dblclick', (evenement) => {
+  clearTimeout(clicDiffere);
+  clicDiffere = null;
+  const c = caseSouris(evenement);
+  const u = c && combattantSur(session.etat, c);
+  if (u) ouvrirFiche(u.id);
 });
 
 $('plateau').addEventListener('mousemove', (evenement) => {
@@ -529,12 +572,22 @@ for (const bouton of document.querySelectorAll('#menu-nouvelle [data-personnages
 
 $('bouton-console').addEventListener('click', () => consoleDev.basculer());
 
+// Un clic hors de la fiche la ferme.
+$('fiche-perso').addEventListener('click', (e) => e.stopPropagation());
+document.addEventListener('click', (e) => {
+  if (ui.fiche && !e.target.closest('#fiche-perso') && e.detail === 1 && !e.target.closest('.fiche')) fermerFiche();
+});
+
 document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '²') {
     e.preventDefault();
     consoleDev.basculer();
   } else if (e.key === 'Escape') {
+    if (ui.fiche) {
+      fermerFiche();
+      return;
+    }
     ui.selection = null;
     $('menu-nouvelle').hidden = true;
     rafraichir();
@@ -550,9 +603,9 @@ window.addEventListener('resize', () => {
 plateau.ajuster(session.etat.carte);
 ajusterSelection(session.etat);
 rafraichir();
-journaliser([{ type: 'chargement' }], session.etat);
+journal.ajouter([{ type: 'chargement' }], session.etat);
 consoleDev.ecrire('Console de développement. Tape « aide ».');
 planifier(0);
 
 // Accès pour les tests de bout en bout et le débogage.
-window.garnison = { session, donnees, nouvellePartie, plateau };
+window.garnison = { session, donnees, nouvellePartie, plateau, joueurPeutAgir };

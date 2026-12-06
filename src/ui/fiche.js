@@ -1,0 +1,118 @@
+// Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums
+// de son peuple, valeurs de combat, équipement, compétences, traits et état du tour.
+
+import * as Q from '../core/requetes.js';
+import { forceArme, seuilSauvegarde } from '../core/regles.js';
+import { CARACTERISTIQUES } from '../core/donnees.js';
+import { ETATS } from './textes.js';
+
+const NOMS_CARAC = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
+const TITRES_CARAC = {
+  MV: 'Mouvement', MEL: 'Mêlée', TIR: 'Tir', FOR: 'Force', ROB: 'Robustesse', PV: 'Points de vie', INI: 'Initiative', ATT: 'Attaques', SF: 'Sang-froid',
+};
+const COMPORTEMENTS = {
+  brute: 'brute : charge le plus proche',
+  chef: 'chef : reste en retrait et prête son Sang-froid',
+  tireur: 'tireur : garde la distance et vise le plus exposé',
+  bete: 'bête : fonce',
+  gardien: "gardien : reste près de l'objectif",
+};
+
+const echapper = (texte) => String(texte ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const maj = (texte) => (texte ? texte[0].toUpperCase() + texte.slice(1) : '');
+
+function tableauProfil(u, max) {
+  const entete = CARACTERISTIQUES.map((c) => `<th title="${TITRES_CARAC[c]}">${NOMS_CARAC[c]}</th>`).join('');
+  const valeurs = CARACTERISTIQUES.map((c) => `<td${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${u.profil[c]}</td>`).join('');
+  const maximums = max ? `<tr class="discret"><th>Maximum</th>${CARACTERISTIQUES.map((c) => `<td>${max[c]}</td>`).join('')}</tr>` : '';
+  return `<table class="profil-ligne"><tr><th></th>${entete}</tr><tr><th>Profil</th>${valeurs}</tr>${maximums}</table>`;
+}
+
+function lignesCombat(etat, u) {
+  const regle = etat.regles.combat;
+  const armes = Q.armesMelee(etat, u);
+  const n = Q.nombreAttaques(etat, u);
+  const deuxArmes = n > u.profil.ATT;
+  const lignes = [];
+  lignes.push(`Corps à corps : ${n} attaque${n > 1 ? 's' : ''} (${armes[0].nom.toLowerCase()}${deuxArmes && armes[1] ? ` puis ${armes[1].nom.toLowerCase()}` : ''}), Force ${forceArme(armes[0], u.profil.FOR)}`);
+  const base = Q.sauvegardeBase(etat, u);
+  const protections = Q.armures(etat, u).map((a) => a.nom.toLowerCase());
+  lignes.push(`Sauvegarde : ${base == null ? 'aucune' : `${seuilSauvegarde(regle, base, regle.sauvegarde.forceSansMalus)}+ contre une Force de ${regle.sauvegarde.forceSansMalus} ou moins${protections.length ? ` (${protections.join(', ')})` : ''}`}`);
+  const p = Q.parade(etat, u);
+  lignes.push(`Parade : ${p.peut ? (p.relance ? 'oui, une parade ratée se relance' : 'oui') : 'non'}`);
+  const tir = Q.armeDeTir(etat, u);
+  if (tir) lignes.push(`Tir : ${tir.nom.toLowerCase()}, portée ${tir.portee} m (longue au-delà de ${tir.portee / 2}), Force ${forceArme(tir, u.profil.FOR)}`);
+  lignes.push(`Marche ${u.profil.MV} m · course et charge ${u.profil.MV * regle.course.multiplicateur} m`);
+  return lignes;
+}
+
+function tableauEquipement(etat, u) {
+  const lignes = u.equipement.map((id) => {
+    const arme = etat.regles.armes[id];
+    if (arme) {
+      const portee = arme.type === 'tir' ? `${arme.portee} m` : '';
+      return `<tr><td>${echapper(arme.nom)}</td><td>${echapper(maj(arme.type))}</td><td>${portee}</td><td>${forceArme(arme, u.profil.FOR)}</td><td>${echapper(arme.regles)}</td></tr>`;
+    }
+    const a = etat.regles.armures[id];
+    if (a) {
+      const sauvegarde = a.sauvegarde ? `sauvegarde ${a.sauvegarde}+` : '';
+      const regles = [sauvegarde, a.regles].filter(Boolean).join(' ; ');
+      return `<tr><td>${echapper(a.nom)}</td><td>Protection</td><td></td><td></td><td>${echapper(regles)}</td></tr>`;
+    }
+    return `<tr><td>${echapper(id)}</td><td colspan="4"></td></tr>`;
+  });
+  return `<table class="equipement"><tr><th>Objet</th><th>Type</th><th>Portée</th><th>Force</th><th>Règles</th></tr>${lignes.join('')}</table>`;
+}
+
+function ceTour(etat, u) {
+  const marques = [];
+  if (u.fuite) marques.push('en fuite');
+  if (u.tour.charge) marques.push('a chargé');
+  else if (u.tour.desengage) marques.push("s'est désengagé");
+  else if (u.tour.couru) marques.push('a couru');
+  else if (u.tour.bouge) marques.push('a bougé');
+  if (u.tour.tire) marques.push('a tiré');
+  if (u.tour.releve) marques.push("s'est relevé : demi-mouvement, frappe en dernier");
+  if (u.tour.inactif) marques.push("s'est repris : ne fait rien de ce tour");
+  if (Q.surCarte(u) && Q.auContact(etat, u)) marques.push('au corps à corps');
+  return marques.length ? marques.join(', ') : 'rien pour le moment';
+}
+
+/** HTML de la fiche d'un personnage. */
+export function ficheHtml(etat, donnees, u, etiquette) {
+  const joueur = u.camp === 'joueurs';
+  const modele = joueur ? donnees.archetypes.find((a) => a.id === u.archetype) : donnees.ennemis.find((e) => e.id === u.archetype);
+  const peuple = joueur ? modele?.peuple : null;
+  const max = peuple ? donnees.maximums.find((m) => m.peuple === peuple) : null;
+  const etat_ = u.fuite && Q.surCarte(u) ? 'En fuite' : ETATS[u.etat];
+  const sousTitre = joueur
+    ? [u.metier, peuple, modele?.rarete === 'commun' ? 'archétype commun' : 'archétype rare'].filter(Boolean).join(' · ')
+    : [modele?.faction, u.comportement ? COMPORTEMENTS[u.comportement] ?? u.comportement : null].filter(Boolean).join(' · ');
+
+  const sections = [];
+  sections.push(`<p class="discret">${echapper(sousTitre)}</p>`);
+  sections.push(`<p><strong>${etat_}</strong> · PV ${u.pv} sur ${u.profil.PV}${joueur ? ' · expérience 0' : ''}</p>`);
+  sections.push(tableauProfil(u, max));
+  if (u.bonus) sections.push(`<p class="discret">Recrue : +1 en ${NOMS_CARAC[u.bonus]} (${TITRES_CARAC[u.bonus].toLowerCase()}).</p>`);
+  sections.push(`<h3>Au combat</h3><ul>${lignesCombat(etat, u).map((l) => `<li>${echapper(l)}</li>`).join('')}</ul>`);
+  sections.push(`<h3>Équipement</h3>${tableauEquipement(etat, u)}`);
+  if (joueur) {
+    sections.push('<h3>Compétences</h3><p class="discret">Aucune pour l\'instant : elles s\'apprennent avec l\'expérience, après les missions (étape 9).</p>');
+    if (modele?.familles) sections.push(`<p class="discret">Familles accessibles : ${echapper(modele.familles)}.</p>`);
+    sections.push('<h3>Traits</h3><p class="discret">Deux positifs et deux négatifs, tirés à la création à partir de l\'étape 9.</p>');
+    if (modele?.point_fort) sections.push(`<h3>Archétype</h3><p>${echapper(maj(modele.point_fort))}. Bourse de départ : ${echapper(modele.bourse)} écus.</p>`);
+  } else {
+    const regles = modele?.regles;
+    sections.push(`<h3>Particularités</h3><p class="${regles ? '' : 'discret'}">${regles ? echapper(maj(regles)) : 'Aucune.'}</p>`);
+    if (modele?.menace) sections.push(`<p class="discret">Coût en budget de menace : ${modele.menace}.</p>`);
+  }
+  sections.push(`<h3>Ce tour-ci</h3><p>${echapper(maj(ceTour(etat, u)))}.</p>`);
+
+  return `
+    <div class="fiche-entete">
+      <span class="pastille ${u.camp}">${echapper(etiquette ?? '')}</span>
+      <h2>${echapper(u.nom)}${u.surnom ? ` <span class="discret">${echapper(u.surnom)}</span>` : ''}</h2>
+      <button type="button" class="secondaire fermer-fiche">Fermer</button>
+    </div>
+    ${sections.join('\n')}`;
+}

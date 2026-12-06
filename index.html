@@ -50,6 +50,7 @@
       <div id="infobulle" class="infobulle" hidden></div>
       <div id="choix" class="panneau-choix" hidden></div>
       <div id="fin" class="ecran-fin" hidden></div>
+      <div id="fiche-perso" class="fiche-modale" role="dialog" aria-label="Fiche du personnage" hidden></div>
     </section>
 
     <aside class="cote">
@@ -61,10 +62,12 @@
       <ol id="journal" class="journal"></ol>
       <details class="aide">
         <summary>Aide</summary>
-        <p>Cliquez un personnage du groupe pour le choisir. Les cases dorées se rejoignent en marchant, les cases orangées en courant (pas de tir ensuite).</p>
-        <p>Mouvement : les charges d'abord. Survolez un ennemi pour voir la flèche de charge et vos chances, cliquez-le pour charger. Un déplacement normal ferme les charges du tour.</p>
+        <p>Chaque tour : récupération, charges, mouvement, tir, corps à corps. « Prêt » passe à la phase suivante ; il devient vert quand il ne reste rien à faire.</p>
+        <p>Charges : survolez un ennemi entouré de vert pour voir la flèche et vos chances, cliquez-le pour charger. Personne n'est obligé de charger ; sans charge possible, la phase passe d'elle-même.</p>
+        <p>Mouvement : cases dorées en marchant, orangées en courant (pas de tir ensuite). Un personnage au contact peut se désengager (cases violettes) : chaque ennemi au contact lui porte d'abord un coup d'opportunité.</p>
         <p>Tir : survolez une cible pour voir la portée, le couvert et vos chances, cliquez-la pour tirer.</p>
-        <p>« Prêt » passe à la phase suivante. Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible.</p>
+        <p>Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible.</p>
+        <p>Survol d'une case : son terrain. Double clic sur un personnage : sa fiche complète.</p>
         <p>Clic droit ou Échap : désélectionner. Touche ² : console.</p>
       </details>
       <p class="discret version">Étapes 4 à 6 · combat de la mission 1</p>

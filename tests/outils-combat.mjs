@@ -52,18 +52,18 @@ export function unite(camp, modele, colonne, ligne, surcharges = {}) {
 }
 
 /**
- * Combat d'essai au début du mouvement des joueurs, round 1, sur la carte donnée (plate par défaut).
+ * Combat d'essai au début d'une phase des joueurs (le mouvement par défaut), round 1, sur la carte donnée.
  * `unites` : liste de combattants (voir `unite`) ; les ids sont donnés dans l'ordre p1, p2… et e1, e2…
  */
-export function combatDEssai(unites, { carte = cartePlate(), alea = 1 } = {}) {
+export function combatDEssai(unites, { carte = cartePlate(), alea = 1, phase = 'mouvement' } = {}) {
   const base = creerPartie(donnees, { graine: 'essai', personnages: 2 });
   let p = 0;
   let e = 0;
   const combattants = unites.map((u) => ({ ...u, id: u.id ?? (u.camp === 'joueurs' ? `p${++p}` : `e${++e}`) }));
   return {
     ...base, carte, combattants, alea,
-    round: 1, camp: 'joueurs', phase: 'mouvement', attente: 'joueurs', file: [], choix: null,
-    prets: { j1: false }, replis: {}, mouvementLibre: false, butin: 0, issue: null,
+    round: 1, camp: 'joueurs', phase, attente: 'joueurs', file: [], choix: null,
+    prets: { j1: false }, replis: {}, butin: 0, issue: null,
   };
 }
 

@@ -84,7 +84,7 @@ test('casque : sur 4+, un Sonné devient À terre', () => {
 test('corps à corps : le chargeur frappe d\'abord, puis l\'Initiative ; l\'arme lourde frappe en dernier', () => {
   const chef = (x, y) => unite('ennemis', 'chef-des-affames', x, y);
   // Charge : le spadassin (INI 3) frappe avant le chef (INI 4).
-  const charge = jouer(combatDEssai([unite('joueurs', 'spadassin', 12, 20), chef(12, 14)]), { type: 'charger', joueur: 'j1', id: 'p1', cible: 'e1' }, { type: 'pret', joueur: 'j1' });
+  const charge = jouer(combatDEssai([unite('joueurs', 'spadassin', 12, 20), chef(12, 14)], { phase: 'charges' }), { type: 'charger', joueur: 'j1', id: 'p1', cible: 'e1' }, { type: 'pret', joueur: 'j1' });
   const ordre1 = avancerJusqua(charge.etat, (e) => e.phase === 'corps-a-corps').evenements.find((e) => e.type === 'ordre');
   assert.deepEqual(ordre1.ids, ['p1', 'e1']);
   // Sans charge : l'Initiative décide.
