@@ -102,6 +102,27 @@ test('récompenses de mission : une fourchette par anneau, par 100, qui grandit 
   }
 });
 
+test('classes : chacune ouverte d\'office ou par un bâtiment existant, au bon palier', () => {
+  const paliers = donnees.economie.niveaux.map((n) => n.id);
+  const batiments = new Map(donnees.batiments.map((b) => [b.id, b]));
+  idsUniques(donnees.classes, 'classes');
+  let dOffice = 0;
+  for (const c of donnees.classes) {
+    if (c.ouverte_par === 'd-office') {
+      dOffice++;
+      assert.equal(c.palier, 'camp', `${c.id} : une classe d'office s'ouvre au camp`);
+      continue;
+    }
+    const [id, niveau] = c.ouverte_par.split(':');
+    const b = batiments.get(id);
+    assert.ok(b, `${c.id} : bâtiment inconnu « ${id} »`);
+    const attendu = paliers[paliers.indexOf(b.palier) + (niveau === '2' ? 1 : 0)];
+    assert.equal(c.palier, attendu, `${c.id} : palier ${c.palier}, attendu ${attendu}`);
+  }
+  assert.equal(dOffice, 3, 'trois classes ouvertes d\'office');
+  assert.ok(batiments.get('guilde')?.palier === 'village', 'la Guilde, pour changer de classe, est au village');
+});
+
 test('la cité demande l\'Arène, le bourg l\'Hôtel de ville', () => {
   const niveaux = new Map(donnees.economie.niveaux.map((n) => [n.id, n]));
   assert.deepEqual(niveaux.get('cite').requis, ['arene']);

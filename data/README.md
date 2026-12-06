@@ -9,7 +9,8 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`ennemis.tsv`](ennemis.tsv) | profils des Brigands et des Bêtes sauvages, comportement, coût en budget de menace |
 | [`armes.tsv`](armes.tsv) | armes : prix en écus, rareté (« commune » ou seuil du test sur 2D6), portée en mètres, Force, règles |
 | [`armures.tsv`](armures.tsv) | armures et boucliers : prix, sauvegarde, règles |
-| [`batiments.tsv`](batiments.tsv) | les 38 bâtiments par palier de ville (36 dans la V1) : coûts, production par mission, effets |
+| [`batiments.tsv`](batiments.tsv) | les 39 bâtiments par palier de ville (37 dans la V1) : coûts, production par mission, effets |
+| [`classes.tsv`](classes.tsv) | les 15 classes : micro-bonus, bâtiment qui l'ouvre (`d-office`, ou `chapelle:2` pour un niveau 2), palier |
 | [`economie.json`](economie.json) | départ, entretien, Bois brûlé en hiver, chantiers, seuils des niveaux, fourchettes de récompense, exploration, saisons |
 | [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux et les routes en jours ; image : [`carte-du-monde.svg`](carte-du-monde.svg) |
 | [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux |

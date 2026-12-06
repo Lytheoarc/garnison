@@ -24,6 +24,7 @@ ecuries	Écuries	Militaire	village	600 B	1200 B, 300 P					trajets -1 jour	traje
 taverne	Taverne	Marché	village	500 B	900 B, 300 P					+1 recrue proposée et une rumeur par saison	+2 recrues et deux rumeurs ; Halfelin possible	non
 cimetiere	Cimetière	Sanctuaire	village	300 P	700 P					+1 SF en défense de la ville	ossuaire : +1 R par saison	non
 menagerie	Ménagerie	Fermes	village	500 B, 200 P	900 B, 300 P					garde les familiers en trop ; on en change entre deux missions	un familier commun tiré au hasard chaque saison	non
+guilde	Guilde	Conseil	village	600 B, 300 P	1000 B, 500 P					un personnage change de classe entre deux missions, pour 30 écus	changement gratuit, une fois par saison et par personnage	non
 armurerie	Armurerie	Artisans	bourg	600 P, 300 F	1200 P, 600 F					armure lourde et boucliers en vente	armures -20 %	non
 atelier-de-charrettes	Atelier de charrettes	Artisans	bourg	800 B, 200 F	1500 B, 500 F			anneau:1		charrette : les missions de l'anneau suivant s'ouvrent avant le niveau de ville prévu	chariot couvert : trajets -1 jour vers les anneaux 3 et 4	non
 arene	Arène	Militaire	bourg	800 B, 400 P	1500 P					combat d'entraînement entre missions : +1 XP au vainqueur ; requise pour la cité	paris : +3D6 écus ; recrue aguerrie possible	non
