@@ -57,16 +57,21 @@ test('armes et armures : prix entiers, portée pour les armes de tir', () => {
 
 test('bâtiments : palier connu, coûts par 50 et au plus 3 000 par ressource (Reliques à l\'unité)', () => {
   const paliers = new Set(donnees.economie.niveaux.map((n) => n.id));
-  const codes = new Set(['entretien', 'bonus', 'convertit', 'chantiers', 'troc', 'transport', 'compte', 'garnison']);
+  const codes = new Set(['entretien', 'bonus', 'troc', 'compte', 'garnison', 'hiver', 'anneau']);
+  const ressources = new Set(Object.keys(donnees.economie.ressources));
   for (const b of donnees.batiments) {
     assert.ok(paliers.has(b.palier), `${b.id} : palier inconnu « ${b.palier} »`);
     for (const champ of ['cout1', 'cout2']) {
       const cout = lireQuantites(b[champ]);
       assert.ok(Object.keys(cout).length > 0, `${b.id} : ${champ} vide`);
       for (const [r, n] of Object.entries(cout)) {
+        assert.ok(ressources.has(r), `${b.id} : ${champ} ressource inconnue « ${r} »`);
         const valide = r === 'R' ? Number.isInteger(n) && n <= 10 : n % 50 === 0 && n <= 3000;
         assert.ok(valide, `${b.id} : ${champ} ${n} ${r}`);
       }
+    }
+    for (const champ of ['prod1', 'prod2']) {
+      for (const r of Object.keys(lireQuantites(b[champ]))) assert.ok(ressources.has(r), `${b.id} : ${champ} ressource inconnue « ${r} »`);
     }
     for (const champ of ['regles1', 'regles2']) {
       for (const r of lireRegles(b[champ])) assert.ok(codes.has(r.code), `${b.id} : code inconnu « ${r.code} »`);
@@ -82,6 +87,25 @@ test('niveaux de ville : seuils croissants, bâtiments requis existants', () => 
     precedent = n.batiments;
     for (const r of n.requis) assert.ok(ids.has(r.split(':')[0]), `${n.id} : requis inconnu « ${r} »`);
   }
+});
+
+test('récompenses de mission : une fourchette par anneau, par 100, qui grandit avec la distance', () => {
+  const recompenses = donnees.economie.missions.recompenseParAnneau;
+  let moyennePrecedente = 0;
+  for (const anneau of ['1', '2', '3', '4']) {
+    const { min, max } = recompenses[anneau];
+    assert.ok(min % 100 === 0 && max % 100 === 0, `anneau ${anneau} : par 100`);
+    assert.ok(min > 0 && min < max, `anneau ${anneau} : minimum et maximum`);
+    const moyenne = (min + max) / 2;
+    assert.ok(moyenne > moyennePrecedente, `anneau ${anneau} : la moyenne doit grandir avec la distance`);
+    moyennePrecedente = moyenne;
+  }
+});
+
+test('la cité demande l\'Arène, le bourg l\'Hôtel de ville', () => {
+  const niveaux = new Map(donnees.economie.niveaux.map((n) => [n.id, n]));
+  assert.deepEqual(niveaux.get('cite').requis, ['arene']);
+  assert.deepEqual(niveaux.get('bourg').requis, ['hotel-de-ville']);
 });
 
 test('carte du monde : routes valides, tous les lieux joignables, anneaux cohérents', () => {

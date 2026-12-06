@@ -1,12 +1,11 @@
 {
-  "_aide": "Chiffres de l'économie de la ville. Les ressources se comptent par 50 ou 100. Pourcentages en nombres entiers.",
+  "_aide": "Chiffres de l'économie de la ville. Les ressources se comptent par 50 ou 100. Pourcentages en nombres entiers. Les récompenses de mission sont des fourchettes : le montant tombe entre min et max selon le jeu du groupe, et la moyenne des deux donne l'ordre de grandeur visé.",
   "ressources": {
     "B": "Bois",
     "P": "Pierre",
     "F": "Fer",
     "V": "Vivres",
-    "R": "Reliques",
-    "C": "Bois de chauffage"
+    "R": "Reliques"
   },
   "depart": {
     "V": 800,
@@ -18,11 +17,11 @@
       "V": 100
     }
   },
-  "chauffage": {
-    "parMissionEnHiver": 300
+  "hiver": {
+    "boisBruleParMission": 300
   },
   "chantiers": {
-    "aLaFois": 2,
+    "limite": null,
     "dureeEnMissions": 1
   },
   "niveaux": [
@@ -67,16 +66,28 @@
       "nom": "Cité",
       "batiments": 18,
       "requis": [
-        "hotel-de-ville:2"
+        "arene"
       ]
     }
   ],
   "missions": {
     "recompenseParAnneau": {
-      "1": 700,
-      "2": 1000,
-      "3": 1300,
-      "4": 1600
+      "1": {
+        "min": 400,
+        "max": 1000
+      },
+      "2": {
+        "min": 500,
+        "max": 1500
+      },
+      "3": {
+        "min": 700,
+        "max": 1900
+      },
+      "4": {
+        "min": 800,
+        "max": 2400
+      }
     },
     "partDesRessources": {
       "B": 35,
@@ -134,12 +145,6 @@
       "V"
     ]
   },
-  "transport": {
-    "a-pied": 300,
-    "mules": 600,
-    "charrette": 1000,
-    "caleche": 2000
-  },
   "saisons": [
     {
       "id": "printemps",
@@ -174,7 +179,7 @@
       "nom": "Hiver",
       "production": {},
       "bonus": "attaques de la ville deux fois moins fréquentes",
-      "malus": "300 bois de chauffage par mission, trajets +1 jour"
+      "malus": "300 Bois brûlés par mission pour se chauffer, trajets +1 jour"
     }
   ],
   "rythme": {
