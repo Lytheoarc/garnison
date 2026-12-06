@@ -188,7 +188,9 @@ test('missions : ennemis connus, récompense et carte complètes', () => {
   const ennemis = new Set(donnees.ennemis.map((e) => e.id));
   for (const [id, m] of Object.entries(donnees.missions)) {
     if (id.startsWith('_')) continue;
-    assert.ok(ennemis.has(m.ennemis.chef) && ennemis.has(m.ennemis.troupe), `${id} : ennemi inconnu`);
+    for (const e of [m.ennemis.chef, m.ennemis.troupe, ...(m.ennemis.obligatoires ?? [])]) assert.ok(ennemis.has(e), `${id} : ennemi inconnu « ${e} »`);
+    assert.ok(Number.isInteger(m.ennemis.budget) && m.ennemis.budget > 0, `${id} : budget de menace manquant`);
+    assert.ok(Number.isInteger(m.ennemis.ecartParPersonnage), `${id} : écart par personnage manquant`);
     assert.ok(Number.isInteger(m.recompense.ecus), `${id} : récompense en écus manquante`);
     for (const champ of ['arbres', 'rochers', 'murets', 'batiments']) assert.ok(m.carte[champ] !== undefined, `${id} : carte.${champ} manque`);
   }

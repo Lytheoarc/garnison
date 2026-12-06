@@ -126,7 +126,9 @@ export class Journal {
         this.derniere = { cible: e.cible, li: this.ligne(`${ICONES.tir} ${n(e.id)} › ${n(e.cible)} · ${e.distance} m · ${etapesAttaque(e)}`) };
         return;
       case 'coup': {
-        const tag = e.gratuit ? ' <i>opportunité</i>' : '';
+        const arme = (etat.regles.armes[e.arme]?.nom ?? e.arme).toLowerCase();
+        const rang = e.sur > 1 ? ` ${e.numero}/${e.sur}` : '';
+        const tag = e.gratuit ? ' <i>opportunité</i>' : ` <span class="j-petit">${echapper(arme)}${rang}</span>`;
         const suite = e.dOffice ? `${ICONES.horsDeCombat} d'office (sonné)` : etapesAttaque(e);
         this.derniere = { cible: e.cible, li: this.ligne(`${ICONES.coup} ${n(e.id)} › ${n(e.cible)}${tag} · ${suite}`), horsDeCombat: e.dOffice };
         return;

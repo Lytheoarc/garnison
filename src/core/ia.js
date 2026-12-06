@@ -80,6 +80,9 @@ function deciderMouvement(etat, u, style) {
 
 const distanceChamp = (ctx, n) => ctx.champ.get(cle(n.q, n.r)) ?? 99;
 const enDanger = (etat, ctx, n) => ctx.adversaires.some((a) => Q.actif(a) && distance(a, n) <= menace(etat, a) + 1);
+/** Adversaires qui chargent d'eux-mêmes : il vaut la peine de les attendre hors de portée. */
+const CHARGEURS = new Set(['brute', 'bete', 'gardien', 'joueur']);
+const enDangerDeCharge = (etat, ctx, n) => ctx.adversaires.some((a) => Q.actif(a) && CHARGEURS.has(styleDe(a)) && distance(a, n) <= menace(etat, a) + 1);
 
 /** A-t-on une cible de tir depuis la case n (après y avoir marché) ? */
 function cibleDepuis(etat, u, n) {
@@ -106,10 +109,11 @@ const NOTES = {
     if (n.mode === 'course') return -1000;
     return cibleDepuis(etat, u, n) * 20 - (enDanger(etat, ctx, n) ? 8 : 0) - distanceChamp(ctx, n) * 0.05 - n.tests * 3;
   },
-  // Le groupe en jeu automatique : approche sans entrer dans la portée de charge adverse.
+  // Le groupe en jeu automatique : approche sans entrer dans la portée de charge des ennemis
+  // qui chargent ; face à un chef ou à des tireurs qui restent en retrait, il va au contact.
   joueur: (etat, u, n, ctx) => {
     if (ctx.tireur) return NOTES.tireur(etat, u, n, ctx);
-    const danger = enDanger(etat, ctx, n);
+    const danger = enDangerDeCharge(etat, ctx, n);
     return (danger ? -50 : 0) - distanceChamp(ctx, n) - n.tests * 3 - n.cout * 0.01;
   },
 };

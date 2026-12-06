@@ -1,5 +1,5 @@
 {
-  "_aide": "Missions écrites à la main. Le nombre d'ennemis suit le nombre de joueurs : un chef et une troupe qui complète.",
+  "_aide": "Missions écrites à la main. Les ennemis se paient sur un budget de menace calibré pour l'effectif conseillé, qui gagne ou perd un pourcentage par personnage d'écart : le chef et les ennemis obligatoires d'abord, puis la troupe tant que le budget le permet. La menace de chaque ennemi est dans ennemis.tsv.",
   "mission-1": {
     "nom": "Ouvrir le camp",
     "lieu": "Ruines du gué",
@@ -8,8 +8,13 @@
     "effectifConseille": 4,
     "ennemis": {
       "chef": "chef-des-affames",
+      "obligatoires": [
+        "archer-affame"
+      ],
       "troupe": "affame",
-      "total": "joueurs"
+      "budget": 112,
+      "ecartParPersonnage": 15,
+      "_aide": "112 points pour 4 personnages (85 avant le 6 décembre, +30 % environ) ; 15 % de plus ou de moins par personnage d'écart."
     },
     "carte": {
       "theme": "ruines",

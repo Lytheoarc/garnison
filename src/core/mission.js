@@ -35,6 +35,12 @@ export function coteDeCarte(generation, nombre) {
   return nombre < generation.taille[0].joueurs[0] ? generation.taille[0].cote : generation.taille.at(-1).cote;
 }
 
+/** Budget de menace d'une mission pour un nombre de personnages donné. */
+export function budgetDeMenace(mission, nombre) {
+  const { budget, ecartParPersonnage } = mission.ennemis;
+  return Math.round(budget * (1 + (ecartParPersonnage / 100) * (nombre - mission.effectifConseille)));
+}
+
 const profilDe = (ligne) => Object.fromEntries(CARACTERISTIQUES.map((c) => [c, ligne[c]]));
 
 /**
@@ -95,15 +101,22 @@ export function creerMission(donnees, options = {}) {
     groupe.push(creerRecrue(t, donnees, archetype, pris));
   }
 
-  // Les ennemis : un chef et une troupe qui complète jusqu'au total.
-  const total = m.ennemis.total === 'joueurs' ? nombre : Number(m.ennemis.total);
+  // Les ennemis : un budget de menace calibré pour l'effectif conseillé, qui gagne ou perd un
+  // pourcentage par personnage d'écart. Le chef et les ennemis obligatoires d'abord, puis la troupe
+  // tant que le budget le permet.
   const ligne = (id) => {
     const e = donnees.ennemis.find((x) => x.id === id);
     if (!e) throw new Error(`ennemi inconnu : ${id}`);
     return e;
   };
-  const ennemis = [ligne(m.ennemis.chef)];
-  while (ennemis.length < total) ennemis.push(ligne(m.ennemis.troupe));
+  const ennemis = [ligne(m.ennemis.chef), ...(m.ennemis.obligatoires ?? []).map(ligne)];
+  const budget = budgetDeMenace(m, nombre);
+  let depense = ennemis.reduce((total, e) => total + e.menace, 0);
+  const troupe = ligne(m.ennemis.troupe);
+  while (depense + troupe.menace <= budget) {
+    ennemis.push(troupe);
+    depense += troupe.menace;
+  }
 
   const placesJoueurs = positionsDeploiement(carte, regles, [bandes.joueurs[0], bandes.joueurs[0] + 1, bandes.joueurs[1]], groupe.length);
   const placesEnnemis = positionsDeploiement(carte, regles, [bandes.ennemis[1], bandes.ennemis[1] - 1, bandes.ennemis[0]], ennemis.length);
@@ -114,12 +127,13 @@ export function creerMission(donnees, options = {}) {
       id: `p${i + 1}`, camp: 'joueurs', joueur: joueurs[i % joueurs.length].id, comportement: null, ...placesJoueurs[i],
     }));
   });
-  let numero = 0;
+  const compte = (id) => ennemis.filter((x) => x.id === id).length;
+  const numeros = {};
   ennemis.forEach((e, i) => {
-    const troupe = e.id !== m.ennemis.chef;
-    if (troupe) numero++;
+    numeros[e.id] = (numeros[e.id] ?? 0) + 1;
+    const nomEnnemi = compte(e.id) > 1 ? `${e.nom} ${numeros[e.id]}` : e.nom;
     combattants.push(combattantDe({
-      nom: troupe ? `${e.nom} ${numero}` : e.nom, surnom: '', archetype: e.id, metier: e.faction,
+      nom: nomEnnemi, surnom: '', archetype: e.id, metier: e.faction,
       profil: profilDe(e), bonus: null, equipement: lireListe(e.equipement),
     }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: e.comportement, ...placesEnnemis[i] }));
   });

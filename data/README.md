@@ -15,7 +15,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux et les routes en jours ; image : [`carte-du-monde.svg`](carte-du-monde.svg) |
 | [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux |
 | [`combat.json`](combat.json) | règles chiffrées du combat : rounds, course, charge, seuils de toucher, de blesser et d'armure, coup critique, jet de blessure, déroute, fuite, chute, bonus des recrues |
-| [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (ennemis, carte, récompense) |
+| [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (budget de menace des ennemis, carte, récompense) |
 | [`noms.json`](noms.json) | prénoms et surnoms des recrues |
 
 ## Colonnes à connaître
@@ -35,17 +35,19 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 
 ## Équilibre du combat
 
-`node tools/simulation-combat.mjs 300` joue 300 combats de la mission 1 par effectif, l'IA menant les deux camps. Résultat avec les valeurs actuelles :
+Les ennemis d'une mission se paient sur un budget de menace (`missions.json`), calibré pour l'effectif conseillé et augmenté ou réduit de 15 % par personnage d'écart : le chef et les ennemis obligatoires d'abord, puis la troupe tant que le budget le permet. La menace de chaque ennemi est dans `ennemis.tsv`.
 
-| Personnages | Victoire | Rounds en moyenne | Hors de combat dans le groupe |
-| --- | --- | --- | --- |
-| 2 | 75 % | 3,1 | 0,45 |
-| 3 | 89 % | 3,1 | 0,68 |
-| 4 | 89 % | 2,8 | 0,68 |
-| 5 | 89 % | 3,4 | 1,16 |
-| 6 | 94 % | 3,2 | 1,18 |
+Mission 1, depuis le 6 décembre au soir : 112 points pour 4 personnages (85 avant, environ +30 %), un chef en armure légère, un archer affamé obligatoire, des affamés casqués pour le reste. `node tools/simulation-combat.mjs 300` joue 300 combats par effectif, l'IA menant les deux camps :
 
-Les plus longs combats vont jusqu'à 8 à 10 rounds, selon les tirages. Le test chiffré du GDD annonçait 69, 86, 91, 93 et 94 % de victoire, pour 3 rounds en moyenne.
+| Personnages | Ennemis | Victoire | Rounds en moyenne | Hors de combat dans le groupe |
+| --- | --- | --- | --- | --- |
+| 2 | 2 | 54 % | 3,5 | 0,67 |
+| 3 | 4 | 84 % | 3,3 | 0,82 |
+| 4 | 5 | 74 % | 3,8 | 1,36 |
+| 5 | 6 | 84 % | 3,6 | 1,51 |
+| 6 | 7 | 90 % | 3,4 | 1,40 |
+
+Avec l'ancienne composition, la même simulation donnait 70, 93, 88, 96 et 95 % de victoire. Les plus longs combats vont jusqu'à 8 à 10 rounds, selon les tirages.
 
 ## Rythme de la ville
 

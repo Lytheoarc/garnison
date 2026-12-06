@@ -393,7 +393,7 @@ function deplacerUnite(x, u, portee, k) {
     x.ev.push({ type: 'desengagement', id: u.id, ennemis: adversaires.map((e) => e.id) });
     for (const e of adversaires) {
       if (!Q.surCarte(u) || u.etat !== 'debout') break;
-      attaque(x, e, u, Q.armesMelee(x.s, e)[0], true);
+      attaque(x, e, u, Q.armesMelee(x.s, e)[0], { gratuit: true });
     }
     if (!Q.surCarte(u) || u.etat !== 'debout') return;
   }
@@ -537,14 +537,15 @@ function frapper(x, u, cibleChoisie) {
       cible = choisirCibleMelee(s, u, autres);
     }
     const arme = deuxArmes && i === n - 1 ? armes[1] : armes[0];
-    attaque(x, u, cible, arme);
+    attaque(x, u, cible, arme, { numero: i + 1, sur: n });
   }
 }
 
-function attaque(x, u, cible, arme, gratuit = false) {
+/** Une attaque au corps à corps. `gratuit` : coup d'opportunité, touché d'office. */
+function attaque(x, u, cible, arme, { gratuit = false, numero = 1, sur = 1 } = {}) {
   const { s, t, ev } = x;
   const d = Q.detailsCorps(s, u, cible, arme, u.tour.engage);
-  const e = { type: 'coup', id: u.id, cible: cible.id, arme: arme.id };
+  const e = { type: 'coup', id: u.id, cible: cible.id, arme: arme.id, numero, sur };
   if (gratuit) e.gratuit = true;
   ev.push(e);
   if (d.toucher === 'hors-de-combat') {
@@ -660,7 +661,7 @@ function testsSeulContrePlusieurs(x) {
     if (reussi) continue;
     for (const e of contre) {
       if (!Q.surCarte(u)) break;
-      attaque(x, e, u, Q.armesMelee(s, e)[0], true);
+      attaque(x, e, u, Q.armesMelee(s, e)[0], { gratuit: true });
     }
     if (Q.surCarte(u) && u.etat === 'debout') {
       u.fuite = true;

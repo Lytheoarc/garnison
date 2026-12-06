@@ -6,7 +6,8 @@ import { distance, versDecale } from '../src/core/hex.js';
 import { jouerJusquALaFin, jouerUnPas } from '../src/core/autojeu.js';
 import { decider } from '../src/core/ia.js';
 import * as Q from '../src/core/requetes.js';
-import { donnees, combatDEssai, unite, cartePlate, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
+import { budgetDeMenace } from '../src/core/mission.js';
+import { donnees, combatDEssai, unite, cartePlate, aleaPour, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
 
 /** Passe le tour des joueurs sans rien faire et laisse jouer les ennemis. */
 function tourEnnemi(etat) {
@@ -22,17 +23,36 @@ function tourEnnemi(etat) {
   return { etat: courant, evenements };
 }
 
-test('mission 1 : un chef et une troupe d\'affamés, autant d\'ennemis que de personnages', () => {
+test('mission 1 : un chef, au moins un archer, puis des affamés selon le budget de menace', () => {
+  const m = donnees.missions['mission-1'];
+  const menace = (id) => donnees.ennemis.find((e) => e.id === id).menace;
   for (const n of [2, 3, 4, 5, 6]) {
     const etat = creerPartie(donnees, { graine: `compo-${n}`, personnages: n });
     const ennemis = Q.duCamp(etat, 'ennemis');
+    const budget = budgetDeMenace(m, n);
+    const depense = ennemis.reduce((total, e) => total + menace(e.archetype), 0);
     assert.equal(Q.duCamp(etat, 'joueurs').length, n);
-    assert.equal(ennemis.length, n);
     assert.equal(ennemis.filter((e) => e.archetype === 'chef-des-affames').length, 1);
-    assert.equal(ennemis.filter((e) => e.archetype === 'affame').length, n - 1);
+    assert.ok(ennemis.some((e) => Q.armeDeTir(etat, e)), 'au moins un ennemi avec un arc');
+    assert.ok(depense <= Math.max(budget, menace('chef-des-affames') + menace('archer-affame')), `${n} personnages : budget dépassé`);
+    assert.ok(budget - depense < menace(m.ennemis.troupe), `${n} personnages : budget mal dépensé`);
     assert.equal(etat.mission.nom, 'Ouvrir le camp');
     assert.deepEqual([etat.attente, etat.phase, etat.round], ['joueurs', 'mouvement', 1]);
   }
+  // 30 % plus fort qu'avant le 6 décembre (85 points pour 4) : un ennemi de plus à 4.
+  assert.equal(budgetDeMenace(m, 4), m.ennemis.budget);
+  assert.equal(Q.duCamp(creerPartie(donnees, { graine: 'compo-4', personnages: 4 }), 'ennemis').length, 5);
+});
+
+test('corps à corps : deux armes et une main libre donnent une attaque de plus, numérotée dans l\'événement', () => {
+  const etat = combatDEssai([unite('joueurs', 'jeune-loup', 12, 20, { profil: { INI: 5 } }), unite('ennemis', 'affame', 12, 19)], { alea: aleaPour([1, 1, 1]) });
+  assert.equal(Q.nombreAttaques(etat, trouver(etat, 'p1')), 2);
+  const r = avancerJusqua(jouer(etat, { type: 'pret', joueur: 'j1' }).etat, (e) => e.camp === 'ennemis');
+  const coups = r.evenements.filter((e) => e.type === 'coup' && e.id === 'p1');
+  assert.deepEqual(coups.map((c) => [c.arme, c.numero, c.sur]), [['hache', 1, 2], ['dague', 2, 2]]);
+  // Un bouclier occupe la main : une seule attaque.
+  const sergent = combatDEssai([unite('joueurs', 'sergent', 12, 20), unite('ennemis', 'affame', 12, 19)]);
+  assert.equal(Q.nombreAttaques(sergent, trouver(sergent, 'p1')), 1);
 });
 
 test('mission 1 : les deux camps se déploient à 16 m l\'un de l\'autre', () => {

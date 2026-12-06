@@ -261,7 +261,13 @@ function fiche(etat, u, etiquette) {
     else if (u.tour.bouge) marques.push('a bougé');
     if (u.tour.tire) marques.push('a tiré');
   }
-  const profil = LETTRES.map((c) => `<span${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${NOMS_CARAC[c] ?? c} ${u.profil[c]}</span>`).join(' ');
+  const attaques = Q.nombreAttaques(etat, u);
+  const profil = LETTRES.map((c) => {
+    if (c === 'ATT' && attaques > u.profil.ATT) {
+      return `<span class="bonus" title="Deux armes et une main libre : +1 attaque">ATT ${u.profil.ATT}+${attaques - u.profil.ATT}</span>`;
+    }
+    return `<span${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${NOMS_CARAC[c] ?? c} ${u.profil[c]}</span>`;
+  }).join(' ');
   const equipement = u.equipement.map((id) => etat.regles.armes[id]?.nom ?? etat.regles.armures[id]?.nom ?? id).join(', ');
   li.innerHTML = `
     <div class="fiche-tete"><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>
@@ -303,6 +309,8 @@ function afficherFrise(etat) {
     if (u.tour.charge && u.tour.engage) raisons.push('charge');
     if (u.tour.releve) raisons.push('vient de se relever');
     if (Q.armesMelee(etat, u)[0].codes.dernier) raisons.push('arme lourde');
+    const n = Q.nombreAttaques(etat, u);
+    if (n > 1) raisons.push(`${n} attaques`);
     li.textContent = `${u.nom} · INI ${u.profil.INI}${raisons.length ? ` · ${raisons.join(', ')}` : ''}`;
     return li;
   }));

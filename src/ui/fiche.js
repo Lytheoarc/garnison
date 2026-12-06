@@ -34,7 +34,8 @@ function lignesCombat(etat, u) {
   const n = Q.nombreAttaques(etat, u);
   const deuxArmes = n > u.profil.ATT;
   const lignes = [];
-  lignes.push(`Corps à corps : ${n} attaque${n > 1 ? 's' : ''} (${armes[0].nom.toLowerCase()}${deuxArmes && armes[1] ? ` puis ${armes[1].nom.toLowerCase()}` : ''}), Force ${forceArme(armes[0], u.profil.FOR)}`);
+  const pourquoi = deuxArmes ? ` : ATT ${u.profil.ATT}, +1 avec deux armes et une main libre` : '';
+  lignes.push(`Corps à corps : ${n} attaque${n > 1 ? 's' : ''} par phase de corps à corps (${armes[0].nom.toLowerCase()}${deuxArmes && armes[1] ? ` puis ${armes[1].nom.toLowerCase()}` : ''})${pourquoi}, Force ${forceArme(armes[0], u.profil.FOR)}`);
   const base = Q.sauvegardeBase(etat, u);
   const protections = Q.armures(etat, u).map((a) => a.nom.toLowerCase());
   lignes.push(`Sauvegarde : ${base == null ? 'aucune' : `${seuilSauvegarde(regle, base, regle.sauvegarde.forceSansMalus)}+ contre une Force de ${regle.sauvegarde.forceSansMalus} ou moins${protections.length ? ` (${protections.join(', ')})` : ''}`}`);
