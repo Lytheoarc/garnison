@@ -33,4 +33,4 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | Ville | 10 | 10 | 12 |
 | Cité | 12 | 11 | 14 |
 
-La cité arrive vers la 12e mission, soit 4 sessions de 2 heures. Le revenu moyen est d'environ 2 100 ressources par mission : 760 de récompenses, 250 d'exploration, 1 100 de production. La simulation suppose un groupe raisonnable : il bâtit d'abord le bois et la pierre, économise pour les bâtiments requis et troque ses vivres en trop au Marché.
+La cité arrive vers la 12e mission, soit 4 sessions de 2 heures ; elle est atteinte en 12 missions ou moins dans 56 % des campagnes. Sur ces 12 premières missions, le revenu moyen est d'environ 1 700 ressources par mission : 670 de récompenses (missions ratées comprises), 250 d'exploration, 790 de production. Pour comparer, un seuil de cité à 20 bâtiments la repousse vers la 13e mission (12e à 15e pour 8 campagnes sur 10). La simulation suppose un groupe raisonnable : il bâtit d'abord le bois et la pierre, économise pour les bâtiments requis et troque ses vivres en trop au Marché.
