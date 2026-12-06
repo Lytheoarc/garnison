@@ -171,3 +171,32 @@ test('génération des cartes : densités entre 0 et 1, au plus 30 % de cases bl
     assert.ok(lieu.batiments[0] <= lieu.batiments[1], `${id} : bâtiments min > max`);
   }
 });
+
+test('codes des armes et armures : tous connus du moteur de combat', () => {
+  const connusArmes = new Set(['sauvegarde', 'assommant', 'parade', 'premier', 'deux-mains', 'dernier', 'force-premier-round', 'naturelle', 'tirs', 'sans-malus', 'lente', 'poudre', 'recharge']);
+  const connusArmures = new Set(['casque', 'lourde', 'bouclier', 'parade', 'rondache']);
+  for (const a of donnees.armes) {
+    for (const { code } of lireRegles(a.codes)) assert.ok(connusArmes.has(code), `${a.id} : code inconnu « ${code} »`);
+    if (a.type === 'tir') assert.ok(Number.isInteger(a.portee) && a.portee > 0, `${a.id} : portée manquante`);
+  }
+  for (const a of donnees.armures) {
+    for (const { code } of lireRegles(a.codes)) assert.ok(connusArmures.has(code), `${a.id} : code inconnu « ${code} »`);
+  }
+});
+
+test('missions : ennemis connus, récompense et carte complètes', () => {
+  const ennemis = new Set(donnees.ennemis.map((e) => e.id));
+  for (const [id, m] of Object.entries(donnees.missions)) {
+    if (id.startsWith('_')) continue;
+    assert.ok(ennemis.has(m.ennemis.chef) && ennemis.has(m.ennemis.troupe), `${id} : ennemi inconnu`);
+    assert.ok(Number.isInteger(m.recompense.ecus), `${id} : récompense en écus manquante`);
+    for (const champ of ['arbres', 'rochers', 'murets', 'batiments']) assert.ok(m.carte[champ] !== undefined, `${id} : carte.${champ} manque`);
+  }
+});
+
+test('noms des recrues : assez de prénoms et de surnoms, sans doublon', () => {
+  const { prenoms, surnoms } = donnees.noms;
+  assert.ok(prenoms.length >= 12 && surnoms.length >= 6);
+  assert.equal(new Set(prenoms).size, prenoms.length);
+  assert.equal(new Set(surnoms).size, surnoms.length);
+});

@@ -1,18 +1,55 @@
-// Dessin 2D du plateau sur un canvas : cases, rochers, portée de déplacement, pion.
+// Dessin 2D du combat sur un canvas : terrain, hauteur, portées, flèches de charge et de tir,
+// personnages et animations simples (déplacement, projectile, coup, texte flottant).
 // Graphismes de travail : formes simples jusqu'au point de contrôle V1.
+// Aucune règle ici : le plateau dessine ce que l'interface lui donne.
 
 import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '../core/hex.js';
 
 const COULEURS = {
   sol: '#2a261d',
   bord: '#3b352a',
-  rocher: '#5c5648',
-  portee: 'rgba(201, 162, 90, 0.28)',
+  arbre: '#3f6b3a',
+  rocher: '#6a6354',
+  muret: '#8b7a5c',
+  mur: '#9a907c',
+  ruine: '#4a4134',
+  eau: '#2f4f66',
+  etage: '#4d4536',
+  echelle: '#d8c79a',
+  marche: 'rgba(214, 178, 96, 0.40)',
+  course: 'rgba(205, 92, 52, 0.24)',
   survol: '#e8e0cc',
   joueur: '#5b8fd6',
-  pionBouge: '#3d5f8f',
+  joueurFait: '#3b5d8c',
+  ennemi: '#c0563f',
+  ennemiFait: '#8a3e2e',
+  selection: '#f4ecd6',
+  cibleOk: '#7fbf6a',
+  cibleTir: '#e3c06d',
+  rouge: '#e0644f',
   texte: '#16140f',
 };
+
+const MS_PAR_CASE = 85;
+
+/**
+ * Étiquette courte de chaque personnage : l'initiale du prénom, ou le numéro d'un ennemi ;
+ * deux prénoms qui commencent par la même lettre reçoivent aussi leur rang dans le groupe.
+ */
+export function etiquettes(etat) {
+  const resultat = new Map();
+  const groupe = etat.combattants.filter((u) => u.camp === 'joueurs');
+  const initiales = groupe.map((u) => u.nom[0].toUpperCase());
+  groupe.forEach((u, i) => {
+    const doublon = initiales.filter((x) => x === initiales[i]).length > 1;
+    resultat.set(u.id, doublon ? `${initiales[i]}${i + 1}` : initiales[i]);
+  });
+  for (const u of etat.combattants.filter((c) => c.camp === 'ennemis')) {
+    const numero = u.nom.match(/\d+$/);
+    resultat.set(u.id, numero ? numero[0] : u.nom[0].toUpperCase());
+  }
+  return resultat;
+}
 
 export class Plateau {
   constructor(canvas) {
@@ -20,6 +57,9 @@ export class Plateau {
     this.ctx = canvas.getContext('2d');
     this.taille = 14;
     this.origine = { x: 0, y: 0 };
+    this.animations = [];
+    this.source = null;
+    this.boucle = null;
   }
 
   /** Recalcule la taille des cases pour que toute la carte tienne dans le canvas. */
@@ -51,38 +91,375 @@ export class Plateau {
     return dansLaCarte(carte, c.q, c.r) ? c : null;
   }
 
-  hexagone(q, r, remplissage, trait, epaisseur = 1) {
+  /** Position d'une case à l'écran (pour placer une infobulle). */
+  ecran(q, r) {
+    return this.pixel(q, r);
+  }
+
+  hexagone(q, r, remplissage, trait, epaisseur = 1, echelle = 1) {
     const { x, y } = this.pixel(q, r);
     const ctx = this.ctx;
     ctx.beginPath();
-    coins(x, y, this.taille - 0.5).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    coins(x, y, (this.taille - 0.5) * echelle).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.closePath();
     if (remplissage) { ctx.fillStyle = remplissage; ctx.fill(); }
     if (trait) { ctx.strokeStyle = trait; ctx.lineWidth = epaisseur; ctx.stroke(); }
   }
 
-  dessiner(etat, { portee = new Map(), survol = null } = {}) {
+  // ---------- Animations ----------
+
+  /**
+   * Programme les animations d'une liste d'événements, les unes après les autres.
+   * Rend la durée totale en millisecondes.
+   */
+  animer(evenements, etat, avant) {
+    const maintenant = performance.now();
+    let t = 0;
+    const position = (id) => {
+      const u = etat.combattants.find((c) => c.id === id) ?? avant?.combattants.find((c) => c.id === id);
+      return u ? { q: u.q, r: u.r } : null;
+    };
+    const texte = (id, mot, couleur, decalage = 0) => {
+      const p = position(id);
+      if (p) this.animations.push({ type: 'texte', ...p, mot, couleur, debut: maintenant + t + decalage, duree: 900 });
+    };
+    for (const e of evenements) {
+      switch (e.type) {
+        case 'deplacement': {
+          const duree = (e.chemin.length - 1) * MS_PAR_CASE;
+          this.animations.push({ type: 'glisse', id: e.id, chemin: e.chemin, debut: maintenant + t, duree });
+          t += duree;
+          break;
+        }
+        case 'tir': {
+          const de = position(e.id);
+          const vers = position(e.cible);
+          if (de && vers) this.animations.push({ type: 'projectile', de, vers, debut: maintenant + t, duree: 280, couleur: COULEURS.cibleTir });
+          t += 300;
+          if (!e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
+          else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
+          else if (!e.blesser?.ok) texte(e.cible, 'Sans effet', COULEURS.survol);
+          t += 120;
+          break;
+        }
+        case 'coup': {
+          const vers = position(e.cible);
+          if (vers) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t, duree: 320 });
+          if (e.toucher && !e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
+          else if (e.parade?.ok) texte(e.cible, 'Paré', COULEURS.cibleTir);
+          else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
+          else if (e.blesser && !e.blesser.ok) texte(e.cible, 'Sans effet', COULEURS.survol);
+          t += 420;
+          break;
+        }
+        case 'blessure':
+          if (e.etat === 'a-terre') texte(e.id, 'À terre', COULEURS.rouge);
+          else if (e.etat === 'sonne') texte(e.id, 'Sonné', COULEURS.rouge);
+          else if (!e.jets.length) texte(e.id, '-1 PV', COULEURS.rouge);
+          t += 200;
+          break;
+        case 'hors-de-combat': {
+          const p = position(e.id);
+          const u = etat.combattants.find((c) => c.id === e.id);
+          // Le personnage reste visible jusqu'au coup qui le met hors de combat.
+          if (p && t > 0) this.animations.push({ type: 'fantome', ...p, camp: u?.camp, debut: maintenant, duree: t });
+          if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
+          texte(e.id, 'Hors de combat', COULEURS.rouge);
+          t += 350;
+          break;
+        }
+        case 'chute': texte(e.id, 'Chute', COULEURS.rouge); t += 300; break;
+        case 'fuite': texte(e.id, 'Fuit', COULEURS.rouge); t += 200; break;
+        case 'test':
+          texte(e.id, e.reussi ? 'Réussi' : 'Raté', e.reussi ? COULEURS.cibleOk : COULEURS.rouge);
+          t += 350;
+          break;
+        case 'etat':
+          texte(e.id, e.apres === 'debout' ? 'Se relève' : 'À terre', COULEURS.survol);
+          t += 300;
+          break;
+        case 'charge': texte(e.id, 'Charge', COULEURS.cibleOk); break;
+        case 'phase': t += 450; break;
+        case 'ordre': t += 300; break;
+        default: break;
+      }
+    }
+    this.lancerBoucle();
+    return t;
+  }
+
+  /** Temps restant avant la fin de toutes les animations, en millisecondes. */
+  restant() {
+    const maintenant = performance.now();
+    return Math.max(0, ...this.animations.map((a) => a.debut + a.duree - maintenant));
+  }
+
+  lancerBoucle() {
+    if (this.boucle || !this.source) return;
+    const image = () => {
+      const maintenant = performance.now();
+      this.animations = this.animations.filter((a) => a.debut + a.duree > maintenant);
+      const { etat, vue } = this.source();
+      this.dessiner(etat, vue);
+      this.boucle = this.animations.length ? requestAnimationFrame(image) : null;
+    };
+    this.boucle = requestAnimationFrame(image);
+  }
+
+  /** Position affichée d'un personnage : le long de son chemin tant qu'il glisse. */
+  positionAffichee(u, maintenant) {
+    // La plus ancienne glissade pas encore terminée décide de la position.
+    const enCours = this.animations.filter((a) => a.type === 'glisse' && a.id === u.id).sort((a, b) => a.debut - b.debut);
+    if (!enCours.length) return this.pixel(u.q, u.r);
+    const a = enCours[0];
+    const k = Math.min(1, Math.max(0, (maintenant - a.debut) / Math.max(1, a.duree)));
+    const n = a.chemin.length - 1;
+    const i = Math.min(n - 1, Math.floor(k * n));
+    const f = k * n - i;
+    const p0 = this.pixel(a.chemin[i].q, a.chemin[i].r);
+    const p1 = this.pixel(a.chemin[Math.min(n, i + 1)].q, a.chemin[Math.min(n, i + 1)].r);
+    return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f };
+  }
+
+  // ---------- Dessin ----------
+
+  /**
+   * vue : { selection, portee (Map clé → nœud avec mode), ciblesOk (Set d'ids), ciblesTir (Set d'ids),
+   *         fleche { de, vers, possible, texte }, survol, choix (Set d'ids) }
+   */
+  dessiner(etat, vue = {}) {
     const ctx = this.ctx;
     const rect = this.canvas.getBoundingClientRect();
     ctx.clearRect(0, 0, rect.width, rect.height);
-    const rochers = new Set(etat.carte.obstacles);
-    for (const c of toutesLesCases(etat.carte)) {
-      const k = cle(c.q, c.r);
-      this.hexagone(c.q, c.r, rochers.has(k) ? COULEURS.rocher : COULEURS.sol, COULEURS.bord);
-      if (portee.has(k)) this.hexagone(c.q, c.r, COULEURS.portee, null);
+    const maintenant = performance.now();
+    const { carte } = etat;
+    const { portee = new Map(), survol = null } = vue;
+
+    // Terrain
+    for (const c of toutesLesCases(carte)) {
+      const i = this.index(carte, c.q, c.r);
+      const type = carte.types[i];
+      const h = carte.h[i];
+      this.hexagone(c.q, c.r, h > 0 ? COULEURS.etage : (type === 'mur' ? COULEURS.mur : type === 'rocher' ? COULEURS.rocher : type === 'ruine' ? COULEURS.ruine : type.startsWith('eau') ? COULEURS.eau : COULEURS.sol), COULEURS.bord);
+      if (h > 0) this.hexagone(c.q, c.r, null, '#857558', 1, 0.72);
+      if (type === 'arbre') this.rond(c.q, c.r, 0.45, COULEURS.arbre);
+      if (type === 'muret') this.trait(c.q, c.r, COULEURS.muret);
+      if (type === 'ruine') this.gravats(c.q, c.r);
+      if (carte.acces[cle(c.q, c.r)] === 'echelle') this.echelle(c.q, c.r);
     }
-    if (survol && portee.has(cle(survol.q, survol.r))) this.hexagone(survol.q, survol.r, null, COULEURS.survol, 2);
-    for (const p of etat.pions) {
-      const { x, y } = this.pixel(p.q, p.r);
-      ctx.beginPath();
-      ctx.arc(x, y, this.taille * 0.62, 0, Math.PI * 2);
-      ctx.fillStyle = p.aBouge ? COULEURS.pionBouge : COULEURS.joueur;
-      ctx.fill();
-      ctx.fillStyle = COULEURS.texte;
-      ctx.font = `bold ${Math.round(this.taille * 0.7)}px system-ui, sans-serif`;
+
+    // Portée de déplacement
+    for (const [k, n] of portee) {
+      const [q, r] = k.split(',').map(Number);
+      this.hexagone(q, r, n.mode === 'course' ? COULEURS.course : COULEURS.marche, null);
+    }
+    if (survol) this.hexagone(survol.q, survol.r, null, COULEURS.survol, 2);
+
+    // Flèche de charge ou de tir
+    if (vue.fleche) this.fleche(vue.fleche);
+
+    // Personnages
+    const noms = etiquettes(etat);
+    for (const u of etat.combattants) {
+      if (u.etat === 'hors-de-combat' || u.etat === 'enfui') continue;
+      this.personnage(u, vue, maintenant, noms.get(u.id));
+    }
+
+    // Animations par-dessus
+    for (const a of this.animations) {
+      if (maintenant < a.debut) continue;
+      const k = (maintenant - a.debut) / a.duree;
+      if (a.type === 'projectile') this.projectile(a, k);
+      else if (a.type === 'impact') this.impact(a, k);
+      else if (a.type === 'croix') this.croix(a, k);
+      else if (a.type === 'fantome' && k < 1) this.rond(a.q, a.r, 0.6, a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi);
+      else if (a.type === 'texte') this.texteFlottant(a, k);
+    }
+  }
+
+  index(carte, q, r) {
+    const ligne = r;
+    const colonne = q + (r - (r & 1)) / 2;
+    return ligne * carte.largeur + colonne;
+  }
+
+  rond(q, r, rayon, couleur) {
+    const { x, y } = this.pixel(q, r);
+    this.ctx.beginPath();
+    this.ctx.arc(x, y, this.taille * rayon, 0, Math.PI * 2);
+    this.ctx.fillStyle = couleur;
+    this.ctx.fill();
+  }
+
+  trait(q, r, couleur) {
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    ctx.strokeStyle = couleur;
+    ctx.lineWidth = Math.max(2, this.taille * 0.28);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - this.taille * 0.55, y);
+    ctx.lineTo(x + this.taille * 0.55, y);
+    ctx.stroke();
+  }
+
+  gravats(q, r) {
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    ctx.fillStyle = '#6d6150';
+    for (const [dx, dy] of [[-0.35, -0.2], [0.25, -0.3], [0.05, 0.25], [-0.25, 0.3], [0.38, 0.15]]) {
+      ctx.fillRect(x + dx * this.taille - 1.5, y + dy * this.taille - 1.5, 3, 3);
+    }
+  }
+
+  echelle(q, r) {
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    const t = this.taille;
+    ctx.strokeStyle = COULEURS.echelle;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - t * 0.22, y - t * 0.5);
+    ctx.lineTo(x - t * 0.22, y + t * 0.5);
+    ctx.moveTo(x + t * 0.22, y - t * 0.5);
+    ctx.lineTo(x + t * 0.22, y + t * 0.5);
+    for (let i = -2; i <= 2; i++) {
+      ctx.moveTo(x - t * 0.22, y + i * t * 0.2);
+      ctx.lineTo(x + t * 0.22, y + i * t * 0.2);
+    }
+    ctx.stroke();
+  }
+
+  personnage(u, vue, maintenant, lettre) {
+    const ctx = this.ctx;
+    const { x, y } = this.positionAffichee(u, maintenant);
+    const t = this.taille;
+    const fait = u.tour && (u.tour.bouge || u.tour.tire);
+    const couleur = u.camp === 'joueurs' ? (fait ? COULEURS.joueurFait : COULEURS.joueur) : (fait ? COULEURS.ennemiFait : COULEURS.ennemi);
+    const couche = u.etat === 'a-terre' || u.etat === 'sonne';
+
+    // Anneaux : sélection, cible possible
+    if (vue.selection === u.id) this.anneau(x, y, t * 0.86, COULEURS.selection, 2.5);
+    if (vue.ciblesOk?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleOk, 2);
+    if (vue.ciblesTir?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleTir, 2);
+    if (vue.choix?.has(u.id)) this.anneau(x, y, t * 0.92, COULEURS.cibleTir, 3);
+
+    ctx.beginPath();
+    if (couche) ctx.ellipse(x, y + t * 0.12, t * 0.66, t * 0.36, 0, 0, Math.PI * 2);
+    else ctx.arc(x, y, t * 0.6, 0, Math.PI * 2);
+    ctx.fillStyle = couleur;
+    ctx.fill();
+    if (u.comportement === 'chef') this.anneau(x, y, t * 0.6, '#f0d27a', 2);
+
+    ctx.fillStyle = COULEURS.texte;
+    ctx.font = `bold ${Math.max(8, Math.round(t * (lettre.length > 1 ? 0.5 : 0.66)))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lettre, x, y + 1 + (couche ? t * 0.1 : 0));
+
+    // Marques d'état
+    const marque = u.fuite ? '!' : u.etat === 'sonne' ? '~' : u.etat === 'a-terre' ? '↓' : null;
+    if (marque) {
+      ctx.fillStyle = COULEURS.rouge;
+      ctx.font = `bold ${Math.max(8, Math.round(t * 0.6))}px system-ui, sans-serif`;
+      ctx.fillText(marque, x + t * 0.62, y - t * 0.55);
+    }
+  }
+
+  anneau(x, y, rayon, couleur, epaisseur) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.arc(x, y, rayon, 0, Math.PI * 2);
+    ctx.strokeStyle = couleur;
+    ctx.lineWidth = epaisseur;
+    ctx.stroke();
+  }
+
+  /** Flèche d'un personnage vers sa cible, avec un texte au milieu. Verte si possible, rouge sinon. */
+  fleche({ de, vers, possible, texte, couleur }) {
+    const ctx = this.ctx;
+    const a = this.pixel(de.q, de.r);
+    const b = this.pixel(vers.q, vers.r);
+    const teinte = couleur ?? (possible ? COULEURS.cibleOk : COULEURS.rouge);
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const fin = { x: b.x - Math.cos(angle) * this.taille * 0.7, y: b.y - Math.sin(angle) * this.taille * 0.7 };
+    ctx.strokeStyle = teinte;
+    ctx.fillStyle = teinte;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(possible ? [] : [6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(fin.x, fin.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(fin.x, fin.y);
+    ctx.lineTo(fin.x - Math.cos(angle - 0.45) * 10, fin.y - Math.sin(angle - 0.45) * 10);
+    ctx.lineTo(fin.x - Math.cos(angle + 0.45) * 10, fin.y - Math.sin(angle + 0.45) * 10);
+    ctx.closePath();
+    ctx.fill();
+    if (texte) {
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      ctx.font = '600 12px system-ui, sans-serif';
+      const largeur = ctx.measureText(texte).width + 10;
+      ctx.fillStyle = 'rgba(22, 20, 15, 0.88)';
+      ctx.fillRect(mx - largeur / 2, my - 10, largeur, 20);
+      ctx.fillStyle = teinte;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(p.nom[0], x, y + 1);
+      ctx.fillText(texte, mx, my);
     }
+  }
+
+  projectile(a, k) {
+    if (k > 1) return;
+    const p0 = this.pixel(a.de.q, a.de.r);
+    const p1 = this.pixel(a.vers.q, a.vers.r);
+    const x = p0.x + (p1.x - p0.x) * k;
+    const y = p0.y + (p1.y - p0.y) * k;
+    const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+    const ctx = this.ctx;
+    ctx.strokeStyle = a.couleur;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - Math.cos(angle) * 10, y - Math.sin(angle) * 10);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+
+  impact(a, k) {
+    const { x, y } = this.pixel(a.q, a.r);
+    this.anneau(x, y, this.taille * (0.5 + k * 0.6), `rgba(244, 236, 214, ${1 - k})`, 2);
+  }
+
+  croix(a, k) {
+    const { x, y } = this.pixel(a.q, a.r);
+    const ctx = this.ctx;
+    const t = this.taille * 0.5;
+    ctx.strokeStyle = `rgba(224, 100, 79, ${1 - k})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x - t, y - t);
+    ctx.lineTo(x + t, y + t);
+    ctx.moveTo(x + t, y - t);
+    ctx.lineTo(x - t, y + t);
+    ctx.stroke();
+  }
+
+  texteFlottant(a, k) {
+    const { x, y } = this.pixel(a.q, a.r);
+    const ctx = this.ctx;
+    ctx.globalAlpha = Math.max(0, 1 - k * k);
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(22, 20, 15, 0.9)';
+    const yy = y - this.taille * (1 + k * 1.2);
+    ctx.strokeText(a.mot, x, yy);
+    ctx.fillStyle = a.couleur;
+    ctx.fillText(a.mot, x, yy);
+    ctx.globalAlpha = 1;
   }
 }

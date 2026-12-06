@@ -1,0 +1,80 @@
+{
+  "_aide": "Règles chiffrées du combat. Distances en mètres : 1 case = 1 m. Un seuil est le résultat de D6 à égaler ou dépasser.",
+  "roundsMax": 10,
+  "hauteurDesYeux": 1,
+  "course": {
+    "multiplicateur": 2,
+    "interditeSiEnnemiA": 8
+  },
+  "charge": {
+    "multiplicateur": 2
+  },
+  "toucherTir": {
+    "1": 6,
+    "2": 5,
+    "3": 4,
+    "4": 3,
+    "auDela": 2
+  },
+  "modificateursTir": {
+    "couvert": -1,
+    "longuePortee": -1,
+    "tireurABouge": -1,
+    "grandeCible": 1
+  },
+  "toucherMelee": {
+    "base": 4,
+    "meilleur": 3,
+    "pire": 5
+  },
+  "blesser": {
+    "egalite": 4,
+    "mini": 2,
+    "maxi": 6,
+    "impossibleAEcart": 4
+  },
+  "critique": {
+    "de": 6,
+    "blessures": 2
+  },
+  "sauvegarde": {
+    "forceSansMalus": 3
+  },
+  "jetDeBlessure": {
+    "1": "a-terre",
+    "2": "a-terre",
+    "3": "sonne",
+    "4": "sonne",
+    "5": "hors-de-combat",
+    "6": "hors-de-combat"
+  },
+  "casque": {
+    "seuil": 4
+  },
+  "deroute": {
+    "ennemis": 25,
+    "joueurs": 50
+  },
+  "meneur": {
+    "portee": 6
+  },
+  "seulContrePlusieurs": {
+    "porteeAllie": 6,
+    "ennemis": 2
+  },
+  "fuite": {
+    "distance": "2D6"
+  },
+  "chute": {
+    "coups": "D3"
+  },
+  "bonusRecrue": [
+    "MV",
+    "MEL",
+    "TIR",
+    "FOR",
+    "ROB",
+    "INI",
+    "SF"
+  ]
+}

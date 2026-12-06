@@ -1,87 +1,60 @@
-// État de partie, actions du socle et boucle locale.
+// État de partie : création, actions refusées, dés dans l'état, sauvegarde et boucle locale.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { creerPartie, appliquer, casesAccessibles, exporter, importer } from '../src/core/etat.js';
-import { cle, distance } from '../src/core/hex.js';
+import { creerPartie, appliquer, exporter, importer, VERSION_ETAT } from '../src/core/etat.js';
 import { SessionLocale } from '../src/net/session-locale.js';
+import { jouerUnPas } from '../src/core/autojeu.js';
+import { donnees } from './outils-combat.mjs';
 
-test('même graine, même carte', () => {
-  assert.deepEqual(creerPartie({ graine: 'x' }), creerPartie({ graine: 'x' }));
-  assert.notDeepEqual(creerPartie({ graine: 'x' }).carte.obstacles, creerPartie({ graine: 'y' }).carte.obstacles);
+test('même graine, même partie ; graine différente, autre carte', () => {
+  assert.deepEqual(creerPartie(donnees, { graine: 'x' }), creerPartie(donnees, { graine: 'x' }));
+  assert.notDeepEqual(creerPartie(donnees, { graine: 'x' }).carte, creerPartie(donnees, { graine: 'y' }).carte);
 });
 
-test('l\'état est sérialisable : export puis import le rendent à l\'identique', () => {
-  const etat = creerPartie({ graine: 'sauvegarde' });
+test('l\'état est sérialisable, en début comme en plein combat', () => {
+  let etat = creerPartie(donnees, { graine: 'sauvegarde' });
   assert.deepEqual(importer(exporter(etat)), etat);
-  assert.throws(() => importer('pas du json'));
-  assert.throws(() => importer('{"version": 99}'));
+  for (let i = 0; i < 25 && !etat.issue; i++) etat = jouerUnPas(etat).etat;
+  assert.deepEqual(importer(exporter(etat)), etat);
+  assert.equal(etat.version, VERSION_ETAT);
 });
 
-test('déplacer la recrue dans sa portée', () => {
-  const etat = creerPartie({ graine: 'deplacement' });
-  const pion = etat.pions[0];
-  const [cible, metres] = [...casesAccessibles(etat, 'p1')].find(([, m]) => m === 4);
-  const [q, r] = cible.split(',').map(Number);
-  const { etat: apres, evenements } = appliquer(etat, { type: 'deplacer', pion: 'p1', q, r });
-  assert.equal(evenements[0].type, 'deplacement');
-  assert.equal(evenements[0].metres, metres);
-  assert.deepEqual([apres.pions[0].q, apres.pions[0].r], [q, r]);
-  assert.equal(distance(pion, apres.pions[0]), 4);
+test('une sauvegarde illisible ou d\'une ancienne version est refusée', () => {
+  assert.throws(() => importer('pas du json'), /illisible/);
+  assert.throws(() => importer('{"version": 1, "carte": {}, "pions": [], "alea": 3}'), /incompatible/);
 });
 
-test('appliquer ne modifie jamais l\'état reçu', () => {
-  const etat = creerPartie({ graine: 'pur' });
-  const copie = structuredClone(etat);
-  const [cible] = casesAccessibles(etat, 'p1').keys();
-  const [q, r] = cible.split(',').map(Number);
-  appliquer(etat, { type: 'deplacer', pion: 'p1', q, r });
-  appliquer(etat, { type: 'lancer', expression: '2D6' });
-  appliquer(etat, { type: 'finir-tour' });
-  assert.deepEqual(etat, copie);
-});
-
-test('refus : trop loin, sur un rocher, deux fois dans le même tour', () => {
-  const etat = creerPartie({ graine: 'refus' });
-  const p = etat.pions[0];
-  const loin = appliquer(etat, { type: 'deplacer', pion: 'p1', q: p.q, r: p.r - 6 });
-  assert.equal(loin.evenements[0].type, 'refus');
-  assert.equal(loin.etat, etat);
-  const [rq, rr] = etat.carte.obstacles[0].split(',').map(Number);
-  assert.ok(!casesAccessibles(etat, 'p1').has(cle(rq, rr)));
-  const [cible] = casesAccessibles(etat, 'p1').keys();
-  const [q, r] = cible.split(',').map(Number);
-  const une = appliquer(etat, { type: 'deplacer', pion: 'p1', q, r }).etat;
-  const deux = appliquer(une, { type: 'deplacer', pion: 'p1', q: p.q, r: p.r });
-  assert.equal(deux.evenements[0].type, 'refus');
-});
-
-test('fin du tour : le pion peut rebouger', () => {
-  const etat = creerPartie({ graine: 'tour' });
-  const [cible] = casesAccessibles(etat, 'p1').keys();
-  const [q, r] = cible.split(',').map(Number);
-  const bouge = appliquer(etat, { type: 'deplacer', pion: 'p1', q, r }).etat;
-  assert.equal(casesAccessibles(bouge, 'p1').size, 0);
-  const suivant = appliquer(bouge, { type: 'finir-tour' }).etat;
-  assert.equal(suivant.tour, 2);
-  assert.ok(casesAccessibles(suivant, 'p1').size > 0);
+test('une action inconnue ou illisible est refusée sans changer l\'état', () => {
+  const etat = creerPartie(donnees, { graine: 'refus' });
+  for (const action of [{ type: 'voler' }, {}, null]) {
+    const r = appliquer(etat, action);
+    assert.equal(r.evenements[0].type, 'refus');
+    assert.equal(r.etat, etat);
+  }
 });
 
 test('les dés vivent dans l\'état : même partie, mêmes jets', () => {
-  const etat = creerPartie({ graine: 'jets' });
+  const etat = creerPartie(donnees, { graine: 'jets' });
   const a = appliquer(etat, { type: 'lancer', expression: '2D6' });
   const b = appliquer(etat, { type: 'lancer', expression: '2D6' });
   assert.deepEqual(a.evenements, b.evenements);
   assert.notEqual(a.etat.alea, etat.alea);
-  const c = appliquer(a.etat, { type: 'lancer', expression: '2D6' });
-  assert.equal(c.evenements[0].type, 'jet');
+  assert.equal(appliquer(etat, { type: 'lancer', expression: 'n\'importe quoi' }).evenements[0].type, 'refus');
+});
+
+test('la console de l\'hôte termine un combat bloqué, et c\'est noté', () => {
+  const etat = creerPartie(donnees, { graine: 'console' });
+  const r = appliquer(etat, { type: 'console', commande: 'victoire' });
+  assert.deepEqual(r.evenements.map((e) => e.type), ['console', 'fin']);
+  assert.equal(r.etat.issue.raison, 'console');
 });
 
 test('la boucle locale applique les actions et prévient les écouteurs', () => {
-  const session = new SessionLocale(creerPartie({ graine: 'session' }));
+  const session = new SessionLocale(creerPartie(donnees, { graine: 'session' }));
   const recus = [];
-  session.ecouter((etat, evenements) => recus.push([etat.tour, evenements[0].type]));
-  session.envoyer({ type: 'finir-tour' });
+  session.ecouter((etat, evenements) => recus.push(evenements[0].type));
+  session.envoyer({ type: 'pret', joueur: 'j1' });
   session.envoyer({ type: 'inconnue' });
-  assert.deepEqual(recus, [[2, 'tour'], [2, 'refus']]);
-  assert.equal(session.etat.tour, 2);
+  assert.deepEqual(recus, ['pret', 'refus']);
+  assert.equal(session.etat.phase, 'tir');
 });

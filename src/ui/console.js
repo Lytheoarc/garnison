@@ -1,14 +1,17 @@
 // Console de développement (réservée à l'hôte une fois le réseau branché).
 // S'ouvre avec le bouton « Console » ou la touche en haut à gauche du clavier.
+// Elle termine un combat bloqué (victoire ou repli) ; chaque usage est noté dans le journal.
 
-import { creerPartie, exporter, importer } from '../core/etat.js';
+import { exporter, importer } from '../core/etat.js';
 
 const AIDE = [
   'aide : cette liste',
   'de 2D6 : lance des dés (D6, 2D6, D3+1, D66…)',
-  'deplacer q r : déplace la recrue vers la case (q, r)',
-  'tour : termine le tour',
-  'nouvelle [graine] : nouvelle partie, avec la graine donnée ou au hasard',
+  'nouvelle [personnages] [graine] : nouvelle mission, 2 à 6 personnages',
+  'auto : le groupe joue tout seul (ou reprend la main)',
+  'avancer : fait un pas du déroulement automatique',
+  'victoire : termine le combat par une victoire (noté au journal)',
+  'repli : termine le combat par un repli (noté au journal)',
   'graine : affiche la graine de la partie',
   'etat : affiche l\'état de la partie',
   'exporter : copie la sauvegarde en texte',
@@ -16,11 +19,12 @@ const AIDE = [
 ];
 
 export class ConsoleDeDeveloppement {
-  constructor({ panneau, sortie, formulaire, saisie }, session) {
+  constructor({ panneau, sortie, formulaire, saisie }, session, commandes = {}) {
     this.panneau = panneau;
     this.sortie = sortie;
     this.saisie = saisie;
     this.session = session;
+    this.commandes = commandes;
     formulaire.addEventListener('submit', (e) => {
       e.preventDefault();
       const ligne = saisie.value.trim();
@@ -55,20 +59,31 @@ export class ConsoleDeDeveloppement {
         case 'des':
           session.envoyer({ type: 'lancer', expression: args.join('') || 'D6' });
           break;
-        case 'deplacer':
-          session.envoyer({ type: 'deplacer', pion: 'p1', q: Number(args[0]), r: Number(args[1]) });
+        case 'nouvelle': {
+          const personnages = Number(args[0]);
+          const avecNombre = Number.isInteger(personnages) && personnages >= 2 && personnages <= 6;
+          const graine = (avecNombre ? args.slice(1) : args).join(' ');
+          this.commandes.nouvelle?.({ personnages: avecNombre ? personnages : 4, graine });
+          this.ecrire(`Nouvelle mission, graine ${session.etat.graine}.`);
           break;
-        case 'tour':
-          session.envoyer({ type: 'finir-tour' });
+        }
+        case 'auto': {
+          const actif = this.commandes.basculerAuto?.();
+          this.ecrire(actif ? 'Le groupe joue tout seul. Tape « auto » pour reprendre la main.' : 'Le groupe vous rend la main.');
           break;
-        case 'nouvelle':
-          session.remplacer(creerPartie({ graine: args.join(' ') || `partie-${Date.now().toString(36)}` }), 'nouvelle-partie');
+        }
+        case 'avancer':
+          session.envoyer({ type: 'avancer' });
+          break;
+        case 'victoire':
+        case 'repli':
+          session.envoyer({ type: 'console', commande: commande.toLowerCase() });
           break;
         case 'graine':
           this.ecrire(`graine : ${session.etat.graine}`);
           break;
         case 'etat':
-          this.ecrire(JSON.stringify(session.etat));
+          this.ecrire(JSON.stringify({ ...session.etat, carte: '…', regles: '…' }));
           break;
         case 'exporter': {
           const texte = exporter(session.etat);

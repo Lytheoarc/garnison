@@ -10,12 +10,12 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 | Dossier | Contenu |
 | --- | --- |
 | `index.html`, `style.css` | la page du jeu |
-| `src/core/` | les règles : état de partie, dés à graine, grille hexagonale, données |
+| `src/core/` | les règles : état de partie, dés à graine, grille hexagonale, données, carte de combat, combat, IA |
 | `src/net/` | les sessions : boucle locale, puis réseau pair à pair |
 | `src/render/` | le dessin 2D |
 | `src/ui/` | les panneaux, menus et la console de développement |
 | `data/` | tous les chiffres du jeu, en tableaux modifiables sans toucher au code |
-| `tools/` | outils hors jeu : simulation du rythme, dessin de la carte du monde |
+| `tools/` | outils hors jeu : simulation du rythme de la ville, simulation des combats, dessin de la carte du monde |
 | `tests/` | tests automatiques des règles et des données |
 
 ## Modifier les chiffres
@@ -31,7 +31,10 @@ Avec Node.js 22 ou plus récent, sans rien installer d'autre :
 ```
 node --test
 node tools/simulation-rythme.mjs
+node tools/simulation-combat.mjs
 ```
+
+Pour rejouer un combat précis, ajoute sa graine à l'adresse du jeu : `?graine=essai&personnages=4`.
 
 ## Mise en ligne
 

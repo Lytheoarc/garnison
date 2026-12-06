@@ -66,6 +66,19 @@ export function accessibles(carte, depart, portee, bloquees = new Set()) {
   return couts;
 }
 
+/** Cases traversées par une ligne droite de centre à centre, extrémités comprises. */
+export function ligne(a, b) {
+  const n = distance(a, b);
+  const cases = [];
+  // Léger décalage pour départager une ligne qui longe deux cases.
+  const aq = a.q + 1e-6, ar = a.r + 1e-6, bq = b.q + 1e-6, br = b.r + 1e-6;
+  for (let i = 0; i <= n; i++) {
+    const t = n === 0 ? 0 : i / n;
+    cases.push(arrondir(aq + (bq - aq) * t, ar + (br - ar) * t));
+  }
+  return cases;
+}
+
 // ---------- Pixels (affichage) ----------
 
 /** Centre d'une case en pixels, pour une taille d'hexagone (rayon) donnée. */

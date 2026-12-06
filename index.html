@@ -9,21 +9,65 @@
 </head>
 <body>
   <header class="barre">
-    <h1>Garnison</h1>
-    <span id="tour" class="tour">Tour 1</span>
-    <span id="graine" class="discret"></span>
-    <span class="espace"></span>
-    <button id="fin-du-tour" type="button">Fin du tour</button>
-    <button id="bouton-console" type="button" class="secondaire">Console</button>
+    <div class="titre-jeu">
+      <h1>Garnison</h1>
+      <span id="mission" class="discret mission"></span>
+    </div>
+    <div id="bandeau" class="bandeau" aria-live="polite">
+      <span id="bandeau-camp" class="bandeau-camp">Chargement</span>
+      <span id="bandeau-phase" class="bandeau-phase"></span>
+      <span id="bandeau-round" class="bandeau-round"></span>
+    </div>
+    <div class="actions">
+      <button id="pret" type="button" disabled>Prêt</button>
+      <button id="repli" type="button" class="secondaire">Se replier</button>
+      <button id="nouvelle" type="button" class="secondaire">Nouvelle mission</button>
+      <button id="bouton-console" type="button" class="secondaire">Console</button>
+    </div>
+    <div id="menu-nouvelle" class="menu-nouvelle" hidden>
+      <p>Nombre de personnages :</p>
+      <div class="boutons">
+        <button type="button" data-personnages="2">2</button>
+        <button type="button" data-personnages="3">3</button>
+        <button type="button" data-personnages="4">4</button>
+        <button type="button" data-personnages="5">5</button>
+        <button type="button" data-personnages="6">6</button>
+      </div>
+      <label>Graine (facultative) <input id="graine-nouvelle" autocomplete="off" spellcheck="false" placeholder="au hasard"></label>
+    </div>
   </header>
 
   <main class="jeu">
-    <canvas id="plateau" aria-label="Carte de combat"></canvas>
+    <aside class="gauche">
+      <h2>Groupe</h2>
+      <ul id="groupe" class="fiches"></ul>
+      <h2>Ennemis</h2>
+      <ul id="ennemis" class="fiches"></ul>
+    </aside>
+
+    <section class="centre">
+      <canvas id="plateau" aria-label="Carte de combat"></canvas>
+      <div id="infobulle" class="infobulle" hidden></div>
+      <div id="choix" class="panneau-choix" hidden></div>
+      <div id="fin" class="ecran-fin" hidden></div>
+    </section>
+
     <aside class="cote">
-      <h2>Journal</h2>
+      <section id="frise-bloc" class="frise-bloc" hidden>
+        <h2>Ordre des coups</h2>
+        <ol id="frise" class="frise"></ol>
+      </section>
+      <h2>Journal de combat</h2>
       <ol id="journal" class="journal"></ol>
-      <p class="discret aide">Clique une case éclairée pour déplacer la recrue (4 m par tour), puis « Fin du tour ».</p>
-      <p class="discret version">Étape 3 · socle</p>
+      <details class="aide">
+        <summary>Aide</summary>
+        <p>Cliquez un personnage du groupe pour le choisir. Les cases dorées se rejoignent en marchant, les cases orangées en courant (pas de tir ensuite).</p>
+        <p>Mouvement : les charges d'abord. Survolez un ennemi pour voir la flèche de charge et vos chances, cliquez-le pour charger. Un déplacement normal ferme les charges du tour.</p>
+        <p>Tir : survolez une cible pour voir la portée, le couvert et vos chances, cliquez-la pour tirer.</p>
+        <p>« Prêt » passe à la phase suivante. Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible.</p>
+        <p>Clic droit ou Échap : désélectionner. Touche ² : console.</p>
+      </details>
+      <p class="discret version">Étapes 4 à 6 · combat de la mission 1</p>
     </aside>
   </main>
 

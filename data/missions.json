@@ -1,0 +1,31 @@
+{
+  "_aide": "Missions écrites à la main. Le nombre d'ennemis suit le nombre de joueurs : un chef et une troupe qui complète.",
+  "mission-1": {
+    "nom": "Ouvrir le camp",
+    "lieu": "Ruines du gué",
+    "objectif": "Chasser les pillards affamés installés dans les ruines où naîtra l'avant-poste.",
+    "difficulte": 1,
+    "effectifConseille": 4,
+    "ennemis": {
+      "chef": "chef-des-affames",
+      "troupe": "affame",
+      "total": "joueurs"
+    },
+    "carte": {
+      "theme": "ruines",
+      "tour": true,
+      "batiments": [
+        2,
+        3
+      ],
+      "arbres": 0.04,
+      "rochers": 0.03,
+      "murets": 3
+    },
+    "recompense": {
+      "ecus": 20,
+      "butinParEnnemi": "D6"
+    },
+    "auDernierRound": "victoire si l'ennemi a perdu plus de combattants que le groupe"
+  }
+}

@@ -7,19 +7,23 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`archetypes.tsv`](archetypes.tsv) | profils des 11 archétypes (5 communs, 6 rares), équipement de départ, bourse, arrivée |
 | [`maximums.tsv`](maximums.tsv) | maximums des caractéristiques par peuple |
 | [`ennemis.tsv`](ennemis.tsv) | profils des Brigands et des Bêtes sauvages, comportement, coût en budget de menace |
-| [`armes.tsv`](armes.tsv) | armes : prix en écus, rareté (« commune » ou seuil du test sur 2D6), portée en mètres, Force, règles |
-| [`armures.tsv`](armures.tsv) | armures et boucliers : prix, sauvegarde, règles |
+| [`armes.tsv`](armes.tsv) | armes : prix en écus, rareté (« commune » ou seuil du test sur 2D6), portée en mètres, Force, règles, codes lus par le combat |
+| [`armures.tsv`](armures.tsv) | armures et boucliers : prix, sauvegarde, règles, codes lus par le combat |
 | [`batiments.tsv`](batiments.tsv) | les 39 bâtiments par palier de ville (37 dans la V1) : coûts, production par mission, effets |
 | [`classes.tsv`](classes.tsv) | les 15 classes : micro-bonus, bâtiment qui l'ouvre (`d-office`, ou `chapelle:2` pour un niveau 2), palier |
 | [`economie.json`](economie.json) | départ, entretien, Bois brûlé en hiver, chantiers, seuils des niveaux, fourchettes de récompense, exploration, saisons |
 | [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux et les routes en jours ; image : [`carte-du-monde.svg`](carte-du-monde.svg) |
 | [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux |
+| [`combat.json`](combat.json) | règles chiffrées du combat : rounds, course, charge, seuils de toucher, de blesser et d'armure, coup critique, jet de blessure, déroute, fuite, chute, bonus des recrues |
+| [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (ennemis, carte, récompense) |
+| [`noms.json`](noms.json) | prénoms et surnoms des recrues |
 
 ## Colonnes à connaître
 
 - **Caractéristiques** : MV mouvement, MEL mêlée, TIR tir, FOR force, ROB robustesse, PV points de vie, INI initiative, ATT attaques, SF sang-froid.
 - **Coûts et productions** : « 400 B, 200 V » se lit 400 Bois et 200 Vivres. B Bois, P Pierre, F Fer, V Vivres, R Reliques.
 - **regles1 / regles2** (bâtiments) : codes lus par le jeu et la simulation. `entretien:-25` (entretien -25 %), `bonus:ferme+boulangerie:25` (+25 % à ces bâtiments), `hiver:100` (production doublée en hiver), `anneau:1` (missions d'un anneau plus loin), `troc:2:1`, `compte:2`, `garnison:10`.
+- **codes** (armes et armures) : règles lues par le combat. `sauvegarde:-1` (l'armure de la cible perd un cran), `assommant` (un 2 au jet de blessure donne Sonné), `parade`, `premier` (frappe d'abord au premier round), `dernier`, `deux-mains`, `force-premier-round`, `tirs:2:9` (deux tirs à 9 m ou moins), `sans-malus`, `lente` (pas de tir après un déplacement), `casque`, `bouclier`, `rondache`.
 - **v1** : « oui » si l'élément fait partie du contenu minimum de la V1.
 
 ## Règles de l'économie
@@ -28,6 +32,20 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 - Une mission réussie rapporte un montant tiré entre un minimum et un maximum selon son anneau : 400 à 1 000, 500 à 1 500, 700 à 1 900, 800 à 2 400. La moyenne de chaque fourchette (700, 1 000, 1 300, 1 600) donne l'ordre de grandeur ; le jeu du groupe place le montant dans la fourchette.
 - En hiver, chaque mission brûle 300 Bois pour le chauffage. Si le Bois tombe à 0, l'événement « Le froid » oblige le groupe à choisir une perte.
 - Seuils : hameau 3 bâtiments ; village 6 et le Puits ; bourg 10 et l'Hôtel de ville ; ville 15 et les Murailles ; cité 18 et l'Arène.
+
+## Équilibre du combat
+
+`node tools/simulation-combat.mjs 300` joue 300 combats de la mission 1 par effectif, l'IA menant les deux camps. Résultat avec les valeurs actuelles :
+
+| Personnages | Victoire | Rounds en moyenne | Hors de combat dans le groupe |
+| --- | --- | --- | --- |
+| 2 | 75 % | 3,1 | 0,45 |
+| 3 | 89 % | 3,1 | 0,68 |
+| 4 | 89 % | 2,8 | 0,68 |
+| 5 | 89 % | 3,4 | 1,16 |
+| 6 | 94 % | 3,2 | 1,18 |
+
+Les plus longs combats vont jusqu'à 8 à 10 rounds, selon les tirages. Le test chiffré du GDD annonçait 69, 86, 91, 93 et 94 % de victoire, pour 3 rounds en moyenne.
 
 ## Rythme de la ville
 
