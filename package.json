@@ -1,0 +1,12 @@
+{
+  "name": "garnison",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jeu de navigateur en coopération : une garnison fait grandir son avant-poste.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "simulation": "node tools/simulation-rythme.mjs",
+    "carte": "node tools/dessiner-carte.mjs"
+  }
+}

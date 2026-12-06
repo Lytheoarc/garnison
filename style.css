@@ -1,0 +1,28 @@
+:root {
+  --fond: #16140f;
+  --panneau: #221f18;
+  --bord: #3b352a;
+  --texte: #e8e0cc;
+  --discret: #a39a85;
+  --accent: #c9a25a;
+  --joueur: #5b8fd6;
+  --portee: rgba(201, 162, 90, 0.22);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.test {
+  max-width: 40rem;
+  margin: 15vh auto;
+  padding: 0 1.5rem;
+}
+
+.discret { color: var(--discret); }

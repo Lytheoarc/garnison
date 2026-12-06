@@ -1,0 +1,11 @@
+# Système
+.DS_Store
+Thumbs.db
+
+# Outils
+node_modules/
+*.log
+.env
+
+# Aucun livre de règles dans le dépôt
+*.pdf
