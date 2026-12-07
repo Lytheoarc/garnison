@@ -386,7 +386,7 @@ export class Journal {
         this.ligne(`${ICONES.repli} ${e.replier ? 'Le groupe se replie' : 'Le groupe renonce au repli'}`, 'j-fort');
         return;
       case 'console': {
-        const texte = { victoire: 'victoire déclarée', repli: 'repli déclaré', capacites: 'toutes les capacités données aux champions', recharger: 'capacités rechargées' }[e.commande] ?? e.commande;
+        const texte = { victoire: 'victoire déclarée', repli: 'repli déclaré', capacites: 'toutes les capacités données aux champions', recharger: 'capacités rechargées' }[e.commande] ?? e.texte ?? e.commande;
         this.ligne(`${ICONES.console} Console de l'hôte : ${texte}`, 'erreur');
         return;
       }

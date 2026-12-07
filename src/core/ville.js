@@ -358,3 +358,22 @@ export function chantiersEnCours(d, ville) {
     return { id: k.id, nom: b?.nom ?? k.id, niveau: k.niveau, cout: lireQuantites(b?.[`cout${k.niveau}`]) };
   });
 }
+
+/**
+ * Console d'essai : un nouveau héros (champion, archétype voulu ou tiré) et un suivant rejoignent le
+ * groupe sur un nouveau siège, avec sa bourse de départ. Rend [champion, suivant].
+ */
+export function ajouterHeros(t, d, regles, c, voulu = null) {
+  const pool = archetypesDeChampion(d, regles);
+  const a = pool.find((k) => k.id === voulu) ?? t.choisir(pool);
+  const pris = { prenoms: new Set(), surnoms: new Set() };
+  const siege = Math.max(0, ...c.sieges.map((k) => k.numero)) + 1;
+  const joueur = c.sieges[0]?.joueur ?? 'j1';
+  const champion = personnageDe(t, d, regles, creerRecrue(t, d, a, pris), { id: `p${c.prochainId++}`, siege, joueur, role: 'champion' });
+  const suivant = personnageDe(t, d, regles, creerRecrue(t, d, t.choisir(d.archetypes), pris), { id: `p${c.prochainId++}`, siege, joueur, role: 'suivant', champion: champion.id });
+  c.personnages.push(champion, suivant);
+  c.sieges.push({ numero: siege, joueur });
+  c.bourses[siege] = [champion, suivant].reduce((s, p) => s + t.lancer(d.archetypes.find((k) => k.id === p.archetype)?.bourse || 'D6'), 0);
+  return [champion, suivant];
+}
+

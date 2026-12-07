@@ -7,6 +7,7 @@ import { appliquerCombat, VERSION_ETAT } from './combat.js';
 import { creerMission } from './mission.js';
 import { entrerApresMission, appliquerApres } from './apres-mission.js';
 import { appliquerMonde } from './monde.js';
+import { ajouterHeros } from './ville.js';
 
 export { VERSION_ETAT };
 
@@ -28,9 +29,25 @@ export function appliquer(etat, action, donnees = null) {
   if (!action || typeof action.type !== 'string') return refus(etat, 'action illisible');
   if (action.type === 'lancer') return lancerDes(etat, action);
   if (action.type === 'apres-mission') return entrerApresMission(etat, donnees);
+  if (action.type === 'console' && action.commande === 'heros') return herosDEssai(etat, action, donnees);
   if (etat.mode === 'apres') return appliquerApres(etat, action, donnees);
   if (etat.mode === 'carte' || action.type === 'reprendre-trajet') return appliquerMonde(etat, action, donnees);
   return appliquerCombat(etat, action);
+}
+
+/** Console : un héros et un suivant rejoignent le groupe, entre deux missions seulement. */
+function herosDEssai(etat, action, donnees) {
+  if (!etat.campagne || !['apres', 'carte'].includes(etat.mode) || etat.campagne.voyage) {
+    return refus(etat, "un héros se joint entre deux missions : pendant l'après-mission, ou sur la carte avant de partir");
+  }
+  const { carte, regles, ...reste } = etat;
+  const s = structuredClone(reste);
+  s.carte = carte;
+  s.regles = regles;
+  const t = new Tirage(etat.alea);
+  const [champion, suivant] = ajouterHeros(t, donnees, regles, s.campagne, action.archetype || null);
+  s.alea = t.alea;
+  return { etat: s, evenements: [{ type: 'console', commande: 'heros', texte: `${champion.nom} (${champion.metier}) et son suivant ${suivant.nom} (${suivant.metier}) rejoignent le groupe, siège ${champion.siege}` }] };
 }
 
 /** Jet libre depuis la console : il passe par les dés de la partie et reste rejouable. */
