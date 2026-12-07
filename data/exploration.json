@@ -1,0 +1,52 @@
+{
+  "_aide": "Lieux particuliers de l'exploration : des dés identiques (on garde la plus longue série, la plus haute à égalité) révèlent un lieu. Table de l'onglet « Tables de règles », gardée telle qu'écrite (décision du 7 décembre). Les lots et leur barème sont dans economie.json. Effets lus par le moteur : ecus (au butin à partager), ressource (stock de la ville), objet (arme, armure, arme-au-choix, armure-au-choix, rare ou un id), lots, test (un personnage resté debout teste ROB, INI au D6 ou SF au 2D6), trait (hasard, positif, negatif), temporaire, recrue, choix (le groupe choisit), tirage (un dé puis le résultat), attente (noté pour les étapes 10 et 11).",
+  "lieux": [
+    { "des": 2, "valeur": 1, "id": "puits", "nom": "Puits", "texte": "eau croupie : un personnage teste sa ROB ; réussi, 1D6 écus au fond ; raté, -1 ROB à la prochaine mission", "effets": [{ "test": "ROB", "reussi": [{ "ecus": "D6" }], "rate": [{ "temporaire": { "ROB": -1 }, "missions": 1 }] }] },
+    { "des": 2, "valeur": 2, "id": "echoppe", "nom": "Échoppe", "texte": "1D6 écus et un objet simple (corde, lanterne)", "effets": [{ "ecus": "D6" }, { "attente": "un objet simple (corde, lanterne)" }] },
+    { "des": 2, "valeur": 3, "id": "cadavre", "nom": "Cadavre", "texte": "D6 : 1-2 une arme, 3 une armure légère, 4-6 1D6 écus", "effets": [{ "tirage": "D6", "resultats": [{ "de": [1, 2], "effets": [{ "objet": "arme" }] }, { "de": [3, 3], "effets": [{ "objet": "armure-legere" }] }, { "de": [4, 6], "effets": [{ "ecus": "D6" }] }] }] },
+    { "des": 2, "valeur": 4, "id": "survivant", "nom": "Survivant", "texte": "un rescapé rejoint la garnison comme recrue", "effets": [{ "recrue": 1 }] },
+    { "des": 2, "valeur": 5, "id": "charrette", "nom": "Charrette renversée", "texte": "2D6 écus et une roue pour la Charronnerie ; sur un 6, un cheval", "effets": [{ "ecus": "2D6" }, { "attente": "une roue pour la Charronnerie" }, { "tirage": "D6", "resultats": [{ "de": [6, 6], "effets": [{ "attente": "un cheval" }] }] }] },
+    { "des": 2, "valeur": 6, "id": "masures", "nom": "Masures en ruine", "texte": "1 lot de Bois et de Pierre en plus", "effets": [{ "ressource": { "B": 100, "P": 100 } }] },
+    { "des": 3, "valeur": 1, "id": "taverne", "nom": "Taverne", "texte": "tonneaux intacts : +300 Vivres ; un personnage qui boit gagne un trait", "effets": [{ "ressource": { "V": 300 } }, { "trait": "hasard" }] },
+    { "des": 3, "valeur": 2, "id": "forge", "nom": "Forge", "texte": "une arme au choix ou +200 Fer", "effets": [{ "choix": [{ "libelle": "une arme au choix", "effets": [{ "objet": "arme-au-choix" }] }, { "libelle": "+200 Fer", "effets": [{ "ressource": { "F": 200 } }] }] }] },
+    { "des": 3, "valeur": 3, "id": "prisonniers", "nom": "Prisonniers", "texte": "D3 prisonniers libérés : recrues, ou +1 relation avec leur nation", "effets": [{ "choix": [{ "libelle": "D3 recrues", "effets": [{ "recrue": "D3" }] }, { "libelle": "+1 relation avec leur nation", "effets": [{ "attente": "+1 relation avec la nation des prisonniers" }] }] }] },
+    { "des": 3, "valeur": 4, "id": "empenneur", "nom": "Empenneur", "texte": "un arc et des flèches, ou l'Empenneur coûte moitié moins cher à construire", "effets": [{ "choix": [{ "libelle": "un arc", "effets": [{ "objet": "arc" }] }, { "libelle": "l'Empenneur à moitié prix", "effets": [{ "attente": "l'Empenneur coûte moitié moins cher à construire" }] }] }] },
+    { "des": 3, "valeur": 5, "id": "halle", "nom": "Halle du marché", "texte": "objets simples pour 2D6 écus de valeur", "effets": [{ "attente": "des objets simples", "valeur": "2D6" }] },
+    { "des": 3, "valeur": 6, "id": "service-rendu", "nom": "Service rendu", "texte": "une vieille connaissance offre 1D6 x 5 écus ou un objet rare", "effets": [{ "choix": [{ "libelle": "1D6 x 5 écus", "effets": [{ "ecus": "D6", "fois": 5 }] }, { "libelle": "un objet rare", "effets": [{ "objet": "rare" }] }] }] },
+    { "des": 4, "valeur": 1, "id": "armurier-a-poudre", "nom": "Armurier à poudre", "texte": "3D6 écus, ou une arme à poudre après la V1", "effets": [{ "ecus": "3D6" }] },
+    { "des": 4, "valeur": 2, "id": "sanctuaire", "nom": "Sanctuaire", "texte": "+1 Relique", "effets": [{ "ressource": { "R": 1 } }] },
+    { "des": 4, "valeur": 3, "id": "maison-bourgeoise", "nom": "Maison bourgeoise", "texte": "3D6 écus", "effets": [{ "ecus": "3D6" }] },
+    { "des": 4, "valeur": 4, "id": "armurerie", "nom": "Armurerie", "texte": "une armure légère, ou un bouclier et un casque", "effets": [{ "choix": [{ "libelle": "une armure légère", "effets": [{ "objet": "armure-legere" }] }, { "libelle": "un bouclier et un casque", "effets": [{ "objet": "bouclier" }, { "objet": "casque" }] }] }] },
+    { "des": 4, "valeur": 5, "id": "cimetiere", "nom": "Cimetière", "texte": "+1 Relique ; un personnage teste son SF ou gagne un trait négatif", "effets": [{ "ressource": { "R": 1 } }, { "test": "SF", "rate": [{ "trait": "negatif" }] }] },
+    { "des": 4, "valeur": 6, "id": "catacombes", "nom": "Catacombes", "texte": "un plan : la prochaine expédition dans la région gagne un dé d'exploration", "effets": [{ "desEnPlus": 1 }] },
+    { "des": 5, "valeur": 1, "id": "preteur", "nom": "Maison du prêteur", "texte": "4D6 écus", "effets": [{ "ecus": "4D6" }] },
+    { "des": 5, "valeur": 2, "id": "alchimiste", "nom": "Laboratoire d'alchimiste", "texte": "D3 remèdes à emporter en mission", "effets": [{ "attente": "des remèdes à emporter en mission", "valeur": "D3" }] },
+    { "des": 5, "valeur": 3, "id": "joaillier", "nom": "Joaillier", "texte": "gemmes : 5D6 écus", "effets": [{ "ecus": "5D6" }] },
+    { "des": 5, "valeur": 4, "id": "maison-de-marchand", "nom": "Maison de marchand", "texte": "2 lots de ressources en plus", "effets": [{ "lots": 2 }] },
+    { "des": 5, "valeur": 5, "id": "batiment-effondre", "nom": "Bâtiment effondré", "texte": "2 lots en plus ; un personnage teste son INI ou a -1 MV à la prochaine mission", "effets": [{ "lots": 2 }, { "test": "INI", "rate": [{ "temporaire": { "MV": -1 }, "missions": 1 }] }] },
+    { "des": 5, "valeur": 6, "id": "souterrains", "nom": "Entrée des souterrains", "texte": "un nouveau lieu à explorer apparaît sur la carte du monde", "effets": [{ "attente": "un nouveau lieu à explorer sur la carte du monde" }] },
+    { "des": 6, "valeur": 1, "id": "fosse", "nom": "La Fosse", "texte": "+2 Reliques ; un personnage gagne un trait au choix du hasard", "effets": [{ "ressource": { "R": 2 } }, { "trait": "hasard" }] },
+    { "des": 6, "valeur": 2, "id": "tresor", "nom": "Trésor caché", "texte": "6D6 écus et un objet rare", "effets": [{ "ecus": "6D6" }, { "objet": "rare" }] },
+    { "des": 6, "valeur": 3, "id": "forge-naine", "nom": "Forge naine", "texte": "une arme ou une armure de facture naine ; +1 relation avec les Clans de Grisefonte", "effets": [{ "choix": [{ "libelle": "une arme", "effets": [{ "objet": "arme-au-choix" }] }, { "libelle": "une armure", "effets": [{ "objet": "armure-au-choix" }] }] }, { "attente": "+1 relation avec les Clans de Grisefonte" }] },
+    { "des": 6, "valeur": 4, "id": "bande-massacree", "nom": "Bande massacrée", "texte": "D3 armes et D3 armures", "effets": [{ "objet": "arme", "nombre": "D3" }, { "objet": "armure", "nombre": "D3" }] },
+    { "des": 6, "valeur": 5, "id": "arene", "nom": "Arène", "texte": "un combattant aguerri rejoint la garnison, avec 2 progressions", "effets": [{ "recrue": 1, "progressions": 2 }] },
+    { "des": 6, "valeur": 6, "id": "villa", "nom": "Villa du noble", "texte": "10D6 écus, ou le Monument coûte moitié moins cher", "effets": [{ "choix": [{ "libelle": "10D6 écus", "effets": [{ "ecus": "10D6" }] }, { "libelle": "le Monument à moitié prix", "effets": [{ "attente": "le Monument coûte moitié moins cher" }] }] }] }
+  ],
+  "recompenses": {
+    "_aide": "Récompenses et revers : un jet de 2D6 par mission, après l'exploration (ajout absent du PDF).",
+    "de": "2D6",
+    "table": [
+      { "de": [2, 2], "id": "dette", "nom": "Dette", "texte": "un créancier réclame son dû : -300 Vivres, ou -1 relation avec une nation", "effets": [{ "choix": [{ "libelle": "payer 300 Vivres", "effets": [{ "ressource": { "V": -300 } }] }, { "libelle": "-1 relation avec une nation", "effets": [{ "attente": "-1 relation avec une nation" }] }] }] },
+      { "de": [3, 3], "id": "blesse-ramene", "nom": "Blessé ramené", "texte": "un villageois blessé ; soigné contre 200 Vivres, il devient une recrue", "effets": [{ "choix": [{ "libelle": "le soigner (200 Vivres)", "effets": [{ "ressource": { "V": -200 } }, { "recrue": 1 }] }, { "libelle": "le laisser", "effets": [] }] }] },
+      { "de": [4, 4], "id": "rumeur", "nom": "Rumeur", "texte": "une mission de plus apparaît sur la carte du monde", "effets": [{ "attente": "une mission de plus sur la carte du monde" }] },
+      { "de": [5, 5], "id": "deserteur", "nom": "Déserteur", "texte": "un ennemi demande à rejoindre la garnison (archétype tiré au hasard)", "effets": [{ "recrue": 1 }] },
+      { "de": [6, 6], "id": "marchand", "nom": "Marchand itinérant", "texte": "vend un objet rare à moitié prix", "effets": [{ "marchand": "rare", "prix": 0.5 }] },
+      { "de": [7, 7], "id": "calme", "nom": "Retour calme", "texte": "rien de notable", "effets": [] },
+      { "de": [8, 8], "id": "don", "nom": "Don d'un notable", "texte": "+300 ressources au choix pour la ville", "effets": [{ "choix": [{ "libelle": "+300 Bois", "effets": [{ "ressource": { "B": 300 } }] }, { "libelle": "+300 Pierre", "effets": [{ "ressource": { "P": 300 } }] }, { "libelle": "+300 Fer", "effets": [{ "ressource": { "F": 300 } }] }, { "libelle": "+300 Vivres", "effets": [{ "ressource": { "V": 300 } }] }] }] },
+      { "de": [9, 9], "id": "reputation", "nom": "Réputation", "texte": "+1 relation avec une nation au choix", "effets": [{ "attente": "+1 relation avec une nation au choix" }] },
+      { "de": [10, 10], "id": "familier", "nom": "Familier", "texte": "un animal suit le groupe (familier tiré au hasard)", "effets": [{ "familier": "hasard" }] },
+      { "de": [11, 11], "id": "relique", "nom": "Relique", "texte": "+1 Relique", "effets": [{ "ressource": { "R": 1 } }] },
+      { "de": [12, 12], "id": "heros-local", "nom": "Héros local", "texte": "un personnage du groupe gagne un trait positif", "effets": [{ "trait": "positif" }] }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "_aide": "Blessures graves (D66 : un dé pour les dizaines, un pour les unités), tirées après la mission par chaque personnage mis hors de combat. Table de l'onglet « Tables de règles », gardée telle qu'écrite (décision du 7 décembre). Les effets sont lus par le moteur : stat (pour toujours), temporaire (pendant les missions suivantes), sequelle (règle permanente, voir plus bas), tirage (un dé, puis les effets du résultat).",
+  "table": [
+    { "de": [11, 15], "id": "mort", "nom": "Mort", "texte": "le personnage rejoint le cimetière ; son équipement est récupéré si la mission est gagnée", "effets": [{ "mort": true }] },
+    { "de": [16, 21], "id": "blessures-multiples", "nom": "Blessures multiples", "texte": "relancer D6 fois entre 22 et 66, en ignorant Mort, Capturé et Blessures multiples", "effets": [{ "relances": "D6", "entre": [22, 66], "sauf": ["mort", "capture", "blessures-multiples"] }] },
+    { "de": [22, 22], "id": "jambe-blessee", "nom": "Jambe blessée", "texte": "-1 MV", "effets": [{ "stat": { "MV": -1 } }] },
+    { "de": [23, 23], "id": "bras-blesse", "nom": "Bras blessé", "texte": "D6 : sur 1, il n'utilise plus qu'une arme à une main ; sinon -1 MÊL à la prochaine mission", "effets": [{ "tirage": "D6", "resultats": [{ "de": [1, 1], "effets": [{ "sequelle": "une-main" }] }, { "de": [2, 6], "effets": [{ "temporaire": { "MEL": -1 }, "missions": 1 }] }] }] },
+    { "de": [24, 24], "id": "folie", "nom": "Folie", "texte": "D6 : 1-3 stupidité, 4-6 frénésie", "effets": [{ "tirage": "D6", "resultats": [{ "de": [1, 3], "effets": [{ "sequelle": "stupidite" }] }, { "de": [4, 6], "effets": [{ "sequelle": "frenesie" }] }] }] },
+    { "de": [25, 25], "id": "jambe-brisee", "nom": "Jambe brisée", "texte": "D6 : sur 1, il ne peut plus courir ; sinon il ne peut pas courir à la prochaine mission", "effets": [{ "tirage": "D6", "resultats": [{ "de": [1, 1], "effets": [{ "sequelle": "sans-course" }] }, { "de": [2, 6], "effets": [{ "temporaire": { "sans-course": 1 }, "missions": 1 }] }] }] },
+    { "de": [26, 26], "id": "blessure-poitrine", "nom": "Blessure à la poitrine", "texte": "-1 ROB", "effets": [{ "stat": { "ROB": -1 } }] },
+    { "de": [31, 31], "id": "oeil-perdu", "nom": "Œil perdu", "texte": "-1 TIR ; un second œil perdu l'empêche de tirer", "effets": [{ "oeil": true }] },
+    { "de": [32, 32], "id": "vieille-blessure", "nom": "Vieille blessure", "texte": "avant chaque mission, sur un 1 au D6, il a -1 MV et -1 INI pendant la mission", "effets": [{ "sequelle": "vieille-blessure" }] },
+    { "de": [33, 33], "id": "nerfs-fragiles", "nom": "Nerfs fragiles", "texte": "-1 INI", "effets": [{ "stat": { "INI": -1 } }] },
+    { "de": [34, 34], "id": "main-blessee", "nom": "Main blessée", "texte": "-1 MÊL", "effets": [{ "stat": { "MEL": -1 } }] },
+    { "de": [35, 35], "id": "blessure-profonde", "nom": "Blessure profonde", "texte": "-1 ROB pendant les D3 prochaines missions", "effets": [{ "temporaire": { "ROB": -1 }, "missions": "D3" }] },
+    { "de": [36, 36], "id": "depouille", "nom": "Dépouillé", "texte": "perd tout son équipement et son familier", "effets": [{ "depouille": true }] },
+    { "de": [41, 55], "id": "retabli", "nom": "Rétabli", "texte": "aucune séquelle", "effets": [] },
+    { "de": [56, 56], "id": "rancune", "nom": "Rancune", "texte": "haine envers la faction, ou le chef ennemi, qui l'a abattu", "effets": [{ "sequelle": "haine" }] },
+    { "de": [61, 61], "id": "capture", "nom": "Capturé", "texte": "retenu par l'ennemi : rançon à payer au retour (D6 × 50 ressources) ou échange par une nation alliée, sinon il est perdu", "effets": [{ "capture": { "rancon": "D6", "par": 50 } }] },
+    { "de": [62, 63], "id": "endurci", "nom": "Endurci", "texte": "immunisé à la peur", "effets": [{ "sequelle": "sans-peur" }] },
+    { "de": [64, 64], "id": "cicatrices", "nom": "Cicatrices horribles", "texte": "provoque la peur", "effets": [{ "sequelle": "peur" }] },
+    { "de": [65, 65], "id": "arene", "nom": "Jeté dans l'arène", "texte": "combat seul contre un champion ; victoire : 50 écus et +2 XP ; défaite : nouveau jet entre 11 et 35", "effets": [{ "arene": { "ecus": 50, "xp": 2, "defaite": [11, 35] } }] },
+    { "de": [66, 66], "id": "miracule", "nom": "Miraculé", "texte": "rentre seul au camp, +1 XP", "effets": [{ "xp": 1 }] }
+  ],
+  "sequelles": [
+    { "id": "une-main", "nom": "Une seule main", "texte": "il n'utilise plus qu'une arme à une main : ni arme à deux mains, ni seconde arme", "codes": "une-main" },
+    { "id": "stupidite", "nom": "Stupidité", "texte": "au début de son tour, test de Sang-froid ; raté, il ne fait rien ce tour", "codes": "stupidite" },
+    { "id": "frenesie", "nom": "Frénésie", "texte": "il charge d'office l'ennemi le plus proche à sa portée de charge, et frappe avec +1 ATT", "codes": "frenesie ; ATT:1" },
+    { "id": "sans-course", "nom": "Jambe raide", "texte": "il ne peut plus courir", "codes": "sans-course" },
+    { "id": "vieille-blessure", "nom": "Vieille blessure", "texte": "avant chaque mission, sur un 1 au D6 : -1 MV et -1 INI pendant la mission", "codes": "vieille-blessure" },
+    { "id": "haine", "nom": "Rancune", "texte": "relance ses coups ratés au corps à corps contre la faction qui l'a abattu", "codes": "haine" },
+    { "id": "sans-peur", "nom": "Endurci", "texte": "immunisé à la peur", "codes": "sans-peur" },
+    { "id": "peur", "nom": "Cicatrices horribles", "texte": "provoque la peur : un ennemi doit réussir un test de Sang-froid pour le charger", "codes": "peur" },
+    { "id": "sans-tir", "nom": "Deux yeux perdus", "texte": "il ne peut plus tirer", "codes": "sans-tir" }
+  ]
+}

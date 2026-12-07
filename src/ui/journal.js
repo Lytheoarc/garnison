@@ -16,7 +16,7 @@ const ICONES = {
   capacite: '✨', fin: '⌛', garde: '🛡️', riposte: '🤺', piege: '🪤', saigne: '🩸', chien: '🐕', hurlement: '🌕',
   mur: '🧱', brouillard: '🌫️', retour: '🕯️', repousse: '🔨', esquive: '💨', bulle: '🫧', garrot: '🩹', soin: '❤️',
   attire: '⛓️', recul: '↩️', permutation: '🔀', explosion: '💥', potion: '🧪', poison: '☠️', touche: '💥',
-  muret: '🪵', chausse: '📍', charge: '💣', nuage: '☁️',
+  muret: '🪵', chausse: '📍', charge: '💣', nuage: '☁️', apres: '🏕️', achat: '🛒', vente: '💰', fait: '✔️', frenesie: '😡', stupidite: '😵',
 };
 
 /** Icônes des déplacements particuliers des capacités. */
@@ -53,6 +53,8 @@ function etapesAttaque(e) {
   if (e.blesser?.impossible) morceaux.push(`${ICONES.blesser} impossible`);
   else if (e.blesser) morceaux.push(`${ICONES.blesser}${e.blesser.seuil}+ ${de(e.blesser.de, e.blesser.ok)}${e.blesser.ok && e.blesser.critique ? ' critique' : ''}`);
   if (e.sauvegarde) morceaux.push(`${ICONES.armure}${e.sauvegarde.seuil}+ ${de(e.sauvegarde.de, e.sauvegarde.ok)}${e.sauvegarde.ok ? ' sauvé' : ''}`);
+  if (e.esquiveTir) morceaux.push(`${ICONES.esquive} esquive ${e.esquiveTir.seuil}+ ${de(e.esquiveTir.de, e.esquiveTir.ok)}${e.esquiveTir.ok ? ' évité' : ''}`);
+  if (e.pasDeCote) morceaux.push(`${ICONES.esquive} pas de côté ${e.pasDeCote.seuil}+ ${de(e.pasDeCote.de, e.pasDeCote.ok)}${e.pasDeCote.ok ? ' évité' : ''}`);
   return morceaux.join(' · ');
 }
 
@@ -129,7 +131,30 @@ export class Journal {
         this.ligne(`${ICONES.charge} ${n(e.id)} charge ${n(e.cible)} · ${e.metres}/${e.portee} m`, 'j-fort');
         return;
       case 'charge-ratee':
-        this.ligne(`${ICONES.charge} ${n(e.id)} : charge ratée${e.raison === 'piege' ? ' (piège)' : ''}`);
+        this.ligne(`${ICONES.charge} ${n(e.id)} : charge ratée${e.raison === 'piege' ? ' (piège)' : e.raison === 'peur' ? ` (peur de ${n(e.cible)})` : ''}`);
+        return;
+      case 'frenesie':
+        this.ligne(`${ICONES.frenesie} ${n(e.id)}, frénétique, se jette sur ${n(e.cible)}`, 'j-fort');
+        return;
+      case 'apres-mission':
+        this.titre(`Après la mission ${e.numero}`, 'j-round');
+        this.ligne(`${ICONES.apres} ${e.victoire ? 'Victoire' : 'Défaite'} : blessures graves, expérience, exploration et butin`, 'j-fort');
+        return;
+      case 'apres-etape':
+        this.ligne(`${ICONES.apres} ${e.etape === 'partage' ? 'Partage du butin' : 'Le marché ouvre'}`, 'j-discret');
+        return;
+      case 'choix-fait':
+        this.ligne(`${ICONES.fait} ${e.perso ? `${n(e.perso)} : ` : ''}${echapper(e.libelle)}${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`, 'j-discret');
+        return;
+      case 'achat':
+        this.ligne(`${ICONES.achat} ${n(e.perso)} achète ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} pour ${e.prix} écus${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`);
+        return;
+      case 'vente':
+        this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
+        return;
+      case 'nouvelle-mission':
+        this.titre(`Mission ${e.numero} : ${etat.mission.nom}`, 'j-round');
+        for (const note of etat.notesDepart ?? []) this.ligne(`🩹 ${echapper(note)}`, 'j-discret');
         return;
       case 'capacite': {
         const cible = e.cible ? ` › ${n(e.cible)}` : '';
@@ -243,8 +268,8 @@ export class Journal {
         this.ligne(`${ICONES.desengagement} ${n(e.id)} se désengage`, 'j-fort');
         return;
       case 'test': {
-        const icone = { escalade: ICONES.escalade, saut: ICONES.saut, ralliement: ICONES.ralliement, seul: ICONES.seul, peur: ICONES.hurlement, regeneration: '🦎', gaz: '😴', sommation: '⚖️' }[e.nature] ?? ICONES.jet;
-        const quoi = { escalade: 'escalade', saut: 'saute', ralliement: 'ralliement', seul: 'seul contre plusieurs', peur: 'face à la peur', regeneration: 'se régénère', gaz: 'retient son souffle', sommation: 'face à la sommation' }[e.nature] ?? e.nature;
+        const icone = { escalade: ICONES.escalade, saut: ICONES.saut, ralliement: ICONES.ralliement, seul: ICONES.seul, peur: ICONES.hurlement, regeneration: '🦎', gaz: '😴', sommation: '⚖️', stupidite: ICONES.stupidite }[e.nature] ?? ICONES.jet;
+        const quoi = { escalade: 'escalade', saut: 'saute', ralliement: 'ralliement', seul: 'seul contre plusieurs', peur: 'face à la peur', regeneration: 'se régénère', gaz: 'retient son souffle', sommation: 'face à la sommation', stupidite: e.reussi ? 'garde ses esprits' : 'reste hébété ce tour' }[e.nature] ?? e.nature;
         const relance = e.relance ? ` · relance ${e.relance.map((d) => de(d)).join('')}` : '';
         let jet;
         if (e.courage) jet = 'porté par le courage, réussi d\'office';
@@ -273,7 +298,7 @@ export class Journal {
       }
       case 'blessure': {
         const resultat = e.jets.length
-          ? `→ ${e.jets.map((j) => de(j.de) + (j.casque ? ` casque ${de(j.casque, j.resultat === 'a-terre')}` : '')).join(' ')} <b class="j-etat">${ETATS_COURTS[e.etat] ?? ''}</b>`
+          ? `→ ${e.jets.map((j) => de(j.de) + (j.bonus ? `+${j.bonus}` : '') + (j.relance ? ` relance ${de(j.relance)}` : '') + (j.casque ? ` casque ${de(j.casque, j.resultat === 'a-terre')}` : '') + (j.endurant ? ' endurant' : '') + (j.releve ? ' se relève aussitôt' : '')).join(' ')} <b class="j-etat">${ETATS_COURTS[e.etat] ?? ''}</b>`
           : `→ PV ${e.pv}`;
         this.suite(e.id, resultat);
         if (this.derniere?.cible === e.id && e.etat === 'hors-de-combat') this.derniere.horsDeCombat = true;

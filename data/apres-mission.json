@@ -1,0 +1,55 @@
+{
+  "_aide": "Après-mission (étape 9) : expérience, paliers de progression, table de progression, traits, familiers, marché et partage. Les tables viennent de l'onglet « Tables de règles » du GDD ; les valeurs restent des propositions à équilibrer.",
+  "experience": {
+    "survie": 1,
+    "parEnnemi": 1,
+    "objectif": 1,
+    "objectifSecondaire": 1,
+    "_aide": "+1 pour avoir survécu (mort exceptée), +1 par ennemi mis hors de combat (ceux qu'abat une créature appelée comptent pour son champion), +1 pour l'objectif (la victoire), +1 pour l'objectif secondaire s'il y en a un."
+  },
+  "paliers": [2, 4, 6, 8, 11, 14, 17, 20, 24, 28, 32, 36, 41, 46, 51, 57, 63, 69, 76, 83, 90],
+  "_aidePaliers": "La piste d'expérience : chaque palier (case en gras) donne un jet de progression sur 2D6, au champion comme au suivant.",
+  "casesDeCapacite": {
+    "apresLesPaliers": [1, 3, 5, 7],
+    "ajoutees": true,
+    "_aide": "Décision du 7 décembre (14 h 16) : la piste d'un champion a des cases d'expérience en plus, une juste après son 1er, 3e, 5e et 7e palier. La cocher débloque une capacité verrouillée de son choix ; le jet de progression reste à chaque palier, comme dans les tables de règles. ajoutees à true : chaque case coûte un point d'expérience et les paliers suivants du champion reculent d'autant (2, 3 capacité, 5, 7, 8 capacité, 10, 13, 14 capacité, 17, 20, 21 capacité, 24…). ajoutees à false : la case se pose sur le point qui suit le palier, sans rien décaler (3, 7, 12 et 18)."
+  },
+  "progression": [
+    { "de": [2, 5], "type": "competence" },
+    { "de": [6, 6], "type": "d6", "options": [{ "de": [1, 3], "stat": "FOR" }, { "de": [4, 6], "stat": "ATT" }] },
+    { "de": [7, 7], "type": "choix", "options": ["MEL", "TIR"] },
+    { "de": [8, 8], "type": "d6", "options": [{ "de": [1, 3], "stat": "INI" }, { "de": [4, 6], "stat": "SF" }] },
+    { "de": [9, 9], "type": "d6", "options": [{ "de": [1, 3], "stat": "PV" }, { "de": [4, 6], "stat": "ROB" }] },
+    { "de": [10, 12], "type": "competence" }
+  ],
+  "_aideProgression": "Une caractéristique déjà au maximum de son peuple prend l'autre option du résultat ; si les deux sont au maximum, une autre caractéristique au choix gagne +1. Sans compétence possible dans ses familles, une caractéristique au choix gagne +1. À sa première progression, le personnage choisit aussi sa classe parmi celles que la ville a ouvertes.",
+  "traits": {
+    "depart": { "positif": 2, "negatif": 2 },
+    "maximum": { "positif": 3, "negatif": 3 },
+    "moments": [
+      { "id": "allie-mort", "texte": "un allié est mort pendant la mission", "de": "D6", "sur": [1, 1], "trait": "negatif" },
+      { "id": "premiere-victoire", "texte": "sa première victoire", "de": "D6", "sur": [6, 6], "trait": "positif" }
+    ],
+    "_aide": "Un trait de trop remplace au hasard un trait du même genre. Les moments de mission (proposition) se testent pour chaque survivant."
+  },
+  "familiers": {
+    "rarete": [
+      { "id": "commun", "nom": "commun", "chance": 55 },
+      { "id": "peu-commun", "nom": "peu commun", "chance": 30 },
+      { "id": "rare", "nom": "rare", "chance": 12 },
+      { "id": "tres-rare", "nom": "très rare", "chance": 3 }
+    ],
+    "parPersonnage": 1,
+    "mortSiMaitreHorsDeCombat": 1,
+    "_aide": "Un familier meurt sur un 1 au D6 quand son maître est mis hors de combat."
+  },
+  "marche": {
+    "offres": 6,
+    "parIntendant": 1,
+    "raresEssayes": 2,
+    "venteAuPrixDe": 0.5,
+    "_aide": "À chaque retour, le marché propose 6 objets tirés parmi l'équipement de la V1, plus un par Intendant. Un objet rare n'y entre que sur un test de 2D6 au moins égal à sa rareté (Débrouillard +2). On revend à moitié prix, arrondi en dessous."
+  },
+  "arene": { "adversaire": "champion-arene", "cote": 12 },
+  "rancon": { "aide": "La rançon se paie avec le stock de la ville, par tranches de 50 prises dans les ressources les plus abondantes (Reliques exceptées)." }
+}

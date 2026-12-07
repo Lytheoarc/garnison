@@ -487,3 +487,55 @@ button.choisi { background: var(--accent); color: var(--fond); }
 /* Journal : capacités */
 .j-capacite { color: #b98ee8; }
 .j-capacite-ligne { border-left: 2px solid #b98ee8; padding-left: 0.3rem; }
+
+/* Après la mission : bilan, partage, marché, par-dessus la carte. */
+.ecran-apres {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  overflow-y: auto;
+  padding: 1rem 1.4rem 2rem;
+  background: var(--panneau);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.ecran-apres section { margin: 0 0 1rem; padding: 0.7rem 0.9rem; border: 1px solid var(--bord); border-radius: 6px; }
+.ecran-apres h3 { margin: 0 0 0.5rem; font-size: 1rem; color: var(--accent); }
+.ecran-apres h4 { margin: 0.7rem 0 0.3rem; font-size: 0.9rem; }
+.ecran-apres ul { margin: 0.2rem 0; padding-left: 1.2rem; }
+.ecran-apres .detail { color: var(--texte); opacity: 0.8; font-size: 0.85rem; }
+.apres-tete { position: sticky; top: -1rem; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin: -1rem -1.4rem 1rem; padding: 0.8rem 1.4rem; background: var(--panneau); border-bottom: 1px solid var(--bord); }
+.apres-tete h2 { margin: 0; font-size: 1.25rem; }
+.apres-tete .etapes { margin: 0; flex: 1; }
+.etape { opacity: 0.5; }
+.etape.active { opacity: 1; font-weight: 700; color: var(--accent); }
+.perso-xp { margin: 0 0 0.6rem; }
+.perso-xp p { margin: 0.1rem 0; }
+.nom-perso { color: var(--joueur-couleur, var(--texte)); }
+.choix-a-faire { margin: 0.4rem 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--accent); background: #2c281f; border-radius: 4px; }
+.choix-a-faire p { margin: 0 0 0.4rem; }
+.choix-a-faire .options { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.choix-a-faire .option { text-align: left; font-size: 0.82rem; }
+.choix-fait { margin: 0.2rem 0; font-size: 0.85rem; }
+.de-explo { display: inline-block; min-width: 1.4em; margin-right: 0.2rem; padding: 0 0.25em; border: 1px solid var(--bord); border-radius: 3px; text-align: center; font-weight: 700; }
+.lot { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.9rem; }
+button.mini { min-width: 1.6rem; padding: 0 0.35rem; font-size: 0.85rem; line-height: 1.3; }
+button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
+.parts li, .objets li, .offres li, .ventes li { margin: 0.25rem 0; }
+.pastille-siege { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; vertical-align: middle; }
+.bourse { margin-right: 1rem; white-space: nowrap; }
+.mort { color: var(--ennemi); font-weight: 700; }
+.captif { color: var(--accent); font-weight: 700; }
+.ecran-apres select { font-size: 0.82rem; }
+
+/* ---------- Piste d'expérience (feuille de bande) ---------- */
+.piste { display: flex; flex-wrap: wrap; gap: 3px; margin: 0.25rem 0 0.35rem; }
+.piste i { display: block; width: 12px; height: 12px; border: 1px solid var(--bord); border-radius: 2px; }
+.piste i.palier { border: 2px solid var(--texte); }
+.piste i.case-capacite { border: 2px solid var(--accent); border-radius: 50%; }
+.piste i.cochee { background: var(--discret); }
+.piste i.cochee.nouvelle { background: var(--accent); }
+.piste i.case-capacite.cochee { background: var(--accent); }
+.marque-capacite { color: var(--accent); }
+.fiche-piste { margin: 0.2rem 0 0.5rem; }
+.fiche-piste p { margin: 0; font-size: 0.8rem; }

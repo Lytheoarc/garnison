@@ -5,6 +5,7 @@
 import { Tirage } from './des.js';
 import { appliquerCombat, VERSION_ETAT } from './combat.js';
 import { creerMission } from './mission.js';
+import { entrerApresMission, appliquerApres } from './apres-mission.js';
 
 export { VERSION_ETAT };
 
@@ -17,10 +18,16 @@ function refus(etat, raison) {
   return { etat, evenements: [{ type: 'refus', raison }] };
 }
 
-/** Applique une action. Rend { etat, evenements } ; une action refusée laisse l'état intact. */
-export function appliquer(etat, action) {
+/**
+ * Applique une action. Rend { etat, evenements } ; une action refusée laisse l'état intact.
+ * `donnees` : les tables du jeu, dont l'après-mission a besoin (blessures graves, progression,
+ * exploration, marché) ; l'hôte les tient, le combat s'en passe.
+ */
+export function appliquer(etat, action, donnees = null) {
   if (!action || typeof action.type !== 'string') return refus(etat, 'action illisible');
   if (action.type === 'lancer') return lancerDes(etat, action);
+  if (action.type === 'apres-mission') return entrerApresMission(etat, donnees);
+  if (etat.mode === 'apres') return appliquerApres(etat, action, donnees);
   return appliquerCombat(etat, action);
 }
 

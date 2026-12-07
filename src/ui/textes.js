@@ -94,7 +94,7 @@ export function texteLimite(def, c = null) {
 export function etatCapacite(etat, u, id) {
   const d = K.disponibilite(etat, u, id);
   if (d.ok) return 'prête, utilisable maintenant';
-  if (d.verrouillee) return 'verrouillée : se débloque avec la progression';
+  if (d.verrouillee) return 'verrouillée : se débloque sur une case de capacité (piste d\'expérience)';
   if (d.passive) return 'passive : toujours active';
   return d.raison;
 }

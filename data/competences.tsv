@@ -1,0 +1,55 @@
+id	famille	nom	effet	codes	v1
+coup-precis	Combat	Coup précis	+1 aux jets de blessure qu'il inflige au corps à corps	blessure-melee:1	oui
+maitre-d-armes	Combat	Maître d'armes	+1 Attaque contre deux ennemis ou plus ; jamais de test « seul contre plusieurs »	attaque-plusieurs:1 ; sans-seul	oui
+polyvalent	Combat	Polyvalent	utilise toute arme de corps à corps trouvée		non
+toile-d-acier	Combat	Toile d'acier	+1 aux jets de coup critique au corps à corps	critique-melee:1	oui
+fine-lame	Combat	Fine lame	relance les attaques ratées à l'épée au round où il charge	fine-lame	oui
+pas-de-cote	Combat	Pas de côté	sauvegarde spéciale de 5+ contre chaque blessure au corps à corps	pas-de-cote:5	oui
+maitre-de-la-hache	Combat	Maître de la hache	peut parer avec une hache	parade-hache	oui
+desarmement	Combat	Désarmement	renonce à ses attaques pour faire lâcher une arme à un ennemi		non
+coup-de-grace	Combat	Coup de grâce	une seule attaque à +2 FOR, portée en dernier		non
+poursuite	Combat	Poursuite	avance de 2 m après avoir abattu tous ses adversaires		non
+pugiliste	Combat	Pugiliste	combat à mains nues sans pénalité, +1 Attaque		non
+coup-de-bouclier	Combat	Coup de bouclier	+1 attaque avec un bouclier ou une rondache	bouclier-attaque:1	oui
+balayage	Combat	Balayage	avec une arme à deux mains, frappe tous les ennemis au contact, qui esquivent sur un test d'Initiative		non
+tir-rapide	Tir	Tir rapide	deux tirs par tour à l'arc ou à l'arbalète	tir-rapide:2	oui
+oeil-de-faucon	Tir	Œil de faucon	+6 m de portée	portee:6	oui
+armes-exotiques	Tir	Armes exotiques	utilise toute arme de tir trouvée		non
+agile	Tir	Agile	peut bouger et tirer avec les armes lourdes	bouge-et-tire	oui
+tir-d-adresse	Tir	Tir d'adresse	ignore le couvert	sans-couvert	oui
+lanceur-de-couteaux	Tir	Lanceur de couteaux	jusqu'à trois couteaux de lancer par tour, sur plusieurs cibles		non
+points-vitaux	Tir	Points vitaux	+1 aux jets de coup critique au tir	critique-tir:1	oui
+empenneur	Tir	Empenneur	ses flèches donnent +1 aux jets de blessure	blessure-tir:1	oui
+arc-lourd	Tir	Arc lourd	+1 FOR à l'arc	force-arc:1	oui
+pistolier	Tir	Pistolier, Rechargeur	armes à poudre noire, après la V1		non
+voix-de-commandement	Savoir	Voix de commandement	meneur seulement : son rayon de commandement passe à 12 m	commandement:12	oui
+tacticien	Savoir	Tacticien	meneur seulement : replace jusqu'à trois personnages avant le combat (proposition)		non
+debrouillard	Savoir	Débrouillard	+2 aux tests de rareté au marché	rarete:2	oui
+marchandage	Savoir	Marchandage	-2D6 écus sur un objet, une fois par après-mission	marchandage:2D6	oui
+chercheur-de-reliques	Savoir	Chercheur de reliques	relance un dé d'exploration	relance-exploration:1	oui
+sorcellerie	Savoir	Sorcellerie	+1 pour lancer un sort		non
+savoir-arcanique	Savoir	Savoir arcanique	apprend la magie mineure avec un grimoire		non
+mage-guerrier	Savoir	Mage guerrier	lance ses sorts en armure		non
+scribe	Savoir	Scribe	prépare un parchemin qui donne +2 à un lancement		non
+concentration	Savoir	Concentration	relance un dé de lancement de sort		non
+expert-en-pieges	Savoir	Expert en pièges	repère et désamorce les pièges des expéditions		non
+cocher	Savoir	Cocher	conduit un attelage en combat, après la V1		non
+coup-puissant	Force	Coup puissant	+1 FOR au corps à corps	force-melee:1	oui
+combattant-de-fosse	Force	Combattant de fosse	+1 MÊL et +1 ATT dans les bâtiments et les ruines	ruines:1	oui
+endurci-aux-coups	Force	Endurci aux coups	-1 FOR à tous les coups reçus au corps à corps	force-recue-melee:1	oui
+effrayant	Force	Effrayant	provoque la peur	peur	oui
+colosse	Force	Colosse	arme à deux mains sans frapper en dernier	sans-dernier	oui
+charge-irresistible	Force	Charge irrésistible	+1 MÊL quand il charge	charge-mel:1	oui
+sonneur	Force	Sonneur	une attaque à +1 pour toucher et +1 FOR, qui sonne sur 2 à 5		non
+infatigable	Force	Infatigable	bonus du fléau à chaque round, pas seulement au premier	fleau-toujours	oui
+jambes-solides	Force	Jambes solides	armure lourde et bouclier sans perte de mouvement		non
+bond	Vitesse	Bond	bondit de D6 m en plus de son mouvement, par-dessus les obstacles bas		non
+sprint	Vitesse	Sprint	triple son mouvement quand il court ou charge	sprint	oui
+acrobate	Vitesse	Acrobate	saute ou tombe de 12 m sans dégâts sur un test d'Initiative		non
+reflexes	Vitesse	Réflexes	frappe en premier contre ceux qui le chargent		non
+releve-eclair	Vitesse	Relevé éclair	ignore les résultats À terre	releve	oui
+esquive	Vitesse	Esquive	évite un tir touché sur 5+	esquive-tir:5	oui
+grimpeur	Vitesse	Grimpeur	escalade deux fois son MV sans test	grimpeur	oui
+frappe-vive	Vitesse	Frappe vive	une seule frappe, à son Initiative + D6		non
+pied-leger	Vitesse	Pied léger	+1 MV	MV:1	oui
+fuite-habile	Vitesse	Fuite habile	en fuite, les ennemis ne le touchent que sur 4+	fuite-habile:4	oui

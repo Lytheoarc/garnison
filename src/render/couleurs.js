@@ -31,13 +31,15 @@ export function joueursDuGroupe(etat) {
   const resultat = new Map();
   const champions = etat.combattants.filter((u) => u.camp === 'joueurs' && u.role === 'champion');
   const plusieurs = new Set(champions.map((c) => c.joueur)).size > 1;
-  champions.forEach((c, i) => {
-    const joueur = plusieurs ? etat.joueurs?.find((j) => j.id === c.joueur) : null;
-    resultat.set(c.id, { couleur: PALETTE[i % PALETTE.length], nom: joueur?.nom ?? `Joueur ${i + 1}`, numero: i + 1, champion: c.id });
-  });
+  // Le siège de campagne quand il existe (il ne bouge pas si un champion meurt), sinon l'ordre des champions.
+  const siege = (n, u) => {
+    const joueur = plusieurs ? etat.joueurs?.find((j) => j.id === u.joueur) : null;
+    return { couleur: PALETTE[(n - 1) % PALETTE.length], nom: joueur?.nom ?? `Joueur ${n}`, numero: n, champion: u.role === 'champion' ? u.id : null };
+  };
+  champions.forEach((c, i) => resultat.set(c.id, siege(c.siege ?? i + 1, c)));
   for (const u of etat.combattants) {
     if (u.camp !== 'joueurs' || resultat.has(u.id)) continue;
-    resultat.set(u.id, resultat.get(u.champion) ?? { couleur: PALETTE[0], nom: 'Groupe', numero: 0, champion: null });
+    resultat.set(u.id, resultat.get(u.champion) ?? (u.siege ? siege(u.siege, u) : { couleur: PALETTE[0], nom: 'Groupe', numero: 0, champion: null }));
   }
   memoire.set(etat, resultat);
   return resultat;

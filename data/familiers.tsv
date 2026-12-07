@@ -1,0 +1,22 @@
+id	nom	rarete	effet	ou	codes	v1
+chien-de-chasse	Chien de chasse	commun	+1 Attaque au premier round d'une charge	marché (Cabane de chasseur niveau 2), lisière de forêt	charge-att:1	oui
+chat-de-grange	Chat de grange	commun	pertes de vivres dues aux événements -25 %	événement de retour, village pillé		non
+mule	Mule	commun	+1 lot d'exploration après une victoire	marché, relais de poste	lots-victoire:1	oui
+corbeau	Corbeau	commun	relance un dé d'exploration	cimetière, champ de bataille oublié	relance-exploration:1	oui
+coq-de-combat	Coq de combat	commun	le groupe ne peut pas être surpris de nuit	foire aux bestiaux		non
+furet	Furet	commun	+1 aux tests pour fouiller (curiosités, rencontres)	mine effondrée, moulin abandonné		non
+faucon	Faucon	peu-commun	ignore le malus de couvert au tir, une fois par round	marché, col de montagne	faucon	oui
+pie-voleuse	Pie voleuse	peu-commun	+D6 écus au retour de chaque mission	village pillé, foire aux bestiaux	ecus-retour:D6	oui
+chouette	Chouette	peu-commun	aucun malus de vision la nuit	tour en ruine, chapelle en ruine		non
+dogue	Dogue	peu-commun	un ennemi qui charge le personnage perd son bonus de charge	camp de brigands, relais de poste	anti-charge	oui
+bouc-des-montagnes	Bouc des montagnes	peu-commun	+2 m de mouvement en terrain difficile et en escalade	col de montagne, vignoble en terrasses		non
+loup-apprivoise	Loup apprivoisé	rare	provoque la peur	lisière de forêt, mission de Capture	peur	oui
+lynx	Lynx	rare	+1 INI	forêt pétrifiée, domaine de chasse	INI:1	oui
+ourson	Ourson	rare	+1 PV	domaine de chasse, mission de Capture	PV:1	oui
+grand-duc	Grand-duc	rare	le groupe voit toute la carte avant de se déployer	tour en ruine, aqueduc en ruine		non
+cerf-blanc	Cerf blanc	rare	une fois par mission, un allié à 6 m réussit d'office un test de SF	forêt pétrifiée, rencontre		non
+salamandre	Salamandre	tres-rare	insensible au feu ; une fois par mission, +1 pour blesser sur une attaque	mine effondrée, mission Incendie		non
+chat-ombre	Chat-ombre	tres-rare	compte comme caché tant qu'il ne bouge pas de plus de 4 m	cimetière, mission Veillée		non
+griffonneau	Griffonneau	tres-rare	+3 m de mouvement ; franchit les obstacles bas en volant	col de montagne, mission de Capture	MV:3	oui
+lievre-lunaire	Lièvre lunaire	tres-rare	une fois par mission, relance n'importe quel dé du personnage	forêt pétrifiée, grand événement		non
+feu-follet	Feu follet	tres-rare	éclaire à 6 m la nuit ; les ennemis à 6 m ont -1 pour toucher le personnage	marais, village sur pilotis		non

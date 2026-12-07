@@ -274,7 +274,7 @@ export function disponibilite(etat, u, id, { moment = true } = {}) {
   const def = definition(etat, id);
   const c = (u.capacites ?? []).find((x) => x.id === id);
   if (!def || !c) return { ok: false, raison: 'capacité inconnue' };
-  if (!c.debloquee) return { ok: false, raison: 'se débloque avec la progression', verrouillee: true };
+  if (!c.debloquee) return { ok: false, raison: 'se débloque sur une case de capacité de la piste d\'expérience', verrouillee: true };
   if (def.phase === 'passive') return { ok: false, raison: 'toujours active', passive: true };
   if (c.utilisee) return { ok: false, raison: 'déjà utilisée dans ce combat', epuisee: true };
   if (c.pret > etat.round) {

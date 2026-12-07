@@ -99,8 +99,11 @@ test('champions et suivants : champions à capacités, suivants de tout archéty
       const archetype = donnees.archetypes.find((a) => a.id === u.archetype);
       if (u.role === 'champion') assert.ok(avecCapacites.has(archetype.id), `${archetype.id} : un champion a des capacités`);
       assert.ok(donnees.combat.bonusRecrue.includes(u.bonus));
-      assert.equal(u.base[u.bonus], archetype[u.bonus] + 1);
-      for (const [c, v] of Object.entries(u.base)) assert.ok(v <= maximums.get(archetype.peuple)[c], `${u.nom} : ${c} au-delà du maximum`);
+      // Le profil de campagne (sans les traits, qui ne jouent qu'en mission) : archétype et +1 de recrue.
+      const perso = etat.campagne.personnages.find((p) => p.id === u.id);
+      assert.equal(perso.profil[u.bonus], archetype[u.bonus] + 1);
+      for (const [c, v] of Object.entries(perso.profil)) assert.ok(v <= maximums.get(archetype.peuple)[c], `${u.nom} : ${c} au-delà du maximum`);
+      assert.equal(perso.traits.length, 4, 'deux traits positifs et deux négatifs');
       if (u.role === 'champion') {
         assert.equal(u.capacites.length, 6);
         assert.equal(u.capacites.filter((c) => c.debloquee).length, 2);

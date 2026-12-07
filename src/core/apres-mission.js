@@ -1,0 +1,884 @@
+// Après-mission (étape 9) : blessures graves, expérience, progression, exploration, récompenses et
+// revers, partage du butin et marché, puis la mission suivante. Tout se tire avec les dés de la
+// partie ; les choix du groupe passent par des actions, comme en combat. Les tables viennent des
+// données : blessures-graves.json, apres-mission.json, exploration.json, competences.tsv,
+// traits.tsv, familiers.tsv.
+//
+// L'état garde le dernier combat (carte, combattants, issue) et ajoute `apres` :
+// étapes « bilan » (tout ce qui se tire, avec les choix à faire), « partage » (écus et objets),
+// « marche » (achats et ventes), puis l'action « mission-suivante ».
+
+import { Tirage } from './des.js';
+import { CARACTERISTIQUES } from './donnees.js';
+import * as Q from './requetes.js';
+import { tablesAtouts, atoutsDe } from './atouts.js';
+import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
+import { creerMission } from './mission.js';
+import { duelDArene } from './arene.js';
+
+const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
+const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
+const NOMS_RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
+
+/** Copie de travail : tout est cloné sauf la carte et les règles. */
+function ouvrir(etat, donnees) {
+  const { carte, regles, ...reste } = etat;
+  const s = structuredClone(reste);
+  s.carte = carte;
+  s.regles = regles;
+  return { s, t: new Tirage(etat.alea), ev: [], d: donnees, c: s.campagne, a: s.apres };
+}
+
+function fermer(x) {
+  x.s.alea = x.t.alea;
+  return { etat: x.s, evenements: x.ev };
+}
+
+const perso = (x, id) => x.c.personnages.find((p) => p.id === id);
+const lancer = (x, expr) => (typeof expr === 'number' ? expr : x.t.lancer(String(expr)));
+const vivant = (p) => p && (p.etat === 'actif' || p.etat === 'captif');
+const libre = (p) => p && p.etat === 'actif';
+
+/** Les participants vivants et libres, pour « un personnage teste… » ou « gagne un trait ». */
+const participantsLibres = (x) => x.a.participants.map((id) => perso(x, id)).filter(libre);
+
+/** Objets de l'équipement de la V1, pour les trouvailles et le marché. */
+function equipementV1(d, genre) {
+  const armes = d.armes.filter((a) => a.v1 === 'oui' && (a.type === 'mêlée' || a.type === 'tir')).map((a) => ({ ...a, genre: 'arme' }));
+  const armures = d.armures.filter((a) => a.v1 === 'oui').map((a) => ({ ...a, genre: 'armure' }));
+  if (genre === 'arme') return armes;
+  if (genre === 'armure') return armures;
+  return [...armes, ...armures];
+}
+
+const objetDe = (d, id) => d.armes.find((a) => a.id === id) ?? d.armures.find((a) => a.id === id) ?? null;
+const nomObjet = (d, id) => objetDe(d, id)?.nom ?? d.familiers.find((f) => f.id === id)?.nom ?? id;
+const genreObjet = (d, id) => (d.armes.some((a) => a.id === id) ? 'arme' : d.armures.some((a) => a.id === id) ? 'armure' : 'familier');
+
+// ---------- Choix ----------
+
+function creerChoix(x, choix) {
+  const c = { id: `c${x.a.prochainChoix++}`, resolu: null, ...choix };
+  x.a.choix.push(c);
+  return c;
+}
+
+/** Une ligne de bilan ; `notes` reçoit le détail des tirages. */
+const ligne = (notes, texte) => { notes.push(texte); };
+
+// ---------- Effets des tables ----------
+
+/**
+ * Applique les effets d'une ligne de table. `ctx` : { perso (personnage visé ou null), notes,
+ * origine (pour les objets trouvés), titre (pour les choix) }.
+ */
+function appliquerEffets(x, effets, ctx) {
+  const { d, c, a } = x;
+  const p = ctx.perso;
+  for (const e of effets ?? []) {
+    if (e.mort) p.etat = 'mort';
+    if (e.relances) {
+      const n = lancer(x, e.relances);
+      ligne(ctx.notes, `${n} blessure${n > 1 ? 's' : ''} de plus`);
+      for (let i = 0; i < n; i++) {
+        const sous = blessureGrave(x, p, { entre: e.entre, sauf: e.sauf });
+        ctx.notes.push(`${sous.d66} : ${sous.nom}${sous.notes.length ? ` (${sous.notes.join(' ; ')})` : ''}`);
+      }
+    }
+    if (e.stat) {
+      for (const [k, v] of Object.entries(e.stat)) p.profil[k] = Math.max(k === 'TIR' ? 0 : 1, p.profil[k] + v);
+    }
+    if (e.temporaire) {
+      const missions = lancer(x, e.missions ?? 1);
+      const texte = Object.entries(e.temporaire).map(([k, v]) => (CARACTERISTIQUES.includes(k) ? `${v > 0 ? '+' : ''}${v} ${NOMS_STATS[k]}` : 'ne peut pas courir')).join(', ');
+      p.temporaires.push({ effets: e.temporaire, missions, texte: `${texte} (encore ${missions} mission${missions > 1 ? 's' : ''})` });
+      ligne(ctx.notes, `${texte} pendant ${missions} mission${missions > 1 ? 's' : ''}`);
+    }
+    if (e.tirage) {
+      const de = lancer(x, e.tirage);
+      const r = e.resultats.find((k) => de >= k.de[0] && de <= k.de[1]);
+      ligne(ctx.notes, `${e.tirage} : ${de}`);
+      if (r) appliquerEffets(x, r.effets, ctx);
+    }
+    if (e.sequelle) {
+      const s = { id: e.sequelle };
+      if (e.sequelle === 'haine') s.faction = factionDuTueur(x, p);
+      if (!p.sequelles.some((k) => k.id === s.id && k.faction === s.faction)) p.sequelles.push(s);
+      const def = d.blessuresGraves.sequelles.find((k) => k.id === e.sequelle);
+      ligne(ctx.notes, `${def?.nom ?? e.sequelle}${s.faction ? ` (${s.faction})` : ''}`);
+    }
+    if (e.oeil) {
+      p.yeuxPerdus = (p.yeuxPerdus ?? 0) + 1;
+      if (p.yeuxPerdus === 1) p.profil.TIR = Math.max(0, p.profil.TIR - 1);
+      else if (!p.sequelles.some((k) => k.id === 'sans-tir')) {
+        p.sequelles.push({ id: 'sans-tir' });
+        ligne(ctx.notes, 'second œil perdu : il ne tire plus');
+      }
+    }
+    if (e.depouille) {
+      if (p.familier) ligne(ctx.notes, `${nomObjet(d, p.familier)} perdu`);
+      p.equipement = [];
+      p.familier = null;
+    }
+    if (e.capture) {
+      const montant = lancer(x, e.capture.rancon) * e.capture.par;
+      p.etat = 'captif';
+      p.rancon = montant;
+      ligne(ctx.notes, `rançon de ${montant} ressources`);
+    }
+    if (e.arene) arene(x, p, e.arene, ctx);
+    if (e.xp) a.xpBonus[p.id] = (a.xpBonus[p.id] ?? 0) + e.xp;
+    if (e.ecus) {
+      const n = lancer(x, e.ecus) * (e.fois ?? 1);
+      a.butin.ecus += n;
+      a.butin.lignes.push({ texte: ctx.origine ?? 'trouvaille', ecus: n });
+      ligne(ctx.notes, `${n} écus`);
+    }
+    if (e.ressource) {
+      for (const [k, v] of Object.entries(e.ressource)) {
+        const avant = c.stock[k] ?? 0;
+        c.stock[k] = Math.max(0, avant + v);
+        ligne(ctx.notes, `${v > 0 ? '+' : ''}${v} ${NOMS_RESSOURCES[k]}${avant + v < 0 ? ` (il n'y en avait que ${avant})` : ''}`);
+      }
+    }
+    if (e.objet) {
+      const n = e.nombre ? lancer(x, e.nombre) : 1;
+      for (let i = 0; i < n; i++) ajouterObjet(x, e.objet, ctx);
+    }
+    if (e.lots) {
+      a.exploration.lotsEnPlus += e.lots;
+      ligne(ctx.notes, `${e.lots} lot${e.lots > 1 ? 's' : ''} de plus`);
+    }
+    if (e.test) tester(x, e, ctx);
+    if (e.trait) {
+      const cible = p && libre(p) ? p : x.t.choisir(participantsLibres(x));
+      if (cible) gagnerTrait(x, cible, e.trait, ctx.origine ?? 'mission', ctx.notes);
+    }
+    if (e.recrue) {
+      const n = lancer(x, e.recrue);
+      c.recrues += n;
+      if (e.progressions) c.enAttente.push({ texte: `une recrue aguerrie, avec ${e.progressions} progressions`, mission: c.numero });
+      ligne(ctx.notes, `${n} recrue${n > 1 ? 's' : ''} pour la garnison (étape 10)`);
+    }
+    if (e.attente) {
+      const texte = e.valeur != null ? `${e.attente} (${lancer(x, e.valeur)})` : e.attente;
+      c.enAttente.push({ texte, mission: c.numero });
+      ligne(ctx.notes, `${texte} : noté pour la ville et la carte (étapes 10 et 11)`);
+    }
+    if (e.choix) {
+      creerChoix(x, {
+        type: 'effets', titre: ctx.titre ?? ctx.origine ?? 'Choix', perso: p?.id ?? null,
+        options: e.choix.map((o, i) => ({ valeur: i, libelle: o.libelle })),
+        effets: e.choix.map((o) => o.effets), origine: ctx.origine ?? null,
+      });
+      ligne(ctx.notes, 'un choix à faire');
+    }
+    if (e.desEnPlus) {
+      c.desEnPlus += e.desEnPlus;
+      ligne(ctx.notes, `+${e.desEnPlus} dé d'exploration à la prochaine mission`);
+    }
+    if (e.marchand) {
+      const objet = x.t.choisir(objetsRares(d).length ? objetsRares(d) : equipementV1(d));
+      a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: objet.id, prix: Math.max(1, Math.floor(objet.prix * e.prix)), origine: ctx.origine ?? 'marchand' });
+      ligne(ctx.notes, `${objet.nom} à ${Math.max(1, Math.floor(objet.prix * e.prix))} écus au marché`);
+    }
+    if (e.familier) ajouterFamilier(x, e.familier, ctx);
+  }
+}
+
+/** Objets rares de la V1 (rareté chiffrée) : aucun pour l'instant, les armes à poudre viendront après. */
+const objetsRares = (d) => equipementV1(d).filter((o) => typeof o.rarete === 'number');
+
+function ajouterObjet(x, sorte, ctx) {
+  const { d, a } = x;
+  const poser = (id) => {
+    a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: ctx.origine ?? 'trouvaille', attribue: null });
+    ligne(ctx.notes, nomObjet(d, id));
+  };
+  if (sorte === 'arme' || sorte === 'armure') return poser(x.t.choisir(equipementV1(d, sorte)).id);
+  if (sorte === 'arme-au-choix' || sorte === 'armure-au-choix' || sorte === 'rare') {
+    const liste = sorte === 'rare' ? (objetsRares(d).length ? objetsRares(d) : equipementV1(d)) : equipementV1(d, sorte === 'arme-au-choix' ? 'arme' : 'armure');
+    creerChoix(x, {
+      type: 'objet', titre: sorte === 'rare' ? 'Un objet rare (pas encore d\'objet rare dans la V1 : au choix)' : `${ctx.origine ?? 'Trouvaille'} : ${sorte === 'arme-au-choix' ? 'une arme' : 'une armure'} au choix`,
+      options: liste.map((o) => ({ valeur: o.id, libelle: `${o.nom} (${o.prix} écus)` })), origine: ctx.origine ?? null,
+    });
+    ligne(ctx.notes, 'un objet au choix');
+    return undefined;
+  }
+  return poser(sorte);
+}
+
+function ajouterFamilier(x, sorte, ctx) {
+  const { d, a } = x;
+  let rarete = sorte;
+  if (sorte === 'hasard') {
+    let tirage = x.t.entre(1, 100);
+    rarete = d.apresMission.familiers.rarete.find((r) => (tirage -= r.chance) <= 0)?.id ?? 'commun';
+  }
+  const candidats = d.familiers.filter((f) => f.rarete === rarete);
+  const f = x.t.choisir(candidats.length ? candidats : d.familiers);
+  a.objets.push({ id: `o${a.prochainObjet++}`, objet: f.id, genre: 'familier', origine: ctx.origine ?? 'trouvaille', attribue: null });
+  ligne(ctx.notes, `${f.nom} (familier ${d.apresMission.familiers.rarete.find((r) => r.id === f.rarete)?.nom ?? f.rarete})`);
+}
+
+/** « Un personnage teste sa ROB, son INI (D6 inférieur ou égal) ou son SF (2D6) » : un personnage libre au hasard. */
+function tester(x, e, ctx) {
+  const p = ctx.perso && libre(ctx.perso) ? ctx.perso : x.t.choisir(participantsLibres(x));
+  if (!p) return;
+  const valeur = p.profil[e.test];
+  const total = e.test === 'SF' ? x.t.d6() + x.t.d6() : x.t.d6();
+  const reussi = total <= valeur;
+  ligne(ctx.notes, `${p.nom} teste ${NOMS_STATS[e.test]} ${valeur} : ${total}, ${reussi ? 'réussi' : 'raté'}`);
+  appliquerEffets(x, reussi ? e.reussi : e.rate, { ...ctx, perso: p });
+}
+
+/** Un trait de plus ; au-delà du maximum, il en remplace un du même genre, au hasard. */
+function gagnerTrait(x, p, genre, raison, notes = []) {
+  const { d, a } = x;
+  const g = genre === 'hasard' ? (x.t.d6() <= 3 ? 'negatif' : 'positif') : genre;
+  const libres = traitsDuGenre(d, g).filter((t) => !p.traits.includes(t.id));
+  if (!libres.length) return;
+  const trait = x.t.choisir(libres);
+  const siens = p.traits.filter((id) => d.traits.find((t) => t.id === id)?.genre === g);
+  let remplace = null;
+  if (siens.length >= d.apresMission.traits.maximum[g]) {
+    remplace = x.t.choisir(siens);
+    p.traits = p.traits.filter((id) => id !== remplace);
+  }
+  p.traits.push(trait.id);
+  a.traitsGagnes.push({ perso: p.id, trait: trait.id, raison, remplace });
+  ligne(notes, `${p.nom} gagne le trait ${trait.nom}${remplace ? ` (à la place de ${d.traits.find((t) => t.id === remplace)?.nom})` : ''}`);
+}
+
+/** La faction de celui qui l'a abattu (Rancune), sinon celle de la bande. */
+function factionDuTueur(x, p) {
+  const tueur = Q.combattant(x.s, x.s.abattus?.[p.id]);
+  return tueur?.camp === 'ennemis' ? tueur.metier : Q.duCamp(x.s, 'ennemis')[0]?.metier ?? 'Brigands';
+}
+
+// ---------- Blessures graves ----------
+
+const ligneD66 = (d, v) => d.blessuresGraves.table.find((l) => v >= l.de[0] && v <= l.de[1]);
+
+/** Un jet sur la table des blessures graves (entre deux valeurs, en ignorant certains résultats). */
+function blessureGrave(x, p, { entre = null, sauf = [] } = {}) {
+  let v = x.t.d66();
+  for (let essai = 0; essai < 100; essai++) {
+    const l = ligneD66(x.d, v);
+    if ((!entre || (v >= entre[0] && v <= entre[1])) && !sauf.includes(l.id)) break;
+    v = x.t.d66();
+  }
+  const l = ligneD66(x.d, v);
+  const res = { d66: v, id: l.id, nom: l.nom, texte: l.texte, notes: [] };
+  appliquerEffets(x, l.effets, { perso: p, notes: res.notes, origine: l.nom, titre: `${p.nom} : ${l.nom}` });
+  return res;
+}
+
+/** Jeté dans l'arène : un duel joué par le moteur ; perdu, un nouveau jet entre 11 et 35. */
+function arene(x, p, cfg, ctx) {
+  const { victoire, rounds } = duelDArene(x.t, x.s, x.d, p);
+  if (victoire) {
+    x.c.bourses[p.siege] = (x.c.bourses[p.siege] ?? 0) + cfg.ecus;
+    x.a.xpBonus[p.id] = (x.a.xpBonus[p.id] ?? 0) + cfg.xp;
+    ligne(ctx.notes, `il gagne son duel en ${rounds} round${rounds > 1 ? 's' : ''} : ${cfg.ecus} écus pour son joueur et +${cfg.xp} XP`);
+    return;
+  }
+  ligne(ctx.notes, `il perd son duel en ${rounds} round${rounds > 1 ? 's' : ''}`);
+  const sous = blessureGrave(x, p, { entre: cfg.defaite });
+  ctx.notes.push(`nouveau jet ${sous.d66} : ${sous.nom}${sous.notes.length ? ` (${sous.notes.join(' ; ')})` : ''}`);
+}
+
+// ---------- Progression ----------
+
+const sousLeMax = (x, p, stat) => {
+  const max = maximumsDe(x.d, p);
+  return !max || p.profil[stat] < max[stat];
+};
+
+function plusUn(x, p, stat, rec) {
+  p.profil[stat] += 1;
+  rec.texte += `${rec.texte ? ' ; ' : ''}+1 ${NOMS_STATS[stat]}`;
+}
+
+function statLibre(x, p, rec, raison) {
+  const options = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c));
+  if (!options.length) {
+    rec.texte += `${rec.texte ? ' ; ' : ''}tout est au maximum`;
+    return;
+  }
+  rec.texte += `${rec.texte ? ' ; ' : ''}${raison} : +1 à une caractéristique au choix`;
+  creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 à une caractéristique au choix`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_STATS[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_STATS[c]}` })), progression: rec.numero });
+}
+
+function offrirCompetence(x, p, rec) {
+  const familles = famillesDe(x.d, p);
+  const possibles = x.d.competences.filter((k) => k.v1 === 'oui' && familles.includes(k.famille) && !p.competences.includes(k.id));
+  if (!possibles.length) return statLibre(x, p, rec, 'aucune compétence possible');
+  rec.texte += `${rec.texte ? ' ; ' : ''}nouvelle compétence (${familles.join(', ')})`;
+  creerChoix(x, {
+    type: 'competence', perso: p.id, titre: `${p.nom} : une nouvelle compétence`,
+    options: possibles.map((k) => ({ valeur: k.id, libelle: `${k.nom} (${k.famille}) : ${k.effet}`, court: k.nom })), progression: rec.numero,
+  });
+  return undefined;
+}
+
+/** Un palier de la piste : le jet de 2D6 de la table de progression ; la classe à la première progression. */
+function progresser(x, p, palier) {
+  const { d, a } = x;
+  const cfg = d.apresMission;
+  p.progressions += 1;
+  const rec = { perso: p.id, case: 'progression', numero: p.progressions, xp: palier.xp, de: null, texte: '' };
+  a.progressions.push(rec);
+  if (p.progressions === 1 && !p.classe && x.c.classesOuvertes.length) {
+    creerChoix(x, {
+      type: 'classe', perso: p.id, titre: `${p.nom} : sa classe (première progression)`,
+      options: x.c.classesOuvertes.map((id) => d.classes.find((k) => k.id === id)).filter(Boolean).map((k) => ({ valeur: k.id, libelle: `${k.nom} : ${k.bonus}`, court: `classe ${k.nom}` })),
+    });
+  }
+  const de = [x.t.d6(), x.t.d6()];
+  rec.de = de;
+  const total = de[0] + de[1];
+  const l = cfg.progression.find((k) => total >= k.de[0] && total <= k.de[1]);
+  if (l.type === 'competence') offrirCompetence(x, p, rec);
+  else if (l.type === 'd6') {
+    const d6 = x.t.d6();
+    const prefere = l.options.find((o) => d6 >= o.de[0] && d6 <= o.de[1]).stat;
+    const autre = l.options.find((o) => o.stat !== prefere).stat;
+    rec.texte = `D6 : ${d6}`;
+    if (sousLeMax(x, p, prefere)) plusUn(x, p, prefere, rec);
+    else if (sousLeMax(x, p, autre)) {
+      rec.texte += ` ; ${NOMS_STATS[prefere]} au maximum`;
+      plusUn(x, p, autre, rec);
+    } else statLibre(x, p, rec, `${NOMS_STATS[prefere]} et ${NOMS_STATS[autre]} au maximum`);
+  } else {
+    const options = l.options.filter((c) => sousLeMax(x, p, c));
+    if (options.length === 2) {
+      rec.texte = `+1 ${l.options.map((c) => NOMS_STATS[c]).join(' ou ')}, au choix`;
+      creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 ${l.options.map((c) => NOMS_STATS[c]).join(' ou ')}`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_STATS[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_STATS[c]}` })) });
+    } else if (options.length === 1) plusUn(x, p, options[0], rec);
+    else statLibre(x, p, rec, `${l.options.map((c) => NOMS_STATS[c]).join(' et ')} au maximum`);
+  }
+}
+
+/** Une case de capacité de la piste d'un champion : une capacité verrouillée de son choix se débloque. */
+function debloquer(x, p, kase) {
+  const rec = { perso: p.id, case: 'capacite', numero: kase.numero, xp: kase.xp, de: null, texte: '' };
+  x.a.progressions.push(rec);
+  const verrouillees = p.capacites.filter((c) => !c.debloquee);
+  // Deux cases cochées d'un coup ne proposent pas plus de capacités qu'il n'en reste à débloquer.
+  const enAttente = x.a.choix.filter((c) => c.resolu == null && c.type === 'capacite' && c.perso === p.id).length;
+  if (verrouillees.length <= enAttente) {
+    rec.texte = 'toutes ses capacités sont déjà débloquées';
+    return;
+  }
+  rec.texte = 'une capacité de champion se débloque';
+  creerChoix(x, {
+    type: 'capacite', perso: p.id, titre: `${p.nom} : la capacité à débloquer`,
+    options: verrouillees.map((c) => x.d.capacites.find((k) => k.id === c.id)).map((k) => ({ valeur: k.id, libelle: `${k.icone} ${k.nom} : ${k.description}`, court: `${k.icone} ${k.nom}` })),
+  });
+}
+
+// ---------- Exploration ----------
+
+/** La plus longue série de dés identiques (la plus haute à égalité) : { nombre, valeur } ou null. */
+export function meilleureSerie(des) {
+  const compte = new Map();
+  for (const v of des) compte.set(v, (compte.get(v) ?? 0) + 1);
+  let best = null;
+  for (const [valeur, nombre] of compte) {
+    if (nombre < 2) continue;
+    if (!best || nombre > best.nombre || (nombre === best.nombre && valeur > best.valeur)) best = { nombre, valeur };
+  }
+  return best;
+}
+
+function explorer(x) {
+  const { d, c, a, s } = x;
+  const cfg = d.economie.exploration;
+  const tables = tablesAtouts(d);
+  const debout = a.participants.filter((id) => {
+    const u = Q.combattant(s, id);
+    return u && Q.surCarte(u) && vivant(perso(x, id));
+  }).map((id) => perso(x, id));
+  const des = debout.map((p) => {
+    const bonus = Number(atoutsDe(p, tables).atouts.exploration) || 0;
+    const brut = lancer(x, cfg.deParPersonnageDebout);
+    return { perso: p.id, de: Math.min(6, brut + bonus), ...(bonus ? { bonus } : {}) };
+  });
+  if (a.victoire) des.push({ perso: null, de: lancer(x, cfg.deParPersonnageDebout), victoire: true });
+  for (let i = 0; i < c.desEnPlus; i++) des.push({ perso: null, de: lancer(x, cfg.deParPersonnageDebout), plan: true });
+  c.desEnPlus = 0;
+  a.exploration = { des, relances: [], somme: 0, lots: 0, lotsEnPlus: 0, lieu: null, repartition: {} };
+  if (!des.length) return;
+  // Corbeau, Chercheur de reliques : relance le plus petit dé qui n'est pas dans la meilleure série.
+  for (const p of debout) {
+    const n = Number(atoutsDe(p, tables).atouts['relance-exploration']) || 0;
+    for (let k = 0; k < n; k++) {
+      const serie = meilleureSerie(des.map((e) => e.de));
+      const candidats = des.filter((e) => !serie || e.de !== serie.valeur);
+      if (!candidats.length) break;
+      const vise = candidats.reduce((m, e) => (e.de < m.de ? e : m));
+      const avant = vise.de;
+      vise.de = lancer(x, cfg.deParPersonnageDebout);
+      a.exploration.relances.push({ perso: p.id, avant, apres: vise.de });
+    }
+  }
+  const somme = des.reduce((t, e) => t + e.de, 0);
+  const lots = cfg.lotsSelonLaSomme.find(([min, max]) => somme >= min && somme <= max)?.[2] ?? 0;
+  a.exploration.somme = somme;
+  a.exploration.lots = lots;
+  // Mule : un lot de plus après une victoire.
+  if (a.victoire) {
+    for (const p of debout) {
+      const mule = Number(atoutsDe(p, tables).atouts['lots-victoire']) || 0;
+      if (mule) a.exploration.lotsEnPlus += mule;
+    }
+  }
+  const serie = meilleureSerie(des.map((e) => e.de));
+  if (serie) {
+    const l = d.exploration.lieux.find((k) => k.des === Math.min(6, serie.nombre) && k.valeur === serie.valeur);
+    if (l) {
+      a.exploration.lieu = { id: l.id, nom: l.nom, texte: l.texte, nombre: serie.nombre, valeur: serie.valeur, notes: [] };
+      appliquerEffets(x, l.effets, { perso: null, notes: a.exploration.lieu.notes, origine: l.nom, titre: l.nom });
+    }
+  }
+  repartirLots(x);
+}
+
+/** Répartition par défaut des lots : Bois, Pierre, Fer, Vivres à tour de rôle. */
+function repartirLots(x) {
+  const cfg = x.d.economie.exploration;
+  const total = x.a.exploration.lots + x.a.exploration.lotsEnPlus;
+  const r = Object.fromEntries(cfg.ressourcesAuChoix.map((k) => [k, 0]));
+  for (let i = 0; i < total; i++) r[cfg.ressourcesAuChoix[i % cfg.ressourcesAuChoix.length]] += 1;
+  x.a.exploration.repartition = r;
+}
+
+// ---------- Entrée dans l'après-mission ----------
+
+/** Le combat est fini : tout ce qui se tire après la mission, et les choix qui attendent le groupe. */
+export function entrerApresMission(etat, donnees) {
+  if (!etat.issue) return refus(etat, "le combat n'est pas fini");
+  if (etat.mode === 'apres') return refus(etat, "l'après-mission est déjà ouverte");
+  if (!etat.campagne) return refus(etat, 'pas de campagne en cours');
+  if (!donnees) return refus(etat, "les tables de l'après-mission manquent");
+  const x = ouvrir(etat, donnees);
+  const { s, d, c } = x;
+  const victoire = Boolean(s.issue.victoire);
+  const participants = s.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation' && perso(x, u.id)).map((u) => u.id);
+  s.mode = 'apres';
+  x.a = s.apres = {
+    etape: 'bilan', numero: c.numero, victoire, participants,
+    blessures: [], familiers: [], experience: [], progressions: [], traitsGagnes: [], moments: [],
+    exploration: null, recompense: null, choix: [], notes: [],
+    butin: { ecus: 0, lignes: [] }, partage: {}, objets: [], marche: { offres: [], marchandage: [] },
+    xpBonus: {}, prochainChoix: 1, prochainObjet: 1,
+  };
+  const { a } = x;
+  if (s.issue.butin) a.butin.lignes.push({ texte: 'butin ramassé en route', ecus: s.issue.butin });
+  if (s.issue.prime) a.butin.lignes.push({ texte: 'récompense de la mission', ecus: s.issue.prime });
+  a.butin.ecus = (s.issue.butin ?? 0) + (s.issue.prime ?? 0);
+
+  // Les blessures temporaires qui ont servi pendant cette mission s'usent d'une mission.
+  for (const id of participants) {
+    const p = perso(x, id);
+    p.temporaires = (p.temporaires ?? []).map((k) => ({ ...k, missions: k.missions - 1 })).filter((k) => k.missions > 0);
+  }
+
+  // Les captifs d'une mission passée attendent toujours leur rançon.
+  for (const p of c.personnages.filter((k) => k.etat === 'captif' && !participants.includes(k.id))) choixRancon(x, p);
+
+  // 1. Blessures graves, et les familiers des personnages hors de combat.
+  const tombes = participants.filter((id) => Q.combattant(s, id)?.etat === 'hors-de-combat');
+  for (const id of tombes) {
+    const p = perso(x, id);
+    if (p.familier) {
+      const de = x.t.d6();
+      if (de <= d.apresMission.familiers.mortSiMaitreHorsDeCombat) {
+        a.familiers.push(`${nomObjet(d, p.familier)}, le familier de ${p.nom}, meurt (${de} au dé)`);
+        p.familier = null;
+      }
+    }
+    const res = blessureGrave(x, p);
+    a.blessures.push({ perso: id, ...res, issue: p.etat });
+    if (p.etat === 'captif') choixRancon(x, p);
+  }
+  const morts = participants.filter((id) => perso(x, id).etat === 'mort');
+  for (const id of morts) enterrer(x, perso(x, id), 'blessure grave');
+
+  // Moments de mission : un allié mort, une première victoire.
+  const moments = d.apresMission.traits.moments;
+  const momentMort = moments.find((m) => m.id === 'allie-mort');
+  if (morts.length && momentMort) {
+    for (const p of participantsLibres(x)) {
+      const de = lancer(x, momentMort.de);
+      if (de >= momentMort.sur[0] && de <= momentMort.sur[1]) gagnerTrait(x, p, momentMort.trait, momentMort.texte, a.moments);
+    }
+  }
+
+  // 2. Expérience, 3. progression.
+  const cfg = d.apresMission.experience;
+  const momentVictoire = moments.find((m) => m.id === 'premiere-victoire');
+  for (const id of participants) {
+    const p = perso(x, id);
+    if (!vivant(p)) continue;
+    const abattus = s.tableau?.[id] ?? 0;
+    const gains = [{ raison: 'a survécu', xp: cfg.survie }];
+    if (abattus) gains.push({ raison: `${abattus} ennemi${abattus > 1 ? 's' : ''} hors de combat`, xp: abattus * cfg.parEnnemi });
+    if (victoire) gains.push({ raison: 'objectif atteint', xp: cfg.objectif });
+    if (a.xpBonus[id]) gains.push({ raison: 'blessure grave', xp: a.xpBonus[id] });
+    const avant = p.xp;
+    p.xp += gains.reduce((t, g) => t + g.xp, 0);
+    if (victoire && p.victoires === 0 && momentVictoire && libre(p)) {
+      const de = lancer(x, momentVictoire.de);
+      if (de >= momentVictoire.sur[0] && de <= momentVictoire.sur[1]) gagnerTrait(x, p, momentVictoire.trait, momentVictoire.texte, a.moments);
+    }
+    p.missions += 1;
+    p.abattus += abattus;
+    if (victoire) p.victoires += 1;
+    a.experience.push({ perso: id, gains, avant, apres: p.xp });
+    // Les cases de la piste cochées pendant cette mission, dans l'ordre.
+    for (const kase of pisteDe(d, p).filter((k) => k.xp > avant && k.xp <= p.xp)) {
+      if (kase.type === 'progression') progresser(x, p, kase);
+      else debloquer(x, p, kase);
+    }
+  }
+
+  // 4. Exploration, puis récompense ou revers.
+  explorer(x);
+  const table = d.exploration.recompenses;
+  const des = [x.t.d6(), x.t.d6()];
+  const total = des[0] + des[1];
+  const r = table.table.find((k) => total >= k.de[0] && total <= k.de[1]);
+  a.recompense = { des, total, id: r.id, nom: r.nom, texte: r.texte, notes: [] };
+  appliquerEffets(x, r.effets, { perso: null, notes: a.recompense.notes, origine: r.nom, titre: r.nom });
+
+  // Classe et familier qui rapportent au retour : Artisan, Pie voleuse.
+  const tables = tablesAtouts(d);
+  const libres = participantsLibres(x);
+  const artisan = libres.find((p) => atoutsDe(p, tables).atouts.artisan);
+  if (artisan) {
+    const n = Number(atoutsDe(artisan, tables).atouts.artisan);
+    creerChoix(x, {
+      type: 'effets', titre: `${artisan.nom}, artisan : +${n} au retour`, perso: artisan.id,
+      options: [{ valeur: 0, libelle: `+${n} Bois` }, { valeur: 1, libelle: `+${n} Pierre` }],
+      effets: [[{ ressource: { B: n } }], [{ ressource: { P: n } }]], origine: 'Artisan',
+    });
+  }
+  for (const p of libres) {
+    const pie = atoutsDe(p, tables).atouts['ecus-retour'];
+    if (!pie) continue;
+    const n = lancer(x, pie);
+    c.bourses[p.siege] = (c.bourses[p.siege] ?? 0) + n;
+    a.notes.push(`La pie voleuse de ${p.nom} rapporte ${n} écus à son joueur`);
+  }
+
+  // Le marché du retour.
+  remplirMarche(x);
+  x.ev.push({ type: 'apres-mission', numero: c.numero, victoire });
+  return fermer(x);
+}
+
+function choixRancon(x, p) {
+  if (x.a.choix.some((k) => k.type === 'rancon' && k.perso === p.id && k.resolu == null)) return;
+  const stock = Object.entries(x.c.stock).filter(([k]) => k !== 'R').reduce((t, [, v]) => t + v, 0);
+  const options = [];
+  if (stock >= p.rancon) options.push({ valeur: 'payer', libelle: `payer ${p.rancon} ressources (le stock en a ${stock})` });
+  options.push({ valeur: 'attendre', libelle: 'attendre : il reste captif, la question revient au prochain retour' });
+  options.push({ valeur: 'abandonner', libelle: 'l\'abandonner : il est perdu' });
+  creerChoix(x, { type: 'rancon', perso: p.id, titre: `${p.nom} est captif : rançon de ${p.rancon} ressources`, options });
+}
+
+/** Un mort ou un perdu quitte la campagne pour le cimetière ; son équipement revient au groupe s'il a gagné. */
+function enterrer(x, p, cause) {
+  const { c, a, d } = x;
+  // Mort au retour de cette mission : elle n'est pas encore comptée dans ses états de service.
+  const pasEncoreCompte = a.participants.includes(p.id) && !a.experience.some((e) => e.perso === p.id);
+  c.cimetiere.push({
+    id: p.id, nom: p.nom, surnom: p.surnom, archetype: p.archetype, metier: p.metier, siege: p.siege, role: p.role,
+    missions: p.missions + (pasEncoreCompte ? 1 : 0),
+    abattus: p.abattus + (pasEncoreCompte ? x.s.tableau?.[p.id] ?? 0 : 0), competences: p.competences, sequelles: p.sequelles, equipement: p.equipement,
+    cause, mission: c.numero,
+  });
+  if (a.victoire && cause === 'blessure grave') {
+    for (const id of p.equipement) a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: `équipement de ${p.nom}`, attribue: null });
+    if (p.familier) a.objets.push({ id: `o${a.prochainObjet++}`, objet: p.familier, genre: 'familier', origine: `familier de ${p.nom}`, attribue: null });
+  }
+  c.personnages = c.personnages.filter((k) => k.id !== p.id);
+}
+
+function remplirMarche(x) {
+  const { d, a } = x;
+  const cfg = d.apresMission.marche;
+  const tables = tablesAtouts(d);
+  const libres = participantsLibres(x);
+  const intendant = libres.some((p) => atoutsDe(p, tables).atouts['offre-marche']) ? cfg.parIntendant : 0;
+  const pool = equipementV1(d).filter((o) => typeof o.rarete !== 'number');
+  for (let i = 0; i < cfg.offres + intendant && pool.length; i++) {
+    const o = pool.splice(x.t.entre(0, pool.length - 1), 1)[0];
+    a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: o.id, prix: o.prix, origine: 'marché' });
+  }
+  // Les objets rares n'entrent qu'avec un test de 2D6 au moins égal à leur rareté (Débrouillard, Intendant).
+  const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0));
+  const rares = objetsRares(d);
+  for (let i = 0; i < cfg.raresEssayes && rares.length; i++) {
+    const o = x.t.choisir(rares);
+    if (x.t.d6() + x.t.d6() + bonus >= o.rarete) a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: o.id, prix: o.prix, origine: 'objet rare' });
+  }
+}
+
+// ---------- Actions de l'après-mission ----------
+
+export function appliquerApres(etat, action, donnees) {
+  if (!donnees) return refus(etat, "les tables de l'après-mission manquent");
+  switch (action.type) {
+    case 'resoudre': return resoudre(etat, action, donnees);
+    case 'lots': return repartir(etat, action, donnees);
+    case 'etape-suivante': return etapeSuivante(etat, donnees);
+    case 'partager': return partager(etat, action, donnees);
+    case 'attribuer': return attribuer(etat, action, donnees);
+    case 'acheter': return acheter(etat, action, donnees);
+    case 'vendre': return vendre(etat, action, donnees);
+    case 'mission-suivante': return missionSuivante(etat, donnees);
+    default: return refus(etat, "la mission est finie : cette action n'a plus cours");
+  }
+}
+
+function resoudre(etat, action, donnees) {
+  const choix = etat.apres.choix.find((k) => k.id === action.choix);
+  if (!choix) return refus(etat, 'choix inconnu');
+  if (choix.resolu != null) return refus(etat, 'choix déjà fait');
+  const option = choix.options.find((o) => String(o.valeur) === String(action.option));
+  if (!option) return refus(etat, 'option inconnue');
+  const x = ouvrir(etat, donnees);
+  const k = x.a.choix.find((c) => c.id === choix.id);
+  k.resolu = option.valeur;
+  const p = k.perso ? perso(x, k.perso) : null;
+  if (k.type === 'competence' && p.competences.includes(option.valeur)) return refus(etat, `${p.nom} a déjà cette compétence`);
+  if (k.type === 'capacite' && p.capacites.find((c) => c.id === option.valeur)?.debloquee) return refus(etat, `${p.nom} a déjà cette capacité`);
+  const notes = [];
+  switch (k.type) {
+    case 'capacite': {
+      p.capacites.find((c) => c.id === option.valeur).debloquee = true;
+      for (const autre of x.a.choix.filter((c) => c.resolu == null && c.type === 'capacite' && c.perso === p.id)) {
+        autre.options = autre.options.filter((o) => o.valeur !== option.valeur);
+      }
+      break;
+    }
+    case 'competence': {
+      p.competences.push(option.valeur);
+      // Une autre progression du même personnage ne propose plus cette compétence ; sans plus rien
+      // à proposer, elle devient +1 à une caractéristique au choix.
+      for (const autre of x.a.choix.filter((c) => c.resolu == null && c.type === 'competence' && c.perso === p.id)) {
+        autre.options = autre.options.filter((o) => o.valeur !== option.valeur);
+        if (!autre.options.length) {
+          autre.type = 'stat';
+          autre.titre = `${p.nom} : +1 à une caractéristique au choix`;
+          autre.options = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c)).map((c) => ({ valeur: c, libelle: `+1 ${NOMS_STATS[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_STATS[c]}` }));
+        }
+      }
+      break;
+    }
+    case 'stat': p.profil[option.valeur] += 1; break;
+    case 'classe': p.classe = option.valeur; break;
+    case 'objet': x.a.objets.push({ id: `o${x.a.prochainObjet++}`, objet: option.valeur, genre: genreObjet(x.d, option.valeur), origine: k.origine ?? 'trouvaille', attribue: null }); break;
+    case 'effets': appliquerEffets(x, k.effets[option.valeur], { perso: p, notes, origine: k.origine ?? k.titre, titre: k.titre }); break;
+    case 'rancon': {
+      if (option.valeur === 'payer') {
+        payer(x, p.rancon, notes);
+        p.etat = 'actif';
+        delete p.rancon;
+      } else if (option.valeur === 'abandonner') {
+        p.etat = 'perdu';
+        enterrer(x, p, 'perdu, captif abandonné');
+      }
+      break;
+    }
+    default: break;
+  }
+  k.notes = notes;
+  x.ev.push({ type: 'choix-fait', choix: k.id, perso: k.perso ?? null, option: option.valeur, libelle: option.court ?? option.libelle, notes });
+  return fermer(x);
+}
+
+/** Paie une somme avec le stock, par tranches de 50 prises dans les ressources les plus abondantes. */
+function payer(x, montant, notes) {
+  const stock = x.c.stock;
+  let reste = montant;
+  const pris = {};
+  while (reste > 0) {
+    const [k] = Object.entries(stock).filter(([r, v]) => r !== 'R' && v > 0).sort((p, q) => q[1] - p[1])[0] ?? [];
+    if (!k) break;
+    const n = Math.min(50, reste, stock[k]);
+    stock[k] -= n;
+    pris[k] = (pris[k] ?? 0) + n;
+    reste -= n;
+  }
+  notes.push(`payé : ${Object.entries(pris).map(([k, v]) => `${v} ${NOMS_RESSOURCES[k]}`).join(', ')}`);
+}
+
+function repartir(etat, action, donnees) {
+  if (etat.apres.etape !== 'bilan') return refus(etat, 'les lots sont déjà rangés');
+  const ex = etat.apres.exploration;
+  const total = (ex?.lots ?? 0) + (ex?.lotsEnPlus ?? 0);
+  const r = action.repartition ?? {};
+  const cles = donnees.economie.exploration.ressourcesAuChoix;
+  if (Object.keys(r).some((k) => !cles.includes(k)) || Object.values(r).some((v) => !Number.isInteger(v) || v < 0)) return refus(etat, 'répartition illisible');
+  if (Object.values(r).reduce((t, v) => t + v, 0) !== total) return refus(etat, `il faut répartir ${total} lot${total > 1 ? 's' : ''}`);
+  const x = ouvrir(etat, donnees);
+  x.a.exploration.repartition = Object.fromEntries(cles.map((k) => [k, r[k] ?? 0]));
+  return fermer(x);
+}
+
+/** Sièges qui reçoivent une part : ceux qui ont encore un personnage vivant. */
+const siegesVivants = (c) => [...new Set(c.personnages.filter(vivant).map((p) => p.siege))].sort((p, q) => p - q);
+
+function etapeSuivante(etat, donnees) {
+  const a = etat.apres;
+  if (a.etape === 'bilan') {
+    const reste = a.choix.filter((k) => k.resolu == null);
+    if (reste.length) return refus(etat, `encore ${reste.length} choix à faire`);
+    const x = ouvrir(etat, donnees);
+    // Les lots rejoignent le stock de la ville.
+    const valeur = donnees.economie.exploration.valeurDuLot;
+    for (const [k, n] of Object.entries(x.a.exploration?.repartition ?? {})) x.c.stock[k] = (x.c.stock[k] ?? 0) + n * valeur;
+    // Partage par défaut : à parts égales entre les joueurs qui ont encore un personnage.
+    const sieges = siegesVivants(x.c);
+    const ecus = x.a.butin.ecus;
+    x.a.partage = Object.fromEntries(sieges.map((n, i) => [n, Math.floor(ecus / sieges.length) + (i < ecus % sieges.length ? 1 : 0)]));
+    x.a.etape = 'partage';
+    x.ev.push({ type: 'apres-etape', etape: 'partage' });
+    return fermer(x);
+  }
+  if (a.etape === 'partage') {
+    const x = ouvrir(etat, donnees);
+    for (const [n, v] of Object.entries(x.a.partage)) x.c.bourses[n] = (x.c.bourses[n] ?? 0) + v;
+    x.a.etape = 'marche';
+    x.ev.push({ type: 'apres-etape', etape: 'marche' });
+    return fermer(x);
+  }
+  return refus(etat, 'reste la mission suivante');
+}
+
+function partager(etat, action, donnees) {
+  if (etat.apres.etape !== 'partage') return refus(etat, "le partage se fait à l'étape du partage");
+  const { de, vers } = action;
+  const ecus = Number(action.ecus);
+  if (!Number.isInteger(ecus) || ecus <= 0) return refus(etat, 'somme illisible');
+  if (!(de in etat.apres.partage) || !(vers in etat.apres.partage) || String(de) === String(vers)) return refus(etat, 'joueur inconnu');
+  if (etat.apres.partage[de] < ecus) return refus(etat, "pas assez d'écus dans cette part");
+  const x = ouvrir(etat, donnees);
+  x.a.partage[de] -= ecus;
+  x.a.partage[vers] += ecus;
+  return fermer(x);
+}
+
+function attribuer(etat, action, donnees) {
+  if (etat.apres.etape === 'bilan') return refus(etat, 'les objets se répartissent après le bilan');
+  const objet = etat.apres.objets.find((o) => o.id === action.objet);
+  if (!objet) return refus(etat, 'objet inconnu');
+  const p = action.perso ? etat.campagne.personnages.find((k) => k.id === action.perso) : null;
+  if (action.perso && !vivant(p)) return refus(etat, 'personnage inconnu');
+  if (p && objet.genre === 'familier' && p.familier && objet.attribue !== p.id) return refus(etat, `${p.nom} a déjà un familier`);
+  const x = ouvrir(etat, donnees);
+  const o = x.a.objets.find((k) => k.id === objet.id);
+  // Reprendre l'objet à celui qui l'avait reçu.
+  if (o.attribue) {
+    const ancien = perso(x, o.attribue);
+    if (ancien) {
+      if (o.genre === 'familier') ancien.familier = null;
+      else {
+        const i = ancien.equipement.indexOf(o.objet);
+        if (i >= 0) ancien.equipement.splice(i, 1);
+      }
+    }
+  }
+  o.attribue = p?.id ?? null;
+  if (p) {
+    const q = perso(x, p.id);
+    if (o.genre === 'familier') q.familier = o.objet;
+    else q.equipement.push(o.objet);
+  }
+  return fermer(x);
+}
+
+function acheter(etat, action, donnees) {
+  if (etat.apres.etape !== 'marche') return refus(etat, 'le marché ouvre après le partage');
+  const offre = etat.apres.marche.offres.find((o) => o.id === action.offre);
+  if (!offre) return refus(etat, 'offre inconnue');
+  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+  if (!vivant(p)) return refus(etat, 'personnage inconnu');
+  const x = ouvrir(etat, donnees);
+  const q = perso(x, p.id);
+  let prix = offre.prix;
+  const notes = [];
+  // Marchandage : -2D6 écus sur un objet, une fois par après-mission.
+  const marchandage = atoutsDe(q, tablesAtouts(donnees)).atouts.marchandage;
+  if (marchandage && !x.a.marche.marchandage.includes(q.id)) {
+    const remise = lancer(x, marchandage);
+    prix = Math.max(1, prix - remise);
+    x.a.marche.marchandage.push(q.id);
+    notes.push(`marchandage : -${remise} écus`);
+  }
+  if ((x.c.bourses[q.siege] ?? 0) < prix) return refus(etat, `pas assez d'écus : ${prix} pour ${x.c.bourses[q.siege] ?? 0}`);
+  x.c.bourses[q.siege] -= prix;
+  q.equipement.push(offre.objet);
+  x.a.marche.offres = x.a.marche.offres.filter((o) => o.id !== offre.id);
+  x.ev.push({ type: 'achat', perso: q.id, objet: offre.objet, prix, notes });
+  return fermer(x);
+}
+
+function vendre(etat, action, donnees) {
+  if (etat.apres.etape !== 'marche') return refus(etat, 'le marché ouvre après le partage');
+  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+  if (!vivant(p) || !p.equipement.includes(action.objet)) return refus(etat, "il n'a pas cet objet");
+  const objet = objetDe(donnees, action.objet);
+  if (!objet || objet.type === 'naturelle') return refus(etat, 'cela ne se vend pas');
+  const x = ouvrir(etat, donnees);
+  const q = perso(x, p.id);
+  q.equipement.splice(q.equipement.indexOf(action.objet), 1);
+  const prix = Math.floor(objet.prix * donnees.apresMission.marche.venteAuPrixDe);
+  x.c.bourses[q.siege] = (x.c.bourses[q.siege] ?? 0) + prix;
+  x.ev.push({ type: 'vente', perso: q.id, objet: action.objet, prix });
+  return fermer(x);
+}
+
+/** La mission suivante : la mission 1 rejouée (décision du 7 décembre), avec les mêmes personnages. */
+function missionSuivante(etat, donnees) {
+  if (etat.apres.etape !== 'marche') return refus(etat, "d'abord le bilan et le partage");
+  const x = ouvrir(etat, donnees);
+  const { c, a } = x;
+  for (const o of a.objets.filter((k) => !k.attribue)) c.reserve.push(o.objet);
+  if (!c.personnages.some(libre)) return refus(etat, 'plus personne ne peut partir en mission');
+  c.numero += 1;
+  const graine = `${c.graine}#${c.numero}`;
+  const suite = creerMission(donnees, { campagne: c, graine });
+  return { etat: suite, evenements: [{ type: 'nouvelle-mission', numero: c.numero }] };
+}
+
+// ---------- Jeu automatique ----------
+
+/** Le choix que ferait le groupe en jeu automatique. */
+function optionParDefaut(etat, choix) {
+  if (choix.type === 'rancon') return choix.options.some((o) => o.valeur === 'payer') ? 'payer' : 'attendre';
+  if (choix.type === 'classe') return choix.options.find((o) => o.valeur === 'porte-etendard')?.valeur ?? choix.options[0].valeur;
+  if (choix.type === 'competence') {
+    const p = etat.campagne.personnages.find((k) => k.id === choix.perso);
+    return choix.options.find((o) => !p?.competences.includes(o.valeur))?.valeur ?? choix.options[0].valeur;
+  }
+  if (choix.type === 'capacite') {
+    const p = etat.campagne.personnages.find((k) => k.id === choix.perso);
+    return choix.options.find((o) => !p?.capacites?.find((c) => c.id === o.valeur)?.debloquee)?.valeur ?? choix.options[0].valeur;
+  }
+  return choix.options[0].valeur;
+}
+
+/** Prochaine action de l'après-mission en jeu automatique, ou null. */
+export function actionParDefaut(etat) {
+  if (etat.mode !== 'apres') return etat.issue && etat.campagne ? { type: 'apres-mission' } : null;
+  const a = etat.apres;
+  const choix = a.choix.find((k) => k.resolu == null);
+  if (choix) return { type: 'resoudre', choix: choix.id, option: optionParDefaut(etat, choix) };
+  if (a.etape === 'bilan' || a.etape === 'partage') return { type: 'etape-suivante' };
+  return { type: 'mission-suivante' };
+}

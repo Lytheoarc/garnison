@@ -20,6 +20,7 @@ import * as Q from './requetes.js';
 import * as K from './capacites.js';
 import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, retirerEffetsEchus, recalculerProfil, modsDe } from './effets.js';
 import { decider, choisirCibleMelee } from './ia.js';
+import { atout, aAtout } from './atouts.js';
 
 export const VERSION_ETAT = 4;
 export const PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
@@ -291,7 +292,10 @@ function debutPhase(x) {
     if (doitTesterDeroute(s, camp)) s.file.push({ type: 'deroute', camp });
     for (const u of miens) if (aEffet(u, 'saigne') || aEffet(u, 'poison')) s.file.push({ type: 'saignement', id: u.id });
     for (const u of miens) if (u.fuite || u.etat !== 'debout') s.file.push({ type: 'recuperation', id: u.id });
+    for (const u of miens) if (aAtout(u, 'stupidite')) s.file.push({ type: 'stupidite', id: u.id });
   } else if (s.phase === 'charges') {
+    // Frénésie : il charge d'office l'ennemi le plus proche à sa portée.
+    for (const u of miens) if (aAtout(u, 'frenesie')) s.file.push({ type: 'frenesie', id: u.id });
     if (camp === 'joueurs') s.file.push({ type: 'main' });
     else for (const u of ordreIA(s, miens)) s.file.push({ type: 'ia', id: u.id, passe: 'charges' });
   } else if (s.phase === 'mouvement') {
@@ -345,8 +349,30 @@ function executer(x, etape) {
     case 'ia': return jouerIA(x, etape);
     case 'coup': return executerCoup(x, etape);
     case 'seuls': return testsSeulContrePlusieurs(x);
+    case 'stupidite': return stupidite(x, Q.combattant(x.s, etape.id));
+    case 'frenesie': return frenesie(x, Q.combattant(x.s, etape.id));
     default: return undefined;
   }
+}
+
+/** Stupidité : au début de son tour, un test de Sang-froid ; raté, il ne fait rien ce tour. */
+function stupidite(x, u) {
+  if (!u || !Q.surCarte(u) || u.etat !== 'debout' || u.fuite) return;
+  if (testSangFroid(x, u, u.profil.SF, 'stupidite')) return;
+  u.tour.inactif = true;
+  u.tour.hebete = true;
+}
+
+/** Frénésie : s'il peut charger, il charge l'ennemi le plus proche. */
+function frenesie(x, u) {
+  if (!u || !Q.surCarte(u) || !Q.actif(u) || !Q.peutCharger(x.s, u)) return;
+  const cibles = Q.ciblesCharge(x.s, u).map((id) => Q.combattant(x.s, id)).filter(Boolean);
+  if (!cibles.length) return;
+  cibles.sort((a, b) => distance(a, u) - distance(b, u) || (a.id < b.id ? -1 : 1));
+  const analyse = Q.analyseCharge(x.s, u, cibles[0]);
+  if (!analyse.possible) return;
+  x.ev.push({ type: 'frenesie', id: u.id, cible: cibles[0].id });
+  chargerUnite(x, u, analyse.option);
 }
 
 /** Les joueurs ont la main. Un joueur sans rien à faire dans la phase est prêt d'office. */
@@ -400,8 +426,9 @@ function jouerIA(x, etape) {
 /** Test d'Initiative pour escalader ou sauter : réussi sur un D6 inférieur ou égal à l'INI. */
 function testInitiative(x, u, nature) {
   const de = x.t.d6();
-  const reussi = de <= u.profil.INI;
-  x.ev.push({ type: 'test', id: u.id, nature, seuil: u.profil.INI, des: [de], reussi });
+  const seuil = u.profil.INI + (nature === 'escalade' || nature === 'saut' ? atout(u, 'ini-escalade') : 0);
+  const reussi = de <= seuil;
+  x.ev.push({ type: 'test', id: u.id, nature, seuil, des: [de], reussi });
   return reussi;
 }
 
@@ -500,7 +527,14 @@ function deplacerUnite(x, u, portee, k) {
 function chargerUnite(x, u, option, capaciteId = null) {
   const cible = Q.combattant(x.s, option.cible);
   u.tour.bouge = true;
+  // Peur : charger celui qui la provoque demande un test de Sang-froid.
+  if (aAtout(cible, 'peur') && !aAtout(u, 'sans-peur') && !aCapacite(u, 'regard-vide')
+    && !testSangFroid(x, u, Q.sangFroid(x.s, u), 'peur')) {
+    x.ev.push({ type: 'charge-ratee', id: u.id, cible: cible.id, raison: 'peur' });
+    return false;
+  }
   u.tour.charge = true;
+  u.tour.cibleCharge = cible.id;
   oterCamouflage(x, u);
   const e = { type: 'charge', id: u.id, cible: cible.id, metres: option.cout, portee: Q.porteeDeCharge(x.s, u) };
   if (capaciteId) e.capacite = capaciteId;
@@ -559,11 +593,11 @@ function prendreLaFuite(x, u) {
  * Jet pour toucher : Visions relance un jet raté, Main sûre relance un 1 au tir quand le tireur
  * n'a pas bougé. Rend { seuil, de, ok } avec `relance` s'il y en a eu une.
  */
-function jetPourToucher(x, u, seuil, { relanceUn = false } = {}) {
+function jetPourToucher(x, u, seuil, { relanceUn = false, relanceRate = false } = {}) {
   const de = x.t.d6();
   const jet = { seuil, de, ok: de >= seuil };
-  const vision = !jet.ok && effet(u, 'vision');
-  if (vision || (relanceUn && de === 1)) {
+  const vision = !jet.ok && !relanceRate && effet(u, 'vision');
+  if (vision || (relanceUn && de === 1) || (relanceRate && !jet.ok)) {
     if (vision) retirerEffet(u, vision, x.s.regles);
     jet.relance = x.t.d6();
     jet.ok = jet.relance >= seuil;
@@ -597,6 +631,8 @@ function tirerUnite(x, u, d, extra = {}) {
   const visee = Q.combattant(s, d.cible);
   const arme = d.arme ? s.regles.armes[d.arme] : null;
   u.tour.tire = true;
+  x.auteur = u.id;
+  if (d.faucon) u.faucon = s.round;
   oterCamouflage(x, u);
   let touches = 0;
   for (let i = 0; i < d.tirs; i++) {
@@ -610,6 +646,12 @@ function tirerUnite(x, u, d, extra = {}) {
     if (sansDegats) e.sansDegats = true;
     ev.push(e);
     if (!toucher.ok || esquiver(x, cible)) continue;
+    // Esquive (compétence) : un tir qui touche est évité sur 5+.
+    if (atout(cible, 'esquive-tir')) {
+      const de = x.t.d6();
+      e.esquiveTir = { seuil: atout(cible, 'esquive-tir'), de, ok: de >= atout(cible, 'esquive-tir') };
+      if (e.esquiveTir.ok) continue;
+    }
     touches++;
     if (cible.leurre) {
       detruireLeurre(x, cible);
@@ -617,7 +659,7 @@ function tirerUnite(x, u, d, extra = {}) {
     }
     if (sansDegats) continue;
     const seuils = cible === visee ? d : { ...d, ...Q.seuilsContre(s, d.force, arme, cible) };
-    resoudreBlessure(x, e, cible, seuils, {});
+    resoudreBlessure(x, e, cible, seuils, { auteur: u, tir: true });
   }
   return touches;
 }
@@ -652,8 +694,11 @@ function ordreDesCoups(x) {
   if (!participants.length) return [];
   const rang = (u) => {
     const armes = Q.armesMelee(s, u);
-    if (armes[0].codes.dernier || u.tour.releve) return 2;
-    if (u.tour.engage && (u.tour.charge || armes.some((a) => a.codes.premier))) return 0;
+    if ((armes[0].codes.dernier && !aAtout(u, 'sans-dernier')) || u.tour.releve) return 2;
+    const lance = armes.some((a) => a.codes.premier);
+    // Dogue : celui qui charge son maître perd le droit de frapper d'abord.
+    const dogue = u.tour.charge && aAtout(Q.combattant(s, u.tour.cibleCharge), 'anti-charge');
+    if (u.tour.engage && ((u.tour.charge && !dogue) || lance)) return 0;
     return 1;
   };
   const groupes = new Map();
@@ -746,6 +791,14 @@ function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0, impa
  * capacités. Un coup contre un allié gardé frappe le sergent.
  */
 function attaque(x, u, cibleVisee, arme, options = {}) {
+  const avant = x.auteur;
+  x.auteur = u.id;
+  const e = attaqueDe(x, u, cibleVisee, arme, options);
+  x.auteur = avant;
+  return e;
+}
+
+function attaqueDe(x, u, cibleVisee, arme, options = {}) {
   const { gratuit = false, numero = 1, sur = 1, riposte = false, forceEnPlus = 0, blesserSur = null, sansArmure = false, imparable = false, sonneSiBlesse = false } = options;
   const { s, t, ev } = x;
   const cible = redirection(x, u, cibleVisee);
@@ -764,12 +817,16 @@ function attaque(x, u, cibleVisee, arme, options = {}) {
     if (!proteger(x, cible)) horsDeCombat(x, cible, 'frappé alors qu\'il était sonné');
     return e;
   }
-  // Insaisissable : même un coup d'opportunité doit toucher.
-  if (d.toucher === 'auto' || (gratuit && !aCapacite(cible, 'insaisissable'))) {
+  // Insaisissable : même un coup d'opportunité doit toucher ; Fuite habile : sur 4+.
+  const fuiteHabile = gratuit ? atout(cible, 'fuite-habile') : 0;
+  if (d.toucher === 'auto' || (gratuit && !aCapacite(cible, 'insaisissable') && !fuiteHabile)) {
     e.toucher = { auto: true, ok: true };
     if (esquiver(x, cible)) return e;
   } else {
-    e.toucher = jetPourToucher(x, u, d.toucher);
+    // Fine lame : il relance ses coups ratés à l'épée au round où il charge ; Rancune : contre la faction haïe.
+    const fineLame = aAtout(u, 'fine-lame') && arme.id === 'epee' && u.tour.charge && u.tour.engage;
+    const haine = aAtout(u, 'haine') && cible.metier === u.atouts.haine;
+    e.toucher = jetPourToucher(x, u, fuiteHabile && gratuit ? fuiteHabile : d.toucher, { relanceRate: fineLame || haine });
     if (!e.toucher.ok || esquiver(x, cible)) return e;
     const de = e.toucher.relance ?? e.toucher.de;
     const p = Q.parade(s, cible);
@@ -792,7 +849,7 @@ function attaque(x, u, cibleVisee, arme, options = {}) {
       }
     }
   }
-  resoudreBlessure(x, e, cible, d, { melee: true, assommant: Boolean(arme.codes.assommant), sonneSiBlesse });
+  resoudreBlessure(x, e, cible, d, { melee: true, assommant: Boolean(arme.codes.assommant), sonneSiBlesse, auteur: u });
   return e;
 }
 
@@ -805,7 +862,9 @@ function resoudreBlessure(x, e, cible, d, options) {
     return;
   }
   const de = t.d6();
-  e.blesser = { seuil: d.blesser, de, ok: de >= d.blesser, critique: de >= critique.de };
+  const auteur = options.auteur ?? null;
+  const seuilCritique = critique.de - (options.melee ? atout(auteur, 'critique-melee') : options.tir ? atout(auteur, 'critique-tir') : 0);
+  e.blesser = { seuil: d.blesser, de, ok: de >= d.blesser, critique: de >= d.blesser && de >= seuilCritique };
   if (!e.blesser.ok) return;
   let blessures = 1;
   if (e.blesser.critique) blessures = critique.blessures;
@@ -814,7 +873,15 @@ function resoudreBlessure(x, e, cible, d, options) {
     e.sauvegarde = { seuil: d.sauvegarde, de: ds, ok: ds >= d.sauvegarde };
     if (e.sauvegarde.ok) return;
   }
+  // Pas de côté : une sauvegarde spéciale contre chaque blessure au corps à corps.
+  if (options.melee && atout(cible, 'pas-de-cote')) {
+    const dp = t.d6();
+    e.pasDeCote = { seuil: atout(cible, 'pas-de-cote'), de: dp, ok: dp >= atout(cible, 'pas-de-cote') };
+    if (e.pasDeCote.ok) return;
+  }
   e.blessures = blessures;
+  // Coup précis, Empenneur, Fragile : un bonus au jet de blessure.
+  options.bonusBlessure = (options.melee ? atout(auteur, 'blessure-melee') : options.tir ? atout(auteur, 'blessure-tir') : 0) + atout(cible, 'blessure-subie');
   if (options.sonneSiBlesse) {
     // Matraque : la cible blessée est sonnée, sans jet de blessure.
     if (!proteger(x, cible)) sonner(x, cible, 'matraque');
@@ -852,7 +919,7 @@ function toucheDirecte(x, cible, force, { sansArmure = false, source = null } = 
  * donne un jet de blessure, et le pire résultat compte. Au corps à corps, une cible à terre
  * blessée est mise hors de combat.
  */
-function infliger(x, u, blessures, { melee = false, assommant = false } = {}) {
+function infliger(x, u, blessures, { melee = false, assommant = false, bonusBlessure = 0 } = {}) {
   const { s, t, ev } = x;
   if (proteger(x, u)) return;
   if (melee && u.etat === 'a-terre') {
@@ -868,8 +935,16 @@ function infliger(x, u, blessures, { melee = false, assommant = false } = {}) {
   let pire = u.etat;
   for (let i = 0; i < jets; i++) {
     const de = t.d6();
-    let resultat = R.resultatBlessure(C(s), de, assommant);
+    let resultat = R.resultatBlessure(C(s), Math.min(6, Math.max(1, de + bonusBlessure)), assommant);
     const jet = { de, resultat };
+    if (bonusBlessure) jet.bonus = bonusBlessure;
+    // Increvable : une fois par mission, il relance le jet qui le met hors de combat.
+    if (resultat === 'hors-de-combat' && aAtout(u, 'relance-hdc') && !u.increvable) {
+      u.increvable = true;
+      jet.relance = t.d6();
+      resultat = R.resultatBlessure(C(s), Math.min(6, Math.max(1, jet.relance + bonusBlessure)), assommant);
+      jet.resultat = resultat;
+    }
     // Mains sûres : une hospitalière à 2 m fait relancer un 5 ou un 6, une fois par round.
     const soigneuse = resultat === 'hors-de-combat' && Q.presents(s, u.camp).find((h) => Q.actif(h) && h.mainsSures !== s.round
       && aCapacite(h, 'mains-sures') && distance(h, u) <= (K.definition(s, 'mains-sures')?.valeur ?? 2));
@@ -883,6 +958,18 @@ function infliger(x, u, blessures, { melee = false, assommant = false } = {}) {
       jet.casque = t.d6();
       if (jet.casque >= C(s).casque.seuil) resultat = 'a-terre';
       jet.resultat = resultat;
+    }
+    // Endurant : une fois par mission, Sonné devient À terre ; Relevé éclair : il ignore À terre.
+    if (resultat === 'sonne' && aAtout(u, 'sonne-terre') && !u.endurant) {
+      u.endurant = true;
+      resultat = 'a-terre';
+      jet.resultat = resultat;
+      jet.endurant = true;
+    }
+    if (resultat === 'a-terre' && aAtout(u, 'releve')) {
+      resultat = 'debout';
+      jet.resultat = resultat;
+      jet.releve = true;
     }
     e.jets.push(jet);
     if (GRAVITE[resultat] > GRAVITE[pire]) pire = resultat;
@@ -906,7 +993,16 @@ function horsDeCombat(x, u, raison) {
   u.etat = 'hors-de-combat';
   u.fuite = false;
   u.pv = 0;
-  ev.push({ type: 'hors-de-combat', id: u.id, raison });
+  // Qui l'a abattu : l'expérience du groupe (une créature appelée compte pour son champion), la Rancune.
+  const auteur = x.auteur ? Q.combattant(s, x.auteur) : null;
+  ev.push({ type: 'hors-de-combat', id: u.id, raison, ...(auteur ? { par: auteur.id } : {}) });
+  if (auteur) {
+    s.abattus = { ...(s.abattus ?? {}), [u.id]: auteur.id };
+    if (u.camp === 'ennemis' && auteur.camp === 'joueurs') {
+      const credit = auteur.role === 'invocation' ? auteur.champion : auteur.id;
+      s.tableau = { ...(s.tableau ?? {}), [credit]: (s.tableau?.[credit] ?? 0) + 1 };
+    }
+  }
   if (u.camp === 'ennemis') {
     // Flair du filon : un écu de plus par nain prospecteur présent.
     const filon = Q.presents(s, 'joueurs').filter((p) => aCapacite(p, 'flair-du-filon')).length * (K.definition(s, 'flair-du-filon')?.valeur ?? 0);
@@ -961,7 +1057,7 @@ function testsSeulContrePlusieurs(x) {
   const protegesParLaFoi = (u) => foi && Q.presents(s, u.camp).some((a) => Q.actif(a) && aCapacite(a, foi.id) && distance(a, u) <= foi.valeur);
   for (const u of Q.presents(s, s.camp)) {
     if (!Q.actif(u) || !Q.surCarte(u) || u.leurre) continue;
-    if (aCapacite(u, 'regard-vide') || aEffet(u, 'sans-fuite')) continue;
+    if (aCapacite(u, 'regard-vide') || aEffet(u, 'sans-fuite') || aAtout(u, 'sans-seul')) continue;
     const contre = Q.ennemisAuContact(s, u).filter(Q.actif);
     if (contre.length < regle.seulContrePlusieurs.ennemis) continue;
     const allies = Q.presents(s, u.camp).filter((a) => a.id !== u.id && Q.actif(a) && distance(a, u) <= regle.seulContrePlusieurs.porteeAllie);
@@ -1014,6 +1110,7 @@ function recuperer(x, u) {
 function saigner(x, u) {
   if (!u) return;
   for (const e of effetsDe(u).filter((f) => f.type === 'saigne' || f.type === 'poison')) {
+    x.auteur = e.par ?? null;
     if (!Q.surCarte(u)) {
       retirerEffet(u, e, x.s.regles);
       continue;
@@ -1032,7 +1129,7 @@ function saigner(x, u) {
 function alterer(x, u, type, force, tours, source) {
   if (!Q.surCarte(u) || u.leurre) return;
   if (type === 'poison' && aCapacite(u, 'nez-fin')) return;
-  poserEffet(x, u, { type, source, force, restant: tours });
+  poserEffet(x, u, { type, source, force, restant: tours, ...(x.auteur ? { par: x.auteur } : {}) });
 }
 
 /** Charge de poudre : au début du tour des joueurs, une touche à chacun dans la zone, amis compris. */
@@ -1042,6 +1139,7 @@ function exploser(x, etape) {
   const def = K.definition(x.s, charge.source);
   x.s.terrain = { ...x.s.terrain, charges: x.s.terrain.charges.filter((c) => c !== charge) };
   x.ev.push({ type: 'explosion', q: charge.q, r: charge.r, par: charge.par });
+  x.auteur = charge.par;
   for (const v of x.s.combattants.filter((c) => Q.surCarte(c) && distance(c, charge) <= K.rayon(def))) {
     if (v.leurre) detruireLeurre(x, v);
     else toucheDirecte(x, v, def.valeur, { source: def.id });
@@ -1098,6 +1196,7 @@ function capacite(etat, action) {
 
 /** Marque la capacité comme utilisée (recharge ou une fois par combat) et l'annonce. */
 function employer(x, u, def, action = {}) {
+  x.auteur = u.id;
   const c = u.capacites.find((k) => k.id === def.id);
   if (def.limite === 'combat') {
     c.utilisations = (c.utilisations ?? 0) + 1;

@@ -8,6 +8,7 @@ import { forceArme, seuilSauvegarde } from '../core/regles.js';
 import { CARACTERISTIQUES } from '../core/donnees.js';
 import { ETATS, etatCapacite, texteEffet, texteLimite, RANGS } from './textes.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
+import { htmlPiste, prochainesCases } from './piste.js';
 
 const NOMS_CARAC = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
 const TITRES_CARAC = {
@@ -125,19 +126,40 @@ export function ficheHtml(etat, donnees, u, etiquette) {
 
   const sections = [];
   sections.push(`<p class="discret">${echapper(sousTitre)}</p>`);
-  sections.push(`<p><strong>${etat_}</strong> · PV ${u.pv} sur ${u.profil.PV}${joueur ? ' · expérience 0' : ''}</p>`);
+  // Le personnage de campagne, plus à jour que sa copie de combat pendant l'après-mission.
+  const perso = joueur ? etat.campagne?.personnages.find((p) => p.id === u.id) ?? null : null;
+  const xp = perso?.xp ?? u.xp ?? 0;
+  const progressions = perso?.progressions ?? 0;
+  sections.push(`<p><strong>${etat_}</strong> · PV ${u.pv} sur ${u.profil.PV}${joueur && u.role !== 'invocation' ? ` · expérience ${xp}${progressions ? `, ${progressions} progression${progressions > 1 ? 's' : ''}` : ''}${perso?.missions ? ` · ${perso.missions} mission${perso.missions > 1 ? 's' : ''}, ${perso.abattus} ennemi${perso.abattus > 1 ? 's' : ''} abattu${perso.abattus > 1 ? 's' : ''}` : ''}` : ''}</p>`);
+  if (perso && u.role !== 'invocation') {
+    const { progression, capacite } = prochainesCases(donnees, perso);
+    const suite = [progression ? `prochain palier à ${progression.xp} XP` : '', capacite ? `prochaine case de capacité à ${capacite.xp} XP` : ''].filter(Boolean).join(', ');
+    sections.push(`<div class="fiche-piste">${htmlPiste(donnees, perso)}${suite ? `<p class="discret">${suite}</p>` : ''}</div>`);
+  }
   sections.push(tableauProfil(u, max));
   if (u.bonus) sections.push(`<p class="discret">Recrue : +1 en ${NOMS_CARAC[u.bonus]} (${TITRES_CARAC[u.bonus].toLowerCase()}).</p>`);
   sections.push(`<h3>Au combat</h3><ul>${lignesCombat(etat, u).map((l) => `<li>${echapper(l)}</li>`).join('')}</ul>`);
   const effets = (u.effets ?? []).map((e) => texteEffet(etat, e)).filter(Boolean);
   if (effets.length) sections.push(`<h3>Effets en cours</h3><ul>${effets.map((l) => `<li>${l}</li>`).join('')}</ul>`);
-  if (u.capacites) sections.push(`<h3>Capacités de champion</h3>${tableauCapacites(etat, u)}<p class="discret">Deux au départ ; les quatre autres se débloquent avec la progression (étape 9). En essai, la console les donne toutes (« capacites »).</p>`);
+  if (u.capacites) sections.push(`<h3>Capacités de champion</h3>${tableauCapacites(etat, u)}<p class="discret">Deux au départ ; les quatre autres se débloquent sur les cases de capacité de sa piste d'expérience (dorées), en plus des jets de progression. En essai, la console les donne toutes (« capacites »).</p>`);
   else if (u.role === 'suivant') sections.push('<h3>Capacités</h3><p class="discret">Un suivant n\'a pas de capacités de champion. Il garde son équipement et progresse avec l\'expérience (étape 9) ; il ne passe jamais à un autre joueur.</p>');
   sections.push(`<h3>Équipement</h3>${tableauEquipement(etat, u)}`);
   if (joueur && u.role !== 'invocation') {
-    sections.push('<h3>Compétences</h3><p class="discret">Aucune pour l\'instant : elles s\'apprennent avec l\'expérience, après les missions (étape 9).</p>');
+    const source = perso ?? u;
+    const competences = (source.competences ?? []).map((id) => donnees.competences.find((k) => k.id === id)).filter(Boolean);
+    sections.push(`<h3>Compétences</h3>${competences.length ? `<ul>${competences.map((k) => `<li><strong>${echapper(k.nom)}</strong> (${echapper(k.famille)}) : ${echapper(k.effet)}</li>`).join('')}</ul>` : '<p class="discret">Aucune encore : elles viennent avec les progressions.</p>'}`);
     if (modele?.familles) sections.push(`<p class="discret">Familles accessibles : ${echapper(modele.familles)}.</p>`);
-    sections.push('<h3>Traits</h3><p class="discret">Deux positifs et deux négatifs, tirés à la création à partir de l\'étape 9.</p>');
+    const traits = (source.traits ?? []).map((id) => donnees.traits.find((k) => k.id === id)).filter(Boolean);
+    sections.push(`<h3>Traits</h3>${traits.length ? `<ul>${traits.map((k) => `<li>${k.genre === 'positif' ? '➕' : '➖'} <strong>${echapper(k.nom)}</strong> : ${echapper(k.effet)}</li>`).join('')}</ul>` : '<p class="discret">Aucun.</p>'}`);
+    const sequelles = (source.sequelles ?? []).map((q) => ({ ...donnees.blessuresGraves.sequelles.find((k) => k.id === q.id), faction: q.faction })).filter((q) => q.nom);
+    const temporaires = perso?.temporaires ?? [];
+    if (sequelles.length || temporaires.length || perso?.yeuxPerdus) {
+      sections.push(`<h3>Séquelles</h3><ul>${sequelles.map((q) => `<li><strong>${echapper(q.nom)}</strong>${q.faction ? ` (${echapper(q.faction)})` : ''} : ${echapper(q.texte)}</li>`).join('')}${temporaires.map((k) => `<li>${echapper(k.texte)}</li>`).join('')}${perso?.yeuxPerdus === 1 ? '<li>Un œil perdu : -1 TIR</li>' : ''}</ul>`);
+    }
+    const familier = source.familier ? donnees.familiers.find((k) => k.id === source.familier) : null;
+    if (familier) sections.push(`<h3>Familier</h3><p><strong>${echapper(familier.nom)}</strong> : ${echapper(familier.effet)}${familier.v1 === 'oui' ? '' : ' <span class="discret">(effet à venir)</span>'}</p>`);
+    const classe = source.classe ? donnees.classes.find((k) => k.id === source.classe) : null;
+    sections.push(`<h3>Classe</h3><p>${classe ? `<strong>${echapper(classe.nom)}</strong> : ${echapper(classe.bonus)}` : '<span class="discret">Aucune encore : elle se choisit à la première progression.</span>'}</p>`);
     if (modele?.point_fort) sections.push(`<h3>Archétype</h3><p>${echapper(maj(modele.point_fort))}. Bourse de départ : ${echapper(modele.bourse)} écus.</p>`);
   } else {
     const regles = modele?.regles;

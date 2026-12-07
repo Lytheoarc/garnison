@@ -29,6 +29,8 @@ Le GDD (document de conception, Claude Doc « Projet Garnison ») est la seule r
 
 Les règles s'inspirent d'un jeu de figurines existant. Rien n'en est recopié : ni nom, ni terme, ni texte, ni tableau. Tout est réécrit et renommé. Aucun PDF ni livre de règles dans le dépôt (le `.gitignore` les exclut). Le test `tests/depot.test.mjs` vérifie l'absence des termes protégés.
 
+Exception décidée par Lytheo le 7 décembre (13 h 30) : les tables de blessures graves, de progression, de compétences et d'exploration restent telles qu'écrites dans le GDD, même si leur structure et leurs valeurs suivent de près celles du jeu d'origine. Les noms et les textes protégés restent interdits.
+
 ## Interface
 
 Graphismes de travail (formes simples, 2D vue de dessus) jusqu'au point de contrôle V1. Textes de l'interface sans tiret cadratin.

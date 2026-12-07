@@ -14,6 +14,8 @@ import { archetypesDeChampion, preparerRegles } from '../core/mission.js';
 import { SessionLocale } from '../net/session-locale.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
+import { htmlApres } from './apres-mission.js';
+import { actionParDefaut } from '../core/apres-mission.js';
 import { ConsoleDeDeveloppement } from './console.js';
 import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
@@ -74,7 +76,7 @@ const optionsDeLAdresse = () => ({
 const etatInitial = (!parametres.has('graine') && !parametres.has('champions') && chargerSauvegarde()) || nouvellePartie(optionsDeLAdresse());
 const ARCHETYPES = archetypesDeChampion(donnees, preparerRegles(donnees));
 
-const session = new SessionLocale(etatInitial);
+const session = new SessionLocale(etatInitial, donnees);
 const plateau = new Plateau($('plateau'));
 const journal = new Journal($('journal'));
 const ui = {
@@ -362,7 +364,10 @@ function afficherInfobulle() {
 
 // ---------- Panneaux ----------
 function afficherBandeau(etat) {
-  if (etat.issue) {
+  if (etat.mode === 'apres') {
+    $('bandeau-camp').textContent = 'Après la mission';
+    $('bandeau-phase').textContent = { bilan: 'Bilan', partage: 'Partage du butin', marche: 'Marché' }[etat.apres.etape];
+  } else if (etat.issue) {
     $('bandeau-camp').textContent = 'Combat terminé';
     $('bandeau-phase').textContent = titreIssue(etat.issue);
   } else {
@@ -371,9 +376,9 @@ function afficherBandeau(etat) {
       ? `Corps à corps : ${etat.choix.capacites?.length ? 'cible et capacité' : 'choisissez la cible'}`
       : NOMS_PHASES[etat.phase];
   }
-  $('bandeau-round').textContent = `Round ${etat.round} sur ${etat.regles.combat.roundsMax}`;
+  $('bandeau-round').textContent = etat.mode === 'apres' ? `Mission ${etat.apres.numero}` : `Round ${etat.round} sur ${etat.regles.combat.roundsMax}`;
   $('bandeau').dataset.camp = etat.issue ? 'fin' : etat.camp;
-  $('mission').textContent = `${etat.mission.nom} · ${etat.mission.lieu}`;
+  $('mission').textContent = `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}`;
   const aMoi = etat.attente === 'joueurs' && !etat.prets[MOI];
   const pret = $('pret');
   pret.disabled = !aMoi;
@@ -669,9 +674,9 @@ function envoyerCoup(cible) {
 
 function afficherFin(etat) {
   const ecran = $('fin');
-  if (!etat.issue) {
+  if (!etat.issue || etat.mode === 'apres') {
     ecran.hidden = true;
-    ui.finVue = null;
+    if (!etat.issue) ui.finVue = null;
     return;
   }
   // Montré une seule fois par combat : le joueur peut le fermer pour relire la carte.
@@ -686,16 +691,17 @@ function afficherFin(etat) {
   ecran.innerHTML = `
     <h2>${titreIssue(i)}</h2>
     <p>${resumeIssue(i)}</p>
-    ${i.victoire ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
+    ${i.victoire && etat.campagne?.numero === 1 ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
     <p>Pertes : ${i.pertes.joueurs} dans le groupe, ${i.pertes.ennemis} chez l'ennemi.</p>
     <p><strong>${i.ecus} écus</strong> à répartir : ${i.prime} de récompense, ${i.butin} de butin ramassé en route.</p>
     <ul>${groupe}</ul>
     <div class="boutons">
-      <button type="button" id="rejouer">Nouvelle mission</button>
+      ${etat.campagne ? '<button type="button" id="vers-apres">Après la mission : blessures, expérience, butin</button>' : '<button type="button" id="rejouer">Nouvelle mission</button>'}
       <button type="button" id="fermer-fin" class="secondaire">Revoir la carte et le journal</button>
     </div>`;
   ecran.hidden = false;
-  $('rejouer').addEventListener('click', () => ouvrirMenuNouvelle());
+  $('vers-apres')?.addEventListener('click', () => session.envoyer({ type: 'apres-mission' }));
+  $('rejouer')?.addEventListener('click', () => ouvrirMenuNouvelle());
   $('fermer-fin').addEventListener('click', () => { ecran.hidden = true; });
 }
 
@@ -734,16 +740,49 @@ function rafraichir() {
   afficherFrise(etat);
   afficherChoix(etat);
   afficherFin(etat);
+  afficherApres(etat);
   if (ui.fiche) afficherFicheOuverte();
   afficherInfobulle();
   plateau.dessiner(etat, vue);
 }
 
-/** Déroulement automatique : tour ennemi et coups, au rythme des animations. */
+/** L'écran d'après-mission, par-dessus la carte. */
+function afficherApres(etat) {
+  const ecran = $('apres');
+  if (etat.mode !== 'apres') {
+    ecran.hidden = true;
+    return;
+  }
+  const haut = ecran.scrollTop;
+  ecran.innerHTML = htmlApres(etat, donnees);
+  ecran.hidden = false;
+  ecran.scrollTop = haut;
+}
+
+$('apres').addEventListener('click', (evenement) => {
+  const achat = evenement.target.closest('[data-achat]');
+  if (achat) {
+    const pour = $('apres').querySelector(`select[data-pour="${achat.dataset.achat}"]`);
+    session.envoyer({ type: 'acheter', offre: achat.dataset.achat, perso: pour?.value });
+    return;
+  }
+  const bouton = evenement.target.closest('[data-action]');
+  if (bouton && !bouton.disabled) session.envoyer(JSON.parse(bouton.dataset.action));
+});
+$('apres').addEventListener('change', (evenement) => {
+  const choix = evenement.target.closest('select[data-modele]');
+  if (choix) session.envoyer({ ...JSON.parse(choix.dataset.modele), [choix.dataset.champ]: choix.value || null });
+});
+
+/** Déroulement automatique : tour ennemi et coups, au rythme des animations ; en jeu automatique, l'après-mission aussi. */
 function planifier(duree) {
   clearTimeout(minuterie);
   const etat = session.etat;
-  if (etat.issue) return;
+  if (etat.issue) {
+    const action = ui.auto ? actionParDefaut(etat) : null;
+    if (action) minuterie = setTimeout(() => session.envoyer(action), Math.max(duree, 150) + 700);
+    return;
+  }
   const attente = Math.max(duree, 150) + 150;
   if (etat.attente === 'auto') minuterie = setTimeout(() => session.envoyer({ type: 'avancer' }), attente);
   else if (ui.auto && (etat.attente === 'joueurs' || etat.attente === 'choix')) minuterie = setTimeout(jouerPourLeGroupe, attente + 250);
@@ -765,7 +804,7 @@ function jouerPourLeGroupe() {
 
 session.ecouter((etat, evenements) => {
   sauvegarder(etat);
-  const nouvelle = evenements.some((e) => e.type === 'nouvelle-partie' || e.type === 'chargement');
+  const nouvelle = evenements.some((e) => e.type === 'nouvelle-partie' || e.type === 'chargement' || e.type === 'nouvelle-mission');
   if (nouvelle) {
     plateau.animations = [];
     ui.selection = null;
@@ -774,7 +813,7 @@ session.ecouter((etat, evenements) => {
     ui.ordre = [];
     ui.finVue = null;
     fermerFiche();
-    journal.vider();
+    if (!evenements.some((e) => e.type === 'nouvelle-mission')) journal.vider();
     $('fin').hidden = true;
     plateau.ajuster(etat.carte);
   }

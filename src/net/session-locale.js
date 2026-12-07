@@ -5,14 +5,16 @@
 import { appliquer } from '../core/etat.js';
 
 export class SessionLocale {
-  constructor(etat) {
+  /** `donnees` : les tables du jeu, que l'hôte passe au moteur (après-mission, mission suivante). */
+  constructor(etat, donnees = null) {
     this.etat = etat;
+    this.donnees = donnees;
     this.ecouteurs = new Set();
   }
 
   /** Envoie une action. Rend les événements produits. */
   envoyer(action) {
-    const { etat, evenements } = appliquer(this.etat, action);
+    const { etat, evenements } = appliquer(this.etat, action, this.donnees);
     this.etat = etat;
     this.prevenir(evenements);
     return evenements;
