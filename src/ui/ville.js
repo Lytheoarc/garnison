@@ -73,7 +73,7 @@ function enTete(etat, donnees) {
   if (suivant) lignes.push(`Pour devenir ${suivant.nom.toLowerCase()} : ${suivant.manque ? `encore ${suivant.manque} bâtiment${suivant.manque > 1 ? 's' : ''}` : 'assez de bâtiments'}${suivant.requis.length ? `, avec ${suivant.requis.map((r) => echapper(donnees.batiments.find((b) => b.id === r)?.nom ?? r)).join(' et ')}` : ''}.`);
   if (retour?.finis.length) lignes.push(`Chantiers finis au retour : ${retour.finis.map((k) => `${echapper(donnees.batiments.find((b) => b.id === k.id)?.nom)}${k.niveau === 2 ? ' (niveau 2)' : ''}`).join(', ')}.`);
   if (retour && retour.avant !== retour.apres) lignes.push(`<strong>La ville passe ${echapper(nomNiveau(donnees, retour.apres).toLowerCase())}.</strong>`);
-  return `<p class="detail">${lignes.join(' ')} Cliquez sur une zone pour construire, recruter ou lire les tombes. Un chantier se paie sur le stock et se termine au retour de la mission suivante.</p>`;
+  return `<p class="detail">${lignes.join(' ')} Cliquez sur une zone pour construire, recruter ou lire les tombes. Un bâtiment acheté est construit tout de suite et produit dès le retour de la prochaine mission.</p>`;
 }
 
 function panneauQuartier(etat, donnees, quartier) {
@@ -82,8 +82,9 @@ function panneauQuartier(etat, donnees, quartier) {
     const e = etatBatiment(donnees, c, b.id);
     const niveau = e.actuel ? `<span class="niveau-bat">niveau ${e.actuel}</span>` : '';
     let geste = '';
-    if (e.chantier) geste = e.chantier.lance === c.numero ? `<button type="button" class="secondaire mini-texte" ${action({ type: 'annuler-chantier', batiment: b.id })}>Annuler le chantier</button>` : '';
-    else if (e.prochain) geste = `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
+    const recent = (c.ville.recents ?? []).some((k) => k.id === b.id && k.lance === c.numero && k.niveau === e.actuel);
+    if (recent) geste = `<button type="button" class="secondaire mini-texte" ${action({ type: 'annuler-chantier', batiment: b.id })}>Annuler</button> `;
+    if (e.prochain && !e.chantier) geste += `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
     const etatTexte = e.chantier ? `en chantier (niveau ${e.chantier.niveau}), fini au retour de la mission` : e.prochain && !e.possible ? e.raison : '';
     const actuel = e.actuel ? `<br><span class="discret">Aujourd'hui : ${echapper(b[`effet${e.actuel}`])}</span>` : '';
     return `<li class="${e.actuel ? 'bati' : ''}"><strong>${echapper(e.nom)}</strong> ${niveau} ${geste}${actuel}

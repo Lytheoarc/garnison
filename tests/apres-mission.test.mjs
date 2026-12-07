@@ -87,8 +87,8 @@ test('onglets des joueurs, récap, partage, puis marché avec sa part', () => {
   e.campagne.bourses[s2] = 100;
   const p = e.campagne.personnages.find((k) => k.etat === 'actif' && k.siege === s2);
   assert.equal(appliquer(e, { type: 'acheter', objet: 'dague', perso: p.id, joueur: 'un-autre' }, donnees).evenements[0].type, 'refus', 'chacun son onglet');
-  assert.match(appliquer(e, { type: 'acheter', objet: 'epee', perso: p.id }, donnees).evenements[0].raison, /il vous manque la Forge/, 'l\'épée attend la Forge');
-  e = faire(e, { type: 'acheter', objet: 'dague', perso: p.id, joueur: 'j1' });
+  assert.match(appliquer(e, { type: 'acheter', objet: 'lame-elfique', perso: p.id }, donnees).evenements[0].raison, /il vous manque le Marché/, 'les objets rares attendent le Marché');
+  e = faire(e, { type: 'acheter', objet: 'epee', perso: p.id, joueur: 'j1' });
   assert.equal(e.campagne.bourses[s2], 100 - e.apres.echanges[0].prix);
   assert.equal(appliquer(e, { type: 'mission-suivante' }, donnees).evenements[0].type, 'refus', 'chacun termine son marché');
 });

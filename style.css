@@ -597,4 +597,4 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .rayon li.verrou { opacity: 0.55; }
 b.objet { cursor: help; text-decoration: underline dotted var(--discret); }
 .promotion { border-color: var(--accent); }
-
+.rayon .rarete { font-size: 0.75rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 3px; }

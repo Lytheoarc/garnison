@@ -6,7 +6,7 @@ moulin	Moulin	Fermes	camp	600 B, 400 P	1200 B, 800 P			bonus:ferme+boulangerie:2
 cabane-de-chasseur	Cabane de chasseur	Fermes	camp	300 B	700 B	150 V	300 V			+150 V ; un lot de plus en mission de chasse	+300 V ; chiens de chasse en vente	oui
 bucheron	Bûcheron	Chantiers	camp	400 B	800 B	200 B	400 B			+200 B par mission	+400 B	oui
 carriere	Carrière	Chantiers	camp	500 B	900 B, 300 P	200 P	400 P			+200 P par mission	+400 P	oui
-marche	Marché	Marché	camp	500 B, 200 P	1000 B, 500 P			troc:2:1 ; rares:2	troc:3:2 ; rares:4	2 objets rares de plus essayés au marché à chaque retour ; troc de ressources à 2 pour 1	4 objets rares de plus ; troc à 3 pour 2	oui
+marche	Marché	Marché	camp	500 B, 200 P	1000 B, 500 P			troc:2:1 ; rares:2	troc:3:2 ; rares:4	objets rares en vente ; troc de ressources à 2 pour 1	objets très rares en vente ; troc à 3 pour 2	oui
 herboriste	Herboriste	Sanctuaire	camp	300 B	600 B					remèdes à emporter en mission, 15 écus pièce : relever un personnage À terre ou guérir un poison	remèdes à moitié prix, antidote	oui
 palissade	Palissade	Remparts	camp	800 B	1200 B					couvert léger ; milice +1 en défense automatique	pieux : les assaillants qui chargent perdent leur bonus	oui
 ferme	Ferme	Fermes	hameau	600 B, 200 P	1000 B, 400 P	300 V	500 V			+300 V par mission	+500 V	oui

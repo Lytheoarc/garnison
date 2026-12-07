@@ -462,7 +462,8 @@ function repartirLots(x) {
   const cfg = x.d.economie.exploration;
   const total = x.a.exploration.lots + x.a.exploration.lotsEnPlus;
   const r = Object.fromEntries(cfg.ressourcesAuChoix.map((k) => [k, 0]));
-  for (let i = 0; i < total; i++) r[cfg.ressourcesAuChoix[i % cfg.ressourcesAuChoix.length]] += 1;
+  // Chaque lot tombe au hasard sur une ressource : le groupe ne choisit pas (décision du 7 décembre, 20 h 07).
+  for (let i = 0; i < total; i++) r[x.t.choisir(cfg.ressourcesAuChoix)] += 1;
   x.a.exploration.repartition = r;
 }
 
@@ -634,7 +635,8 @@ function remplirMarche(x) {
   const libres = participantsLibres(x);
   const intendant = libres.some((p) => atoutsDe(p, tables).atouts['offre-marche']) ? cfg.parIntendant : 0;
   const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0));
-  const pool = catalogue(d).filter((o) => typeof o.rarete === 'number' && !verrouMarchandise(d, c, o));
+  // Un colporteur peut apporter un objet rare que le Marché n'a pas encore débloqué.
+  const pool = catalogue(d).filter((o) => typeof o.rarete === 'number' && String(o.vendu_par).startsWith('marche') && verrouMarchandise(d, c, o) && o.v1 === 'oui');
   const essais = cfg.raresEssayes + intendant + raresEnPlus(d, c.ville);
   for (let i = 0; i < essais && pool.length; i++) {
     const o = pool.splice(x.t.entre(0, pool.length - 1), 1)[0];
@@ -813,9 +815,11 @@ function etapeSuivante(etat, donnees) {
 function enVille(etat, action, donnees, faire, evenement) {
   if (etat.apres.etape !== 'ville') return refus(etat, 'cela se fait en ville, après le marché');
   const x = ouvrir(etat, donnees);
+  const avant = x.c.ville?.niveau;
   const raison = faire(x);
   if (raison) return refus(etat, raison);
   x.ev.push(evenement);
+  if (x.c.ville?.niveau !== avant) x.ev.push({ type: 'ville-niveau', niveau: x.c.ville.niveau });
   return fermer(x);
 }
 
@@ -909,10 +913,6 @@ function acheter(etat, action, donnees) {
   if (!offre) {
     const verrou = verrouMarchandise(donnees, etat.campagne, o);
     if (verrou) return refus(etat, `${o.nom} : ${verrou}`);
-    if (typeof o.rarete === 'number') {
-      offre = etat.apres.marche.offres.find((k) => k.objet === o.id);
-      if (!offre) return refus(etat, `${o.nom} est rare : il n'arrive qu'en offre au retour d'une mission`);
-    }
   }
   const x = ouvrir(etat, donnees);
   const q = perso(x, p.id);

@@ -19,7 +19,7 @@ function jusquALaVille(etat) {
   return e;
 }
 
-test('trois chantiers lancés en ville : au retour de la mission suivante, le camp devient un hameau', () => {
+test('trois bâtiments achetés en ville : le camp devient un hameau tout de suite, ils produisent au retour', () => {
   let e = jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine: 'ville-1', champions: 2, suivants: 1 })).etat);
   e = structuredClone(e);
   Object.assign(e.campagne.stock, { B: 2000, P: 1000, V: 1000 });
@@ -27,6 +27,8 @@ test('trois chantiers lancés en ville : au retour de la mission suivante, le ca
   assert.equal(appliquer(e, { type: 'construire', batiment: 'ferme' }, donnees).evenements[0].type, 'refus', 'la Ferme attend le hameau');
   for (const id of ['bucheron', 'cabane-de-chasseur', 'puits']) e = faire(e, { type: 'construire', batiment: id });
   assert.equal(e.campagne.stock.B, 2000 - 400 - 300);
+  assert.equal(e.campagne.ville.niveau, 'hameau', 'construits tout de suite');
+  const bois = e.campagne.stock.B;
   // Une recrue proposée rejoint un champion qui n'a qu'un suivant.
   const champion = e.campagne.personnages.find((p) => p.role === 'champion' && p.etat === 'actif');
   const recrue = e.campagne.garnison[0];
@@ -37,6 +39,7 @@ test('trois chantiers lancés en ville : au retour de la mission suivante, le ca
   const v = retour.campagne.ville;
   assert.deepEqual(Object.keys(v.batiments).sort(), ['bucheron', 'cabane-de-chasseur', 'puits']);
   assert.equal(v.niveau, 'hameau');
+  assert.ok(retour.campagne.stock.B >= bois + 200, 'le Bûcheron a produit au retour');
   assert.ok(retour.campagne.classesOuvertes.includes('maitre-des-betes'), 'la Cabane de chasseur ouvre le Maître des bêtes');
 });
 

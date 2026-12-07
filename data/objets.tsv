@@ -1,5 +1,5 @@
 id	nom	prix	rarete	vendu_par	effet	codes	v1
-corde-et-grappin	Corde et grappin	6	commune	marche	escalade et descend sans test	grimpeur	oui
+corde-et-grappin	Corde et grappin	6	commune		escalade et descend sans test	grimpeur	oui
 vieux-plan	Vieux plan des ruines	18	8	marche	un dé de plus à l'exploration après la mission	exploration:1	oui
 porte-bonheur	Porte-bonheur	12	7	marche	une fois par mission, relance le jet qui le mettrait hors de combat	relance-hdc:1	oui
 cape-de-brume	Cape de brume	60	10	marche	sauvegarde spéciale de 6+ contre les tirs	esquive-tir:6	oui
@@ -7,10 +7,14 @@ fleches-de-chasse	Flèches de chasse	20	8	cabane-de-chasseur	+1 FOR au tir à l'
 racine-amere	Racine amère	22	8	herboriste	une fois par mission, un résultat Sonné devient À terre	sonne-terre:1	oui
 herbes-de-soin	Herbes de soin	18	commune	herboriste	une fois par mission, relève un allié À terre à 2 m		non
 antidote	Fiole d'antidote	12	commune	herboriste	guérit un poison		non
-lanterne	Lanterne	8	commune	marche	voit les ennemis cachés 4 m plus loin		non
-filet-leste	Filet lesté	7	commune	marche	lancé à 4 m : la cible est entravée jusqu'à son prochain tour		non
-tresse-d-ail	Tresse d'ail	2	commune	marche	tient à distance les mangeurs de sang		non
+lanterne	Lanterne	8	commune		voit les ennemis cachés 4 m plus loin		non
+filet-leste	Filet lesté	7	commune		lancé à 4 m : la cible est entravée jusqu'à son prochain tour		non
+tresse-d-ail	Tresse d'ail	2	commune		tient à distance les mangeurs de sang		non
 eau-consacree	Eau consacrée	9	6	chapelle	une fiole lancée à 4 m : une blessure assurée sur un mort sans repos		non
 relique	Relique de chapelle	16	8	chapelle	réussit d'office son premier test de Sang-froid de la mission		non
 venin-noir	Venin noir	28	10	marche	enduit une lame : +1 pour blesser pendant un combat		non
 poudre-fine	Poudre fine	26	11	poudrerie	+1 FOR aux armes à poudre		non
+biere-des-montagnes	Bière des montagnes	24	9	marche	une gorgée avant la mission : ne craint plus la peur	sans-peur	oui
+brume-ecarlate	Brume écarlate	40	11	marche:2	une prise avant chaque mission : +1 INI	INI:1	oui
+fleur-noire	Fleur noire	55	12	marche:2	poison sur la lame : +1 aux jets de blessure au corps à corps	blessure-melee:1	oui
+livre-saint	Livre saint	60	11	chapelle	une fois par mission, relance un test de Sang-froid raté		non

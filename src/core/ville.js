@@ -85,6 +85,7 @@ export function classesOuvertes(d, ville) {
  */
 export function retourEnVille(d, c) {
   const ville = (c.ville ??= villeDeDepart());
+  ville.recents = [];
   const avant = ville.niveau;
   const production = {};
   for (const id of construits(ville)) {
@@ -106,17 +107,25 @@ export function lancerChantier(d, c, id) {
   const e = etatBatiment(d, c, id);
   if (!e.possible) return `${e.nom} : ${e.raison}`;
   for (const [k, v] of Object.entries(e.cout)) c.stock[k] -= v;
-  c.ville.chantiers.push({ id, niveau: e.prochain, lance: c.numero });
+  // Construit tout de suite (décision du 7 décembre, 20 h 07) : il produit dès le retour suivant.
+  c.ville.batiments[id] = e.prochain;
+  (c.ville.recents ??= []).push({ id, niveau: e.prochain, lance: c.numero });
+  c.ville.niveau = niveauDe(d, c.ville);
+  c.classesOuvertes = classesOuvertes(d, c.ville);
   return null;
 }
 
-/** Annule un chantier lancé pendant cet après-mission : le coût revient au stock. */
+/** Annule une construction faite pendant cet après-mission : le coût revient au stock. */
 export function annulerChantier(d, c, id) {
-  const k = c.ville.chantiers.find((x) => x.id === id && x.lance === c.numero);
-  if (!k) return "pas de chantier à annuler ici";
+  const k = (c.ville.recents ?? []).find((x) => x.id === id && x.lance === c.numero && c.ville.batiments[id] === x.niveau);
+  if (!k) return 'rien à annuler ici';
   const b = d.batiments.find((x) => x.id === id);
   for (const [r, v] of Object.entries(lireQuantites(b[`cout${k.niveau}`]))) c.stock[r] = (c.stock[r] ?? 0) + v;
-  c.ville.chantiers = c.ville.chantiers.filter((x) => x !== k);
+  if (k.niveau === 1) delete c.ville.batiments[id];
+  else c.ville.batiments[id] = 1;
+  c.ville.recents = c.ville.recents.filter((x) => x !== k);
+  c.ville.niveau = niveauDe(d, c.ville);
+  c.classesOuvertes = classesOuvertes(d, c.ville);
   return null;
 }
 

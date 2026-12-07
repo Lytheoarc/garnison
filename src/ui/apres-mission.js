@@ -80,30 +80,13 @@ function sectionExploration(etat, donnees) {
   const a = etat.apres;
   const ex = a.exploration;
   if (!ex || !ex.des.length) return '<section><h3>Exploration</h3><p class="discret">Personne n\'est resté debout pour fouiller les lieux.</p></section>';
-  const des = ex.des.map((d) => `<span class="de-explo" title="${d.perso ? echapper(etat.campagne.personnages.find((p) => p.id === d.perso)?.nom ?? '') : d.victoire ? 'dé de la victoire' : 'dé du plan'}">${d.de}</span>`).join('');
-  const relances = ex.relances.map((r) => `${nomPerso(etat, r.perso)} relance un ${r.avant} : ${r.apres}`).join(' ; ');
-  const total = ex.lots + ex.lotsEnPlus;
-  const cles = donnees.economie.exploration.ressourcesAuChoix;
-  const r = ex.repartition ?? {};
-  const deplacer = (vers, de) => {
-    const n = { ...r };
-    n[vers] += 1;
-    n[de] -= 1;
-    return { type: 'lots', repartition: n };
-  };
-  const controles = a.etape === 'partage' && total ? cles.map((k) => {
-    const autres = cles.filter((o) => o !== k);
-    const plusGros = autres.filter((o) => r[o] > 0).sort((p, q) => r[q] - r[p])[0];
-    const plusPetit = autres.sort((p, q) => r[p] - r[q])[0];
-    return `<span class="lot">${RESSOURCES[k]} <strong>${r[k] ?? 0}</strong>
-      <button type="button" class="mini" ${r[k] > 0 ? action(deplacer(plusPetit, k)) : 'disabled'} title="Un lot de moins">−</button>
-      <button type="button" class="mini" ${plusGros ? action(deplacer(k, plusGros)) : 'disabled'} title="Un lot de plus">+</button></span>`;
-  }).join('') : cles.filter((k) => r[k]).map((k) => `${RESSOURCES[k]} ${r[k]}`).join(', ');
-  const lieu = ex.lieu ? `<p>${ex.lieu.nombre} dés de ${ex.lieu.valeur} : <strong>${echapper(ex.lieu.nom)}</strong> <span class="discret">(${echapper(ex.lieu.texte)})</span>${ex.lieu.notes.length ? `<br><span class="detail">${echapper(ex.lieu.notes.join(' ; '))}</span>` : ''}</p>` : '<p class="discret">Aucun dé identique : pas de lieu particulier.</p>';
+  // Les lots tombent au hasard sur les ressources : le groupe ne choisit pas et ne voit pas de dés (décision du 7 décembre, 20 h 07).
+  const valeur = donnees.economie.exploration.valeurDuLot;
+  const gains = Object.entries(ex.repartition ?? {}).filter(([, n]) => n).map(([k, n]) => `${n * valeur} ${RESSOURCES[k]}`).join(', ');
+  const lieu = ex.lieu ? `<p>Le groupe découvre : <strong>${echapper(ex.lieu.nom)}</strong> <span class="discret">(${echapper(ex.lieu.texte)})</span>${ex.lieu.notes.length ? `<br><span class="detail">${echapper(ex.lieu.notes.join(' ; '))}</span>` : ''}</p>` : '';
   const choix = a.etape === 'partage' ? a.choix.filter((c) => !c.perso && (c.type === 'objet' || (c.type === 'effets' && c.origine === ex.lieu?.nom))) : [];
   return `<section><h3>Exploration</h3>
-    <p>Dés : ${des} · somme ${ex.somme}${relances ? ` <span class="discret">(${relances})</span>` : ''}</p>
-    <p>${total} lot${total > 1 ? 's' : ''} de ${donnees.economie.exploration.valeurDuLot}${ex.lotsEnPlus ? ` (dont ${ex.lotsEnPlus} en plus)` : ''} : ${controles || 'rien'}</p>
+    <p>${gains ? `Vous avez gagné ${gains}, versés au stock de la ville.` : 'Rien de plus à rapporter.'}</p>
     ${lieu}${blocChoix(etat, choix)}</section>`;
 }
 
@@ -164,8 +147,8 @@ function sectionMarche(etat, donnees, siege) {
   const ligne = (o) => {
     const verrou = verrouMarchandise(donnees, c, o);
     if (verrou) return `<li class="verrou">${htmlObjet(donnees, o.id)} · ${o.prix} écus <span class="detail">${echapper(verrou)}</span></li>`;
-    if (typeof o.rarete === 'number') return `<li>${htmlObjet(donnees, o.id)} · ${o.prix} écus <span class="discret">rare : seulement en offre au retour (${o.rarete}+ sur 2D6)</span></li>`;
-    return `<li>${htmlObjet(donnees, o.id)} ${bouton({ type: 'acheter', objet: o.id }, o.prix)}</li>`;
+    const rarete = typeof o.rarete === 'number' ? ` <span class="rarete">${String(o.vendu_par).endsWith(':2') ? 'très rare' : 'rare'}</span>` : '';
+    return `<li>${htmlObjet(donnees, o.id)}${rarete} ${bouton({ type: 'acheter', objet: o.id }, o.prix)}</li>`;
   };
   const tout = catalogue(donnees);
   const rayons = RAYONS.map(([titre, garde]) => `<div class="rayon"><h4>${titre}</h4><ul>${tout.filter(garde).map(ligne).join('')}</ul></div>`).join('');
@@ -177,7 +160,7 @@ function sectionMarche(etat, donnees, siege) {
   }).join('');
   return `<section><h3>Marché <span class="discret">(pour ses personnages, avec sa bourse ; survolez un objet pour voir ce qu'il fait)</span></h3>
     <p><span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(siege)}"></span> Joueur ${siege} : <strong>${bourse}</strong> écus</span> · ${pour}</p>
-    ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : '<p class="discret">Aucun objet rare n\'est arrivé cette fois-ci.</p>'}
+    ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : ''}
     <div class="rayons">${rayons}</div>
     ${reserve ? `<h4>Réserve de la ville <span class="discret">(gratuit)</span></h4><ul>${reserve}</ul>` : ''}
     <h4>Vendre (moitié prix)</h4><ul class="ventes">${ventes}</ul>
