@@ -14,6 +14,8 @@
   "garnison": {
     "placesAuCamp": 7,
     "recruesProposees": 2,
+    "vivresParRecrue": { "base": 100, "rare": 100, "parProgression": 50 },
+    "_aideVivres": "Décision du 7 décembre (19 h 19) : les vivres ne servent qu'à recruter. Une recrue coûte la base, plus pour un archétype rare et pour chaque progression ; la Cantine retire 25 % puis 50 % (code recrutement). L'entretien par saison n'est plus utilisé que par l'outil de simulation du rythme, à revoir.",
     "suivantsParChampion": 2,
     "_aideRecrues": "Étape 10 : recrues proposées en ville à chaque retour (plus celles des événements), engagées comme suivants ; un champion a 2 suivants au plus.",
     "entretienParPersonnageEtParSaison": {

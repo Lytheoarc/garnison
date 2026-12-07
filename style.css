@@ -565,3 +565,36 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .quartier li.bati strong { color: var(--vert); }
 .niveau-bat { font-size: 0.75rem; color: var(--vert); }
 
+/* ---------- Barre des ressources de la ville ---------- */
+.barre-ressources { display: flex; justify-content: flex-end; align-items: center; gap: 0.9rem; padding: 0.25rem 1rem; border-bottom: 1px solid var(--bord); background: var(--panneau); font-size: 0.88rem; }
+.barre-ressources .ressource { cursor: help; }
+.barre-ressources .gain { color: var(--vert); font-size: 0.78rem; }
+.barre-ressources .saison { color: var(--discret); border-left: 1px solid var(--bord); padding-left: 0.9rem; cursor: help; }
+
+/* ---------- Plan de la ville ---------- */
+.plan-ville { width: 100%; max-width: 960px; display: block; }
+.plan-ville .enceinte { fill: none; stroke: var(--bord); stroke-width: 3; stroke-dasharray: 8 6; }
+.plan-ville .enceinte.palissade { stroke: #8a6a3a; stroke-width: 6; stroke-dasharray: none; }
+.plan-ville .nom-ville { fill: var(--accent); font-size: 15px; font-weight: 600; }
+.plan-ville .zone { cursor: pointer; }
+.plan-ville .zone rect:first-child { stroke: var(--bord); stroke-width: 1.5; }
+.plan-ville .zone:hover rect:first-child { stroke: var(--texte); }
+.plan-ville .zone.ouverte rect:first-child { stroke: var(--accent); stroke-width: 3; }
+.plan-ville .nom-zone { fill: var(--texte); font-size: 14px; font-weight: 600; }
+.plan-ville .sous-zone { fill: var(--discret); font-size: 11.5px; }
+.plan-ville .tombe { fill: var(--discret); font-size: 16px; }
+.plan-ville .bat { stroke-width: 1.5; }
+.plan-ville .bat.debout { fill: var(--vert); stroke: var(--vert); }
+.plan-ville .bat.niveau2 { fill: var(--vert); stroke: var(--texte); stroke-width: 2.5; }
+.plan-ville .bat.chantier { fill: none; stroke: var(--accent); stroke-dasharray: 3 2; }
+.plan-ville .bat.possible { fill: none; stroke: var(--texte); }
+.plan-ville .bat.ferme { fill: none; stroke: var(--bord); }
+
+/* ---------- Marché : rayons, objets ---------- */
+.rayons { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.6rem; }
+.rayon ul { list-style: none; padding: 0; margin: 0; }
+.rayon li { margin: 0 0 0.35rem; }
+.rayon li.verrou { opacity: 0.55; }
+b.objet { cursor: help; text-decoration: underline dotted var(--discret); }
+.promotion { border-color: var(--accent); }
+

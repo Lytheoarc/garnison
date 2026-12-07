@@ -15,6 +15,8 @@ import { SessionLocale } from '../net/session-locale.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
+import { htmlObjet } from './objets.js';
+import { productionParBatiment, chantiersEnCours } from '../core/ville.js';
 import { actionParDefaut } from '../core/apres-mission.js';
 import { ConsoleDeDeveloppement } from './console.js';
 import { Journal } from './journal.js';
@@ -442,7 +444,7 @@ function fiche(etat, u, etiquette) {
     }
     return `<span${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${NOMS_CARAC[c] ?? c} ${u.profil[c]}</span>`;
   }).join(' ');
-  const equipement = u.equipement.map((id) => etat.regles.armes[id]?.nom ?? etat.regles.armures[id]?.nom ?? id).join(', ');
+  const equipement = u.equipement.map((id) => htmlObjet(donnees, id)).join(', ');
   const rang = u.rang && u.rang !== 'troupe' ? `<span class="rang">${RANGS[u.rang]}</span> · ` : '';
   const role = u.camp === 'joueurs' && u.role ? `${appartenance(etat, u)} · ` : '';
   li.innerHTML = `
@@ -743,8 +745,31 @@ function afficherFicheOuverte() {
 }
 
 // ---------- Rafraîchissement ----------
+/** La barre des ressources de la ville, en haut à droite : au survol, ce que produisent les bâtiments (+) et ce qu'ont coûté les chantiers en cours (-). */
+const RESSOURCES = [['B', 'Bois', '🪵'], ['P', 'Pierre', '🪨'], ['F', 'Fer', '⛓️'], ['V', 'Vivres', '🌾'], ['R', 'Reliques', '✨']];
+function afficherRessources(etat) {
+  const barre = $('ressources');
+  const c = etat.campagne;
+  if (!c) {
+    barre.hidden = true;
+    return;
+  }
+  const production = productionParBatiment(donnees, c.ville);
+  const chantiers = chantiersEnCours(donnees, c.ville);
+  const cases = RESSOURCES.map(([k, nom, icone]) => {
+    const plus = production.filter((b) => b.production[k]).map((b) => `+${b.production[k]} ${b.nom}${b.niveau === 2 ? ' (niveau 2)' : ''}`);
+    const moins = chantiers.filter((b) => b.cout[k]).map((b) => `-${b.cout[k]} chantier ${b.nom}${b.niveau === 2 ? ' (niveau 2)' : ''}, déjà payé`);
+    const total = plus.reduce((t, l) => t + Number(l.split(' ')[0]), 0);
+    const lignes = [`${nom} : ${c.stock[k] ?? 0}`, k === 'V' ? 'Les vivres servent à recruter.' : '', plus.length ? `À chaque retour de mission : +${total}` : 'Aucun bâtiment n\'en produit.', ...plus, ...moins].filter(Boolean);
+    return `<span class="ressource" title="${lignes.join('\n')}">${icone} <strong>${c.stock[k] ?? 0}</strong>${total ? ` <span class="gain">+${total}</span>` : ''}</span>`;
+  }).join('');
+  barre.innerHTML = `${cases}<span class="saison" title="Les saisons s'afficheront ici (étape 11)">Mission ${c.numero}</span>`;
+  barre.hidden = false;
+}
+
 function rafraichir() {
   const etat = session.etat;
+  afficherRessources(etat);
   recalculer();
   ui.analyse = analyseSurvol(etat);
   vue = construireVue();
@@ -762,6 +787,7 @@ function rafraichir() {
 
 /** L'écran d'après-mission, par-dessus la carte. L'onglet ouvert est un choix d'affichage, pas d'état. */
 let ongletApres = null;
+let quartierVille = null;
 function afficherApres(etat) {
   const ecran = $('apres');
   if (etat.mode !== 'apres') {
@@ -769,7 +795,7 @@ function afficherApres(etat) {
     return;
   }
   const haut = ecran.scrollTop;
-  ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres });
+  ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille });
   ecran.hidden = false;
   ecran.scrollTop = haut;
 }
@@ -781,10 +807,17 @@ $('apres').addEventListener('click', (evenement) => {
     afficherApres(session.etat);
     return;
   }
+  const quartier = evenement.target.closest('[data-quartier]');
+  if (quartier) {
+    quartierVille = quartier.dataset.quartier === quartierVille ? null : quartier.dataset.quartier;
+    afficherApres(session.etat);
+    return;
+  }
   const achat = evenement.target.closest('[data-achat]');
-  if (achat && !achat.disabled) {
-    const pour = $('apres').querySelector(`select[data-pour="${achat.dataset.achat}"]`);
-    session.envoyer({ type: 'acheter', offre: achat.dataset.achat, perso: pour?.value, joueur: MOI });
+  if (achat) {
+    if (achat.disabled) return;
+    const pour = $('apres').querySelector('select[data-pour="marche"]');
+    session.envoyer({ ...JSON.parse(achat.dataset.achat), perso: pour?.value, joueur: MOI });
     return;
   }
   const bouton = evenement.target.closest('[data-action]');
@@ -838,6 +871,7 @@ session.ecouter((etat, evenements) => {
     ui.finVue = null;
     fermerFiche();
     if (!evenements.some((e) => e.type === 'nouvelle-mission')) journal.vider();
+    quartierVille = null;
     $('fin').hidden = true;
     plateau.ajuster(etat.carte);
   }

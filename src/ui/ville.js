@@ -1,75 +1,134 @@
-// Écran de la ville (étape 10), dernier temps de l'après-mission : le niveau de Krähenfurt et ce qui
-// manque pour le suivant, les quartiers et leurs bâtiments (construire, améliorer, annuler un
-// chantier), la garnison et les recrues proposées comme suivants. L'écran lit l'état et envoie des
-// actions ; les règles viennent du moteur (src/core/ville.js).
+// Écran de la ville (étape 10), dernier temps de l'après-mission. Un plan de Krähenfurt en formes
+// simples : les quartiers dans l'enceinte, la place de la garnison au centre, le cimetière hors les
+// murs. Un clic sur une zone ouvre son panneau : construire et améliorer ses bâtiments, engager des
+// recrues et promouvoir un suivant (garnison), ou lire les tombes (cimetière). L'écran lit l'état et
+// envoie des actions ; les règles viennent du moteur (src/core/ville.js).
 
-import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources } from '../core/ville.js';
+import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion } from '../core/ville.js';
 import { PALETTE } from '../render/couleurs.js';
+import { htmlObjet } from './objets.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
-function sectionNiveau(etat, donnees) {
+// Le plan : position de chaque zone (x, y, largeur, hauteur) et sa teinte. Graphismes de travail.
+const PLAN = [
+  { id: 'Fermes', x: 30, y: 40, l: 236, h: 82, teinte: '#3d4a2a' },
+  { id: 'Chantiers', x: 278, y: 40, l: 236, h: 82, teinte: '#4a3d2a' },
+  { id: 'Artisans', x: 526, y: 40, l: 236, h: 82, teinte: '#4a2f2a' },
+  { id: 'Militaire', x: 30, y: 134, l: 236, h: 82, teinte: '#3a2f3f' },
+  { id: 'Garnison', x: 278, y: 134, l: 236, h: 82, teinte: '#2c3a46', titre: 'Place de la garnison' },
+  { id: 'Marché', x: 526, y: 134, l: 236, h: 82, teinte: '#46402a' },
+  { id: 'Sanctuaire', x: 30, y: 228, l: 236, h: 82, teinte: '#2f3a3f' },
+  { id: 'Conseil', x: 278, y: 228, l: 236, h: 82, teinte: '#3f3a2f' },
+  { id: 'Remparts', x: 526, y: 228, l: 236, h: 82, teinte: '#363636', titre: 'Remparts et portes' },
+  { id: 'Cimetière', x: 808, y: 120, l: 140, h: 150, teinte: '#25282b', titre: 'Cimetière' },
+];
+
+/** Le plan de la ville, en SVG : chaque zone montre ses bâtiments (plein : debout, pointillé : en chantier). */
+function plan(etat, donnees, ouvert) {
+  const c = etat.campagne;
+  const batiments = batimentsV1(donnees);
+  const palissade = (c.ville.batiments.palissade ?? 0) > 0;
+  const zones = PLAN.map((z) => {
+    const ici = batiments.filter((b) => b.quartier === z.id);
+    let sous = '';
+    let pastilles = '';
+    if (z.id === 'Garnison') {
+      const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
+      sous = `${vivants} sur ${placesDeGarnison(donnees, c.ville)} places · ${(c.garnison ?? []).length} recrue${(c.garnison ?? []).length > 1 ? 's' : ''}`;
+      if (siegesSansChampion(c).length) sous += ' · promotion possible';
+    } else if (z.id === 'Cimetière') {
+      sous = `${c.cimetiere.length} tombe${c.cimetiere.length > 1 ? 's' : ''}`;
+      pastilles = c.cimetiere.slice(0, 12).map((_, i) => `<text x="${z.x + 18 + (i % 6) * 20}" y="${z.y + 92 + Math.floor(i / 6) * 22}" class="tombe">✝</text>`).join('');
+    } else {
+      const debout = ici.filter((b) => (c.ville.batiments[b.id] ?? 0) > 0).length;
+      const chantiers = ici.filter((b) => c.ville.chantiers.some((k) => k.id === b.id)).length;
+      sous = `${debout} sur ${ici.length} debout${chantiers ? ` · ${chantiers} en chantier` : ''}`;
+      pastilles = ici.map((b, i) => {
+        const e = etatBatiment(donnees, c, b.id);
+        const classe = e.chantier ? 'chantier' : e.actuel === 2 ? 'niveau2' : e.actuel ? 'debout' : e.possible ? 'possible' : 'ferme';
+        return `<rect x="${z.x + 14 + i * 18}" y="${z.y + z.h - 24}" width="13" height="13" rx="2" class="bat ${classe}"><title>${echapper(b.nom)}</title></rect>`;
+      }).join('');
+    }
+    return `<g class="zone ${ouvert === z.id ? 'ouverte' : ''}" data-quartier="${echapper(z.id)}" tabindex="0" role="button" aria-label="${echapper(z.titre ?? z.id)}">
+      <rect x="${z.x}" y="${z.y}" width="${z.l}" height="${z.h}" rx="8" fill="${z.teinte}"/>
+      <text x="${z.x + 12}" y="${z.y + 22}" class="nom-zone">${echapper(z.titre ?? z.id)}</text>
+      <text x="${z.x + 12}" y="${z.y + 40}" class="sous-zone">${echapper(sous)}</text>
+      ${pastilles}</g>`;
+  }).join('');
+  return `<svg class="plan-ville" viewBox="0 0 960 330" role="img" aria-label="Plan de Krähenfurt">
+    <rect x="14" y="24" width="764" height="302" rx="14" class="enceinte ${palissade ? 'palissade' : ''}"/>
+    <text x="22" y="18" class="nom-ville">Krähenfurt · ${echapper(nomNiveau(donnees, c.ville.niveau))}</text>
+    ${zones}</svg>`;
+}
+
+function enTete(etat, donnees) {
   const c = etat.campagne;
   const v = c.ville;
   const retour = etat.apres.ville;
   const suivant = niveauSuivant(donnees, v);
-  const faits = Object.values(v.batiments).filter((n) => n > 0).length;
   const lignes = [];
+  if (suivant) lignes.push(`Pour devenir ${suivant.nom.toLowerCase()} : ${suivant.manque ? `encore ${suivant.manque} bâtiment${suivant.manque > 1 ? 's' : ''}` : 'assez de bâtiments'}${suivant.requis.length ? `, avec ${suivant.requis.map((r) => echapper(donnees.batiments.find((b) => b.id === r)?.nom ?? r)).join(' et ')}` : ''}.`);
   if (retour?.finis.length) lignes.push(`Chantiers finis au retour : ${retour.finis.map((k) => `${echapper(donnees.batiments.find((b) => b.id === k.id)?.nom)}${k.niveau === 2 ? ' (niveau 2)' : ''}`).join(', ')}.`);
-  if (retour && Object.keys(retour.production).length) lignes.push(`Production des bâtiments : ${texteRessources(retour.production)}.`);
   if (retour && retour.avant !== retour.apres) lignes.push(`<strong>La ville passe ${echapper(nomNiveau(donnees, retour.apres).toLowerCase())}.</strong>`);
-  const stock = texteRessources(Object.fromEntries(Object.entries(c.stock).filter(([, n]) => n))) || 'vide';
-  return `<section><h3>Krähenfurt · ${echapper(nomNiveau(donnees, v.niveau))}</h3>
-    <p>${faits} bâtiment${faits > 1 ? 's' : ''}${suivant ? ` · ${echapper(suivant.nom)} : ${suivant.manque ? `encore ${suivant.manque} bâtiment${suivant.manque > 1 ? 's' : ''}` : 'assez de bâtiments'}${suivant.requis.length ? `, avec ${suivant.requis.map((r) => echapper(donnees.batiments.find((b) => b.id === r)?.nom ?? r)).join(' et ')}` : ''}` : ''}.</p>
-    <p>Stock de la ville : ${stock}.</p>
-    ${lignes.map((l) => `<p class="detail">${l}</p>`).join('')}
-    <p class="discret">Un chantier se paie sur le stock et se termine au retour de la mission suivante.</p></section>`;
+  return `<p class="detail">${lignes.join(' ')} Cliquez sur une zone pour construire, recruter ou lire les tombes. Un chantier se paie sur le stock et se termine au retour de la mission suivante.</p>`;
 }
 
-function sectionQuartiers(etat, donnees) {
+function panneauQuartier(etat, donnees, quartier) {
   const c = etat.campagne;
-  const parQuartier = new Map();
-  for (const b of batimentsV1(donnees)) parQuartier.set(b.quartier, [...(parQuartier.get(b.quartier) ?? []), b.id]);
-  const blocs = [...parQuartier].map(([quartier, ids]) => {
-    const lignes = ids.map((id) => {
-      const e = etatBatiment(donnees, c, id);
-      const niveau = e.actuel ? `<span class="niveau-bat">niveau ${e.actuel}</span>` : '';
-      let geste = '';
-      if (e.chantier) geste = e.chantier.lance === c.numero ? `<button type="button" class="secondaire mini-texte" ${action({ type: 'annuler-chantier', batiment: id })}>Annuler le chantier</button>` : '';
-      else if (e.prochain) geste = `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: id }) : 'disabled'} title="${echapper(e.raison ?? '')}">${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
-      const etatTexte = e.chantier ? `en chantier (niveau ${e.chantier.niveau})` : e.prochain && !e.possible ? e.raison : '';
-      return `<li class="${e.actuel ? 'bati' : ''}"><strong>${echapper(e.nom)}</strong> ${niveau} ${geste}
-        ${e.effet ? `<br><span class="discret">${e.prochain === 1 ? '' : 'Niveau 2 : '}${echapper(e.effet)}</span>` : ''}${etatTexte ? `<br><span class="detail">${echapper(etatTexte)}</span>` : ''}</li>`;
-    }).join('');
-    return `<div class="quartier"><h4>${echapper(quartier)}</h4><ul>${lignes}</ul></div>`;
+  const lignes = batimentsV1(donnees).filter((b) => b.quartier === quartier).map((b) => {
+    const e = etatBatiment(donnees, c, b.id);
+    const niveau = e.actuel ? `<span class="niveau-bat">niveau ${e.actuel}</span>` : '';
+    let geste = '';
+    if (e.chantier) geste = e.chantier.lance === c.numero ? `<button type="button" class="secondaire mini-texte" ${action({ type: 'annuler-chantier', batiment: b.id })}>Annuler le chantier</button>` : '';
+    else if (e.prochain) geste = `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
+    const etatTexte = e.chantier ? `en chantier (niveau ${e.chantier.niveau}), fini au retour de la mission` : e.prochain && !e.possible ? e.raison : '';
+    const actuel = e.actuel ? `<br><span class="discret">Aujourd'hui : ${echapper(b[`effet${e.actuel}`])}</span>` : '';
+    return `<li class="${e.actuel ? 'bati' : ''}"><strong>${echapper(e.nom)}</strong> ${niveau} ${geste}${actuel}
+      ${e.effet ? `<br><span class="discret">${e.prochain === 1 ? 'Construit' : 'Au niveau 2'} : ${echapper(e.effet)}</span>` : ''}${etatTexte ? `<br><span class="detail">${echapper(etatTexte)}</span>` : ''}</li>`;
   }).join('');
-  return `<section><h3>Quartiers</h3><div class="quartiers">${blocs}</div></section>`;
+  return `<section><h3>${echapper(quartier)}</h3><ul class="batiments">${lignes || '<li class="discret">Aucun bâtiment de la V1 ici.</li>'}</ul></section>`;
 }
 
-function sectionGarnison(etat, donnees) {
+function panneauGarnison(etat, donnees) {
   const c = etat.campagne;
   const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif');
   const places = placesDeGarnison(donnees, c.ville);
   const champions = c.personnages.filter((p) => p.role === 'champion' && p.etat === 'actif');
   const max = donnees.economie.garnison.suivantsParChampion;
-  const libres = champions.filter((p) => suivantsDe(c, p.id).length < max);
   const recrues = (c.garnison ?? []).map((r) => {
-    const choix = libres.length && vivants.length < places
-      ? libres.map((p) => `<button type="button" class="secondaire mini-texte" ${action({ type: 'recruter', recrue: r.id, champion: p.id })} style="border-color: ${couleurSiege(p.siege)}">Suivant de ${echapper(p.nom)}</button>`).join(' ')
-      : '<span class="discret">aucun champion ne peut le prendre</span>';
-    return `<li><strong>${echapper(r.nom)}</strong> ${echapper(r.surnom)} · ${echapper(r.metier)} · ${['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'INI', 'SF'].map((k) => `${k === 'MEL' ? 'MÊL' : k} ${r.profil[k]}`).join(' ')}<br>${choix}</li>`;
+    const cout = coutRecrue(donnees, c, r);
+    const gestes = champions.map((p) => {
+      const raison = pourquoiPasDEngager(donnees, c, r, p);
+      return `<button type="button" class="secondaire mini-texte" ${raison ? 'disabled' : action({ type: 'recruter', recrue: r.id, champion: p.id })} title="${echapper(raison ?? '')}" style="border-color: ${couleurSiege(p.siege)}">Suivant de ${echapper(p.nom)}</button>${raison ? ` <span class="detail">${echapper(raison)}</span>` : ''}`;
+    }).join('<br>');
+    return `<li><strong>${echapper(r.nom)}</strong> ${echapper(r.surnom)} · ${echapper(r.metier)} · <strong>${cout} Vivres</strong><br>
+      <span class="discret">${['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'INI', 'ATT', 'SF'].map((k) => `${k === 'MEL' ? 'MÊL' : k} ${r.profil[k]}`).join(' ')} · ${r.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</span><br>
+      ${gestes || '<span class="detail">Aucun champion vivant : promouvez d\'abord un suivant.</span>'}</li>`;
   }).join('');
-  const parChampion = champions.map((p) => `<li><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> ${echapper(p.nom)} : ${suivantsDe(c, p.id).length} suivant${suivantsDe(c, p.id).length > 1 ? 's' : ''} sur ${max}</li>`).join('');
-  return `<section><h3>Garnison et suivants</h3>
-    <p>${vivants.length} personnage${vivants.length > 1 ? 's' : ''} pour ${places} places.</p>
+  const parChampion = champions.map((p) => `<li><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> ${echapper(p.nom)} (${echapper(p.metier)}) : ${suivantsDe(c, p.id).length} suivant${suivantsDe(c, p.id).length > 1 ? 's' : ''} sur ${max}</li>`).join('');
+  const promotions = siegesSansChampion(c).map((n) => {
+    const suivants = c.personnages.filter((p) => p.siege === n && p.role === 'suivant' && p.etat === 'actif');
+    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n} n'a plus de champion : ${suivants.map((p) => `<button type="button" class="secondaire mini-texte" ${action({ type: 'promouvoir', perso: p.id })}>Promouvoir ${echapper(p.nom)}</button>`).join(' ')} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
+  }).join('');
+  return `<section><h3>Place de la garnison</h3>
+    <p>${vivants.length} personnage${vivants.length > 1 ? 's' : ''} pour ${places} places. Une recrue se paie en Vivres : plus elle est forte, plus elle en demande. Un champion a ${max} suivants au plus.</p>
+    ${promotions ? `<ul>${promotions}</ul>` : ''}
     <ul>${parChampion}</ul>
     <h4>Recrues proposées</h4>${recrues ? `<ul class="recrues">${recrues}</ul>` : '<p class="discret">Personne ne se présente.</p>'}
   </section>`;
 }
 
-/** Le corps de l'écran de la ville. */
-export function htmlVille(etat, donnees) {
-  return `${sectionNiveau(etat, donnees)}${sectionQuartiers(etat, donnees)}${sectionGarnison(etat, donnees)}`;
+function panneauCimetiere(etat, donnees) {
+  const tombes = etat.campagne.cimetiere.map((m) => `<li><span class="pastille-siege" style="background: ${couleurSiege(m.siege)}"></span> <strong>${echapper(m.nom)}</strong> ${echapper(m.surnom ?? '')} · ${echapper(m.metier ?? '')}${m.role === 'champion' ? ', champion' : ''}<br>
+    <span class="discret">${echapper(m.cause)}, mission ${m.mission} · ${m.missions ?? 0} mission${(m.missions ?? 0) > 1 ? 's' : ''}, ${m.abattus ?? 0} ennemi${(m.abattus ?? 0) > 1 ? 's' : ''} abattu${(m.abattus ?? 0) > 1 ? 's' : ''}${m.equipement?.length ? ` · équipement : ${m.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}` : ''}</span></li>`).join('');
+  return `<section><h3>Cimetière</h3>${tombes ? `<ul class="tombes">${tombes}</ul>` : '<p class="discret">Personne n\'y repose encore.</p>'}</section>`;
+}
+
+/** Le corps de l'écran de la ville. `quartier` : la zone ouverte (choix d'affichage). */
+export function htmlVille(etat, donnees, quartier = null) {
+  const panneau = !quartier ? '' : quartier === 'Garnison' ? panneauGarnison(etat, donnees) : quartier === 'Cimetière' ? panneauCimetiere(etat, donnees) : panneauQuartier(etat, donnees, quartier);
+  return `<section class="ville">${plan(etat, donnees, quartier)}${enTete(etat, donnees)}</section>${panneau}`;
 }

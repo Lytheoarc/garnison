@@ -44,11 +44,10 @@
     "_aide": "Un familier meurt sur un 1 au D6 quand son maître est mis hors de combat."
   },
   "marche": {
-    "offres": 6,
     "parIntendant": 1,
-    "raresEssayes": 2,
+    "raresEssayes": 3,
     "venteAuPrixDe": 0.5,
-    "_aide": "À chaque retour, le marché propose 6 objets tirés parmi l'équipement de la V1, plus un par Intendant. Un objet rare n'y entre que sur un test de 2D6 au moins égal à sa rareté (Débrouillard +2). On revend à moitié prix, arrondi en dessous."
+    "_aide": "Décision du 7 décembre (19 h 19) : le marché montre tout le catalogue (armes, armures, objets). Un objet commun est toujours en vente une fois son bâtiment construit (colonne vendu_par ; vide : dès le camp). Un objet rare n'est en vente qu'en offre limitée : à chaque retour, le jeu en essaie 3 au hasard parmi ceux débloqués, plus ceux du Marché (code rares) et un par Intendant, chacun sur un test de 2D6 au moins égal à sa rareté (Débrouillard +2). Ce qui n'est pas débloqué apparaît grisé, avec le bâtiment qui manque. On revend à moitié prix, arrondi en dessous."
   },
   "arene": { "adversaire": "champion-arene", "cote": 12 },
   "rancon": { "aide": "La rançon se paie avec le stock de la ville, par tranches de 50 prises dans les ressources les plus abondantes (Reliques exceptées)." }

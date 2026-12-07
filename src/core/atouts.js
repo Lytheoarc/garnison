@@ -20,6 +20,7 @@ export function tablesAtouts(donnees) {
     familiers: index(donnees.familiers),
     sequelles: index(donnees.blessuresGraves?.sequelles),
     classes: index(donnees.classes),
+    objets: index((donnees.objets ?? []).filter((o) => o.v1 === 'oui')),
   };
 }
 
@@ -55,5 +56,6 @@ export function atoutsDe(perso, tables) {
     else ajouter(r, def?.codes);
   }
   if (perso.classe) ajouter(r, tables.classes[perso.classe]?.codes);
+  for (const id of perso.equipement ?? []) ajouter(r, tables.objets?.[id]?.codes);
   return r;
 }

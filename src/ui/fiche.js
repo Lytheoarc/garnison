@@ -73,6 +73,8 @@ function tableauEquipement(etat, u) {
       const regles = [sauvegarde, a.regles].filter(Boolean).join(' ; ');
       return `<tr><td>${echapper(a.nom)}</td><td>Protection</td><td></td><td></td><td>${echapper(regles)}</td></tr>`;
     }
+    const o = etat.regles.objets?.[id];
+    if (o) return `<tr><td>${echapper(o.nom)}</td><td>Objet</td><td></td><td></td><td>${echapper(o.effet)}</td></tr>`;
     return `<tr><td>${echapper(id)}</td><td colspan="4"></td></tr>`;
   });
   return `<table class="equipement"><tr><th>Objet</th><th>Type</th><th>Portée</th><th>Force</th><th>Règles</th></tr>${lignes.join('')}</table>`;

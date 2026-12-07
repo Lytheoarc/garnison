@@ -29,6 +29,7 @@ export function preparerRegles(donnees) {
     deploiement: g.deploiement,
     armes: objets(donnees.armes, ['id', 'nom', 'type', 'portee', 'force', 'regles']),
     armures: objets(donnees.armures, ['id', 'nom', 'sauvegarde', 'bonus', 'regles']),
+    objets: objets(donnees.objets ?? [], ['id', 'nom', 'effet']),
     capacites: preparerCapacites(donnees.capacites ?? []),
     creatures: Object.fromEntries((donnees.creatures ?? []).map((c) => [
       c.id, { id: c.id, nom: c.nom, profil: profilDe(c), equipement: lireListe(c.equipement), regles: c.regles },

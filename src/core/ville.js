@@ -4,8 +4,9 @@
 // viennent des données : batiments.tsv, classes.tsv, economie.json (niveaux, garnison).
 
 import { lireQuantites, lireRegles } from './donnees.js';
-import { creerRecrue } from './mission.js';
-import { personnageDe } from './campagne.js';
+import { creerRecrue, archetypesDeChampion } from './mission.js';
+import { personnageDe, pisteDe } from './campagne.js';
+import { capacitesDeDepart } from './capacites.js';
 
 export const villeDeDepart = () => ({ batiments: {}, chantiers: [], niveau: 'camp' });
 
@@ -140,11 +141,122 @@ export function engager(d, c, recrueId, championId) {
   const champion = c.personnages.find((p) => p.id === championId && p.role === 'champion' && p.etat === 'actif');
   if (!recrue) return 'recrue inconnue';
   if (!champion) return 'champion inconnu';
-  if (suivantsDe(c, champion.id).length >= d.economie.garnison.suivantsParChampion) return `${champion.nom} a déjà ses ${d.economie.garnison.suivantsParChampion} suivants`;
-  const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
-  if (vivants >= placesDeGarnison(d, c.ville)) return 'plus de place dans la garnison';
+  const raison = pourquoiPasDEngager(d, c, recrue, champion);
+  if (raison) return raison;
+  c.stock.V -= coutRecrue(d, c, recrue);
   c.garnison = c.garnison.filter((p) => p !== recrue);
   Object.assign(recrue, { siege: champion.siege, joueur: champion.joueur, champion: champion.id });
   c.personnages.push(recrue);
   return null;
+}
+
+// ---------- Marchandises : ce qui se vend selon les bâtiments construits ----------
+
+/** Toutes les marchandises : armes (sauf naturelles), armures et objets, avec leur genre. */
+export function catalogue(d) {
+  return [
+    ...d.armes.filter((a) => a.type !== 'naturelle').map((a) => ({ ...a, genre: 'arme' })),
+    ...d.armures.map((a) => ({ ...a, genre: 'armure' })),
+    ...(d.objets ?? []).map((o) => ({ ...o, genre: 'objet' })),
+  ];
+}
+export const marchandise = (d, id) => catalogue(d).find((o) => o.id === id) ?? null;
+
+const MASCULINS = new Set(['Marché', 'Bûcheron', 'Puits', 'Moulin', 'Comptoir commercial', "Camp d'entraînement", 'Monument', 'Relais des éclaireurs', 'Hôtel de ville', 'Temple', 'Cimetière']);
+/** « la Forge », « le Marché », « l'Herboriste ». */
+export const avecArticle = (nom) => (/^[AEÉÈIOUHÂÊÎÔÛ]/.test(nom) ? `l'${nom}` : MASCULINS.has(nom) ? `le ${nom}` : `la ${nom}`);
+
+/** Pourquoi une marchandise n'est pas en vente : bâtiment qui manque, ou effet pas encore actif ; null sinon. */
+export function verrouMarchandise(d, c, o) {
+  if (o.vendu_par) {
+    const [id, niveau = '1'] = String(o.vendu_par).split(':');
+    const b = d.batiments.find((k) => k.id === id);
+    if ((c.ville?.batiments[id] ?? 0) < Number(niveau)) {
+      const nom = avecArticle(b?.nom ?? id);
+      return b?.v1 === 'oui' ? `il vous manque ${nom}${niveau === '2' ? ' niveau 2' : ''}` : `il vous manque ${nom}, après la V1`;
+    }
+  }
+  if (o.v1 !== 'oui') return 'effet pas encore actif, après la V1';
+  return null;
+}
+
+/** Objets rares de plus essayés au marché grâce aux bâtiments (code rares:N du Marché). */
+export function raresEnPlus(d, ville) {
+  let n = 0;
+  for (const id of construits(ville ?? villeDeDepart())) {
+    const b = d.batiments.find((k) => k.id === id);
+    for (const r of lireRegles(b?.[`regles${ville.batiments[id]}`])) if (r.code === 'rares') n += Number(r.args[0]);
+  }
+  return n;
+}
+
+// ---------- Recrues : coût en vivres, promotion d'un suivant ----------
+
+/** Vivres demandés par une recrue : plus elle est forte (archétype rare, progressions), plus elle coûte. */
+export function coutRecrue(d, c, recrue) {
+  const v = d.economie.garnison.vivresParRecrue;
+  const rare = d.archetypes.find((a) => a.id === recrue.archetype)?.rarete === 'rare';
+  let reduction = 0;
+  for (const id of construits(c.ville)) {
+    const b = d.batiments.find((k) => k.id === id);
+    for (const r of lireRegles(b?.[`regles${c.ville.batiments[id]}`])) if (r.code === 'recrutement') reduction = Math.min(reduction, Number(r.args[0]));
+  }
+  return Math.round((v.base + (rare ? v.rare : 0) + v.parProgression * (recrue.progressions ?? 0)) * (100 + reduction) / 100);
+}
+
+/** Pourquoi un champion ne peut pas engager cette recrue, ou null. */
+export function pourquoiPasDEngager(d, c, recrue, champion) {
+  const max = d.economie.garnison.suivantsParChampion;
+  if (suivantsDe(c, champion.id).length >= max) return `${champion.nom} a déjà ${max} suivants`;
+  const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
+  const places = placesDeGarnison(d, c.ville);
+  if (vivants >= places) return `la garnison est pleine (${vivants} sur ${places} places ; la Caserne en ajoute)`;
+  const cout = coutRecrue(d, c, recrue);
+  if ((c.stock.V ?? 0) < cout) return `il manque ${cout - (c.stock.V ?? 0)} Vivres (${cout} demandés)`;
+  return null;
+}
+
+/** Les sièges dont le champion est mort mais qui ont encore un suivant : ils peuvent en promouvoir un. */
+export function siegesSansChampion(c) {
+  const sieges = new Set(c.personnages.filter((p) => p.role === 'suivant' && p.etat === 'actif').map((p) => p.siege));
+  for (const p of c.personnages) if (p.role === 'champion' && (p.etat === 'actif' || p.etat === 'captif')) sieges.delete(p.siege);
+  return [...sieges].sort((a, b) => a - b);
+}
+
+/**
+ * Promotion : le champion d'un joueur est mort ; un de ses suivants devient son champion et reçoit
+ * une classe de champion tirée au hasard (décision du 7 décembre, 19 h 19). Les cases de capacité
+ * déjà passées sur sa nouvelle piste débloquent autant de capacités, au hasard. Rend un refus ou null.
+ */
+export function promouvoir(t, d, regles, c, persoId) {
+  const p = c.personnages.find((k) => k.id === persoId);
+  if (!p || p.role !== 'suivant' || p.etat !== 'actif') return 'seul un suivant présent peut être promu';
+  if (!siegesSansChampion(c).includes(p.siege)) return 'ce joueur a encore son champion';
+  const classe = t.choisir(archetypesDeChampion(d, regles));
+  Object.assign(p, { role: 'champion', champion: null, classeChampion: classe.id, ancienMetier: p.metier, metier: classe.nom });
+  p.capacites = capacitesDeDepart(regles, classe.id, false).map(({ id, debloquee }) => ({ id, debloquee }));
+  const passees = pisteDe(d, p).filter((k) => k.type === 'capacite' && k.xp <= p.xp).length;
+  for (let i = 0; i < passees; i++) {
+    const verrouillees = p.capacites.filter((k) => !k.debloquee);
+    if (!verrouillees.length) break;
+    t.choisir(verrouillees).debloquee = true;
+  }
+  for (const k of c.personnages) if (k.siege === p.siege && k.role === 'suivant') k.champion = p.id;
+  return null;
+}
+
+/** Ce que rapporte chaque bâtiment debout à chaque retour : [{ id, nom, niveau, production }]. */
+export function productionParBatiment(d, ville) {
+  return construits(ville ?? villeDeDepart()).map((id) => {
+    const b = d.batiments.find((k) => k.id === id);
+    return { id, nom: b?.nom ?? id, niveau: ville.batiments[id], production: lireQuantites(b?.[`prod${ville.batiments[id]}`]) };
+  }).filter((k) => Object.keys(k.production).length);
+}
+
+/** Les chantiers en cours, avec ce qu'ils ont coûté : [{ id, nom, niveau, cout }]. */
+export function chantiersEnCours(d, ville) {
+  return (ville?.chantiers ?? []).map((k) => {
+    const b = d.batiments.find((x) => x.id === k.id);
+    return { id: k.id, nom: b?.nom ?? k.id, niveau: k.niveau, cout: lireQuantites(b?.[`cout${k.niveau}`]) };
+  });
 }

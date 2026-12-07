@@ -160,7 +160,13 @@ export class Journal {
         this.ligne(`${ICONES.fait} ${e.perso ? `${n(e.perso)} : ` : ''}${echapper(e.libelle)}${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`, 'j-discret');
         return;
       case 'achat':
-        this.ligne(`${ICONES.achat} ${n(e.perso)} achète ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} pour ${e.prix} écus${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`);
+        this.ligne(`${ICONES.achat} ${n(e.perso)} achète ${echapper(e.nom ?? etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} pour ${e.prix} écus${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`);
+        return;
+      case 'prise':
+        this.ligne(`${ICONES.achat} ${n(e.perso)} prend ${echapper(e.nom ?? e.objet)} à la réserve`, 'j-discret');
+        return;
+      case 'promotion':
+        this.ligne(`${ICONES.apres} ${echapper(e.nom)} devient champion : classe ${echapper(e.classe)}, ${e.capacites} capacités`, 'j-fort');
         return;
       case 'vente':
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);

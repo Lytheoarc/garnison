@@ -19,7 +19,7 @@ import { tablesAtouts, atoutsDe } from './atouts.js';
 import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
-import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager } from './ville.js';
+import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus } from './ville.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
 const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
@@ -63,9 +63,9 @@ function equipementV1(d, genre) {
   return [...armes, ...armures];
 }
 
-const objetDe = (d, id) => d.armes.find((a) => a.id === id) ?? d.armures.find((a) => a.id === id) ?? null;
+const objetDe = (d, id) => d.armes.find((a) => a.id === id) ?? d.armures.find((a) => a.id === id) ?? (d.objets ?? []).find((o) => o.id === id) ?? null;
 const nomObjet = (d, id) => objetDe(d, id)?.nom ?? d.familiers.find((f) => f.id === id)?.nom ?? id;
-const genreObjet = (d, id) => (d.armes.some((a) => a.id === id) ? 'arme' : d.armures.some((a) => a.id === id) ? 'armure' : 'familier');
+const genreObjet = (d, id) => (d.armes.some((a) => a.id === id) ? 'arme' : d.armures.some((a) => a.id === id) ? 'armure' : (d.objets ?? []).some((o) => o.id === id) ? 'objet' : 'familier');
 
 // ---------- Choix ----------
 
@@ -623,22 +623,21 @@ function enterrer(x, p, cause) {
   c.personnages = c.personnages.filter((k) => k.id !== p.id);
 }
 
+/**
+ * Les offres limitées du marché : les objets communs sont toujours en vente une fois débloqués ;
+ * les rares n'arrivent qu'ici, sur un test de 2D6 au moins égal à leur rareté (Débrouillard, Intendant).
+ */
 function remplirMarche(x) {
-  const { d, a } = x;
+  const { d, a, c } = x;
   const cfg = d.apresMission.marche;
   const tables = tablesAtouts(d);
   const libres = participantsLibres(x);
   const intendant = libres.some((p) => atoutsDe(p, tables).atouts['offre-marche']) ? cfg.parIntendant : 0;
-  const pool = equipementV1(d).filter((o) => typeof o.rarete !== 'number');
-  for (let i = 0; i < cfg.offres + intendant && pool.length; i++) {
-    const o = pool.splice(x.t.entre(0, pool.length - 1), 1)[0];
-    a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: o.id, prix: o.prix, origine: 'marché' });
-  }
-  // Les objets rares n'entrent qu'avec un test de 2D6 au moins égal à leur rareté (Débrouillard, Intendant).
   const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0));
-  const rares = objetsRares(d);
-  for (let i = 0; i < cfg.raresEssayes && rares.length; i++) {
-    const o = x.t.choisir(rares);
+  const pool = catalogue(d).filter((o) => typeof o.rarete === 'number' && !verrouMarchandise(d, c, o));
+  const essais = cfg.raresEssayes + intendant + raresEnPlus(d, c.ville);
+  for (let i = 0; i < essais && pool.length; i++) {
+    const o = pool.splice(x.t.entre(0, pool.length - 1), 1)[0];
     if (x.t.d6() + x.t.d6() + bonus >= o.rarete) a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: o.id, prix: o.prix, origine: 'objet rare' });
   }
 }
@@ -663,6 +662,18 @@ export function appliquerApres(etat, action, donnees) {
     case 'attribuer': return attribuer(etat, action, donnees);
     case 'acheter': return acheter(etat, action, donnees);
     case 'vendre': return vendre(etat, action, donnees);
+    case 'prendre': return prendre(etat, action, donnees);
+    case 'promouvoir': {
+      const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+      if (!['joueurs', 'ville'].includes(etat.apres.etape)) return refus(etat, 'une promotion se fait dans l\'onglet du joueur ou en ville');
+      if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton suivant");
+      const x = ouvrir(etat, donnees);
+      const raison = promouvoir(x.t, donnees, x.s.regles, x.c, action.perso);
+      if (raison) return refus(etat, raison);
+      const q = perso(x, action.perso);
+      x.ev.push({ type: 'promotion', perso: q.id, nom: q.nom, classe: q.metier, capacites: q.capacites.filter((k) => k.debloquee).length });
+      return fermer(x);
+    }
     case 'mission-suivante': return missionSuivante(etat, donnees);
     default: return refus(etat, "la mission est finie : cette action n'a plus cours");
   }
@@ -885,16 +896,27 @@ function marcheOuvert(etat, action, p) {
   return null;
 }
 
+/** Acheter : un objet commun débloqué (action.objet), ou une offre rare du marché (action.offre). */
 function acheter(etat, action, donnees) {
-  const offre = etat.apres.marche.offres.find((o) => o.id === action.offre);
-  if (!offre) return refus(etat, 'offre inconnue');
   const p = etat.campagne.personnages.find((k) => k.id === action.perso);
   if (!vivant(p)) return refus(etat, 'personnage inconnu');
   const ferme = marcheOuvert(etat, action, p);
   if (ferme) return refus(etat, ferme);
+  let offre = action.offre ? etat.apres.marche.offres.find((o) => o.id === action.offre) : null;
+  if (action.offre && !offre) return refus(etat, 'offre inconnue');
+  const o = marchandise(donnees, offre?.objet ?? action.objet);
+  if (!o) return refus(etat, 'objet inconnu');
+  if (!offre) {
+    const verrou = verrouMarchandise(donnees, etat.campagne, o);
+    if (verrou) return refus(etat, `${o.nom} : ${verrou}`);
+    if (typeof o.rarete === 'number') {
+      offre = etat.apres.marche.offres.find((k) => k.objet === o.id);
+      if (!offre) return refus(etat, `${o.nom} est rare : il n'arrive qu'en offre au retour d'une mission`);
+    }
+  }
   const x = ouvrir(etat, donnees);
   const q = perso(x, p.id);
-  let prix = offre.prix;
+  let prix = offre?.prix ?? o.prix;
   const notes = [];
   // Marchandage : -2D6 écus sur un objet, une fois par après-mission.
   const marchandage = atoutsDe(q, tablesAtouts(donnees)).atouts.marchandage;
@@ -906,10 +928,28 @@ function acheter(etat, action, donnees) {
   }
   if ((x.c.bourses[q.siege] ?? 0) < prix) return refus(etat, `pas assez d'écus : ${prix} pour ${x.c.bourses[q.siege] ?? 0}`);
   x.c.bourses[q.siege] -= prix;
-  q.equipement.push(offre.objet);
-  x.a.marche.offres = x.a.marche.offres.filter((o) => o.id !== offre.id);
-  x.a.echanges.push({ type: 'achat', perso: q.id, objet: offre.objet, prix });
-  x.ev.push({ type: 'achat', perso: q.id, objet: offre.objet, prix, notes });
+  q.equipement.push(o.id);
+  if (offre) x.a.marche.offres = x.a.marche.offres.filter((k) => k.id !== offre.id);
+  x.a.echanges.push({ type: 'achat', perso: q.id, objet: o.id, prix });
+  x.ev.push({ type: 'achat', perso: q.id, objet: o.id, nom: o.nom, prix, notes });
+  return fermer(x);
+}
+
+/** Prendre un objet laissé à la réserve de la ville, sans payer. */
+function prendre(etat, action, donnees) {
+  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+  if (!vivant(p)) return refus(etat, 'personnage inconnu');
+  const ferme = marcheOuvert(etat, action, p);
+  if (ferme) return refus(etat, ferme);
+  if (!etat.campagne.reserve.includes(action.objet)) return refus(etat, "cet objet n'est pas à la réserve");
+  const familier = donnees.familiers.some((f) => f.id === action.objet);
+  if (familier && p.familier) return refus(etat, `${p.nom} a déjà un familier`);
+  const x = ouvrir(etat, donnees);
+  const q = perso(x, p.id);
+  x.c.reserve.splice(x.c.reserve.indexOf(action.objet), 1);
+  if (familier) q.familier = action.objet;
+  else q.equipement.push(action.objet);
+  x.ev.push({ type: 'prise', perso: q.id, objet: action.objet, nom: nomObjet(donnees, action.objet) });
   return fermer(x);
 }
 

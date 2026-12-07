@@ -86,9 +86,9 @@ test('onglets des joueurs, récap, partage, puis marché avec sa part', () => {
   assert.equal(e.campagne.bourses[s2], entrer(finie('marche-1')).etat.campagne.bourses[s2] + avant.apres.partage[s2], 'la part est dans la bourse');
   e.campagne.bourses[s2] = 100;
   const p = e.campagne.personnages.find((k) => k.etat === 'actif' && k.siege === s2);
-  const offre = e.apres.marche.offres[0];
-  assert.equal(appliquer(e, { type: 'acheter', offre: offre.id, perso: p.id, joueur: 'un-autre' }, donnees).evenements[0].type, 'refus', 'chacun son onglet');
-  e = faire(e, { type: 'acheter', offre: offre.id, perso: p.id, joueur: 'j1' });
+  assert.equal(appliquer(e, { type: 'acheter', objet: 'dague', perso: p.id, joueur: 'un-autre' }, donnees).evenements[0].type, 'refus', 'chacun son onglet');
+  assert.match(appliquer(e, { type: 'acheter', objet: 'epee', perso: p.id }, donnees).evenements[0].raison, /il vous manque la Forge/, 'l\'épée attend la Forge');
+  e = faire(e, { type: 'acheter', objet: 'dague', perso: p.id, joueur: 'j1' });
   assert.equal(e.campagne.bourses[s2], 100 - e.apres.echanges[0].prix);
   assert.equal(appliquer(e, { type: 'mission-suivante' }, donnees).evenements[0].type, 'refus', 'chacun termine son marché');
 });

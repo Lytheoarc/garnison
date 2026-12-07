@@ -1,5 +1,5 @@
-// Ville et garnison (étape 10) : un seul essai, celui de la validation (la ville gagne un niveau),
-// avec une recrue engagée en passant. 5 tests au plus par étape (décision du 7 décembre).
+// Ville et garnison (étape 10) : la validation (la ville gagne un niveau), puis la promotion d'un
+// suivant et le prix des recrues en vivres. 5 tests au plus par étape (décision du 7 décembre).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appliquer, creerPartie } from '../src/core/etat.js';
@@ -38,4 +38,26 @@ test('trois chantiers lancés en ville : au retour de la mission suivante, le ca
   assert.deepEqual(Object.keys(v.batiments).sort(), ['bucheron', 'cabane-de-chasseur', 'puits']);
   assert.equal(v.niveau, 'hameau');
   assert.ok(retour.campagne.classesOuvertes.includes('maitre-des-betes'), 'la Cabane de chasseur ouvre le Maître des bêtes');
+});
+
+test('champion mort : un suivant est promu avec une classe de champion ; une recrue se paie en vivres', () => {
+  let e = structuredClone(jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine: 'ville-2', champions: 2, suivants: 1 })).etat));
+  const c = e.campagne;
+  const mort = c.personnages.find((p) => p.role === 'champion' && p.siege === 1);
+  c.personnages = c.personnages.filter((p) => p !== mort);
+  c.cimetiere.push({ ...mort, cause: 'essai', mission: 1 });
+  const suivant = c.personnages.find((p) => p.siege === 1 && p.role === 'suivant');
+  c.stock.V = 0;
+  const recrue = c.garnison[0];
+  assert.match(appliquer(e, { type: 'recruter', recrue: recrue.id, champion: suivant.id }, donnees).evenements[0].raison, /champion inconnu/);
+  e = faire(e, { type: 'promouvoir', perso: suivant.id });
+  const promu = e.campagne.personnages.find((p) => p.id === suivant.id);
+  assert.equal(promu.role, 'champion');
+  assert.equal(promu.capacites.length, 6);
+  assert.ok(promu.capacites.filter((k) => k.debloquee).length >= 2);
+  assert.match(appliquer(e, { type: 'recruter', recrue: recrue.id, champion: promu.id }, donnees).evenements[0].raison, /Vivres/, 'pas de vivres, pas de recrue');
+  e.campagne.stock.V = 500;
+  e = faire(e, { type: 'recruter', recrue: recrue.id, champion: promu.id });
+  assert.ok(e.campagne.stock.V < 500, 'la recrue a coûté des vivres');
+  assert.equal(e.campagne.personnages.find((p) => p.id === recrue.id).champion, promu.id);
 });
