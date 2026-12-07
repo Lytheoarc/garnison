@@ -85,7 +85,7 @@ test('mission 1 : les deux camps se déploient à 16 m l\'un de l\'autre', () =>
   assert.equal(Math.min(...joueurs) - Math.max(...ennemis), 16);
 });
 
-test('champions et suivants : archétypes à capacités, +1 à une caractéristique sans dépasser le maximum, noms uniques', () => {
+test('champions et suivants : champions à capacités, suivants de tout archétype, +1 sans dépasser le maximum, noms uniques', () => {
   const maximums = new Map(donnees.maximums.map((m) => [m.peuple, m]));
   const avecCapacites = new Set(donnees.capacites.map((c) => c.archetype));
   for (let i = 0; i < 30; i++) {
@@ -97,7 +97,7 @@ test('champions et suivants : archétypes à capacités, +1 à une caractéristi
     assert.equal(new Set(champions.map((u) => u.archetype)).size, 6, 'six champions, six archétypes');
     for (const u of groupe) {
       const archetype = donnees.archetypes.find((a) => a.id === u.archetype);
-      assert.ok(avecCapacites.has(archetype.id));
+      if (u.role === 'champion') assert.ok(avecCapacites.has(archetype.id), `${archetype.id} : un champion a des capacités`);
       assert.ok(donnees.combat.bonusRecrue.includes(u.bonus));
       assert.equal(u.base[u.bonus], archetype[u.bonus] + 1);
       for (const [c, v] of Object.entries(u.base)) assert.ok(v <= maximums.get(archetype.peuple)[c], `${u.nom} : ${c} au-delà du maximum`);
@@ -114,11 +114,11 @@ test('champions et suivants : archétypes à capacités, +1 à une caractéristi
 });
 
 test('champions choisis : la liste d\'archétypes est suivie, « hasard » tire au sort', () => {
-  const etat = creerPartie(donnees, { graine: 'choix', champions: 'sergent, hasard, chasseur', suivants: 2 });
+  const etat = creerPartie(donnees, { graine: 'choix', champions: 'sergent, hasard, ratier', suivants: 2 });
   const champions = Q.duCamp(etat, 'joueurs').filter((u) => u.role === 'champion');
   assert.equal(champions[0].archetype, 'sergent');
-  assert.equal(champions[2].archetype, 'chasseur');
-  assert.ok(!['sergent', 'chasseur'].includes(champions[1].archetype));
+  assert.equal(champions[2].archetype, 'ratier');
+  assert.ok(!['sergent', 'ratier'].includes(champions[1].archetype));
   assert.equal(Q.duCamp(etat, 'joueurs').length, 9);
   const toutes = creerPartie(donnees, { graine: 'choix', champions: ['tireur'], toutes: true });
   assert.ok(toutes.combattants[0].capacites.every((c) => c.debloquee));

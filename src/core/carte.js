@@ -29,13 +29,12 @@ const indexDe = (carte, q, r) => {
 };
 
 /**
- * Type d'une case. Une carte peut porter des surcharges posées en combat : `murs` (Set de clés,
- * des palissades infranchissables) et `brouillard` (Set de clés, qui cache la vue).
+ * Type d'une case. Une carte peut porter ce que les capacités posent en combat : `surcharges`
+ * (Map clé → type : palissade, muret) et `brouillard` (Set de clés, qui cache la vue).
  */
 export function typeCase(carte, q, r) {
   if (!dansLaCarte(carte, q, r)) return null;
-  if (carte.murs?.has(cle(q, r))) return 'palissade';
-  return carte.types[indexDe(carte, q, r)];
+  return carte.surcharges?.get(cle(q, r)) ?? carte.types[indexDe(carte, q, r)];
 }
 
 const TERRAIN_LEGER = new Set(['arbre', 'ruine', 'muret']);
@@ -92,10 +91,12 @@ class FileParCout {
  * options.arretSeulement : cases où l'on peut entrer pour s'arrêter, sans repartir.
  * options.interdites : cases où l'on ne peut pas entrer du tout.
  * options.grimpeur : l'escalade ne demande pas de test.
+ * options.leger : arbres, ruines et murets ne coûtent que 1 m ; options.sauteur : chaque pas coûte 1 m, sans test.
+ * options.surcouts : Map clé → mètres en plus pour entrer sur la case (chausse-trappes).
  * Rend une Map clé → { q, r, cout, tests, precedent, pas }.
  */
 export function chemins(carte, regles, depart, budget, options = {}) {
-  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false } = options;
+  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false, surcouts = null } = options;
   const origine = cle(depart.q, depart.r);
   const resultat = new Map([[origine, { q: depart.q, r: depart.r, cout: 0, tests: 0, precedent: null, pas: null }]]);
   const file = new FileParCout();
@@ -114,7 +115,7 @@ export function chemins(carte, regles, depart, budget, options = {}) {
       if (sauteur) p = { cout: 1, test: null, hauteur: p.hauteur };
       // Coureur des bois : arbres, ruines et murets ne coûtent que 1 m.
       else if (leger && p.hauteur === 0 && TERRAIN_LEGER.has(typeCase(carte, v.q, v.r))) p = { ...p, cout: 1 };
-      const cout = courant.cout + p.cout;
+      const cout = courant.cout + p.cout + (surcouts?.get(k) ?? 0);
       if (cout > budget) continue;
       const test = p.test === 'escalade' && grimpeur ? null : p.test;
       const tests = courant.tests + (test ? 1 : 0);

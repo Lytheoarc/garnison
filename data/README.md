@@ -8,8 +8,8 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`maximums.tsv`](maximums.tsv) | maximums des caractéristiques par peuple |
 | [`ennemis.tsv`](ennemis.tsv) | profils des Brigands et des Bêtes sauvages, comportement, coût en budget de menace |
 | [`bandes.json`](bandes.json) | listes des bandes ennemies : chef, héros et troupe, minimum, maximum et poids de chaque type, 15 figurines au plus |
-| [`capacites.tsv`](capacites.tsv) | les 36 capacités des champions, six par archétype : moment, cible, portée, limite, durée, valeur, codes, effet |
-| [`creatures.tsv`](creatures.tsv) | profils des créatures appelées par une capacité (le chien de chasse) |
+| [`capacites.tsv`](capacites.tsv) | les 96 capacités des seize classes de champion, six par classe : moment, cible, portée, limite, durée, valeur, codes, effet |
+| [`creatures.tsv`](creatures.tsv) | profils de ce qu'une capacité fait venir : le terrier du ratier, le mannequin du halfelin |
 | [`armes.tsv`](armes.tsv) | armes : prix en écus, rareté (« commune » ou seuil du test sur 2D6), portée en mètres, Force, règles, codes lus par le combat |
 | [`armures.tsv`](armures.tsv) | armures et boucliers : prix, sauvegarde, règles, codes lus par le combat |
 | [`batiments.tsv`](batiments.tsv) | les 39 bâtiments par palier de ville (37 dans la V1) : coûts, production par mission, effets |
@@ -28,7 +28,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 - **regles1 / regles2** (bâtiments) : codes lus par le jeu et la simulation. `entretien:-25` (entretien -25 %), `bonus:ferme+boulangerie:25` (+25 % à ces bâtiments), `hiver:100` (production doublée en hiver), `anneau:1` (missions d'un anneau plus loin), `troc:2:1`, `compte:2`, `garnison:10`.
 - **codes** (armes et armures) : règles lues par le combat. `sauvegarde:-1` (l'armure de la cible perd un cran), `assommant` (un 2 au jet de blessure donne Sonné), `parade`, `premier` (frappe d'abord au premier round), `dernier`, `deux-mains`, `force-premier-round`, `tirs:2:9` (deux tirs à 9 m ou moins), `sans-malus`, `lente` (pas de tir après un déplacement), `casque`, `bouclier`, `rondache`.
 - **v1** : « oui » si l'élément fait partie du contenu minimum de la V1.
-- **Capacités** (`capacites.tsv`) : `depart` « oui » pour les deux du départ ; `phase` parmi `joueurs` (toute la main des joueurs), `charges`, `mouvement`, `tir`, `corps-a-corps` (au coup du champion), `passive` ; `cible` parmi `soi`, `aucune`, `ennemi`, `ennemi-contact`, `allie`, `allie-tombe`, `allie-hors`, `case` ; `portee` en mètres (0 : la portée de l'arme) ; `limite` : rounds de recharge, ou `combat` pour une fois par combat ; `duree` en rounds ; `valeur` : le nombre propre à la capacité (bonus, seuil, mètres) ; `codes` : `stats:MV:INI` (caractéristiques changées de `valeur`), `toucher:-1`, `recul:2`, `sans-armure`, `sans-couvert`, `sans-longue`.
+- **Capacités** (`capacites.tsv`) : `depart` « oui » pour les deux du départ ; `phase` parmi `joueurs` (toute la main des joueurs), `charges`, `mouvement`, `tir`, `corps-a-corps` (au coup du champion), `passive` ; `cible` parmi `soi`, `allies` (les alliés à portée), `ennemis` (les ennemis à portée), `allie`, `ennemi`, `unite` (n'importe qui), `ennemi-contact`, `tous` (chaque ennemi au contact), `aucune` (le coup du champion, modifié), `case`, `charge` (une charge spéciale) ; `portee` en mètres (0 : la portée de l'arme) ; `limite` : rounds de recharge, `combat` pour une fois par combat, `combat:3` pour trois fois ; `duree` en rounds (0 : jusqu'à la fin du combat) ; `valeur` : le nombre propre à la capacité (bonus, seuil, mètres, Force). Codes, séparés par « ; » : `effets:stat:marque` (effets posés sur la cible), `stats:MV:INI` (caractéristiques changées de `valeur`), `etats:a-terre:sonne` (états des alliés visés), `tir` et `jet` (un tir avec l'arme ou un jet sans arme, qui doit toucher), `sans-degats` (touchée, la cible subit seulement l'effet), `toucher:1`, `tirs:2`, `force:2`, `sans-couvert`, `sans-armure`, `zone:1` et `anneau` (cases touchées autour de la case visée), `libre`, `vue`, `vu`, `mini:0`, `hors-contact`, `pres-ennemi`, `deplace` (le champion se déplace), `ombre`, `piege`, `surcout:2`, `recul:1`, `bonus:2` et `sauteur` (charge), `debout`, `tombe`, `actif`, `actifs`, `troupe`, `hors`, `soi` (le champion peut se viser), `arme`, `portee:4` et `tir-contre:-1` (passives), `mv:2`. Les effets nommés (`camoufle`, `esquive`, `bulle`, `garrot`, `provocation`…) sont décrits dans `src/core/combat.js` et `src/ui/textes.js`.
 
 ## Règles de l'économie
 
@@ -41,17 +41,17 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 
 Depuis le 7 décembre, chaque joueur mène un champion et ses suivants (un au premier combat). Les ennemis d'une mission forment une bande (`bandes.json`) payée sur un budget de menace (`missions.json`). Le budget est calibré pour un groupe de référence (4 champions, 4 suivants) et suit la valeur du groupe réel : un champion compte 1,5, un suivant 1. On achète le chef, les minimums de chaque type, puis des figurines tirées selon leur poids, jusqu'à 15. Une bande pleine dépense le reste du budget en remplaçant ses figurines les moins chères par de plus chères. La menace de chaque ennemi est dans `ennemis.tsv`.
 
-Mission 1, depuis le 7 décembre : la bande « Les affamés », 290 points pour 4 champions et 4 suivants. `node tools/simulation-combat.mjs 200` joue 200 combats par effectif, l'IA menant les deux camps et le groupe utilisant les deux capacités de départ de chaque champion :
+Mission 1, depuis le 7 décembre : la bande « Les affamés », 290 points pour 4 champions et 4 suivants. `node tools/simulation-combat.mjs 150` joue 150 combats par effectif, l'IA menant les deux camps et le groupe utilisant les deux capacités de départ de chaque champion. Version 2 des classes (seize classes, suivants de tout archétype) :
 
 | Champions | Groupe | Ennemis en moyenne | Victoire | Rounds en moyenne | Hors de combat dans le groupe |
 | --- | --- | --- | --- | --- | --- |
-| 2 | 4 | 6,1 | 75 % | 3,9 | 1,25 |
-| 3 | 6 | 9,9 | 79 % | 3,9 | 1,95 |
-| 4 | 8 | 13,8 | 78 % | 4,0 | 3,06 |
-| 5 | 10 | 15 | 91 % | 3,9 | 2,87 |
-| 6 | 12 | 15 | 95 % | 3,7 | 2,63 |
+| 2 | 4 | 6,1 | 75 % | 4,1 | 1,31 |
+| 3 | 6 | 9,8 | 78 % | 3,9 | 2,13 |
+| 4 | 8 | 13,7 | 86 % | 4,0 | 3,00 |
+| 5 | 10 | 15 | 84 % | 4,1 | 3,44 |
+| 6 | 12 | 15 | 97 % | 3,9 | 3,27 |
 
-Avec les six capacités de chaque champion (`node tools/simulation-combat.mjs 100 mission-1 1 toutes`), la victoire monte à 79, 92, 93, 95 et 100 % de 2 à 6 champions : la progression rend le groupe nettement plus fort, les missions suivantes devront aligner des bandes plus dures. L'IA du groupe n'utilise ni Pas de l'ombre, ni Grappin, ni Mur de boucliers, ni Fumigène.
+La première version des capacités donnait 75, 79, 78, 91 et 95 %. Avec les six capacités de chaque champion (`node tools/simulation-combat.mjs 100 mission-1 1 toutes`), la victoire passe à 78, 87, 84, 91 et 96 % de 2 à 6 champions (79, 92, 93, 95 et 100 % avec la première version) : la progression pèse moins qu'avant, comme voulu. L'IA du groupe laisse aux joueurs les déplacements (grappin, galerie, clignement, pirouette, bond, pas de l'ombre, permutation, repli elfique), le terrain délicat (palissade, barricade, brume) et les sacrifices (fouet, potion douteuse, pénitence partagée).
 
 À 5 et 6 champions, la bande des affamés atteint ses 15 figurines et son meilleur équipement avant d'avoir dépensé son budget : la mission 1 reste plus facile pour un grand groupe.
 

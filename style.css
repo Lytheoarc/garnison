@@ -235,8 +235,12 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 }
 
 .fiche.ennemis { border-left-color: var(--ennemi); }
-.fiche.champion { border-left-color: #e9d9a6; }
-.fiche.suivant, .fiche.invocation { margin-left: 0.9rem; }
+/* Groupe : chaque joueur a sa couleur ; le champion ouvre son bloc, ses suivants sont en retrait. */
+.fiche.joueurs { border-left-color: var(--joueur-couleur, var(--joueur)); }
+.fiche.champion { border-left-width: 7px; margin-top: 0.8rem; }
+.fiche.champion:first-child { margin-top: 0; }
+.fiche.suivant, .fiche.invocation { margin-left: 1.1rem; font-size: 0.8rem; padding: 0.3rem 0.5rem; }
+.joueur-de { color: var(--joueur-couleur, var(--joueur)); font-weight: 700; white-space: nowrap; }
 .rang { color: var(--accent); }
 .rangee-capacites { margin: 0.15rem 0; letter-spacing: 0.1rem; }
 .mini-capacite { display: inline-block; font-size: 0.95rem; position: relative; }
@@ -246,6 +250,7 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 .mini-capacite.prete { text-shadow: 0 0 6px rgba(185, 142, 232, 0.9); }
 .fiche.joueurs { cursor: pointer; }
 .fiche.choisie { border-color: var(--texte); background: #2c281f; }
+.fiche.joueurs.choisie { border-left-color: var(--joueur-couleur, var(--joueur)); }
 .fiche.a-agir .fiche-tete::after { content: " · à jouer"; color: var(--accent); font-size: 0.8rem; }
 .fiche.hors { opacity: 0.45; }
 .pastille {
@@ -259,6 +264,7 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
   color: var(--fond);
   background: var(--joueur);
 }
+.pastille.joueurs { background: var(--joueur-couleur, var(--joueur)); }
 .pastille.ennemis { background: var(--ennemi); }
 .profil { font-variant-numeric: tabular-nums; font-size: 0.78rem; margin: 0.15rem 0; }
 .profil span { margin-right: 0.15rem; white-space: nowrap; }
@@ -366,7 +372,7 @@ button.choisi { background: var(--accent); color: var(--fond); }
 /* Frise de l'ordre des coups */
 .frise-bloc { margin-bottom: 0.8rem; }
 .frise { margin: 0; padding-left: 1.4rem; font-size: 0.85rem; line-height: 1.6; }
-.frise li.joueurs { color: var(--joueur); }
+.frise li.joueurs { color: var(--joueur-couleur, var(--joueur)); }
 .frise li.ennemis { color: var(--ennemi); }
 .frise li.en-cours { font-weight: 700; color: var(--texte); background: #2c281f; }
 .frise li.fait { opacity: 0.5; }
@@ -414,7 +420,7 @@ button.choisi { background: var(--accent); color: var(--fond); }
 .journal .j-fin { margin-top: 0.6rem; padding: 0.3rem 0.5rem; border: 1px solid var(--accent); border-radius: 4px; font-weight: 700; }
 .journal .j-petit { font-size: 0.75rem; color: var(--discret); }
 .journal .j-etat { white-space: nowrap; }
-.journal b.joueurs { color: #8fb4ea; }
+.journal b.joueurs { color: var(--joueur-couleur, #8fb4ea); }
 .journal b.ennemis { color: #e08a74; }
 .journal i { color: var(--accent); font-style: normal; font-size: 0.75rem; }
 .de {

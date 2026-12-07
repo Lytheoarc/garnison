@@ -6,7 +6,8 @@ import * as Q from '../core/requetes.js';
 import * as K from '../core/capacites.js';
 import { forceArme, seuilSauvegarde } from '../core/regles.js';
 import { CARACTERISTIQUES } from '../core/donnees.js';
-import { ETATS, etatCapacite, texteEffet, RANGS } from './textes.js';
+import { ETATS, etatCapacite, texteEffet, texteLimite, RANGS } from './textes.js';
+import { joueursDuGroupe } from '../render/couleurs.js';
 
 const NOMS_CARAC = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
 const TITRES_CARAC = {
@@ -97,7 +98,7 @@ function ceTour(etat, u) {
 function tableauCapacites(etat, u) {
   const lignes = u.capacites.map((c) => {
     const def = K.definition(etat, c.id);
-    const limite = def.limite === 'combat' ? 'une fois par combat' : def.limite ? `recharge ${def.limite} rounds` : '';
+    const limite = texteLimite(def, c);
     const dispo = etatCapacite(etat, u, c.id);
     return `<tr class="${c.debloquee ? '' : 'verrouillee'}">
       <td class="icone-capacite">${def.icone}</td>
@@ -116,7 +117,8 @@ export function ficheHtml(etat, donnees, u, etiquette) {
   const max = peuple ? donnees.maximums.find((m) => m.peuple === peuple) : null;
   const etat_ = u.fuite && Q.surCarte(u) ? 'En fuite' : ETATS[u.etat];
   const champion = u.champion ? Q.combattant(etat, u.champion) : null;
-  const role = { champion: 'champion', suivant: champion ? `suivant de ${champion.nom}` : 'suivant', invocation: champion ? `appelé par ${champion.nom}` : 'appelé' }[u.role];
+  const siege = joueur ? joueursDuGroupe(etat).get(u.id) : null;
+  const role = [siege?.nom, { champion: 'champion', suivant: champion ? `suivant de ${champion.nom}` : 'suivant', invocation: champion ? `appelé par ${champion.nom}` : 'appelé' }[u.role]].filter(Boolean).join(', ') || null;
   const sousTitre = joueur
     ? [role, u.metier, peuple, u.role === 'invocation' ? null : modele?.rarete === 'commun' ? 'archétype commun' : 'archétype rare'].filter(Boolean).join(' · ')
     : [RANGS[u.rang], modele?.faction, u.comportement ? COMPORTEMENTS[u.comportement] ?? u.comportement : null].filter(Boolean).join(' · ');
@@ -146,7 +148,7 @@ export function ficheHtml(etat, donnees, u, etiquette) {
 
   return `
     <div class="fiche-entete">
-      <span class="pastille ${u.camp}">${echapper(etiquette ?? '')}</span>
+      <span class="pastille ${u.camp}"${siege ? ` style="--joueur-couleur: ${siege.couleur}"` : ''}>${echapper(etiquette ?? '')}</span>
       <h2>${echapper(u.nom)}${u.surnom ? ` <span class="discret">${echapper(u.surnom)}</span>` : ''}</h2>
       <button type="button" class="secondaire fermer-fiche">Fermer</button>
     </div>

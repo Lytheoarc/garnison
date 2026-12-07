@@ -13,12 +13,12 @@
 // Les fonctions publiques sont pures : elles rendent un nouvel état et des événements.
 
 import { Tirage } from './des.js';
-import { cle, distance, DIRECTIONS } from './hex.js';
+import { cle, distance, DIRECTIONS, ligne } from './hex.js';
 import * as carte from './carte.js';
 import * as R from './regles.js';
 import * as Q from './requetes.js';
 import * as K from './capacites.js';
-import { effet, aEffet, aCapacite, ajouterEffet, retirerEffet, retirerEffetsEchus, finDans, recalculerProfil, modsDe } from './effets.js';
+import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, retirerEffetsEchus, recalculerProfil, modsDe } from './effets.js';
 import { decider, choisirCibleMelee } from './ia.js';
 
 export const VERSION_ETAT = 4;
@@ -43,7 +43,7 @@ function ouvrir(etat) {
   const s = structuredClone(reste);
   s.carte = plan;
   s.regles = regles;
-  s.terrain ??= { murs: [], brouillard: [], pieges: [] };
+  s.terrain = { murs: [], brouillard: [], pieges: [], murets: [], chausse: [], charges: [], ...s.terrain };
   return { s, t: new Tirage(etat.alea), ev: [] };
 }
 
@@ -165,7 +165,7 @@ function choisir(etat, action) {
     const erreur = K.controlerCible(etat, u, def, action);
     if (erreur) return refus(etat, `${def.nom} : ${erreur}`);
   }
-  const sansCible = def && def.cible === 'aucune';
+  const sansCible = def && def.cible === 'tous';
   if (action.cible != null && !etat.choix.cibles.includes(action.cible)) return refus(etat, "cette cible n'est pas au contact");
   if (action.cible == null && !sansCible && etat.choix.cibles.length > 1) return refus(etat, 'choisir une cible');
   const x = ouvrir(etat);
@@ -176,7 +176,7 @@ function choisir(etat, action) {
   const autres = Q.ennemisAuContact(x.s, v);
   const cible = action.cible != null ? Q.combattant(x.s, action.cible) : (autres.length === 1 ? autres[0] : choisirCibleMelee(x.s, v, autres));
   if (def) {
-    employer(x, v, def, { cible: def.cible === 'aucune' ? null : cible?.id });
+    employer(x, v, def, { cible: def.cible === 'tous' ? null : cible?.id });
     COUPS_SPECIAUX[def.id](x, v, def, cible);
   } else frapper(x, v, cible);
   verifierFin(x);
@@ -220,7 +220,7 @@ function commandeConsole(etat, action) {
       break;
     case 'recharger':
       for (const u of champions(x.s)) {
-        for (const c of u.capacites) { c.pret = 0; c.utilisee = false; }
+        for (const c of u.capacites) { c.pret = 0; c.utilisee = false; c.utilisations = 0; }
         u.capaciteCeTour = false;
       }
       x.ev.push({ type: 'console', commande: action.commande });
@@ -285,8 +285,11 @@ function debutPhase(x) {
       else { u.tour.engage = false; u.tour.releve = false; }
     }
     expirer(x);
+    if (camp === 'joueurs') {
+      for (const c of s.terrain.charges ?? []) if (c.explose.round <= s.round) s.file.push({ type: 'explosion', q: c.q, r: c.r });
+    }
     if (doitTesterDeroute(s, camp)) s.file.push({ type: 'deroute', camp });
-    for (const u of miens) if (aEffet(u, 'saigne')) s.file.push({ type: 'saignement', id: u.id });
+    for (const u of miens) if (aEffet(u, 'saigne') || aEffet(u, 'poison')) s.file.push({ type: 'saignement', id: u.id });
     for (const u of miens) if (u.fuite || u.etat !== 'debout') s.file.push({ type: 'recuperation', id: u.id });
   } else if (s.phase === 'charges') {
     if (camp === 'joueurs') s.file.push({ type: 'main' });
@@ -331,6 +334,7 @@ function executer(x, etape) {
   switch (etape.type) {
     case 'deroute': return testDeroute(x, etape.camp);
     case 'saignement': return saigner(x, Q.combattant(x.s, etape.id));
+    case 'explosion': return exploser(x, etape);
     case 'recuperation': return recuperer(x, Q.combattant(x.s, etape.id));
     case 'fuite': {
       const u = Q.combattant(x.s, etape.id);
@@ -497,6 +501,7 @@ function chargerUnite(x, u, option, capaciteId = null) {
   const cible = Q.combattant(x.s, option.cible);
   u.tour.bouge = true;
   u.tour.charge = true;
+  oterCamouflage(x, u);
   const e = { type: 'charge', id: u.id, cible: cible.id, metres: option.cout, portee: Q.porteeDeCharge(x.s, u) };
   if (capaciteId) e.capacite = capaciteId;
   x.ev.push(e);
@@ -520,7 +525,7 @@ function fuir(x, u) {
   ev.push({ type: 'fuite', id: u.id, des, metres });
   const adversaires = Q.presents(s, Q.campAdverse(u.camp));
   const vue = Q.carteDe(s);
-  const res = carte.chemins(vue, s.regles, u, metres, { bloquees: Q.occupees(s, u.id) });
+  const res = carte.chemins(vue, s.regles, u, metres, { bloquees: Q.occupees(s, u.id), surcouts: Q.surcouts(s, u) });
   const eloignement = (n) => (adversaires.length ? Math.min(...adversaires.map((a) => distance(a, n))) : 0);
   let meilleur = null;
   for (const n of res.values()) {
@@ -537,6 +542,7 @@ function fuir(x, u) {
 
 /** Panique au contact : chaque adversaire debout au contact porte un coup d'office, puis le personnage fuit. */
 function prendreLaFuite(x, u) {
+  if (aEffet(u, 'sans-fuite')) return;
   for (const e of Q.ennemisAuContact(x.s, u).filter(Q.actif)) {
     if (!Q.surCarte(u)) break;
     attaque(x, e, u, Q.armesMelee(x.s, e)[0], { gratuit: true });
@@ -549,28 +555,77 @@ function prendreLaFuite(x, u) {
 
 // ---------- Tir ----------
 
-/** Tirs d'un personnage. Rend le nombre de tirs qui ont touché. */
+/**
+ * Jet pour toucher : Visions relance un jet raté, Main sûre relance un 1 au tir quand le tireur
+ * n'a pas bougé. Rend { seuil, de, ok } avec `relance` s'il y en a eu une.
+ */
+function jetPourToucher(x, u, seuil, { relanceUn = false } = {}) {
+  const de = x.t.d6();
+  const jet = { seuil, de, ok: de >= seuil };
+  const vision = !jet.ok && effet(u, 'vision');
+  if (vision || (relanceUn && de === 1)) {
+    if (vision) retirerEffet(u, vision, x.s.regles);
+    jet.relance = x.t.d6();
+    jet.ok = jet.relance >= seuil;
+  }
+  return jet;
+}
+
+/** Esquive : le premier coup ou tir qui touche est raté sur le seuil de l'effet. Rend vrai s'il est esquivé. */
+function esquiver(x, cible) {
+  const e = effet(cible, 'esquive');
+  if (!e) return false;
+  retirerEffet(cible, e, x.s.regles);
+  const de = x.t.d6();
+  const ok = de >= (e.valeur ?? 4);
+  x.ev.push({ type: 'esquive', id: cible.id, seuil: e.valeur ?? 4, de, ok });
+  return ok;
+}
+
+const oterCamouflage = (x, u) => {
+  const e = effet(u, 'camoufle');
+  if (e) retirerEffet(u, e, x.s.regles);
+};
+
+/**
+ * Tirs d'un personnage. Rend le nombre de tirs qui ont touché. `sansDegats` : le tir ne blesse
+ * pas, il sert à poser un effet (marque, entrave, chaîne…).
+ */
 function tirerUnite(x, u, d, extra = {}) {
-  const { s, t, ev } = x;
+  const { s, ev } = x;
+  const { sansDegats = false, ...marques } = extra;
   const visee = Q.combattant(s, d.cible);
   const arme = d.arme ? s.regles.armes[d.arme] : null;
   u.tour.tire = true;
+  oterCamouflage(x, u);
   let touches = 0;
   for (let i = 0; i < d.tirs; i++) {
     if (!Q.surCarte(visee)) break;
     const cible = redirection(x, u, visee);
-    const de = t.d6();
+    const toucher = jetPourToucher(x, u, d.seuil, { relanceUn: aCapacite(u, 'main-sure') && !u.tour.bouge });
     const e = {
       type: 'tir', id: u.id, cible: cible.id, arme: d.arme, distance: d.distance, portee: d.portee,
-      longue: d.longue, couvert: d.couvert, toucher: { seuil: d.seuil, de, ok: de >= d.seuil }, ...extra,
+      longue: d.longue, couvert: d.couvert, toucher, ...marques,
     };
+    if (sansDegats) e.sansDegats = true;
     ev.push(e);
-    if (!e.toucher.ok) continue;
+    if (!toucher.ok || esquiver(x, cible)) continue;
     touches++;
+    if (cible.leurre) {
+      detruireLeurre(x, cible);
+      continue;
+    }
+    if (sansDegats) continue;
     const seuils = cible === visee ? d : { ...d, ...Q.seuilsContre(s, d.force, arme, cible) };
     resoudreBlessure(x, e, cible, seuils, {});
   }
   return touches;
+}
+
+/** Le mannequin du leurre est détruit au premier coup ou tir qui le touche. */
+function detruireLeurre(x, u) {
+  u.etat = 'hors-de-combat';
+  x.ev.push({ type: 'hors-de-combat', id: u.id, raison: 'leurre' });
 }
 
 /** Garde : un coup ou un tir contre l'allié gardé frappe le sergent, s'il est debout et assez près. */
@@ -593,7 +648,7 @@ function redirection(x, attaquant, cible) {
  */
 function ordreDesCoups(x) {
   const { s, t, ev } = x;
-  const participants = s.combattants.filter((u) => Q.surCarte(u) && Q.actif(u) && Q.auContact(s, u));
+  const participants = s.combattants.filter((u) => Q.surCarte(u) && Q.actif(u) && !u.leurre && Q.auContact(s, u));
   if (!participants.length) return [];
   const rang = (u) => {
     const armes = Q.armesMelee(s, u);
@@ -660,13 +715,14 @@ function executerCoup(x, etape) {
  * Toutes les attaques d'un personnage ; si sa cible tombe, il frappe un autre ennemi au contact.
  * `attaquesEnPlus` (Frénésie), `forceEnPlus` (Châtiment).
  */
-function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0 } = {}) {
+function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0, imparable = false, saignement = null } = {}) {
   const { s } = x;
   const base = Q.nombreAttaques(s, u);
   const n = base + attaquesEnPlus;
   const armes = Q.armesMelee(s, u);
   const deuxArmes = base > u.profil.ATT && armes.length > 1;
   let cible = cibleChoisie;
+  let saigne = false;
   for (let i = 0; i < n; i++) {
     if (!Q.actif(u) || !Q.surCarte(u)) break;
     if (!cible || !Q.surCarte(cible) || distance(cible, u) !== 1) {
@@ -675,7 +731,12 @@ function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0 } = {
       cible = choisirCibleMelee(s, u, autres);
     }
     const arme = deuxArmes && i === n - 1 ? armes[1] : armes[0];
-    attaque(x, u, cible, arme, { numero: i + 1, sur: n, forceEnPlus });
+    const e = attaque(x, u, cible, arme, { numero: i + 1, sur: n, forceEnPlus, imparable });
+    // Entaille : la première attaque qui blesse fait aussi saigner.
+    if (saignement && !saigne && e?.blessures && Q.surCarte(Q.combattant(s, e.cible))) {
+      saigne = true;
+      alterer(x, Q.combattant(s, e.cible), 'saigne', saignement.force, saignement.tours, saignement.source);
+    }
   }
 }
 
@@ -685,26 +746,34 @@ function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0 } = {
  * capacités. Un coup contre un allié gardé frappe le sergent.
  */
 function attaque(x, u, cibleVisee, arme, options = {}) {
-  const { gratuit = false, numero = 1, sur = 1, riposte = false, forceEnPlus = 0, blesserSur = null, sansArmure = false } = options;
+  const { gratuit = false, numero = 1, sur = 1, riposte = false, forceEnPlus = 0, blesserSur = null, sansArmure = false, imparable = false, sonneSiBlesse = false } = options;
   const { s, t, ev } = x;
   const cible = redirection(x, u, cibleVisee);
-  const d = Q.detailsCorps(s, u, cible, arme, u.tour.engage, { forceEnPlus, blesserSur, sansArmure });
+  const d = Q.detailsCorps(s, u, cible, arme, u.tour.engage, { forceEnPlus, blesserSur, sansArmure, imparable });
   const e = { type: 'coup', id: u.id, cible: cible.id, arme: arme.id, numero, sur };
   if (gratuit) e.gratuit = true;
   if (riposte) e.riposte = true;
   ev.push(e);
+  if (cible.leurre) {
+    e.toucher = { auto: true, ok: true };
+    detruireLeurre(x, cible);
+    return e;
+  }
   if (d.toucher === 'hors-de-combat') {
     e.dOffice = true;
-    horsDeCombat(x, cible, 'frappé alors qu\'il était sonné');
-    return;
+    if (!proteger(x, cible)) horsDeCombat(x, cible, 'frappé alors qu\'il était sonné');
+    return e;
   }
-  if (d.toucher === 'auto' || gratuit) e.toucher = { auto: true, ok: true };
-  else {
-    const de = t.d6();
-    e.toucher = { seuil: d.toucher, de, ok: de >= d.toucher };
-    if (!e.toucher.ok) return;
+  // Insaisissable : même un coup d'opportunité doit toucher.
+  if (d.toucher === 'auto' || (gratuit && !aCapacite(cible, 'insaisissable'))) {
+    e.toucher = { auto: true, ok: true };
+    if (esquiver(x, cible)) return e;
+  } else {
+    e.toucher = jetPourToucher(x, u, d.toucher);
+    if (!e.toucher.ok || esquiver(x, cible)) return e;
+    const de = e.toucher.relance ?? e.toucher.de;
     const p = Q.parade(s, cible);
-    if (p.peut && p.restantes > 0 && Q.actif(cible) && de < 6) {
+    if (p.peut && p.restantes > 0 && Q.actif(cible) && de < 6 && !imparable) {
       cible.parades = (cible.parades ?? 0) + 1;
       const des = [t.d6()];
       let reussie = des[0] > de;
@@ -719,11 +788,12 @@ function attaque(x, u, cibleVisee, arme, options = {}) {
           ev.push({ type: 'riposte', id: cible.id, cible: u.id });
           attaque(x, cible, u, Q.armesMelee(s, cible)[0], { riposte: true });
         }
-        return;
+        return e;
       }
     }
   }
-  resoudreBlessure(x, e, cible, d, { melee: true, assommant: Boolean(arme.codes.assommant) });
+  resoudreBlessure(x, e, cible, d, { melee: true, assommant: Boolean(arme.codes.assommant), sonneSiBlesse });
+  return e;
 }
 
 /** Blesser puis passer l'armure. Un 6 pour blesser est critique : deux blessures, armure ignorée. */
@@ -745,7 +815,36 @@ function resoudreBlessure(x, e, cible, d, options) {
     if (e.sauvegarde.ok) return;
   }
   e.blessures = blessures;
+  if (options.sonneSiBlesse) {
+    // Matraque : la cible blessée est sonnée, sans jet de blessure.
+    if (!proteger(x, cible)) sonner(x, cible, 'matraque');
+    return;
+  }
   infliger(x, cible, blessures, options);
+}
+
+/** Bulle : la prochaine blessure est annulée. Rend vrai si la bulle a protégé. */
+function proteger(x, u) {
+  const b = effet(u, 'bulle');
+  if (!b) return false;
+  retirerEffet(u, b, x.s.regles);
+  x.ev.push({ type: 'bulle', id: u.id });
+  return true;
+}
+
+function sonner(x, u, source) {
+  if (!Q.surCarte(u) || u.etat === 'sonne') return;
+  const avant = u.etat;
+  u.etat = 'sonne';
+  x.ev.push({ type: 'etat', id: u.id, avant, apres: 'sonne', source });
+}
+
+/** Une touche hors des règles d'attaque (chute exceptée) : jet pour blesser, puis armure sauf mention. */
+function toucheDirecte(x, cible, force, { sansArmure = false, source = null } = {}) {
+  const e = { type: 'touche', id: cible.id, force, source };
+  x.ev.push(e);
+  const d = Q.seuilsContre(x.s, force, null, cible, { sansArmure });
+  resoudreBlessure(x, e, cible, d, {});
 }
 
 /**
@@ -755,6 +854,7 @@ function resoudreBlessure(x, e, cible, d, options) {
  */
 function infliger(x, u, blessures, { melee = false, assommant = false } = {}) {
   const { s, t, ev } = x;
+  if (proteger(x, u)) return;
   if (melee && u.etat === 'a-terre') {
     horsDeCombat(x, u, 'frappé à terre');
     return;
@@ -770,6 +870,15 @@ function infliger(x, u, blessures, { melee = false, assommant = false } = {}) {
     const de = t.d6();
     let resultat = R.resultatBlessure(C(s), de, assommant);
     const jet = { de, resultat };
+    // Mains sûres : une hospitalière à 2 m fait relancer un 5 ou un 6, une fois par round.
+    const soigneuse = resultat === 'hors-de-combat' && Q.presents(s, u.camp).find((h) => Q.actif(h) && h.mainsSures !== s.round
+      && aCapacite(h, 'mains-sures') && distance(h, u) <= (K.definition(s, 'mains-sures')?.valeur ?? 2));
+    if (soigneuse) {
+      soigneuse.mainsSures = s.round;
+      jet.relance = t.d6();
+      resultat = R.resultatBlessure(C(s), jet.relance, assommant);
+      jet.resultat = resultat;
+    }
     if (resultat === 'sonne' && Q.aCasque(s, u)) {
       jet.casque = t.d6();
       if (jet.casque >= C(s).casque.seuil) resultat = 'a-terre';
@@ -785,14 +894,36 @@ function infliger(x, u, blessures, { melee = false, assommant = false } = {}) {
 
 function horsDeCombat(x, u, raison) {
   const { s, t, ev } = x;
+  // Garrot : au lieu d'être mis hors de combat, il reste à terre (une fois).
+  const garrot = u.camp === 'joueurs' && effet(u, 'garrot');
+  if (garrot) {
+    retirerEffet(u, garrot, s.regles);
+    u.etat = 'a-terre';
+    u.pv = 0;
+    ev.push({ type: 'garrot', id: u.id });
+    return;
+  }
   u.etat = 'hors-de-combat';
   u.fuite = false;
   u.pv = 0;
   ev.push({ type: 'hors-de-combat', id: u.id, raison });
   if (u.camp === 'ennemis') {
-    const ecus = t.lancer(s.mission.recompense.butinParEnnemi);
+    // Flair du filon : un écu de plus par nain prospecteur présent.
+    const filon = Q.presents(s, 'joueurs').filter((p) => aCapacite(p, 'flair-du-filon')).length * (K.definition(s, 'flair-du-filon')?.valeur ?? 0);
+    const ecus = t.lancer(s.mission.recompense.butinParEnnemi) + filon;
     s.butin += ecus;
     ev.push({ type: 'butin', id: u.id, ecus, total: s.butin });
+  }
+  if (u.camp === 'joueurs' && aCapacite(u, 'dernier-souffle')) dernierSouffle(x, u);
+}
+
+/** Dernier souffle : les alliés à terre à 6 m se relèvent et gagnent +1 SF jusqu'à la fin du combat. */
+function dernierSouffle(x, u) {
+  const def = K.definition(x.s, 'dernier-souffle');
+  x.ev.push({ type: 'capacite', id: u.id, capacite: def.id });
+  for (const a of Q.presents(x.s, u.camp).filter((v) => v.id !== u.id && distance(v, u) <= def.valeur)) {
+    if (a.etat === 'a-terre') relever(x, a, def.id);
+    poserEffet(x, a, { type: 'stat', source: def.id, mods: { SF: 1 } });
   }
 }
 
@@ -801,10 +932,16 @@ function horsDeCombat(x, u, raison) {
  * Note l'événement et rend vrai si le test est réussi.
  */
 function testSangFroid(x, u, seuil, nature) {
+  if (aEffet(u, 'courage')) {
+    x.ev.push({ type: 'test', id: u.id, nature, seuil, des: [], total: 0, reussi: true, courage: true });
+    return true;
+  }
   const des = deuxDes(x.t);
   const e = { type: 'test', id: u.id, nature, seuil, des, total: des[0] + des[1] };
   e.reussi = e.total <= seuil;
-  if (!e.reussi && aCapacite(u, 'veteran')) {
+  const benit = !e.reussi && effet(u, 'relance-sf');
+  if (!e.reussi && (benit || aCapacite(u, 'veteran'))) {
+    if (benit) retirerEffet(u, benit, x.s.regles);
     e.relance = deuxDes(x.t);
     e.total = e.relance[0] + e.relance[1];
     e.reussi = e.total <= seuil;
@@ -823,7 +960,8 @@ function testsSeulContrePlusieurs(x) {
   const foi = K.definition(s, 'foi-inebranlable');
   const protegesParLaFoi = (u) => foi && Q.presents(s, u.camp).some((a) => Q.actif(a) && aCapacite(a, foi.id) && distance(a, u) <= foi.valeur);
   for (const u of Q.presents(s, s.camp)) {
-    if (!Q.actif(u) || !Q.surCarte(u)) continue;
+    if (!Q.actif(u) || !Q.surCarte(u) || u.leurre) continue;
+    if (aCapacite(u, 'regard-vide') || aEffet(u, 'sans-fuite')) continue;
     const contre = Q.ennemisAuContact(s, u).filter(Q.actif);
     if (contre.length < regle.seulContrePlusieurs.ennemis) continue;
     const allies = Q.presents(s, u.camp).filter((a) => a.id !== u.id && Q.actif(a) && distance(a, u) <= regle.seulContrePlusieurs.porteeAllie);
@@ -838,6 +976,20 @@ function testsSeulContrePlusieurs(x) {
 function recuperer(x, u) {
   const { s, ev } = x;
   if (!u || !Q.surCarte(u)) return;
+  // Régénération : sur 4+, il se relève d'un coup, même sonné, sans perdre la moitié de son mouvement.
+  if ((u.etat === 'sonne' || u.etat === 'a-terre') && aCapacite(u, 'regeneration')) {
+    const def = K.definition(s, 'regeneration');
+    const de = x.t.d6();
+    const ok = de >= def.valeur;
+    ev.push({ type: 'test', id: u.id, nature: 'regeneration', seuil: def.valeur, des: [de], reussi: ok, auDessus: true });
+    if (ok) {
+      const avant = u.etat;
+      u.etat = 'debout';
+      u.pv = Math.max(u.pv, 1);
+      ev.push({ type: 'etat', id: u.id, avant, apres: 'debout', source: def.id });
+      return;
+    }
+  }
   if (u.etat === 'sonne') {
     u.etat = 'a-terre';
     ev.push({ type: 'etat', id: u.id, avant: 'sonne', apres: 'a-terre' });
@@ -858,22 +1010,42 @@ function recuperer(x, u) {
   }
 }
 
-/** Saignement (Flèches dentelées) : au début de son tour, une touche sans armure. */
+/** Saignement et poison : au début de son tour, une touche sans armure par altération. */
 function saigner(x, u) {
   if (!u) return;
-  const e = effet(u, 'saigne');
-  if (!e) return;
-  if (!Q.surCarte(u)) {
-    retirerEffet(u, e, x.s.regles);
-    return;
+  for (const e of effetsDe(u).filter((f) => f.type === 'saigne' || f.type === 'poison')) {
+    if (!Q.surCarte(u)) {
+      retirerEffet(u, e, x.s.regles);
+      continue;
+    }
+    const seuil = R.seuilBlesser(C(x.s), e.force, u.profil.ROB);
+    const de = x.t.d6();
+    const ok = seuil != null && de >= seuil;
+    e.restant -= 1;
+    x.ev.push({ type: 'saignement', id: u.id, nature: e.type, force: e.force, seuil, de, ok, restant: e.restant });
+    if (e.restant <= 0) retirerEffet(u, e, x.s.regles);
+    if (ok) infliger(x, u, 1);
   }
-  const seuil = R.seuilBlesser(C(x.s), e.force, u.profil.ROB);
-  const de = x.t.d6();
-  const ok = seuil != null && de >= seuil;
-  e.restant -= 1;
-  x.ev.push({ type: 'saignement', id: u.id, force: e.force, seuil, de, ok, restant: e.restant });
-  if (e.restant <= 0) retirerEffet(u, e, x.s.regles);
-  if (ok) infliger(x, u, 1);
+}
+
+/** Saignement ou poison posé sur un personnage ; Nez fin ne craint pas le poison. */
+function alterer(x, u, type, force, tours, source) {
+  if (!Q.surCarte(u) || u.leurre) return;
+  if (type === 'poison' && aCapacite(u, 'nez-fin')) return;
+  poserEffet(x, u, { type, source, force, restant: tours });
+}
+
+/** Charge de poudre : au début du tour des joueurs, une touche à chacun dans la zone, amis compris. */
+function exploser(x, etape) {
+  const charge = (x.s.terrain.charges ?? []).find((c) => c.q === etape.q && c.r === etape.r);
+  if (!charge) return;
+  const def = K.definition(x.s, charge.source);
+  x.s.terrain = { ...x.s.terrain, charges: x.s.terrain.charges.filter((c) => c !== charge) };
+  x.ev.push({ type: 'explosion', q: charge.q, r: charge.r, par: charge.par });
+  for (const v of x.s.combattants.filter((c) => Q.surCarte(c) && distance(c, charge) <= K.rayon(def))) {
+    if (v.leurre) detruireLeurre(x, v);
+    else toucheDirecte(x, v, def.valeur, { source: def.id });
+  }
 }
 
 function doitTesterDeroute(s, camp) {
@@ -891,8 +1063,10 @@ function testDeroute(x, camp) {
     type: 'deroute', camp, meneur: m.id, seuil: m.profil.SF, des, total: des[0] + des[1],
     pertes: Q.pertes(s, camp), effectif: Q.effectif(s, camp).length,
   };
-  e.reussi = e.total <= m.profil.SF;
-  if (!e.reussi && aCapacite(m, 'veteran')) {
+  e.reussi = e.total <= m.profil.SF || aEffet(m, 'courage');
+  const benit = !e.reussi && effet(m, 'relance-sf');
+  if (!e.reussi && (benit || aCapacite(m, 'veteran'))) {
+    if (benit) retirerEffet(m, benit, s.regles);
     e.relance = deuxDes(t);
     e.total = e.relance[0] + e.relance[1];
     e.reussi = e.total <= m.profil.SF;
@@ -918,15 +1092,17 @@ function capacite(etat, action) {
   const x = ouvrir(etat);
   const v = Q.combattant(x.s, u.id);
   employer(x, v, def, action);
-  EFFETS_DES_CAPACITES[def.id](x, v, def, action);
+  (EFFETS_DES_CAPACITES[def.id] ?? effetsGeneriques)(x, v, def, action);
   return fermer(x);
 }
 
 /** Marque la capacité comme utilisée (recharge ou une fois par combat) et l'annonce. */
 function employer(x, u, def, action = {}) {
   const c = u.capacites.find((k) => k.id === def.id);
-  if (def.limite === 'combat') c.utilisee = true;
-  else if (typeof def.limite === 'number') c.pret = x.s.round + def.limite;
+  if (def.limite === 'combat') {
+    c.utilisations = (c.utilisations ?? 0) + 1;
+    if (c.utilisations >= (def.fois ?? 1)) c.utilisee = true;
+  } else if (typeof def.limite === 'number') c.pret = x.s.round + def.limite;
   u.capaciteCeTour = true;
   const e = { type: 'capacite', id: u.id, capacite: def.id };
   if (action.cible != null) e.cible = action.cible;
@@ -934,176 +1110,165 @@ function employer(x, u, def, action = {}) {
   x.ev.push(e);
 }
 
-const finDe = (x, def) => finDans(x.s.camp, x.s.round, def.duree);
+/**
+ * Fin d'un effet : au début du tour des joueurs, `duree` rounds plus tard (un round de plus s'il
+ * est posé pendant le tour ennemi, pour couvrir le prochain tour de la cible). 0 : tout le combat.
+ */
+const finDe = (x, def) => (def.duree ? { camp: 'joueurs', round: x.s.round + def.duree + (x.s.camp === 'ennemis' ? 1 : 0) } : null);
 
 function poserEffet(x, u, nouveau) {
+  if (!nouveau.fin) delete nouveau.fin;
   ajouterEffet(u, nouveau, x.s.regles);
   const e = { type: 'effet', id: u.id, effet: nouveau.type, source: nouveau.source };
   if (nouveau.mods) e.mods = nouveau.mods;
   x.ev.push(e);
 }
 
-/** Bonus ou malus de caractéristiques pour chaque personnage touché. */
-function effetDeZone(x, u, def) {
-  const { touches } = K.cibles(x.s, u, def.id);
-  for (const id of touches) poserEffet(x, Q.combattant(x.s, id), { type: 'stat', source: def.id, mods: modsDe(def), fin: finDe(x, def) });
+/** Les effets listés dans les codes (« effets:stat:relance-sf »), posés sur une unité. */
+function effetsSur(x, u, def, cible) {
+  if (!cible || !Q.surCarte(cible)) return;
+  for (const type of K.liste(def, 'effets')) {
+    const e = { type, source: def.id, par: u.id, fin: finDe(x, def) };
+    if (type === 'stat') e.mods = modsDe(def);
+    else e.valeur = def.valeur;
+    poserEffet(x, cible, e);
+  }
+}
+
+const unite = (x, id) => Q.combattant(x.s, id);
+const touches = (x, u, def) => K.cibles(x.s, u, def.id).touches.map((id) => unite(x, id));
+
+/** Capacité sans résolution propre : ses effets sur la cible, sur la zone visée, ou sur ceux qu'elle touche. */
+function effetsGeneriques(x, u, def, action) {
+  let cibles;
+  if (action.cible != null) cibles = [unite(x, action.cible)];
+  else if (action.q != null) cibles = K.ennemisDansZone(x.s, u, def, action);
+  else cibles = touches(x, u, def);
+  for (const c of cibles) effetsSur(x, u, def, c);
 }
 
 /** Tir d'une capacité ; rend le nombre de touches. */
 function tirDeCapacite(x, u, def, cible) {
-  return tirerUnite(x, u, Q.detailsTir(x.s, u, cible, K.optionsDeTir(def)), { capacite: def.id });
+  return tirerUnite(x, u, Q.detailsTir(x.s, u, cible, K.optionsDeTir(def)), { capacite: def.id, sansDegats: K.a(def, 'sans-degats') });
 }
 
-const cibleDe = (x, action) => Q.combattant(x.s, action.cible);
+/** Un tir qui ne blesse pas ; touchée, la cible reçoit les effets de la capacité. */
+function tirEtEffets(x, u, def, action) {
+  const cible = unite(x, action.cible);
+  if (tirDeCapacite(x, u, def, cible)) effetsSur(x, u, def, cible);
+}
 
-/** Renverse une cible debout sur un D6 au seuil donné. */
+/** Relève un allié à terre ou sonné ; `demi` : à demi-mouvement, il frappe en dernier. */
+function relever(x, a, source, { demi = true } = {}) {
+  if (!Q.surCarte(a) || (a.etat !== 'a-terre' && a.etat !== 'sonne')) return;
+  const avant = a.etat;
+  a.etat = 'debout';
+  a.pv = Math.max(a.pv, 1);
+  if (demi) {
+    a.tour.demi = true;
+    a.tour.releve = true;
+  }
+  x.ev.push({ type: 'etat', id: a.id, avant, apres: 'debout', source });
+}
+
+/** Rend un PV perdu. */
+function soigner(x, a, source) {
+  if (!Q.surCarte(a) || a.pv >= a.profil.PV || a.etat !== 'debout') return;
+  a.pv += 1;
+  x.ev.push({ type: 'soin', id: a.id, pv: a.pv, source });
+}
+
+/** Renverse une cible debout sur un D6 au seuil donné ; rien ne renverse celui qui a Pied ferme. */
 function renverser(x, u, cible, seuil, source) {
-  if (!Q.surCarte(cible) || cible.etat !== 'debout') return;
+  if (!Q.surCarte(cible) || cible.etat !== 'debout' || aEffet(cible, 'inebranlable')) return;
   const de = x.t.d6();
   const ok = de >= seuil;
   if (ok) cible.etat = 'a-terre';
   x.ev.push({ type: 'renverse', id: u.id, cible: cible.id, seuil, de, ok, source });
 }
 
-/** Repousse une cible droit devant, case par case, jusqu'à un obstacle, une hauteur ou un combattant. */
-function repousser(x, u, cible, metres) {
-  const d = DIRECTIONS.find(([dq, dr]) => u.q + dq === cible.q && u.r + dr === cible.r);
-  if (!d) return;
+/** Déplace une cible case par case le long d'une suite de cases, jusqu'à un obstacle, une hauteur ou un combattant. */
+function pousserLeLong(x, u, cible, cases, metres, type) {
+  if (aEffet(cible, 'inebranlable')) return;
   const chemin = [{ q: cible.q, r: cible.r }];
   const vue = Q.carteDe(x.s);
-  for (let i = 0; i < metres; i++) {
-    const suivante = { q: cible.q + d[0], r: cible.r + d[1] };
+  for (const suivante of cases.slice(0, metres)) {
     const p = carte.pas(vue, x.s.regles, cible, suivante);
     if (!p || p.hauteur !== 0 || !Q.caseLibre(x.s, suivante.q, suivante.r, cible.id)) break;
     cible.q = suivante.q;
     cible.r = suivante.r;
     chemin.push(suivante);
   }
-  x.ev.push({ type: 'repousse', id: u.id, cible: cible.id, chemin });
+  x.ev.push({ type, id: u.id, cible: cible.id, chemin });
 }
 
+/** Repousse une cible au contact droit devant. */
+function repousser(x, u, cible, metres) {
+  const d = DIRECTIONS.find(([dq, dr]) => u.q + dq === cible.q && u.r + dr === cible.r);
+  if (!d) return;
+  const cases = Array.from({ length: metres }, (_, i) => ({ q: cible.q + d[0] * (i + 1), r: cible.r + d[1] * (i + 1) }));
+  pousserLeLong(x, u, cible, cases, metres, 'repousse');
+}
+
+/** Attire une cible vers le champion, jusqu'à son contact au plus. */
+function attirer(x, u, cible, metres) {
+  const cases = ligne(cible, u).slice(1, -1);
+  pousserLeLong(x, u, cible, cases.slice(0, Math.max(0, cases.length)), metres, 'attire');
+}
+
+/** Transporte un personnage sur une case libre, sans coup d'opportunité. */
+function teleporter(x, u, c, mode) {
+  const depart = { q: u.q, r: u.r };
+  u.q = c.q;
+  u.r = c.r;
+  u.tour.bouge = true;
+  x.ev.push({ type: 'deplacement', id: u.id, chemin: [depart, { q: c.q, r: c.r }], metres: distance(depart, c), mode });
+}
+
+/** Recule de quelques mètres, au plus loin de l'ennemi le plus proche, sans coup d'opportunité. */
+function reculer(x, u, metres, source) {
+  if (!Q.surCarte(u)) return;
+  const adversaires = Q.presents(x.s, Q.campAdverse(u.camp));
+  const res = carte.chemins(Q.carteDe(x.s), x.s.regles, u, metres, { bloquees: Q.occupees(x.s, u.id) });
+  const loin = (n) => (adversaires.length ? Math.min(...adversaires.map((e) => distance(e, n))) : 0);
+  let meilleur = null;
+  for (const n of res.values()) {
+    if (n.tests) continue;
+    if (!meilleur || loin(n) > loin(meilleur) || (loin(n) === loin(meilleur) && n.cout < meilleur.cout)) meilleur = n;
+  }
+  if (!meilleur || meilleur.cout === 0) return;
+  parcourir(x, u, carte.etapesVers(res, cle(meilleur.q, meilleur.r)), 'recul');
+  x.ev.push({ type: 'recul', id: u.id, source });
+}
+
+/** Fait arriver une créature (chien, mannequin) sur une case libre, sous les ordres du joueur. */
+function appeler(x, u, idCreature, c, extra = {}) {
+  const modele = x.s.regles.creatures?.[idCreature];
+  const n = x.s.combattants.filter((v) => v.role === 'invocation').length + 1;
+  const creature = {
+    id: `i${n}`, nom: extra.leurre ? `Mannequin de ${u.nom}` : `${modele.nom} de ${u.nom}`, surnom: '', archetype: modele.id, metier: modele.nom, bonus: null,
+    profil: { ...modele.profil }, base: { ...modele.profil }, equipement: [...modele.equipement],
+    camp: u.camp, joueur: u.joueur, comportement: null, role: 'invocation', champion: u.id,
+    q: c.q, r: c.r, pv: modele.profil.PV, etat: 'debout', fuite: false, parades: 0, effets: [],
+    tour: { ...tourVide(), arrive: true }, ...extra,
+  };
+  x.s.combattants.push(creature);
+  x.ev.push({ type: 'invocation', id: creature.id, par: u.id, q: c.q, r: c.r });
+}
+
+const poserTerrain = (x, cle_, objet, evenement) => {
+  x.s.terrain = { ...x.s.terrain, [cle_]: [...(x.s.terrain[cle_] ?? []), ...[].concat(objet)] };
+  x.ev.push({ type: 'terrain', ...evenement });
+};
+
+/** Test de Sang-froid de peur ; Regard vide n'a peur de rien. */
+const tientBon = (x, e, nature) => aCapacite(e, 'regard-vide') || testSangFroid(x, e, Q.sangFroid(x.s, e), nature);
+
 const EFFETS_DES_CAPACITES = {
-  riposte: (x, u, def) => poserEffet(x, u, { type: 'riposte', source: def.id, fin: finDe(x, def) }),
-  'pas-de-l-ombre': (x, u, def, a) => {
-    const res = K.cheminsDeLOmbre(x.s, u);
-    u.tour.bouge = true;
-    parcourir(x, u, carte.etapesVers(res, cle(a.q, a.r)), 'ombre');
-  },
-  defi: (x, u, def, a) => poserEffet(x, cibleDe(x, a), { type: 'defi', source: def.id, par: u.id, fin: finDe(x, def) }),
-  'tir-vise': (x, u, def, a) => { tirDeCapacite(x, u, def, cibleDe(x, a)); },
-  grappin: (x, u, def, a) => {
-    u.tour.bouge = true;
-    if (!seDesengager(x, u)) return;
-    u.tour.grappin = true;
-    const depart = { q: u.q, r: u.r };
-    u.q = a.q;
-    u.r = a.r;
-    x.ev.push({ type: 'deplacement', id: u.id, chemin: [depart, { q: a.q, r: a.r }], metres: distance(depart, a), mode: 'grappin' });
-  },
-  'fleche-sifflante': (x, u, def, a) => {
-    const cible = cibleDe(x, a);
-    tirDeCapacite(x, u, def, cible);
-    if (Q.surCarte(cible)) poserEffet(x, cible, { type: 'marque', source: def.id, fin: finDe(x, def) });
-  },
-  volee: (x, u, def, a) => {
-    u.tour.tire = true;
-    for (const e of K.ennemisDeVolee(x.s, u, def, a)) {
-      if (Q.surCarte(e)) tirDeCapacite(x, u, def, e);
-    }
-  },
-  'flechette-de-sommeil': (x, u, def, a) => {
-    const cible = cibleDe(x, a);
-    const d = Q.detailsTir(x.s, u, cible, K.optionsDeTir(def));
-    u.tour.tire = true;
-    const de = x.t.d6();
-    const e = {
-      type: 'tir', id: u.id, cible: cible.id, arme: null, capacite: def.id, distance: d.distance, portee: d.portee,
-      longue: false, couvert: d.couvert, toucher: { seuil: d.seuil, de, ok: de >= d.seuil },
-    };
-    x.ev.push(e);
-    if (!e.toucher.ok) return;
-    const avant = cible.etat;
-    cible.etat = 'sonne';
-    x.ev.push({ type: 'etat', id: cible.id, avant, apres: 'sonne', source: def.id });
-  },
-  'saut-du-loup': (x, u, def, a) => {
-    const analyse = Q.analyseCharge(x.s, u, cibleDe(x, a), { bonus: def.valeur, sauteur: true });
-    chargerUnite(x, u, analyse.option, def.id);
-  },
-  'cri-de-meute': effetDeZone,
-  benediction: effetDeZone,
-  'lumiere-aveuglante': effetDeZone,
-  hurlement: (x, u, def) => {
-    for (const id of K.cibles(x.s, u, def.id).touches) {
-      const e = Q.combattant(x.s, id);
-      if (!Q.surCarte(e) || !Q.actif(e)) continue;
-      if (!testSangFroid(x, e, Q.sangFroid(x.s, e), 'hurlement')) prendreLaFuite(x, e);
-    }
-  },
-  garde: (x, u, def, a) => poserEffet(x, cibleDe(x, a), { type: 'garde', source: def.id, par: u.id, fin: finDe(x, def) }),
-  'mur-de-boucliers': (x, u, def, a) => {
-    const cases = K.zone(x.s, u, def, a);
-    x.s.terrain = { ...x.s.terrain, murs: [...(x.s.terrain.murs ?? []), { source: def.id, par: u.id, cases, fin: finDe(x, def) }] };
-    x.ev.push({ type: 'terrain', nature: 'mur', par: u.id, source: def.id, cases });
-  },
-  ralliement: (x, u, def) => {
-    for (const id of K.cibles(x.s, u, def.id).touches) {
-      const a = Q.combattant(x.s, id);
-      if (a.fuite) {
-        a.fuite = false;
-        x.ev.push({ type: 'rallie', id: a.id, par: u.id });
-      }
-    }
-    effetDeZone(x, u, def);
-  },
-  'charge-ecrasante': (x, u, def, a) => {
-    const cible = cibleDe(x, a);
-    const analyse = Q.analyseCharge(x.s, u, cible);
-    if (chargerUnite(x, u, analyse.option, def.id)) renverser(x, u, cible, def.valeur, def.id);
-  },
-  'chien-de-chasse': (x, u, def, a) => {
-    const modele = x.s.regles.creatures?.[def.id];
-    const n = x.s.combattants.filter((c) => c.role === 'invocation').length + 1;
-    const chien = {
-      id: `i${n}`, nom: `Chien de ${u.nom}`, surnom: '', archetype: modele.id, metier: modele.nom, bonus: null,
-      profil: { ...modele.profil }, base: { ...modele.profil }, equipement: [...modele.equipement],
-      camp: u.camp, joueur: u.joueur, comportement: null, role: 'invocation', champion: u.id,
-      q: a.q, r: a.r, pv: modele.profil.PV, etat: 'debout', fuite: false, parades: 0, effets: [],
-      tour: { ...tourVide(), arrive: true },
-    };
-    x.s.combattants.push(chien);
-    x.ev.push({ type: 'invocation', id: chien.id, par: u.id, q: a.q, r: a.r });
-  },
-  'piege-a-loup': (x, u, def, a) => {
-    const piege = { source: def.id, par: u.id, q: a.q, r: a.r };
-    x.s.terrain = { ...x.s.terrain, pieges: [...(x.s.terrain.pieges ?? []), piege] };
-    x.ev.push({ type: 'terrain', nature: 'piege', par: u.id, source: def.id, cases: [{ q: a.q, r: a.r }] });
-  },
-  fumigene: (x, u, def, a) => {
-    const cases = K.zone(x.s, u, def, a);
-    const nuage = { source: def.id, par: u.id, centre: { q: a.q, r: a.r }, cases, fin: finDe(x, def) };
-    x.s.terrain = { ...x.s.terrain, brouillard: [...(x.s.terrain.brouillard ?? []), nuage] };
-    x.ev.push({ type: 'terrain', nature: 'brouillard', par: u.id, source: def.id, cases });
-  },
-  lacet: (x, u, def, a) => {
-    u.tour.tire = true;
-    poserEffet(x, cibleDe(x, a), { type: 'entrave', source: def.id, fin: finDe(x, def) });
-  },
-  'fleches-dentelees': (x, u, def, a) => {
-    const cible = cibleDe(x, a);
-    if (tirDeCapacite(x, u, def, cible) && Q.surCarte(cible)) poserEffet(x, cible, { type: 'saigne', source: def.id, restant: def.duree, force: def.valeur });
-  },
-  'imposition-des-mains': (x, u, def, a) => {
-    const allie = cibleDe(x, a);
-    const avant = allie.etat;
-    allie.etat = 'debout';
-    allie.pv = Math.max(allie.pv, def.valeur);
-    allie.tour.demi = true;
-    allie.tour.releve = true;
-    x.ev.push({ type: 'etat', id: allie.id, avant, apres: 'debout', source: def.id });
-  },
+  // Frère d'armes
+  'imposition-des-mains': (x, u, def, a) => relever(x, unite(x, a.cible), def.id),
   'dernier-sacrement': (x, u, def, a) => {
-    const allie = cibleDe(x, a);
+    const allie = unite(x, a.cible);
     const place = K.placePourRevenir(x.s, allie);
     allie.q = place.q;
     allie.r = place.r;
@@ -1112,25 +1277,241 @@ const EFFETS_DES_CAPACITES = {
     allie.tour = { ...tourVide(), bouge: true, tire: true };
     x.ev.push({ type: 'retour', id: allie.id, par: u.id, q: place.q, r: place.r });
   },
+  // Sergent
+  manoeuvre: (x, u, def, a) => reculer(x, unite(x, a.cible), def.valeur, def.id),
+  ralliement: (x, u, def) => {
+    for (const al of touches(x, u, def)) {
+      if (!al.fuite) continue;
+      if (testSangFroid(x, al, Math.max(Q.sangFroid(x.s, al), u.profil.SF), 'ralliement')) {
+        al.fuite = false;
+        x.ev.push({ type: 'rallie', id: al.id, par: u.id });
+      }
+    }
+  },
+  'mur-de-boucliers': (x, u, def, a) => {
+    const cases = K.zone(x.s, u, def, a);
+    poserTerrain(x, 'murs', { source: def.id, par: u.id, cases, fin: finDe(x, def) }, { nature: 'mur', par: u.id, source: def.id, cases });
+  },
+  // Tireur
+  'tir-vise': (x, u, def, a) => { tirDeCapacite(x, u, def, unite(x, a.cible)); },
+  grappin: (x, u, def, a) => {
+    u.tour.bouge = true;
+    if (!seDesengager(x, u)) return;
+    teleporter(x, u, a, 'grappin');
+    u.tour.grappin = true;
+  },
+  'fleche-sifflante': tirEtEffets,
+  'flechette-de-sommeil': (x, u, def, a) => {
+    const cible = unite(x, a.cible);
+    if (tirDeCapacite(x, u, def, cible)) sonner(x, cible, def.id);
+  },
+  volee: (x, u, def, a) => {
+    u.tour.tire = true;
+    for (const e of K.ennemisDansZone(x.s, u, def, a)) if (Q.surCarte(e)) tirDeCapacite(x, u, def, e);
+  },
+  // Nain prospecteur
+  'charge-de-poudre': (x, u, def, a) => {
+    poserTerrain(x, 'charges', { q: a.q, r: a.r, par: u.id, source: def.id, explose: { camp: 'joueurs', round: x.s.round + 1 } },
+      { nature: 'charge', par: u.id, source: def.id, cases: [{ q: a.q, r: a.r }] });
+  },
+  barricade: (x, u, def, a) => poserTerrain(x, 'murets', { q: a.q, r: a.r }, { nature: 'muret', par: u.id, source: def.id, cases: [{ q: a.q, r: a.r }] }),
+  galerie: (x, u, def, a) => teleporter(x, u, a, 'galerie'),
+  // Rôdeur elfe
+  'pas-de-l-ombre': (x, u, def, a) => {
+    const res = K.cheminsDeLOmbre(x.s, u, def);
+    u.tour.bouge = true;
+    parcourir(x, u, carte.etapesVers(res, cle(a.q, a.r)), 'ombre');
+  },
+  'fleche-epinglante': tirEtEffets,
+  'repli-elfique': (x, u, def) => { for (const al of touches(x, u, def)) reculer(x, al, def.valeur, def.id); },
+  // Halfelin
+  caillou: tirEtEffets,
+  leurre: (x, u, def, a) => appeler(x, u, 'leurre', a, { leurre: true }),
+  ragout: (x, u, def) => {
+    for (const al of touches(x, u, def)) {
+      relever(x, al, def.id);
+      effetsSur(x, u, def, al);
+    }
+  },
+  // Apprenti sorcier
+  brume: (x, u, def, a) => {
+    const cases = K.zone(x.s, u, def, a);
+    poserTerrain(x, 'brouillard', { source: def.id, par: u.id, centre: { q: a.q, r: a.r }, cases, fin: finDe(x, def) }, { nature: 'brouillard', par: u.id, source: def.id, cases });
+  },
+  clignement: (x, u, def, a) => teleporter(x, u, a, 'clignement'),
+  permutation: (x, u, def, a) => {
+    const autre = unite(x, a.cible);
+    const ici = { q: u.q, r: u.r };
+    u.q = autre.q;
+    u.r = autre.r;
+    autre.q = ici.q;
+    autre.r = ici.r;
+    x.ev.push({ type: 'permutation', id: u.id, cible: autre.id, de: ici, vers: { q: u.q, r: u.r } });
+  },
+  // Guerrier homme-lézard
+  'ruee-des-marais': (x, u, def, a) => {
+    const analyse = Q.analyseCharge(x.s, u, unite(x, a.cible), { bonus: K.nb(def, 'bonus'), sauteur: K.a(def, 'sauteur') });
+    chargerUnite(x, u, analyse.option, def.id);
+  },
+  rugissement: (x, u, def) => {
+    for (const e of touches(x, u, def)) {
+      if (Q.surCarte(e) && Q.actif(e) && !tientBon(x, e, 'peur')) prendreLaFuite(x, e);
+    }
+  },
+  // Hospitalière
+  pansement: (x, u, def, a) => {
+    const al = unite(x, a.cible);
+    for (const e of effetsDe(al).filter((f) => ['saigne', 'poison', 'entrave'].includes(f.type))) {
+      retirerEffet(al, e, x.s.regles);
+      x.ev.push({ type: 'effet-fin', id: al.id, effet: e.type, source: e.source });
+    }
+    soigner(x, al, def.id);
+  },
+  sels: (x, u, def, a) => {
+    const al = unite(x, a.cible);
+    if (al.etat === 'sonne') {
+      al.etat = 'a-terre';
+      x.ev.push({ type: 'etat', id: al.id, avant: 'sonne', apres: 'a-terre', source: def.id });
+    } else if (al.fuite) {
+      al.fuite = false;
+      x.ev.push({ type: 'rallie', id: al.id, par: u.id });
+    }
+  },
+  brancard: (x, u, def, a) => {
+    const al = unite(x, a.cible);
+    u.tour.bouge = true;
+    const avant = { q: al.q, r: al.r };
+    reculer(x, u, def.valeur, def.id);
+    const place = [...Q.casesAuContact(x.s, u.camp)].map((k) => k.split(',').map(Number)).map(([q, r]) => ({ q, r }))
+      .filter((c) => distance(c, u) === 1 && Q.caseLibre(x.s, c.q, c.r, al.id))
+      .sort((p, q) => distance(p, avant) - distance(q, avant))[0];
+    if (place) teleporter(x, al, place, 'brancard');
+  },
+  'hopital-de-campagne': (x, u, def) => {
+    for (const al of touches(x, u, def)) {
+      relever(x, al, def.id);
+      soigner(x, al, def.id);
+    }
+  },
+  // Apothicaire
+  'fiole-de-miasmes': (x, u, def, a) => {
+    x.ev.push({ type: 'terrain', nature: 'nuage', par: u.id, source: def.id, cases: K.zone(x.s, u, def, a) });
+    for (const v of K.presentsDansZone(x.s, def, a)) alterer(x, v, 'poison', def.valeur, def.duree, def.id);
+  },
+  acide: tirEtEffets,
+  'potion-douteuse': (x, u, def, a) => {
+    const al = unite(x, a.cible);
+    const de = x.t.d6();
+    x.ev.push({ type: 'potion', id: al.id, de });
+    if (de === 1) {
+      if (al.etat === 'debout' && !aEffet(al, 'inebranlable')) {
+        al.etat = 'a-terre';
+        x.ev.push({ type: 'etat', id: al.id, avant: 'debout', apres: 'a-terre', source: def.id });
+      }
+      return;
+    }
+    const stat = de <= 3 ? 'MV' : de <= 5 ? 'MEL' : 'ATT';
+    poserEffet(x, al, { type: 'stat', source: def.id, mods: { [stat]: def.valeur }, fin: finDe(x, def) });
+  },
+  'gaz-soporifique': (x, u, def, a) => {
+    x.ev.push({ type: 'terrain', nature: 'nuage', par: u.id, source: def.id, cases: K.zone(x.s, u, def, a) });
+    for (const e of K.ennemisDansZone(x.s, u, def, a)) {
+      if (!Q.surCarte(e) || e.etat === 'sonne' || aCapacite(e, 'nez-fin')) continue;
+      const de = x.t.d6();
+      const reussi = de <= e.profil.INI;
+      x.ev.push({ type: 'test', id: e.id, nature: 'gaz', seuil: e.profil.INI, des: [de], reussi });
+      if (!reussi) sonner(x, e, def.id);
+    }
+  },
+  // Écorcheuse
+  rictus: (x, u, def, a) => {
+    const e = unite(x, a.cible);
+    if (!tientBon(x, e, 'peur')) poserEffet(x, e, { type: 'effroi', source: def.id, par: u.id, fin: finDe(x, def) });
+  },
+  'elan-sanglant': (x, u, def, a) => {
+    const cible = unite(x, a.cible);
+    const analyse = Q.analyseCharge(x.s, u, cible, { bonus: K.nb(def, 'bonus') });
+    if (chargerUnite(x, u, analyse.option, def.id)) alterer(x, cible, 'saigne', def.valeur, def.duree, def.id);
+  },
+  // Ratier
+  'piege-a-loup': (x, u, def, a) => poserTerrain(x, 'pieges', { source: def.id, par: u.id, q: a.q, r: a.r }, { nature: 'piege', par: u.id, source: def.id, cases: [{ q: a.q, r: a.r }] }),
+  'chausse-trappes': (x, u, def, a) => {
+    const cases = K.zone(x.s, u, def, a);
+    poserTerrain(x, 'chausse', cases.map((c) => ({ ...c, surcout: K.nb(def, 'surcout', 2) })), { nature: 'chausse', par: u.id, source: def.id, cases });
+  },
+  terrier: (x, u, def, a) => appeler(x, u, 'terrier', a),
+  // Saltimbanque
+  pirouette: (x, u, def, a) => teleporter(x, u, a, 'saut'),
+  'couteaux-de-jongleur': (x, u, def, a) => { tirDeCapacite(x, u, def, unite(x, a.cible)); },
+  // Prévôt
+  chaine: (x, u, def, a) => {
+    const cible = unite(x, a.cible);
+    if (tirDeCapacite(x, u, def, cible) && Q.surCarte(cible)) attirer(x, u, cible, def.valeur);
+  },
+  sommation: (x, u, def, a) => {
+    const e = unite(x, a.cible);
+    if (!tientBon(x, e, 'sommation')) horsDeCombat(x, e, 'se rend');
+  },
+  // Pénitent
+  'prendre-sur-soi': (x, u, def, a) => {
+    const al = unite(x, a.cible);
+    for (const e of effetsDe(al).filter((f) => ['saigne', 'poison', 'entrave', 'marque'].includes(f.type))) {
+      retirerEffet(al, e, x.s.regles);
+      poserEffet(x, u, { ...e });
+    }
+  },
+  'fouet-de-penitence': (x, u, def) => {
+    toucheDirecte(x, u, 2, { sansArmure: true, source: def.id });
+    for (const al of touches(x, u, def)) effetsSur(x, u, def, al);
+  },
+  exaltation: (x, u, def) => {
+    u.pv -= 1;
+    x.ev.push({ type: 'blessure', id: u.id, pv: u.pv, jets: [], source: def.id });
+    effetsSur(x, u, def, u);
+  },
+  // Possédé
+  'bond-de-la-bete': (x, u, def, a) => teleporter(x, u, a, 'saut'),
+  metamorphose: (x, u, def) => {
+    const fin = finDe(x, def);
+    poserEffet(x, u, { type: 'stat', source: def.id, mods: { ...modsDe(def), MV: K.nb(def, 'mv') }, fin });
+    poserEffet(x, u, { type: 'bete', source: def.id, fin });
+    for (const al of Q.presents(x.s, u.camp).filter((v) => v.id !== u.id && distance(v, u) <= 2)) {
+      poserEffet(x, al, { type: 'stat', source: def.id, mods: { SF: -1 }, fin });
+    }
+  },
 };
 
-/** Capacités de corps à corps, jouées à la place du coup normal. */
+/** Capacités de corps à corps, jouées à la place du coup normal ou pour le modifier. */
 const COUPS_SPECIAUX = {
-  'lame-dansante': (x, u) => {
+  chatiment: (x, u, def, cible) => frapper(x, u, cible, { forceEnPlus: def.valeur }),
+  entaille: (x, u, def, cible) => frapper(x, u, cible, { saignement: { force: def.valeur, tours: def.duree, source: def.id } }),
+  griffe: (x, u, def, cible) => frapper(x, u, cible, { imparable: true }),
+  machoire: (x, u, def, cible) => {
+    frapper(x, u, cible);
+    const autres = Q.ennemisAuContact(x.s, u);
+    const visee = cible && Q.surCarte(cible) && distance(cible, u) === 1 ? cible : autres[0];
+    if (visee && Q.actif(u)) attaque(x, u, visee, Q.armesMelee(x.s, u)[0], { blesserSur: def.valeur, sansArmure: K.a(def, 'sans-armure') });
+  },
+  'danse-des-lames': (x, u) => {
     const autour = Q.ennemisAuContact(x.s, u);
     const arme = Q.armesMelee(x.s, u)[0];
     autour.forEach((e, i) => {
       if (Q.actif(u) && Q.surCarte(e) && distance(e, u) === 1) attaque(x, u, e, arme, { numero: i + 1, sur: autour.length });
     });
   },
-  'coup-au-coeur': (x, u, def, cible) => attaque(x, u, cible, Q.armesMelee(x.s, u)[0], { blesserSur: def.valeur, sansArmure: 'sans-armure' in def.codes }),
-  frenesie: (x, u, def, cible) => frapper(x, u, cible, { attaquesEnPlus: def.valeur }),
-  'croc-en-jambe': (x, u, def, cible) => renverser(x, u, cible, def.valeur, def.id),
+  'coup-de-queue': (x, u, def) => { for (const e of Q.ennemisAuContact(x.s, u)) repousser(x, u, e, K.nb(def, 'recul', 1)); },
   'coup-de-bouclier': (x, u, def, cible) => {
-    repousser(x, u, cible, Number(def.codes.recul?.[0] ?? 1));
+    repousser(x, u, cible, K.nb(def, 'recul', 1));
     renverser(x, u, cible, def.valeur, def.id);
   },
-  chatiment: (x, u, def, cible) => frapper(x, u, cible, { forceEnPlus: def.valeur }),
+  'pic-perce-armure': (x, u, def, cible) => attaque(x, u, cible, Q.armesMelee(x.s, u)[0], { sansArmure: true }),
+  poivre: (x, u, def, cible) => effetsSur(x, u, def, cible),
+  matraque: (x, u, def, cible) => attaque(x, u, cible, Q.armesMelee(x.s, u)[0], { sonneSiBlesse: true }),
+  menottes: (x, u, def, cible) => horsDeCombat(x, cible, 'mis aux fers'),
+  'penitence-partagee': (x, u, def, cible) => {
+    alterer(x, u, 'saigne', def.valeur, def.duree, def.id);
+    alterer(x, cible, 'saigne', def.valeur, def.duree, def.id);
+  },
 };
 
 // ---------- Fin du combat ----------

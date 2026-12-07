@@ -213,9 +213,9 @@ test('bandes : chef et types connus, minimums dans les maximums, 15 figurines au
   }
 });
 
-test('capacités : six par archétype de champion, deux au départ, phases et cibles connues', () => {
+test('capacités : seize classes de champion, six capacités chacune, deux au départ, phases et cibles connues', () => {
   const phases = ['joueurs', 'charges', 'mouvement', 'tir', 'corps-a-corps', 'passive'];
-  const cibles = ['soi', 'aucune', 'ennemi', 'ennemi-contact', 'allie', 'allie-tombe', 'allie-hors', 'case'];
+  const cibles = ['soi', 'allies', 'ennemis', 'allie', 'ennemi', 'unite', 'ennemi-contact', 'tous', 'aucune', 'case', 'charge'];
   const parArchetype = new Map();
   for (const c of donnees.capacites) {
     assert.ok(donnees.archetypes.some((a) => a.id === c.archetype), `${c.id} : archétype inconnu`);
@@ -223,16 +223,17 @@ test('capacités : six par archétype de champion, deux au départ, phases et ci
     assert.ok(cibles.includes(c.cible), `${c.id} : cible « ${c.cible} »`);
     assert.ok(['oui', 'non'].includes(c.depart), `${c.id} : départ`);
     if (c.phase === 'passive') assert.equal(c.limite, '', `${c.id} : une passive n'a pas de limite`);
-    else assert.ok(c.limite === 'combat' || (Number.isInteger(c.limite) && c.limite > 0), `${c.id} : limite`);
+    else assert.ok(/^combat(:\d+)?$/.test(String(c.limite)) || (Number.isInteger(c.limite) && c.limite > 0), `${c.id} : limite`);
     assert.ok(c.icone && c.description, `${c.id} : icône ou description`);
     assert.ok(!c.description.includes('\u2014'), `${c.id} : pas de tiret cadratin`);
     parArchetype.set(c.archetype, [...(parArchetype.get(c.archetype) ?? []), c]);
   }
+  assert.equal(parArchetype.size, 16, 'seize classes de champion');
   for (const [a, liste] of parArchetype) {
     assert.equal(liste.length, 6, `${a} : six capacités`);
     assert.equal(liste.filter((c) => c.depart === 'oui').length, 2, `${a} : deux au départ`);
   }
-  assert.ok(donnees.creatures.some((c) => c.id === 'chien-de-chasse'), 'le chien de chasse a un profil');
+  for (const id of ['terrier', 'leurre']) assert.ok(donnees.creatures.some((c) => c.id === id), `${id} : un profil de créature`);
 });
 
 test('noms des recrues : assez de prénoms et de surnoms, sans doublon', () => {

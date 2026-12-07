@@ -1,37 +1,97 @@
 id	archetype	nom	icone	depart	phase	cible	portee	limite	duree	valeur	codes	description
-riposte	spadassin	Riposte	🤺	oui	joueurs	soi	0	2	1	1		Jusqu'à son prochain tour, il pare un coup de plus, et chaque coup paré lui donne aussitôt une attaque contre l'attaquant.
-pas-de-l-ombre	spadassin	Pas de l'ombre	💨	oui	mouvement	case	6	2	0	6		Se glisse jusqu'à 6 m sans coup d'opportunité, même s'il est au contact, et peut finir au contact d'un ennemi (sans les bonus de la charge).
-lame-dansante	spadassin	Lame dansante	🌀	non	corps-a-corps	aucune	0	3	0	1		À son coup, frappe une fois chaque ennemi à son contact, au lieu de ses attaques habituelles.
-defi	spadassin	Défi	🗡️	non	joueurs	ennemi	8	combat	2	1		Provoque un ennemi visible à 8 m : pendant 2 rounds, il ne charge, ne frappe et ne vise que le spadassin quand il le peut, et le spadassin a +1 pour toucher contre lui.
-coup-au-coeur	spadassin	Coup au cœur	💔	non	corps-a-corps	ennemi-contact	1	combat	0	2	sans-armure	Une seule attaque, qui blesse sur 2+ et ignore l'armure.
-maitre-d-escrime	spadassin	Maître d'escrime	🎭	non	passive	aucune	0		0	1		Pare un coup de plus à chaque phase de corps à corps.
-tir-vise	tireur	Tir visé	🎯	oui	tir	ennemi	0	2	0	1	sans-couvert ; sans-longue	Un tir à +1 pour toucher, qui ignore le couvert et le malus de longue portée.
-grappin	tireur	Grappin	🪝	oui	mouvement	case	12	2	0	12		Se hisse au grappin sur une case libre qu'il voit à 12 m ou moins, même en hauteur, sans test ; il tire ensuite sans malus de mouvement.
-fleche-sifflante	tireur	Flèche sifflante	📯	non	tir	ennemi	0	3	2	1		Un tir qui marque la cible, même s'il la rate : pendant 2 rounds, tous les tirs et les coups contre elle ont +1 pour toucher.
-volee	tireur	Volée	🌧️	non	tir	case	0	combat	0	2	toucher:-1	Tire une fois sur chaque ennemi à 2 m ou moins d'une case qu'il voit à portée de son arme, à -1 pour toucher.
-flechette-de-sommeil	tireur	Fléchette de sommeil	💤	non	tir	ennemi	12	combat	0	0		Un tir à 12 m ou moins : s'il touche, la cible est Sonnée, sans jet pour blesser.
-regard-percant	tireur	Regard perçant	🦅	non	passive	aucune	0		0	4		Son arme de tir porte 4 m plus loin et ne subit jamais le malus de longue portée.
-saut-du-loup	jeune-loup	Saut du loup	🐺	oui	charges	ennemi	0	2	0	2		Charge en bondissant : 2 m de plus, par-dessus les obstacles bas et la hauteur, sans test.
-cri-de-meute	jeune-loup	Cri de meute	📣	oui	joueurs	aucune	6	3	2	1	stats:MV:INI	Lui et les alliés à 6 m gagnent +1 MV et +1 INI pendant 2 rounds.
-frenesie	jeune-loup	Frénésie	🔥	non	corps-a-corps	aucune	0	combat	0	2		Deux attaques de plus à ce coup.
-croc-en-jambe	jeune-loup	Croc-en-jambe	🦵	non	corps-a-corps	ennemi-contact	1	2	0	3		Au lieu de frapper, fait tomber un ennemi à son contact : il est À terre sur 3+.
-hurlement	jeune-loup	Hurlement	🌕	non	joueurs	aucune	6	combat	0	0		Chaque ennemi à 6 m teste son Sang-froid ; s'il le rate, il fuit aussitôt.
-vif-comme-le-loup	jeune-loup	Vif comme le loup	🐾	non	passive	aucune	0		0	1	stats:MV	+1 MV, et il court même à 8 m d'un ennemi.
-garde	sergent	Garde	🛡️	oui	joueurs	allie	2	2	1	0		Protège un allié à 2 m jusqu'à son prochain tour : les tirs et les coups qui le visent frappent le sergent à sa place.
-mur-de-boucliers	sergent	Mur de boucliers	🧱	oui	mouvement	case	2	combat	2	3		Dresse une palissade de 3 cases à 2 m ou moins pendant 2 rounds : infranchissable, elle cache la vue.
-ralliement	sergent	Ralliement	🚩	non	joueurs	aucune	8	3	2	1	stats:SF	Les alliés en fuite à 8 m se reprennent aussitôt, et les alliés à 8 m gagnent +1 SF pendant 2 rounds.
-coup-de-bouclier	sergent	Coup de bouclier	🔨	non	corps-a-corps	ennemi-contact	1	2	0	4	recul:2	Au lieu de frapper, repousse un ennemi à son contact de 2 m ; sur 4+, il tombe À terre.
-charge-ecrasante	sergent	Charge écrasante	🐂	non	charges	ennemi	0	3	0	4		Une charge normale ; à l'arrivée, la cible tombe À terre sur 4+, avant les coups.
-veteran	sergent	Vétéran	🎖️	non	passive	aucune	0		0	0		Relance un test de Sang-froid raté : ralliement, seul contre plusieurs, déroute du groupe s'il en est le meneur.
-chien-de-chasse	chasseur	Chien de chasse	🐕	oui	joueurs	case	2	combat	0	0		Siffle son chien, qui arrive sur une case libre à 2 m et combat sous les ordres du joueur jusqu'à la fin du combat, dès le tour suivant.
-piege-a-loup	chasseur	Piège à loup	🪤	oui	mouvement	case	2	3	0	0		Pose un piège caché sur une case libre à 2 m : le premier ennemi qui y passe s'arrête et tombe À terre.
-fumigene	chasseur	Fumigène	🌫️	non	joueurs	case	8	combat	2	2		Un nuage de 2 m de rayon autour d'une case à 8 m, pendant 2 rounds : il cache la vue, personne ne tire à travers ni dedans.
-lacet	chasseur	Lacet	➰	non	tir	ennemi	8	3	1	0		Au lieu de tirer, entrave un ennemi qu'il voit à 8 m : il ne bouge ni ne charge à son prochain tour.
-fleches-dentelees	chasseur	Flèches dentelées	🩸	non	tir	ennemi	0	2	2	2		Un tir ; s'il touche, la cible saigne : au début de ses 2 prochains tours, elle subit une touche de Force 2, sans armure.
-coureur-des-bois	chasseur	Coureur des bois	🌲	non	passive	aucune	0		0	0		Arbres, ruines et murets ne lui coûtent que 1 m, et il escalade sans test.
-imposition-des-mains	frere-d-armes	Imposition des mains	🙌	oui	joueurs	allie-tombe	2	2	0	1		Un allié À terre ou Sonné à 2 m se relève aussitôt avec 1 PV (demi-mouvement, il frappe en dernier).
-benediction	frere-d-armes	Bénédiction	✨	oui	joueurs	aucune	6	3	2	1	stats:MEL:SF	Lui et les alliés à 6 m gagnent +1 MÊL et +1 SF pendant 2 rounds.
-chatiment	frere-d-armes	Châtiment	⚡	non	corps-a-corps	aucune	0	2	0	2		Ses attaques de ce coup ont +2 en Force.
-lumiere-aveuglante	frere-d-armes	Lumière aveuglante	🌟	non	joueurs	aucune	4	combat	1	-1	stats:MEL:TIR	Les ennemis à 4 m perdent 1 MÊL et 1 TIR pendant 1 round.
-dernier-sacrement	frere-d-armes	Dernier sacrement	🕯️	non	joueurs	allie-hors	2	combat	0	1		Un allié tombé hors de combat à 2 m revient À terre avec 1 PV.
-foi-inebranlable	frere-d-armes	Foi inébranlable	🙏	non	passive	aucune	0		0	6		Les alliés à 6 m de lui ne font jamais le test de seul contre plusieurs.
+imposition-des-mains	frere-d-armes	Imposition des mains	🙌	oui	joueurs	allie	2	3	0	1	etats:a-terre:sonne	Un allié à terre ou sonné à 2 m se relève aussitôt, à demi-mouvement.
+benediction	frere-d-armes	Bénédiction	✨	oui	joueurs	allie	6	3	2	1	effets:stat:relance-sf ; stats:SF	Un allié à 6 m : +1 SF, et il relance son prochain test de Sang-froid raté, pendant 2 rounds.
+chatiment	frere-d-armes	Châtiment	⚡	non	corps-a-corps	aucune	1	combat	0	2		Ses attaques de ce coup ont +2 en Force.
+lumiere-aveuglante	frere-d-armes	Lumière aveuglante	🌟	non	joueurs	ennemis	3	combat	1	-1	vu ; effets:malus-toucher	Les ennemis à 3 m qui le voient ont -1 pour toucher jusqu'à la fin de leur prochain tour.
+dernier-sacrement	frere-d-armes	Dernier sacrement	🕯️	non	joueurs	allie	2	combat	0	1	hors	Un allié hors de combat à 2 m revient, à terre, avec 1 PV.
+foi-inebranlable	frere-d-armes	Foi inébranlable	🙏	non	passive	soi	0		0	4		Les alliés à 4 m ne font pas le test de seul contre plusieurs.
+garde	sergent	Garde	🛡️	oui	joueurs	allie	2	3	1	0	effets:garde	Un allié à 2 m : jusqu'à son prochain tour, les coups et les tirs qui le visent frappent le sergent.
+mur-de-boucliers	sergent	Mur de boucliers	🧱	oui	mouvement	case	2	combat:3	2	3	libre ; anneau	Une palissade de 3 cases à 2 m pendant 2 rounds : infranchissable, elle cache la vue.
+manoeuvre	sergent	Manœuvre	↔️	non	joueurs	allie	6	3	0	2		Un allié à 6 m se dégage : il recule de 2 m, loin de l'ennemi le plus proche, sans coup d'opportunité.
+ralliement	sergent	Ralliement	🚩	non	joueurs	allies	8	3	0	0	etats:fuite	Les alliés en fuite à 8 m testent aussitôt leur ralliement, avec le Sang-froid du sergent s'il est meilleur.
+coup-de-bouclier	sergent	Coup de bouclier	🔨	non	corps-a-corps	ennemi-contact	1	3	0	5	recul:1 ; debout	Au lieu de frapper, repousse l'ennemi au contact de 1 m ; il tombe à terre sur 5+.
+veteran	sergent	Vétéran	🎖️	non	passive	soi	0		0	0		Relance un test de Sang-froid raté : ralliement, seul contre plusieurs, déroute s'il mène le groupe.
+tir-vise	tireur	Tir visé	🎯	oui	tir	ennemi	0	3	0	0	tir ; toucher:1 ; sans-couvert	Un tir à +1 pour toucher, qui ignore le couvert.
+grappin	tireur	Grappin	🪝	oui	mouvement	case	10	3	0	0	deplace ; libre ; vue ; hors-contact	Se hisse sur une case libre vue à 10 m, même en hauteur, sans test ; il tire ensuite sans malus de mouvement.
+fleche-sifflante	tireur	Flèche sifflante	📯	non	tir	ennemi	0	3	1	0	tir ; sans-degats ; effets:marque	Un tir qui ne blesse pas : touchée, la cible est marquée, et le groupe a +1 pour la toucher jusqu'au prochain tour des joueurs.
+flechette-de-sommeil	tireur	Fléchette de sommeil	💤	non	tir	ennemi	12	combat	0	0	jet ; sans-degats	À 12 m ou moins : touchée, la cible est sonnée, sans jet pour blesser.
+volee	tireur	Volée	🌧️	non	tir	case	0	combat	0	1	arme ; vue ; pres-ennemi ; toucher:-1	Un tir à -1 sur chaque ennemi à 1 m d'une case vue à portée de son arme.
+main-sure	tireur	Main sûre	✋	non	passive	soi	0		0	0		S'il n'a pas bougé, il relance un 1 pour toucher au tir.
+charge-de-poudre	nain-prospecteur	Charge de poudre	💣	oui	joueurs	case	2	3	1	3	libre ; zone:1	Pose une charge sur une case libre à 2 m ; au début du prochain tour des joueurs, une touche de Force 3 à chacun à 1 m, amis compris.
+pied-ferme	nain-prospecteur	Pied ferme	🦶	oui	joueurs	soi	0	2	1	1	effets:armure:inebranlable	Jusqu'à son prochain tour, rien ne le repousse ni ne le renverse, et +1 à sa sauvegarde (6+ sans armure).
+pic-perce-armure	nain-prospecteur	Pic perce-armure	⛏️	non	corps-a-corps	ennemi-contact	1	3	0	0	sans-armure	Une seule attaque, qui ignore l'armure.
+barricade	nain-prospecteur	Barricade	🛢️	non	mouvement	case	1	3	0	0	libre	Un muret sur une case libre au contact, jusqu'à la fin du combat.
+galerie	nain-prospecteur	Galerie	🕳️	non	mouvement	case	6	combat	0	0	deplace ; libre ; hors-contact	Il s'enfonce sous terre et ressort sur une case libre à 6 m, sans la voir ; personne ne le frappe au départ.
+flair-du-filon	nain-prospecteur	Flair du filon	💰	non	passive	soi	0		0	1		Chaque ennemi mis hors de combat rapporte 1 écu de butin de plus.
+camouflage	rodeur-elfe	Camouflage	🍃	oui	joueurs	soi	0	3	0	6	effets:camoufle	Jusqu'à ce qu'il tire, charge ou soit au contact, on ne peut ni le viser ni le charger à plus de 6 m.
+pas-de-l-ombre	rodeur-elfe	Pas de l'ombre	💨	oui	mouvement	case	5	3	0	5	deplace ; ombre ; hors-contact	5 m sans coup d'opportunité, même pour quitter le contact, sans finir au contact.
+appel-du-sous-bois	rodeur-elfe	Appel du sous-bois	🌿	non	joueurs	allie	6	3	0	6	effets:camoufle	Un allié à 6 m reçoit Camouflage.
+fleche-epinglante	rodeur-elfe	Flèche épinglante	📌	non	tir	ennemi	0	3	1	0	tir ; sans-degats ; effets:entrave	Un tir qui ne blesse pas : touchée, la cible est entravée jusqu'à la fin de son prochain tour.
+repli-elfique	rodeur-elfe	Repli elfique	🏹	non	joueurs	allies	2	combat	0	3		Lui et les alliés à 2 m reculent de 3 m, loin de l'ennemi le plus proche, sans coup d'opportunité.
+oeil-d-elfe	rodeur-elfe	Œil d'elfe	👁️	non	passive	soi	0		0	4	portee:4	Sa portée de tir gagne 4 m.
+esquive	halfelin	Esquive	🌀	oui	joueurs	soi	0	2	1	4	effets:esquive	Jusqu'à son prochain tour, le premier coup ou tir qui le touche est raté sur 4+.
+caillou	halfelin	Caillou	🪨	oui	tir	ennemi	12	2	1	0	jet ; sans-degats ; effets:sans-charge	Un tir qui ne blesse pas, à 12 m : touchée, la cible ne peut pas charger à son prochain tour.
+leurre	halfelin	Leurre	🎎	non	mouvement	case	4	combat	0	0	libre	Un mannequin sur une case libre à 4 m : les ennemis le prennent pour un membre du groupe jusqu'au premier coup qu'il reçoit.
+poivre	halfelin	Poivre	🌶️	non	corps-a-corps	ennemi-contact	1	3	1	-1	effets:malus-toucher	Au lieu de frapper, l'ennemi au contact a -1 pour toucher jusqu'à la fin de son prochain tour.
+ragout	halfelin	Ragoût	🍲	non	joueurs	allies	2	combat	3	1	effets:stat ; stats:SF	Les alliés à 2 m se relèvent s'ils sont à terre et gagnent +1 SF pendant 3 rounds.
+petit-et-vif	halfelin	Petit et vif	🐭	non	passive	soi	0		0	-1	tir-contre:-1	Les tirs contre lui ont -1 pour toucher.
+brume	apprenti-sorcier	Brume	🌫️	oui	joueurs	case	8	3	1	1	vue ; mini:0 ; zone:1	Un nuage de 1 m de rayon autour d'une case vue à 8 m, pendant 1 round : il cache la vue.
+clignement	apprenti-sorcier	Clignement	✴️	oui	mouvement	case	6	3	0	0	deplace ; libre ; vue ; hors-contact	Il se transporte sur une case libre vue à 6 m.
+bulle	apprenti-sorcier	Bulle	🫧	non	joueurs	allie	8	3	1	0	vu ; effets:bulle	Un allié vu à 8 m : la prochaine blessure qu'il subirait avant son prochain tour est annulée.
+lenteur	apprenti-sorcier	Lenteur	🐌	non	joueurs	ennemi	10	3	1	-2	vu ; effets:stat:sans-course ; stats:MV	Un ennemi vu à 10 m : -2 MV et pas de course jusqu'à la fin de son prochain tour.
+permutation	apprenti-sorcier	Permutation	🔄	non	joueurs	unite	8	combat	0	0	vu	Il échange sa place avec un allié ou un ennemi vu à 8 m.
+oeil-des-arcanes	apprenti-sorcier	Œil des arcanes	🔮	non	passive	soi	0		0	0		Il voit à travers la brume et la fumée.
+peau-d-ecailles	guerrier-homme-lezard	Peau d'écailles	🦎	oui	joueurs	soi	0	3	1	1	effets:armure	+1 à sa sauvegarde (6+ sans armure) jusqu'à son prochain tour.
+coup-de-queue	guerrier-homme-lezard	Coup de queue	💥	oui	corps-a-corps	tous	1	3	0	1	recul:1	Au lieu de frapper, chaque ennemi au contact recule de 1 m.
+ruee-des-marais	guerrier-homme-lezard	Ruée des marais	🐊	non	charges	charge	0	3	0	2	bonus:2 ; sauteur	Charge 2 m plus loin, par-dessus les obstacles bas, sans test.
+rugissement	guerrier-homme-lezard	Rugissement	🗯️	non	joueurs	ennemis	4	combat	0	0	actifs	Chaque ennemi à 4 m teste son Sang-froid ; raté, il fuit.
+machoire	guerrier-homme-lezard	Mâchoire	🦷	non	corps-a-corps	aucune	1	combat	0	2	sans-armure	Une attaque de plus à ce coup, qui blesse sur 2+ sans armure.
+regeneration	guerrier-homme-lezard	Régénération	♻️	non	passive	soi	0		0	4		Au début de son tour, sur 4+, il se relève (même sonné) sans perdre la moitié de son mouvement.
+pansement	hospitaliere	Pansement	🩹	oui	joueurs	allie	1	2	0	1	soi	Un allié au contact (ou elle-même) : saignement, poison et entrave disparaissent, et il regagne 1 PV perdu.
+sels	hospitaliere	Sels	🧂	oui	joueurs	allie	2	3	0	0	etats:sonne:fuite	Un allié à 2 m : sonné, il passe à terre ; en fuite, il se reprend aussitôt.
+garrot	hospitaliere	Garrot	🎗️	non	joueurs	allie	2	3	2	0	soi ; effets:garrot	Un allié à 2 m (ou elle-même) : une fois dans les 2 rounds, au lieu d'être mis hors de combat, il reste à terre.
+brancard	hospitaliere	Brancard	🛏️	non	mouvement	allie	1	3	0	4	deplace ; etats:a-terre:sonne	Elle et un allié à terre ou sonné au contact reculent ensemble de 4 m, loin des ennemis, sans coup d'opportunité.
+hopital-de-campagne	hospitaliere	Hôpital de campagne	⛺	non	joueurs	allies	3	combat	0	1		Les alliés à 3 m se relèvent s'ils sont à terre et regagnent 1 PV perdu.
+mains-sures	hospitaliere	Mains sûres	🤲	non	passive	soi	0		0	2		Une fois par round, un allié à 2 m relance un 5 ou un 6 au jet de blessure.
+fiole-de-miasmes	apothicaire	Fiole de miasmes	🧪	oui	tir	case	8	3	2	2	vue ; zone:1	Lancée sur une case vue à 8 m : chacun à 1 m, amis compris, est empoisonné (une touche de Force 2 au début de ses 2 prochains tours).
+elixir-de-vigueur	apothicaire	Élixir de vigueur	⚗️	oui	joueurs	allie	1	3	2	1	soi ; effets:stat ; stats:MV:INI	Un allié au contact (ou lui-même) : +1 MV et +1 INI pendant 2 rounds.
+acide	apothicaire	Acide	🫗	non	tir	ennemi	6	3	0	0	jet ; sans-degats ; effets:sans-armure	Lancé à 6 m : touchée, la cible perd sa sauvegarde d'armure jusqu'à la fin du combat.
+potion-douteuse	apothicaire	Potion douteuse	🍾	non	joueurs	allie	1	3	2	1	soi	Un allié au contact (ou lui-même) boit, puis un D6 : 1 à terre ; 2 ou 3 +1 MV ; 4 ou 5 +1 MÊL ; 6 +1 ATT, pendant 2 rounds.
+gaz-soporifique	apothicaire	Gaz soporifique	😴	non	tir	case	8	combat	0	1	vue ; zone:1 ; pres-ennemi	Un nuage sur une case vue à 8 m : chaque ennemi à 1 m fait un test d'Initiative ; raté, il est sonné.
+nez-fin	apothicaire	Nez fin	👃	non	passive	soi	0		0	0		Les poisons et les gaz ne lui font rien.
+entaille	ecorcheuse	Entaille	🔪	oui	corps-a-corps	aucune	1	2	2	2		Son coup normal ; la première attaque qui blesse fait aussi saigner la cible (Force 2, 2 tours).
+rictus	ecorcheuse	Rictus	😈	oui	joueurs	ennemi	6	3	1	-1	actif	Un ennemi à 6 m teste son Sang-froid ; raté, il ne peut pas la charger et a -1 pour la toucher jusqu'à la fin de son prochain tour.
+elan-sanglant	ecorcheuse	Élan sanglant	🩸	non	charges	charge	0	3	2	2	bonus:2	Charge 2 m plus loin ; à l'arrivée, la cible saigne (Force 2, 2 tours).
+danse-des-lames	ecorcheuse	Danse des lames	🌪️	non	corps-a-corps	tous	1	combat	0	1		Une attaque contre chaque ennemi au contact, au lieu de ses attaques.
+rage-froide	ecorcheuse	Rage froide	🔥	non	joueurs	soi	0	combat	1	1	effets:stat:sans-parade:sans-fuite ; stats:ATT	Jusqu'à son prochain tour, +1 ATT, mais ni parade ni fuite.
+curee	ecorcheuse	Curée	🐺	non	passive	soi	0		0	1		+1 pour toucher un ennemi qui saigne.
+piege-a-loup	ratier	Piège à loup	🪤	oui	mouvement	case	2	3	0	0	libre ; piege	Un piège caché sur une case libre à 2 m : le premier ennemi qui y passe s'arrête et tombe à terre.
+furet	ratier	Furet	🦦	oui	joueurs	ennemi	4	3	1	0	effets:sans-tir	Un ennemi à 4 m, harcelé, ne peut pas tirer à son prochain tour.
+chausse-trappes	ratier	Chausse-trappes	📍	non	mouvement	case	2	3	0	3	libre ; anneau ; surcout:2	3 cases à 2 m : jusqu'à la fin du combat, y entrer coûte 2 m de plus aux ennemis.
+sac-de-rats	ratier	Sac de rats	🐀	non	joueurs	case	4	combat	1	1	vue ; zone:1 ; pres-ennemi ; effets:sans-course:sans-charge	Les ennemis à 1 m d'une case vue à 4 m ne peuvent ni courir ni charger pendant 1 round.
+terrier	ratier	Terrier	🐕	non	joueurs	case	2	combat	0	0	libre	Son terrier arrive sur une case libre à 2 m et combat sous les ordres du joueur dès le tour suivant.
+coureur-d-egouts	ratier	Coureur d'égouts	👣	non	passive	soi	0		0	0		Arbres, ruines, murets et chausse-trappes ne lui coûtent que 1 m.
+pirouette	saltimbanque	Pirouette	🤸	oui	mouvement	case	3	2	0	0	deplace ; libre ; vue ; hors-contact	Un saut de 3 m sans coup d'opportunité, par-dessus un personnage ou un obstacle bas.
+boniment	saltimbanque	Boniment	🎭	oui	joueurs	ennemi	8	3	1	0	effets:provocation	Un ennemi à 8 m est provoqué : à son prochain tour, il ne vise que le saltimbanque s'il le peut.
+chanson-de-marche	saltimbanque	Chanson de marche	🎵	non	joueurs	allies	4	3	2	1	effets:stat ; stats:MV	Les alliés à 4 m : +1 MV pendant 2 rounds.
+couteaux-de-jongleur	saltimbanque	Couteaux de jongleur	🗡️	non	tir	ennemi	6	3	0	0	jet ; tirs:2 ; force:2	Deux couteaux sur un ennemi à 6 m, Force 2.
+couplet-de-courage	saltimbanque	Couplet de courage	🎶	non	joueurs	allies	6	combat	3	0	effets:courage	Les alliés à 6 m réussissent tous leurs tests de Sang-froid pendant 3 rounds.
+insaisissable	saltimbanque	Insaisissable	🃏	non	passive	soi	0		0	0		Les coups d'opportunité contre lui ne touchent pas d'office : ils lancent pour toucher.
+signalement	prevot	Signalement	🔖	oui	joueurs	ennemi	12	2	1	0	vu ; effets:marque	Un ennemi vu à 12 m est marqué : +1 pour le toucher jusqu'au prochain tour des joueurs.
+chaine	prevot	Chaîne	⛓️	oui	tir	ennemi	4	3	0	2	jet ; sans-degats	Un jet de chaîne à 4 m : touchée, la cible est tirée de 2 m vers lui.
+matraque	prevot	Matraque	🏏	non	corps-a-corps	ennemi-contact	1	3	0	0	debout	Une seule attaque ; si elle blesse, la cible est sonnée au lieu du jet de blessure.
+sommation	prevot	Sommation	📜	non	joueurs	ennemi	8	combat	0	0	vu ; troupe ; actif	Un ennemi de la troupe (ni chef ni héros) vu à 8 m teste son Sang-froid ; raté, il se rend : hors de combat.
+menottes	prevot	Menottes	🔗	non	corps-a-corps	ennemi-contact	1	combat	0	0	tombe	Au lieu de frapper, un ennemi à terre ou sonné au contact est mis aux fers : hors de combat.
+oeil-exerce	prevot	Œil exercé	🔎	non	passive	soi	0		0	1		+1 pour blesser un ennemi marqué ou entravé.
+prendre-sur-soi	penitent	Prendre sur soi	✝️	oui	joueurs	allie	2	2	0	0		Un allié à 2 m perd saignement, poison, entrave et marque ; le pénitent les prend à sa place.
+fouet-de-penitence	penitent	Fouet de pénitence	🪢	oui	joueurs	allies	4	3	2	1	effets:stat ; stats:SF	Il subit une touche de Force 2 sans armure ; les alliés à 4 m gagnent +1 SF pendant 2 rounds.
+litanie	penitent	Litanie	📿	non	joueurs	ennemis	3	3	2	-1	effets:stat ; stats:SF	Les ennemis à 3 m : -1 SF pendant 2 rounds.
+penitence-partagee	penitent	Pénitence partagée	💔	non	corps-a-corps	ennemi-contact	1	3	2	2		Au lieu de frapper, lui et l'ennemi au contact saignent (Force 2, 2 tours).
+exaltation	penitent	Exaltation	😇	non	joueurs	soi	0	combat	0	1	effets:stat ; stats:ATT:SF	Il perd 1 PV (il lui en faut 2) ; jusqu'à la fin du combat, +1 ATT et +1 SF.
+dernier-souffle	penitent	Dernier souffle	🌬️	non	passive	soi	0		0	6		Mis hors de combat, il relève les alliés à terre à 6 m, qui gagnent +1 SF jusqu'à la fin du combat.
+murmures	possede	Murmures	👂	oui	joueurs	ennemi	6	3	1	-2	effets:stat ; stats:SF	Un ennemi à 6 m : -2 SF jusqu'à la fin de son prochain tour.
+griffe	possede	Griffe	🐾	oui	corps-a-corps	aucune	1	2	0	0		Ses attaques de ce coup ne peuvent pas être parées.
+bond-de-la-bete	possede	Bond de la bête	🐆	non	mouvement	case	4	3	0	0	deplace ; libre ; vue ; hors-contact	Un saut sur une case libre vue à 4 m, par-dessus les obstacles bas, sans test.
+visions	possede	Visions	🌒	non	joueurs	allie	6	3	1	0	effets:vision	Un allié à 6 m relance son prochain jet pour toucher raté, avant son prochain tour.
+metamorphose	possede	Métamorphose	👹	non	joueurs	soi	0	combat	2	1	effets:bete ; stats:FOR:ATT ; mv:2	Pendant 2 rounds : +1 FOR, +1 ATT, +2 MV ; ni tir ni autre capacité ; les alliés à 2 m ont -1 SF.
+regard-vide	possede	Regard vide	😶	non	passive	soi	0		0	0		Insensible à la peur et au test de seul contre plusieurs.

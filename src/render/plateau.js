@@ -1,10 +1,12 @@
 // Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade,
-// brouillard, pièges), portées, cibles d'une capacité, flèches de charge et de tir, personnages
-// avec leurs effets, et animations simples (déplacement, projectile, coup, texte flottant).
+// barricade, brume, pièges, chausse-trappes, charges de poudre), portées, cibles d'une capacité,
+// flèches de charge et de tir, personnages à la couleur de leur joueur (le champion en grand et
+// cerclé, ses suivants en petit) avec leurs effets, et animations simples.
 // Graphismes de travail : formes simples jusqu'au point de contrôle V1.
 // Aucune règle ici : le plateau dessine ce que l'interface lui donne.
 
 import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '../core/hex.js';
+import { joueursDuGroupe, assombrir, voile } from './couleurs.js';
 
 const COULEURS = {
   sol: '#2a261d',
@@ -47,13 +49,23 @@ const MS_PAR_CASE = 85;
  */
 export function etiquettes(etat) {
   const resultat = new Map();
-  const groupe = etat.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation');
-  for (const u of etat.combattants.filter((c) => c.role === 'invocation')) resultat.set(u.id, 'Ch');
-  const initiales = groupe.map((u) => u.nom[0].toUpperCase());
-  groupe.forEach((u, i) => {
-    const doublon = initiales.filter((x) => x === initiales[i]).length > 1;
-    resultat.set(u.id, doublon ? `${initiales[i]}${i + 1}` : initiales[i]);
+  const groupe = etat.combattants.filter((u) => u.camp === 'joueurs');
+  // Champion : l'initiale de son prénom (deux lettres si un autre champion a la même) ; ses
+  // suivants : la même en minuscule et leur numéro (b1, b2) ; ce qu'il appelle : deux lettres.
+  const champions = groupe.filter((u) => u.role === 'champion');
+  const une = (u) => u.nom[0].toUpperCase();
+  const deux = (u) => une(u) + (u.nom[1] ?? '').toLowerCase();
+  champions.forEach((c, i) => {
+    const code = champions.filter((x) => une(x) === une(c)).length === 1 ? une(c)
+      : champions.filter((x) => deux(x) === deux(c)).length === 1 ? deux(c) : `${une(c)}${i + 1}`;
+    resultat.set(c.id, code);
+    groupe.filter((u) => u.role === 'suivant' && u.champion === c.id).forEach((u, k) => resultat.set(u.id, `${code.toLowerCase()}${k + 1}`));
   });
+  for (const u of groupe.filter((x) => x.role === 'invocation')) resultat.set(u.id, (u.metier ?? u.nom).slice(0, 2));
+  // Sans champion (essais) : l'initiale, numérotée si elle revient.
+  const autres = groupe.filter((u) => !resultat.has(u.id));
+  const initiales = autres.map(une);
+  autres.forEach((u, i) => resultat.set(u.id, initiales.filter((x) => x === initiales[i]).length > 1 ? `${initiales[i]}${i + 1}` : initiales[i]));
   // Ennemis : un code court par type (A, Ar, B, Ch…), puis le numéro quand le type en a plusieurs.
   const codes = new Map();
   const pris = new Set();
@@ -174,7 +186,26 @@ export class Plateau {
         case 'renverse': texte(e.cible, e.ok ? 'Renversé' : 'Tient bon', e.ok ? COULEURS.rouge : COULEURS.survol); t += 350; break;
         case 'piege': texte(e.id, 'Piège !', COULEURS.rouge); t += 400; break;
         case 'saignement': texte(e.id, 'Saigne', COULEURS.rouge); t += 300; break;
-        case 'invocation': texte(e.id, 'Chien !', COULEURS.cibleOk); t += 300; break;
+        case 'invocation': texte(e.id, 'Arrive', COULEURS.cibleOk); t += 300; break;
+        case 'esquive': texte(e.id, e.ok ? 'Esquive' : 'Touché', e.ok ? COULEURS.cibleOk : COULEURS.rouge); t += 250; break;
+        case 'bulle': texte(e.id, 'Bulle', COULEURS.capacite); t += 250; break;
+        case 'garrot': texte(e.id, 'Garrot', COULEURS.cibleOk); t += 250; break;
+        case 'soin': texte(e.id, '+1 PV', COULEURS.cibleOk); t += 200; break;
+        case 'recul': texte(e.id, 'Recule', COULEURS.survol); t += 150; break;
+        case 'potion': texte(e.id, `Potion ${e.de}`, COULEURS.capacite); t += 250; break;
+        case 'permutation': texte(e.id, 'Permute', COULEURS.capacite); texte(e.cible, 'Permute', COULEURS.capacite); t += 300; break;
+        case 'attire': {
+          const duree = (e.chemin.length - 1) * MS_PAR_CASE;
+          if (duree) this.animations.push({ type: 'glisse', id: e.cible, chemin: e.chemin, debut: maintenant + t, duree });
+          texte(e.cible, 'Attiré', COULEURS.cibleTir);
+          t += duree + 150;
+          break;
+        }
+        case 'explosion': {
+          this.animations.push({ type: 'impact', q: e.q, r: e.r, debut: maintenant + t, duree: 500 });
+          t += 500;
+          break;
+        }
         case 'rallie': texte(e.id, 'Se reprend', COULEURS.cibleOk); t += 200; break;
         case 'retour': texte(e.id, 'Revient', COULEURS.cibleOk); t += 300; break;
         case 'terrain': t += 250; break;
@@ -209,7 +240,7 @@ export class Plateau {
           const p = position(e.id);
           const u = etat.combattants.find((c) => c.id === e.id);
           // Le personnage reste visible jusqu'au coup qui le met hors de combat.
-          if (p && t > 0) this.animations.push({ type: 'fantome', ...p, camp: u?.camp, debut: maintenant, duree: t });
+          if (p && t > 0) this.animations.push({ type: 'fantome', ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
           if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
           texte(e.id, 'Hors de combat', COULEURS.rouge);
           t += 350;
@@ -298,9 +329,13 @@ export class Plateau {
       if (carte.acces[cle(c.q, c.r)] === 'echelle') this.echelle(c.q, c.r);
     }
 
-    // Ce que les capacités ont posé : palissades, pièges (vus des joueurs seulement)
+    // Ce que les capacités ont posé : palissades, barricades, chausse-trappes, pièges et charges
+    // de poudre (pièges et charges vus des joueurs seulement)
     for (const m of terrain.murs ?? []) for (const c of m.cases) this.palissade(c.q, c.r);
+    for (const m of terrain.murets ?? []) this.trait(m.q, m.r, COULEURS.planche);
+    for (const c of terrain.chausse ?? []) this.chausseTrappes(c.q, c.r);
     for (const p of terrain.pieges ?? []) this.piege(p.q, p.r);
+    for (const c of terrain.charges ?? []) this.chargeDePoudre(c.q, c.r);
 
     // Portée de déplacement
     for (const [k, n] of portee) {
@@ -321,7 +356,7 @@ export class Plateau {
     const noms = etiquettes(etat);
     for (const u of etat.combattants) {
       if (u.etat === 'hors-de-combat' || u.etat === 'enfui') continue;
-      this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles);
+      this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
     }
 
     // Brouillard par-dessus le terrain et les personnages : on devine à peine ce qui s'y cache.
@@ -335,7 +370,7 @@ export class Plateau {
       else if (a.type === 'corde' && k < 1) this.corde(a);
       else if (a.type === 'impact') this.impact(a, k);
       else if (a.type === 'croix') this.croix(a, k);
-      else if (a.type === 'fantome' && k < 1) this.rond(a.q, a.r, 0.6, a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi);
+      else if (a.type === 'fantome' && k < 1) this.rond(a.q, a.r, 0.6, a.couleur ?? (a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi));
       else if (a.type === 'texte') this.texteFlottant(a, k);
     }
   }
@@ -393,14 +428,19 @@ export class Plateau {
     ctx.stroke();
   }
 
-  personnage(u, vue, maintenant, lettre, regles) {
+  /**
+   * Un personnage. Groupe : la couleur de son joueur ; le champion en grand, cerclé de clair,
+   * ses suivants en petit, ce qu'il appelle encore plus petit, le mannequin en pointillés.
+   */
+  personnage(u, vue, maintenant, lettre, regles, teinte = COULEURS.joueur) {
     const ctx = this.ctx;
     const { x, y } = this.positionAffichee(u, maintenant);
     const t = this.taille;
     const fait = u.tour && (u.tour.bouge || u.tour.tire);
-    const couleur = u.camp === 'joueurs' ? (fait ? COULEURS.joueurFait : COULEURS.joueur) : (fait ? COULEURS.ennemiFait : COULEURS.ennemi);
+    const joueur = u.camp === 'joueurs';
+    const couleur = joueur ? (fait ? assombrir(teinte, 0.42) : teinte) : (fait ? COULEURS.ennemiFait : COULEURS.ennemi);
     const couche = u.etat === 'a-terre' || u.etat === 'sonne';
-    const rayon = u.role === 'invocation' ? 0.46 : 0.6;
+    const rayon = !joueur ? 0.6 : u.leurre ? 0.42 : u.role === 'invocation' ? 0.4 : u.role === 'suivant' ? 0.48 : u.role === 'champion' ? 0.66 : 0.6;
 
     // Anneaux : sélection, cible possible, cible ou personnage touché par une capacité
     if (vue.selection === u.id) this.anneau(x, y, t * 0.86, COULEURS.selection, 2.5);
@@ -411,13 +451,22 @@ export class Plateau {
     if (vue.capacite?.touches?.has(u.id)) this.anneau(x, y, t * 0.8, COULEURS.capacite, 1.5);
 
     ctx.beginPath();
-    if (couche) ctx.ellipse(x, y + t * 0.12, t * (rayon + 0.06), t * 0.36, 0, 0, Math.PI * 2);
+    if (couche) ctx.ellipse(x, y + t * 0.12, t * (rayon + 0.06), t * Math.min(0.36, rayon * 0.6), 0, 0, Math.PI * 2);
     else ctx.arc(x, y, t * rayon, 0, Math.PI * 2);
-    ctx.fillStyle = couleur;
+    ctx.fillStyle = u.leurre ? voile(teinte, 0.3) : couleur;
     ctx.fill();
     if (u.comportement === 'chef' || u.rang === 'chef') this.anneau(x, y, t * 0.6, '#f0d27a', 2);
     else if (u.rang === 'heros') this.anneau(x, y, t * 0.6, '#c9c4b8', 1.5);
-    if (u.role === 'champion') this.anneau(x, y, t * 0.6, COULEURS.champion, 2);
+    if (joueur) {
+      if (u.role === 'champion') {
+        this.anneau(x, y, t * rayon, COULEURS.texte, 3.5);
+        this.anneau(x, y, t * rayon, COULEURS.champion, 2);
+      } else if (u.leurre || u.role === 'invocation') {
+        ctx.setLineDash([2.5, 2]);
+        this.anneau(x, y, t * rayon, u.leurre ? teinte : COULEURS.texte, 1.5);
+        ctx.setLineDash([]);
+      } else this.anneau(x, y, t * rayon, COULEURS.texte, 1.2);
+    }
 
     // Effets en cours : leurs icônes au-dessus du jeton (trois au plus)
     const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
@@ -428,8 +477,9 @@ export class Plateau {
       icones.forEach((icone, i) => ctx.fillText(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, y - t * 0.95));
     }
 
-    ctx.fillStyle = COULEURS.texte;
-    ctx.font = `bold ${Math.max(8, Math.round(t * (lettre.length > 2 ? 0.42 : lettre.length > 1 ? 0.5 : 0.66)))}px system-ui, sans-serif`;
+    ctx.fillStyle = u.leurre ? teinte : COULEURS.texte;
+    const echelle = Math.min(1, rayon / 0.6);
+    ctx.font = `bold ${Math.max(8, Math.round(t * echelle * (lettre.length > 2 ? 0.42 : lettre.length > 1 ? 0.52 : 0.68)))}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(lettre, x, y + 1 + (couche ? t * 0.1 : 0));
@@ -457,6 +507,45 @@ export class Plateau {
       ctx.lineTo(x + dx * t, y + t * 0.55);
     }
     ctx.stroke();
+  }
+
+  /** Chausse-trappes : quelques pointes semées sur la case. */
+  chausseTrappes(q, r) {
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    const t = this.taille;
+    ctx.fillStyle = '#b9b2a2';
+    for (const [dx, dy] of [[-0.3, -0.2], [0.25, -0.28], [0.05, 0.1], [-0.22, 0.32], [0.32, 0.28]]) {
+      ctx.beginPath();
+      ctx.moveTo(x + dx * t, y + dy * t - t * 0.1);
+      ctx.lineTo(x + dx * t + t * 0.09, y + dy * t + t * 0.07);
+      ctx.lineTo(x + dx * t - t * 0.09, y + dy * t + t * 0.07);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  /** Charge de poudre : un baril sombre et sa mèche, vu des joueurs seulement. */
+  chargeDePoudre(q, r) {
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    const t = this.taille;
+    ctx.beginPath();
+    ctx.arc(x, y + t * 0.05, t * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = '#1f1c17';
+    ctx.fill();
+    ctx.strokeStyle = '#e0644f';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + t * 0.15, y - t * 0.25);
+    ctx.quadraticCurveTo(x + t * 0.35, y - t * 0.55, x + t * 0.5, y - t * 0.45);
+    ctx.strokeStyle = '#d8c79a';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + t * 0.5, y - t * 0.45, t * 0.09, 0, Math.PI * 2);
+    ctx.fillStyle = '#f0a03c';
+    ctx.fill();
   }
 
   /** Piège à loup : deux mâchoires dentées, visibles des joueurs seulement. */

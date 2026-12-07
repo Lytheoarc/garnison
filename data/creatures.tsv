@@ -1,2 +1,3 @@
 id	nom	MV	MEL	TIR	FOR	ROB	PV	INI	ATT	SF	equipement	regles
-chien-de-chasse	Chien de chasse	7	3	0	3	3	1	4	1	6	morsure	appelé par la capacité Chien de chasse ; ne compte ni dans les pertes ni pour la déroute
+terrier	Terrier	6	3	0	2	2	1	4	1	6	morsure	appelé par la capacité Terrier ; ne compte ni dans les pertes ni pour la déroute
+leurre	Mannequin	0	0	0	0	2	1	0	0	10		posé par la capacité Leurre ; détruit au premier coup ou tir qui le touche ; n'agit jamais

@@ -29,8 +29,8 @@ function estProie(etat, cible) {
   return cible.etat !== 'debout' || Q.ennemisAuContact(etat, cible).length > 0;
 }
 
-/** Défi : un ennemi provoqué ne vise que le spadassin quand il le peut. */
-const provocateur = (u) => effet(u, 'defi')?.par ?? null;
+/** Provocation (Boniment) : un ennemi provoqué ne vise que le provocateur quand il le peut. */
+const provocateur = (u) => effet(u, 'provocation')?.par ?? null;
 
 function deciderCharge(etat, u, style) {
   const options = Q.ciblesCharge(etat, u);
@@ -155,80 +155,89 @@ export function choisirCibleMelee(etat, u, cibles) {
 // ---------- Capacités du groupe en jeu automatique ----------
 
 const important = (e) => e.rang === 'chef' || e.rang === 'heros';
-const adversairesActifs = (etat, u) => Q.presents(etat, Q.campAdverse(u.camp)).filter(Q.actif);
+const adversairesActifs = (etat, u) => Q.presents(etat, Q.campAdverse(u.camp)).filter((e) => Q.actif(e) && !e.leurre);
 const procheDUnEnnemi = (etat, a, metres) => adversairesActifs(etat, a).some((e) => distance(e, a) <= metres);
 const plusProche = (etat, u, c) => Math.min(99, ...adversairesActifs(etat, u).map((e) => distance(e, c)));
+const menacePour = (etat, a) => Q.auContact(etat, a) || adversairesActifs(etat, a).some((e) => distance(e, a) <= Q.porteeDeCharge(etat, e) + 1);
+const ALTERATIONS = ['saigne', 'poison', 'entrave'];
+const altere = (a) => (a.effets ?? []).some((e) => ALTERATIONS.includes(e.type));
+
+/** Capacités laissées aux joueurs : déplacements, terrain délicat, sacrifices. */
+const LAISSEES = new Set([
+  'grappin', 'galerie', 'clignement', 'pirouette', 'bond-de-la-bete', 'pas-de-l-ombre', 'barricade', 'mur-de-boucliers',
+  'brume', 'permutation', 'repli-elfique', 'fouet-de-penitence', 'potion-douteuse', 'penitence-partagee',
+]);
 
 /** Note d'une capacité pour le groupe : { note, action } ; une note nulle veut dire « pas maintenant ». */
 function noterCapacite(etat, u, def) {
+  if (LAISSEES.has(def.id)) return { note: 0 };
   const c = K.cibles(etat, u, def.id);
-  const action = (extra = {}) => ({ type: 'capacite', id: u.id, capacite: def.id, ...extra });
-  const unite = (id) => Q.combattant(etat, id);
-  const meilleure = (ids, note) => ids.reduce((m, id) => (note(unite(id)) > note(unite(m)) ? id : m), ids[0]);
+  const act = (extra = {}) => ({ type: 'capacite', id: u.id, capacite: def.id, ...extra });
+  const un = (id) => Q.combattant(etat, id);
+  const meilleur = (ids, note) => ids.reduce((m, id) => (note(un(id)) > note(un(m)) ? id : m), ids[0]);
+  const ids = c.ids ?? [];
   switch (def.id) {
-    case 'riposte': {
-      const menace = Q.auContact(etat, u) || adversairesActifs(etat, u).some((e) => distance(e, u) <= Q.porteeDeCharge(etat, e) + 1);
-      return { note: menace ? 5 : 0, action: action() };
+    case 'imposition-des-mains': case 'dernier-sacrement': case 'sels':
+      return { note: ids.length ? 9 : 0, action: act({ cible: ids[0] }) };
+    case 'pansement': case 'prendre-sur-soi': {
+      const besoin = ids.filter((id) => altere(un(id)) || (def.id === 'pansement' && un(id).pv < un(id).profil.PV));
+      return { note: besoin.length ? 6 : 0, action: act({ cible: besoin[0] }) };
     }
-    case 'cri-de-meute': case 'benediction': {
-      const n = c.touches.filter((id) => procheDUnEnnemi(etat, unite(id), 10)).length;
-      return { note: n >= 2 ? n : 0, action: action() };
+    case 'hopital-de-campagne': case 'ragout': {
+      const n = c.touches.filter((id) => un(id).etat === 'a-terre').length;
+      return { note: n ? 4 + 2 * n : 0, action: act() };
     }
-    case 'ralliement': {
-      const fuyards = c.touches.filter((id) => unite(id).fuite).length;
-      return { note: fuyards ? 10 : 0, action: action() };
+    case 'ralliement': return { note: c.touches.length ? 10 : 0, action: act() };
+    case 'manoeuvre': case 'brancard': {
+      const exposes = ids.filter((id) => un(id).etat !== 'debout' || Q.ennemisAuContact(etat, un(id)).filter(Q.actif).length >= 2);
+      return { note: exposes.length ? 4 : 0, action: act({ cible: exposes[0] }) };
     }
-    case 'hurlement': case 'lumiere-aveuglante':
-      return { note: c.touches.length >= 2 ? 2 * c.touches.length : 0, action: action() };
-    case 'imposition-des-mains': case 'dernier-sacrement':
-      return { note: c.ids.length ? 9 : 0, action: action({ cible: c.ids[0] }) };
-    case 'garde': {
-      const exposes = c.ids.filter((id) => Q.auContact(etat, unite(id)));
-      if (!exposes.length) return { note: 0 };
-      return { note: 4, action: action({ cible: meilleure(exposes, (a) => Q.ennemisAuContact(etat, a).length) }) };
+    case 'metamorphose': return { note: Q.auContact(etat, u) || Q.ciblesCharge(etat, u).length ? 5 : 0, action: act() };
+    case 'exaltation': return { note: u.pv >= 2 && Q.auContact(etat, u) ? 4 : 0, action: act() };
+    case 'leurre': case 'terrier': case 'charge-de-poudre': case 'piege-a-loup': case 'chausse-trappes': {
+      if (c.type !== 'cases' || !c.cases.length || !procheDUnEnnemi(etat, u, 12)) return { note: 0 };
+      let lieux = c.cases;
+      if (def.id === 'charge-de-poudre') lieux = lieux.filter((x) => !Q.presents(etat, u.camp).some((a) => distance(a, x) <= K.rayon(def) + 1));
+      if (!lieux.length) return { note: 0 };
+      const lieu = lieux.reduce((m, x) => (plusProche(etat, u, x) < plusProche(etat, u, m) ? x : m));
+      return { note: def.id === 'terrier' ? 6 : 3, action: act({ q: lieu.q, r: lieu.r }) };
     }
-    case 'defi': {
-      if (!c.ids.length || !procheDUnEnnemi(etat, u, 4)) return { note: 0 };
-      return { note: 3, action: action({ cible: meilleure(c.ids, (e) => (important(e) ? 10 : 0) + e.profil.MEL - distance(e, u) * 0.1) }) };
-    }
-    case 'chien-de-chasse': case 'piege-a-loup': {
-      if (!c.cases.length || !procheDUnEnnemi(etat, u, def.id === 'piege-a-loup' ? 10 : 16)) return { note: 0 };
-      const lieu = c.cases.reduce((m, x) => (plusProche(etat, u, x) < plusProche(etat, u, m) ? x : m));
-      return { note: def.id === 'chien-de-chasse' ? 6 : 3, action: action({ q: lieu.q, r: lieu.r }) };
-    }
-    case 'saut-du-loup': case 'charge-ecrasante': {
-      if (!c.ids.length) return { note: 0 };
-      if (def.id === 'saut-du-loup' && Q.ciblesCharge(etat, u).length) return { note: 0 };
-      return { note: 5, action: action({ cible: meilleure(c.ids, (e) => (important(e) ? 3 : 0) - distance(e, u) * 0.1) }) };
-    }
-    case 'tir-vise': case 'fleche-sifflante': case 'fleches-dentelees': {
-      if (!c.ids.length) return { note: 0 };
-      const chance = (e) => Q.detailsTir(etat, u, e, K.optionsDeTir(def)).chance + (important(e) ? 0.2 : 0);
-      const bonus = { 'tir-vise': 3, 'fleche-sifflante': 2, 'fleches-dentelees': 2.5 }[def.id];
-      return { note: bonus, action: action({ cible: meilleure(c.ids, chance) }) };
-    }
-    case 'flechette-de-sommeil': {
-      const vises = c.ids.filter((id) => important(unite(id)));
-      return { note: vises.length ? 4 : 0, action: action({ cible: vises[0] }) };
-    }
-    case 'lacet': {
-      const chargeurs = c.ids.filter((id) => {
-        const e = unite(id);
-        return Q.actif(e) && Q.presents(etat, u.camp).some((a) => distance(a, e) <= Q.porteeDeCharge(etat, e) + 1);
-      });
-      return { note: chargeurs.length ? 3 : 0, action: action({ cible: chargeurs[0] }) };
-    }
-    case 'volee': {
+    case 'gaz-soporifique': case 'sac-de-rats': case 'fiole-de-miasmes': case 'volee': {
+      if (c.type !== 'cases') return { note: 0 };
       let mieux = null;
       for (const x of c.cases) {
-        const n = K.ennemisDeVolee(etat, u, def, x).length;
-        if (!mieux || n > mieux.n) mieux = { n, x };
+        const amis = def.id === 'fiole-de-miasmes' ? K.presentsDansZone(etat, def, x).filter((v) => v.camp === u.camp).length : 0;
+        const score = K.ennemisDansZone(etat, u, def, x).length - 2 * amis;
+        if (!mieux || score > mieux.score) mieux = { score, x };
       }
-      return { note: mieux && mieux.n >= 2 ? 2 * mieux.n : 0, action: mieux && action({ q: mieux.x.q, r: mieux.x.r }) };
+      return { note: mieux && mieux.score >= 2 ? 2 * mieux.score : 0, action: mieux && act({ q: mieux.x.q, r: mieux.x.r }) };
     }
-    default:
-      // Pas de l'ombre, grappin, mur de boucliers, fumigène : laissés aux joueurs.
-      return { note: 0 };
+    default: break;
+  }
+  switch (def.cible) {
+    case 'soi': return { note: menacePour(etat, u) ? 3 : 0, action: act() };
+    case 'allies': {
+      const n = c.touches.filter((id) => procheDUnEnnemi(etat, un(id), 10)).length;
+      return { note: n >= 2 ? n : 0, action: act() };
+    }
+    case 'ennemis': return { note: c.touches.length >= 2 ? 2 * c.touches.length : 0, action: act() };
+    case 'allie': {
+      const exposes = ids.filter((id) => menacePour(etat, un(id)));
+      if (!exposes.length) return { note: 0 };
+      return { note: 3, action: act({ cible: meilleur(exposes, (a) => Q.ennemisAuContact(etat, a).length) }) };
+    }
+    case 'ennemi': {
+      if (!ids.length) return { note: 0 };
+      if (K.a(def, 'tir') || K.a(def, 'jet')) {
+        const chance = (e) => Q.detailsTir(etat, u, e, K.optionsDeTir(def)).chance + (important(e) ? 0.2 : 0);
+        const note = def.limite === 'combat' ? (ids.some((id) => important(un(id))) ? 4 : 0) : 2.5;
+        return { note, action: act({ cible: meilleur(ids, chance) }) };
+      }
+      return { note: 2, action: act({ cible: meilleur(ids, (e) => (important(e) ? 5 : 0) - distance(e, u)) }) };
+    }
+    case 'charge':
+      return { note: ids.length ? 5 : 0, action: act({ cible: meilleur(ids, (e) => (important(e) ? 3 : 0) - distance(e, u) * 0.1) }) };
+    default: return { note: 0 };
   }
 }
 
@@ -251,17 +260,24 @@ export function deciderCoup(etat, u, choix) {
   const cible = choisirCibleMelee(etat, u, cibles);
   for (const id of choix.capacites ?? []) {
     const def = K.definition(etat, id);
-    const ok = {
-      'lame-dansante': cibles.length >= 2,
-      'coup-de-bouclier': cibles.length >= 2 && cible.etat === 'debout',
-      'croc-en-jambe': cible.etat === 'debout',
-      'coup-au-coeur': important(cible) || cible.profil.ROB >= 4,
-      frenesie: true,
-      chatiment: true,
+    const permises = def.cible === 'ennemi-contact' ? K.cibles(etat, u, id).ids : null;
+    if (permises && !permises.length) continue;
+    const visee = permises && !permises.includes(cible.id) ? Q.combattant(etat, permises[0]) : cible;
+    const utile = {
+      'danse-des-lames': cibles.length >= 2,
+      'coup-de-queue': cibles.length >= 2,
+      'coup-de-bouclier': cibles.length >= 2,
+      poivre: cibles.length >= 2,
+      menottes: true,
+      matraque: true,
+      entaille: true,
+      'pic-perce-armure': Q.sauvegardeBase(etat, visee) != null,
+      chatiment: important(visee),
+      machoire: important(visee) || cibles.length === 1,
+      griffe: Q.parade(etat, visee).peut,
     }[id];
-    if (!ok) continue;
-    if (def.cible === 'ennemi-contact' && !K.cibles(etat, u, id).ids.includes(cible.id)) continue;
-    return { cible: cible.id, capacite: id };
+    if (!utile) continue;
+    return def.cible === 'tous' ? { capacite: id } : { cible: visee.id, capacite: id };
   }
   return { cible: cible.id };
 }

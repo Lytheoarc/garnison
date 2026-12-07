@@ -183,11 +183,11 @@ export function creerMission(donnees, options = {}) {
 
   const { carte, bandes } = genererCarte(t, { cote: coteDeCarte(donnees.generationCartes, nombre), ...m.carte }, regles);
 
-  // Archétypes tirés sans doublon tant que possible : les champions d'abord (un archétype demandé
-  // est pris tel quel), puis les suivants dans un autre sac.
+  // Archétypes tirés sans doublon tant que possible : les champions d'abord parmi les classes à
+  // capacités (un archétype demandé est pris tel quel), puis les suivants parmi tous les archétypes.
   const sacs = { champions: [], suivants: [] };
   const tirer = (nom) => {
-    if (!sacs[nom].length) sacs[nom] = [...pool];
+    if (!sacs[nom].length) sacs[nom] = nom === 'suivants' ? [...donnees.archetypes] : [...pool];
     return sacs[nom].splice(t.entre(0, sacs[nom].length - 1), 1)[0];
   };
   const archetypes = [];

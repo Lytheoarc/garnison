@@ -5,6 +5,7 @@
 import { NOMS_PHASES } from '../core/combat.js';
 import { texteMods } from '../core/effets.js';
 import { CAMPS, resumeIssue } from './textes.js';
+import { joueursDuGroupe } from '../render/couleurs.js';
 
 const ICONES = {
   marche: '🥾', course: '🏃', charge: '⚡', desengagement: '↩️', escalade: '🧗', saut: '⤵️', chute: '🪨',
@@ -13,8 +14,13 @@ const ICONES = {
   fuite: '🏳️', ralliement: '🚩', seul: '😨', enfui: '🚪', deroute: '🏳️', ordre: '⚖️', choix: '👉',
   repli: '↩️', console: '🛠️', victoire: '🏆', defaite: '☠️', refus: '⛔', jet: '🎲',
   capacite: '✨', fin: '⌛', garde: '🛡️', riposte: '🤺', piege: '🪤', saigne: '🩸', chien: '🐕', hurlement: '🌕',
-  mur: '🧱', brouillard: '🌫️', retour: '🕯️', repousse: '🔨',
+  mur: '🧱', brouillard: '🌫️', retour: '🕯️', repousse: '🔨', esquive: '💨', bulle: '🫧', garrot: '🩹', soin: '❤️',
+  attire: '⛓️', recul: '↩️', permutation: '🔀', explosion: '💥', potion: '🧪', poison: '☠️', touche: '💥',
+  muret: '🪵', chausse: '📍', charge: '💣', nuage: '☁️',
 };
+
+/** Icônes des déplacements particuliers des capacités. */
+const MODES = { grappin: '🪝', ombre: '💨', galerie: '⛏️', clignement: '🌀', saut: '🤸', brancard: '🛏️' };
 
 const ETATS_COURTS = { 'a-terre': `${ICONES.aTerre} À terre`, sonne: `${ICONES.sonne} Sonné`, 'hors-de-combat': `${ICONES.horsDeCombat} Hors de combat` };
 
@@ -29,15 +35,19 @@ const nomCapacite = (etat, id) => {
   return def ? `${def.icone} <b class="j-capacite">${echapper(def.nom)}</b>` : echapper(id);
 };
 
+/** Le nom d'un personnage, à la couleur de son joueur pour le groupe. */
 function nom(etat, id) {
   const u = etat.combattants.find((c) => c.id === id);
-  return u ? `<b class="${u.camp}">${echapper(u.nom)}</b>` : echapper(id);
+  if (!u) return echapper(id);
+  const couleur = u.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null;
+  return `<b class="${u.camp}"${couleur ? ` style="--joueur-couleur: ${couleur}"` : ''}>${echapper(u.nom)}</b>`;
 }
 
 /** Les étapes d'une attaque : toucher, parade, blesser, armure. */
 function etapesAttaque(e) {
   const morceaux = [];
   if (e.toucher?.auto) morceaux.push(`${ICONES.toucher} d'office`);
+  else if (e.toucher?.relance) morceaux.push(`${ICONES.toucher}${e.toucher.seuil}+ ${de(e.toucher.de, false)} relance ${de(e.toucher.relance, e.toucher.ok)}`);
   else if (e.toucher) morceaux.push(`${ICONES.toucher}${e.toucher.seuil}+ ${de(e.toucher.de, e.toucher.ok)}`);
   if (e.parade) morceaux.push(`${ICONES.parade} ${e.parade.des.map((d, i) => de(d, i === e.parade.des.length - 1 ? e.parade.ok : false)).join('')}${e.parade.ok ? ' paré' : ''}`);
   if (e.blesser?.impossible) morceaux.push(`${ICONES.blesser} impossible`);
@@ -108,9 +118,9 @@ export class Journal {
         this.phase = NOMS_PHASES[e.phase];
         return;
       case 'deplacement':
-        if (e.mode === 'charge' || e.mode === 'fuite') return;
-        if (e.mode === 'grappin' || e.mode === 'ombre') {
-          this.ligne(`${e.mode === 'grappin' ? '🪝' : '💨'} ${n(e.id)} ${e.metres} m`, 'j-discret');
+        if (e.mode === 'charge' || e.mode === 'fuite' || e.mode === 'recul') return;
+        if (MODES[e.mode]) {
+          this.ligne(`${MODES[e.mode]} ${n(e.id)} ${e.metres} m`, 'j-discret');
           return;
         }
         this.ligne(`${e.mode === 'course' ? ICONES.course : ICONES.marche} ${n(e.id)} ${e.metres} m`, 'j-discret');
@@ -152,7 +162,16 @@ export class Journal {
         return;
       }
       case 'terrain': {
-        const texte = { mur: `${ICONES.mur} ${n(e.par)} dresse une palissade de ${e.cases.length} case${e.cases.length > 1 ? 's' : ''}`, brouillard: `${ICONES.brouillard} Un nuage de fumée couvre ${e.cases.length} cases`, piege: `${ICONES.piege} ${n(e.par)} pose un piège` }[e.nature];
+        const k = e.cases.length;
+        const texte = {
+          mur: `${ICONES.mur} ${n(e.par)} dresse une palissade de ${k} case${k > 1 ? 's' : ''}`,
+          brouillard: `${ICONES.brouillard} La brume couvre ${k} cases`,
+          piege: `${ICONES.piege} ${n(e.par)} pose un piège`,
+          muret: `${ICONES.muret} ${n(e.par)} dresse une barricade`,
+          chausse: `${ICONES.chausse} ${n(e.par)} sème des chausse-trappes sur ${k} cases`,
+          charge: `${ICONES.charge} ${n(e.par)} pose une charge de poudre, qui sautera au prochain round`,
+          nuage: `${ICONES.nuage} Un nuage couvre ${k} cases`,
+        }[e.nature] ?? `${ICONES.capacite} ${e.nature}`;
         this.ligne(texte, 'j-discret');
         return;
       }
@@ -174,11 +193,45 @@ export class Journal {
       case 'repousse':
         this.ligne(`${ICONES.repousse} ${n(e.id)} repousse ${n(e.cible)} de ${e.chemin.length - 1} m`, 'j-discret');
         return;
-      case 'saignement':
-        this.derniere = { cible: e.id, li: this.ligne(`${ICONES.saigne} ${n(e.id)} saigne · F${e.force} ${ICONES.blesser}${e.seuil ?? '-'}+ ${de(e.de, e.ok)}${e.restant ? '' : ' <span class="j-petit">(dernier tour)</span>'}`) };
+      case 'saignement': {
+        const poison = e.nature === 'poison';
+        this.derniere = { cible: e.id, li: this.ligne(`${poison ? ICONES.poison : ICONES.saigne} ${n(e.id)} ${poison ? 'souffre du poison' : 'saigne'} · F${e.force} ${ICONES.blesser}${e.seuil ?? '-'}+ ${de(e.de, e.ok)}${e.restant ? '' : ' <span class="j-petit">(dernier tour)</span>'}`) };
         return;
-      case 'invocation':
-        this.ligne(`${ICONES.chien} ${n(e.id)} arrive`, 'j-fort');
+      }
+      case 'invocation': {
+        const u = etat.combattants.find((c) => c.id === e.id);
+        this.ligne(`${u?.leurre ? '🎭' : u?.archetype === 'terrier' ? '🐀' : ICONES.chien} ${n(e.id)} arrive`, 'j-fort');
+        return;
+      }
+      case 'esquive':
+        this.ligne(`${ICONES.esquive} ${n(e.id)} esquive · ${e.seuil}+ ${de(e.de, e.ok)}${e.ok ? '' : ' touché quand même'}`);
+        return;
+      case 'bulle':
+        this.ligne(`${ICONES.bulle} La bulle de ${n(e.id)} absorbe la blessure`, 'j-fort');
+        return;
+      case 'garrot':
+        this.ligne(`${ICONES.garrot} Garrot : ${n(e.id)} reste <b class="j-etat">${ETATS_COURTS['a-terre']}</b> au lieu de tomber`, 'j-fort');
+        return;
+      case 'soin':
+        this.ligne(`${ICONES.soin} ${n(e.id)} récupère 1 PV · PV ${e.pv}`);
+        return;
+      case 'attire':
+        this.ligne(`${ICONES.attire} ${n(e.id)} attire ${n(e.cible)} de ${e.chemin.length - 1} m`, 'j-discret');
+        return;
+      case 'recul':
+        this.ligne(`${ICONES.recul} ${n(e.id)} recule`, 'j-discret');
+        return;
+      case 'permutation':
+        this.ligne(`${ICONES.permutation} ${n(e.id)} et ${n(e.cible)} échangent leurs places`);
+        return;
+      case 'explosion':
+        this.ligne(`${ICONES.explosion} La charge de poudre de ${n(e.par)} explose`, 'j-fort');
+        return;
+      case 'potion':
+        this.ligne(`${ICONES.potion} Potion douteuse pour ${n(e.id)} : ${de(e.de, e.de > 1)}${e.de === 1 ? ' il tombe à terre' : ''}`);
+        return;
+      case 'touche':
+        this.derniere = { cible: e.id, li: this.ligne(`${ICONES.touche} ${n(e.id)} encaisse une touche F${e.force}${e.source ? ` <span class="j-petit">${echapper(capacite(etat, e.source)?.nom ?? '')}</span>` : ''} · ${etapesAttaque(e)}`) };
         return;
       case 'rallie':
         this.ligne(`${ICONES.ralliement} ${n(e.id)} se reprend`);
@@ -190,12 +243,14 @@ export class Journal {
         this.ligne(`${ICONES.desengagement} ${n(e.id)} se désengage`, 'j-fort');
         return;
       case 'test': {
-        const icone = { escalade: ICONES.escalade, saut: ICONES.saut, ralliement: ICONES.ralliement, seul: ICONES.seul, hurlement: ICONES.hurlement }[e.nature] ?? ICONES.jet;
-        const quoi = { escalade: 'escalade', saut: 'saute', ralliement: 'ralliement', seul: 'seul contre plusieurs', hurlement: 'face au hurlement' }[e.nature] ?? e.nature;
-        const relance = e.relance ? ` · vétéran, relance ${e.relance.map((d) => de(d)).join('')}` : '';
-        const jet = e.des.length === 1
-          ? `INI ${e.seuil} ${de(e.des[0], e.reussi)}`
-          : `SF ${e.seuil} ${e.des.map((d) => de(d)).join('')}${relance} = ${de(e.total, e.reussi)}`;
+        const icone = { escalade: ICONES.escalade, saut: ICONES.saut, ralliement: ICONES.ralliement, seul: ICONES.seul, peur: ICONES.hurlement, regeneration: '🦎', gaz: '😴', sommation: '⚖️' }[e.nature] ?? ICONES.jet;
+        const quoi = { escalade: 'escalade', saut: 'saute', ralliement: 'ralliement', seul: 'seul contre plusieurs', peur: 'face à la peur', regeneration: 'se régénère', gaz: 'retient son souffle', sommation: 'face à la sommation' }[e.nature] ?? e.nature;
+        const relance = e.relance ? ` · relance ${e.relance.map((d) => de(d)).join('')}` : '';
+        let jet;
+        if (e.courage) jet = 'porté par le courage, réussi d\'office';
+        else if (e.auDessus) jet = `${e.seuil}+ ${de(e.des[0], e.reussi)}`;
+        else if (e.des.length === 1) jet = `INI ${e.seuil} ${de(e.des[0], e.reussi)}`;
+        else jet = `SF ${e.seuil} ${e.des.map((d) => de(d)).join('')}${relance} = ${de(e.total, e.reussi)}`;
         this.ligne(`${icone} ${n(e.id)} ${quoi} · ${jet}`);
         return;
       }
@@ -225,6 +280,14 @@ export class Journal {
         return;
       }
       case 'hors-de-combat':
+        if (e.raison === 'leurre') {
+          this.suite(e.id, '→ le mannequin vole en éclats');
+          return;
+        }
+        if (e.raison === 'se rend' || e.raison === 'mis aux fers') {
+          this.ligne(`${ICONES.horsDeCombat} ${n(e.id)} ${e.raison === 'se rend' ? 'se rend' : 'est mis aux fers'}`, 'j-fort');
+          return;
+        }
         if (this.derniere?.cible === e.id && this.derniere.horsDeCombat) return;
         this.suite(e.id, `→ <b class="j-etat">${ETATS_COURTS['hors-de-combat']}</b>`);
         if (this.derniere?.cible === e.id) this.derniere.horsDeCombat = true;
@@ -246,7 +309,7 @@ export class Journal {
         this.ligne(`${ICONES.enfui} ${n(e.id)} quitte le champ de bataille`);
         return;
       case 'deroute':
-        this.ligne(`${ICONES.deroute} Déroute ${e.camp === 'ennemis' ? 'des ennemis' : 'du groupe'} · ${e.pertes}/${e.effectif} pertes · SF ${e.seuil} de ${n(e.meneur)} ${e.des.map((d) => de(d)).join('')}${e.relance ? ` · vétéran, relance ${e.relance.map((d) => de(d)).join('')}` : ''} = ${de(e.total, e.reussi)} · ${e.reussi ? 'ils tiennent' : 'ils fuient'}`, 'j-fort');
+        this.ligne(`${ICONES.deroute} Déroute ${e.camp === 'ennemis' ? 'des ennemis' : 'du groupe'} · ${e.pertes}/${e.effectif} pertes · SF ${e.seuil} de ${n(e.meneur)} ${e.des.map((d) => de(d)).join('')}${e.relance ? ` · relance ${e.relance.map((d) => de(d)).join('')}` : ''} = ${de(e.total, e.reussi)} · ${e.reussi ? 'ils tiennent' : 'ils fuient'}`, 'j-fort');
         return;
       case 'ordre': {
         const egalites = e.departages.map((d) => d.ids.map((id, i) => `${n(id)} ${d.des[i].map((x) => de(x)).join('')}`).join(', ')).join(' ; ');

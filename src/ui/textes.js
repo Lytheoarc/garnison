@@ -72,9 +72,22 @@ export function descriptionCase(etat, q, r) {
   if (vue.brouillard?.has(`${q},${r}`)) lignes.push('<strong>Fumée</strong> : personne ne voit à travers ni ne tire dedans, sauf au contact.');
   const piege = Q.piegeSur(etat, q, r);
   if (piege) lignes.push('<strong>Piège à loup</strong> : caché aux ennemis ; le premier qui y passe s\'arrête et tombe à terre.');
+  const chausse = (etat.terrain?.chausse ?? []).find((c) => c.q === q && c.r === r);
+  if (chausse) lignes.push(`<strong>Chausse-trappes</strong> : ${chausse.surcout} m de plus pour les ennemis qui la traversent.`);
+  if ((etat.terrain?.charges ?? []).some((c) => c.q === q && c.r === r)) lignes.push('<strong>Charge de poudre</strong> : saute au début du prochain tour des joueurs, une touche à chacun à 1 m, amis compris.');
   const finTerrain = [...(etat.terrain?.murs ?? []), ...(etat.terrain?.brouillard ?? [])].find((o) => o.cases.some((c) => c.q === q && c.r === r))?.fin;
   if (finTerrain) lignes.push(`<span class="discret">Disparaît au début du ${finTerrain.camp === 'joueurs' ? 'tour des joueurs' : 'tour des ennemis'} du round ${finTerrain.round}.</span>`);
   return lignes;
+}
+
+/** La limite d'une capacité : « recharge 3 rounds », « une fois par combat », « 3 fois par combat (encore 2) ». */
+export function texteLimite(def, c = null) {
+  if (def.limite === 'combat') {
+    const fois = def.fois ?? 1;
+    if (fois === 1) return 'une fois par combat';
+    return `${fois} fois par combat${c ? ` (encore ${Math.max(0, fois - (c.utilisations ?? 0))})` : ''}`;
+  }
+  return def.limite ? `recharge ${def.limite} rounds` : '';
 }
 
 /** Où en est une capacité d'un champion, en quelques mots. */
@@ -94,12 +107,30 @@ export function texteEffet(etat, e) {
   const fin = e.fin ? `, jusqu'au début du ${e.fin.camp === 'joueurs' ? 'tour des joueurs' : 'tour des ennemis'} du round ${e.fin.round}` : '';
   const quoi = {
     stat: texteMods(e.mods),
-    riposte: 'une parade de plus, et chaque coup paré en rend un',
     marque: 'marqué : +1 pour le toucher, au tir comme au corps à corps',
-    defi: `provoqué par ${qui(e.par)} : ne vise que lui s'il le peut`,
+    provocation: `provoqué par ${qui(e.par)} : ne vise que lui s'il le peut`,
     garde: `gardé par ${qui(e.par)}`,
     entrave: 'entravé : ne bouge ni ne charge',
     saigne: `saigne : une touche de Force ${e.force} au début de ses ${e.restant} prochains tours`,
+    poison: `empoisonné : une touche de Force ${e.force} au début de ses ${e.restant} prochains tours`,
+    'relance-sf': 'relance son prochain test de Sang-froid raté',
+    'malus-toucher': `${e.valeur} pour toucher`,
+    armure: `armure meilleure de ${e.valeur}`,
+    inebranlable: 'ni renversé ni repoussé',
+    camoufle: `camouflé : ni visé ni chargé à plus de ${e.valeur ?? 6} m`,
+    esquive: `esquive le premier coup ou tir qui le touche sur ${e.valeur ?? 4}+`,
+    'sans-charge': 'ne peut pas charger',
+    'sans-course': 'ne peut pas courir',
+    'sans-tir': 'harcelé : ne peut pas tirer',
+    'sans-armure': 'armure rongée : aucune sauvegarde',
+    'sans-parade': 'ne pare plus',
+    'sans-fuite': 'ne fuit pas, ignore le seul contre plusieurs',
+    bulle: 'la prochaine blessure est annulée',
+    effroi: `effrayé par ${qui(e.par)} : ne la charge pas, -1 pour la toucher`,
+    garrot: 'mis hors de combat, il reste à terre (une fois)',
+    courage: 'réussit d\'office ses tests de Sang-froid',
+    vision: 'relance son prochain jet pour toucher raté',
+    bete: 'métamorphosé : ne tire pas, n\'utilise pas ses autres capacités',
   }[e.type] ?? e.type;
   return `${nom} : ${quoi}${fin}`;
 }

@@ -13,10 +13,11 @@ import { deciderCoup } from '../core/ia.js';
 import { archetypesDeChampion, preparerRegles } from '../core/mission.js';
 import { SessionLocale } from '../net/session-locale.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
+import { joueursDuGroupe } from '../render/couleurs.js';
 import { ConsoleDeDeveloppement } from './console.js';
 import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
-import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase, etatCapacite } from './textes.js';
+import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase, etatCapacite, texteLimite } from './textes.js';
 
 const CLE_SAUVEGARDE = 'garnison-combat';
 const MOI = 'j1'; // en local, un seul joueur mène tout le groupe ; le réseau arrive à l'étape 7
@@ -200,9 +201,17 @@ function vueCapacite(etat) {
   const vue = { unites: c.unites, cases: [...c.cases.values()], touches: c.touches, zone: [] };
   if (ui.survol && c.cases.has(cle(ui.survol.q, ui.survol.r))) {
     vue.zone = K.zone(etat, c.u, c.def, ui.survol);
-    if (c.def.id === 'volee') vue.touches = new Set(K.ennemisDeVolee(etat, c.u, c.def, ui.survol).map((e) => e.id));
+    const touches = touchesDeZone(etat, c.u, c.def, ui.survol);
+    if (touches) vue.touches = new Set(touches.map((e) => e.id));
   }
   return vue;
+}
+
+/** Ceux qu'une capacité de zone toucherait autour de la case visée (amis compris pour les fioles et la poudre). */
+function touchesDeZone(etat, u, def, c) {
+  if (['fiole-de-miasmes', 'charge-de-poudre'].includes(def.id)) return K.presentsDansZone(etat, def, c);
+  if (['volee', 'gaz-soporifique', 'sac-de-rats'].includes(def.id)) return K.ennemisDansZone(etat, u, def, c);
+  return null;
 }
 
 function construireVue() {
@@ -234,7 +243,7 @@ function lignesCorps(etat, u, cible, premierRound, options = {}, attaquesEnPlus 
   const p = Q.parade(etat, cible);
   const n = options.uneSeule ? 1 : Q.nombreAttaques(etat, u) + attaquesEnPlus;
   return [
-    `Toucher ${seuil(d.toucher)}${p.peut && d.toucher !== 'auto' && p.restantes > 0 ? ', la cible peut parer' : ''}`,
+    `Toucher ${seuil(d.toucher)}${p.peut && d.toucher !== 'auto' && p.restantes > 0 && !options.imparable ? ', la cible peut parer' : ''}`,
     `Blesser ${seuil(d.blesser)}`,
     `Armure : ${armure(d.sauvegarde)}`,
     `<strong>Chance de blesser : ${pct(d.chance)}</strong> par attaque (${n} attaque${n > 1 ? 's' : ''}, ${arme.nom.toLowerCase()})${cible.etat === 'a-terre' ? ', une blessure le met hors de combat' : ''}`,
@@ -250,22 +259,28 @@ function infobulleCapacite(etat) {
   if (c.cibles.type === 'unites') {
     if (!cible || !c.unites.has(cible.id)) return [...lignes, 'Cliquez une cible entourée de violet. Clic droit ou Échap : annuler.'];
     lignes.push(`Sur ${cible.nom}`);
-    if (['tir-vise', 'fleche-sifflante', 'fleches-dentelees', 'flechette-de-sommeil'].includes(c.def.id)) {
+    if (K.a(c.def, 'tir') || K.a(c.def, 'jet')) {
       const d = Q.detailsTir(etat, c.u, cible, K.optionsDeTir(c.def));
-      const mods = d.modificateurs.length ? ` (${d.modificateurs.map((m) => `${m.raison} ${m.valeur > 0 ? '+' : ''}${m.valeur}`).join(', ')})` : '';
-      lignes.push(`${d.distance} m · toucher ${seuil(d.seuil)}${mods}`);
-      if (d.arme) lignes.push(`Blesser ${seuil(d.blesser)} · armure : ${armure(d.sauvegarde)}`, `<strong>Chance de blesser : ${pct(d.chance)}</strong>`);
-    } else if (c.def.id === 'saut-du-loup' || c.def.id === 'charge-ecrasante') {
-      const a = Q.analyseCharge(etat, c.u, cible, c.def.id === 'saut-du-loup' ? { bonus: c.def.valeur, sauteur: true } : {});
+      const mods = d.modificateurs?.length ? ` (${d.modificateurs.map((m) => `${m.raison} ${m.valeur > 0 ? '+' : ''}${m.valeur}`).join(', ')})` : '';
+      if (d.impossible) lignes.push(`Impossible : ${d.impossible}`);
+      else {
+        lignes.push(`${d.distance} m · toucher ${seuil(d.seuil)}${mods}${d.tirs > 1 ? ` · ${d.tirs} tirs` : ''}`);
+        if (K.a(c.def, 'sans-degats')) lignes.push('Sans dégâts : touchée, la cible subit l\'effet.');
+        else lignes.push(`Blesser ${seuil(d.blesser)} · armure : ${armure(d.sauvegarde)}`, `<strong>Chance de blesser : ${pct(d.chance)}</strong>`);
+      }
+    } else if (c.def.cible === 'charge') {
+      const a = Q.analyseCharge(etat, c.u, cible, { bonus: K.nb(c.def, 'bonus'), sauteur: K.a(c.def, 'sauteur') });
       if (a.possible) lignes.push(`${a.metres} m sur ${a.portee} possibles`, ...lignesCorps(etat, c.u, cible, true));
     }
   } else if (c.cibles.type === 'cases') {
     if (!k || !c.cases.has(k)) return [...lignes, 'Cliquez une case violette. Clic droit ou Échap : annuler.'];
-    if (c.def.id === 'volee') {
-      const touches = K.ennemisDeVolee(etat, c.u, c.def, ui.survol);
-      lignes.push(`${touches.length} ennemi${touches.length > 1 ? 's' : ''} sous la volée : ${touches.map((e) => e.nom).join(', ') || 'aucun'}`);
-    } else if (c.def.id === 'mur-de-boucliers') lignes.push(`Palissade de ${K.zone(etat, c.u, c.def, ui.survol).length} cases`);
-    else lignes.push('Cliquez pour confirmer.');
+    const touches = touchesDeZone(etat, c.u, c.def, ui.survol);
+    if (touches) {
+      const amis = touches.filter((x) => x.camp === c.u.camp).length;
+      lignes.push(`${touches.length} personnage${touches.length > 1 ? 's' : ''} dans la zone : ${touches.map((x) => x.nom).join(', ') || 'aucun'}`);
+      if (amis) lignes.push(`<strong>Attention : ${amis} allié${amis > 1 ? 's' : ''} dedans.</strong>`);
+    } else if (K.a(c.def, 'anneau')) lignes.push(`${c.def.id === 'mur-de-boucliers' ? 'Palissade' : 'Chausse-trappes'} sur ${K.zone(etat, c.u, c.def, ui.survol).length} cases`);
+    lignes.push('Cliquez pour confirmer.');
   } else {
     const n = c.cibles.touches.length;
     lignes.push(`${n} personnage${n > 1 ? 's' : ''} touché${n > 1 ? 's' : ''} (entourés de violet).`, `Cliquez ${c.u.nom} ou la capacité pour confirmer.`);
@@ -315,8 +330,10 @@ function contenuInfobulle(etat) {
   const u = combattantSur(etat, ui.survol);
   if (u) {
     const etatTexte = u.fuite ? 'En fuite' : ETATS[u.etat];
-    const role = u.role === 'champion' ? 'Champion · ' : u.role === 'suivant' ? 'Suivant · ' : u.rang && u.rang !== 'troupe' ? `${RANGS[u.rang][0].toUpperCase()}${RANGS[u.rang].slice(1)} · ` : '';
-    lignes.push(`<strong>${u.nom}${u.surnom ? ` ${u.surnom}` : ''}</strong>`, `${role}${u.metier} · ${etatTexte} · PV ${u.pv}/${u.profil.PV}`);
+    const role = u.rang && u.rang !== 'troupe' ? `${RANGS[u.rang][0].toUpperCase()}${RANGS[u.rang].slice(1)} · ` : '';
+    lignes.push(`<strong>${u.nom}${u.surnom ? ` ${u.surnom}` : ''}</strong>`);
+    if (u.camp === 'joueurs') lignes.push(appartenance(etat, u));
+    lignes.push(`${role}${u.metier} · ${etatTexte} · PV ${u.pv}/${u.profil.PV}`);
     for (const e of u.effets ?? []) {
       const def = definition(etat, e.source);
       if (def) lignes.push(`<span class="discret">${def.icone} ${def.nom}</span>`);
@@ -371,6 +388,14 @@ const LETTRES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
 const NOMS_CARAC = { MEL: 'MÊL' };
 
 /** Petite rangée des capacités d'un champion dans sa fiche du groupe. */
+/** « Joueur 2 · suivant de Bertold », dans la couleur du joueur. */
+function appartenance(etat, u) {
+  const j = joueursDuGroupe(etat).get(u.id);
+  const champion = u.champion ? Q.combattant(etat, u.champion) : null;
+  const role = { champion: 'champion', suivant: `suivant de ${champion?.nom ?? '?'}`, invocation: `appelé par ${champion?.nom ?? '?'}` }[u.role] ?? '';
+  return `<span class="joueur-de" style="--joueur-couleur: ${j?.couleur}">● ${j?.nom ?? 'Groupe'}</span>${role ? ` · ${role}` : ''}`;
+}
+
 function rangeeCapacites(etat, u) {
   return u.capacites.map((c) => {
     const def = definition(etat, c.id);
@@ -384,6 +409,7 @@ function rangeeCapacites(etat, u) {
 function fiche(etat, u, etiquette) {
   const li = document.createElement('li');
   li.className = `fiche ${u.camp}${u.role ? ` ${u.role}` : ''}`;
+  if (u.camp === 'joueurs') li.style.setProperty('--joueur-couleur', joueursDuGroupe(etat).get(u.id)?.couleur);
   if (!Q.surCarte(u)) li.classList.add('hors');
   if (u.id === ui.selection) li.classList.add('choisie');
   if (u.camp === 'joueurs' && peutAgir(etat, u)) li.classList.add('a-agir');
@@ -405,7 +431,7 @@ function fiche(etat, u, etiquette) {
   }).join(' ');
   const equipement = u.equipement.map((id) => etat.regles.armes[id]?.nom ?? etat.regles.armures[id]?.nom ?? id).join(', ');
   const rang = u.rang && u.rang !== 'troupe' ? `<span class="rang">${RANGS[u.rang]}</span> · ` : '';
-  const role = u.role === 'champion' ? '<span class="rang">champion</span> · ' : u.role === 'invocation' ? '<span class="rang">appelé</span> · ' : '';
+  const role = u.camp === 'joueurs' && u.role ? `${appartenance(etat, u)} · ` : '';
   li.innerHTML = `
     <div class="fiche-tete"><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>
     <div class="discret">${role}${rang}${u.metier} · <span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div>
@@ -453,7 +479,8 @@ function afficherBarre(etat) {
   const noms = etiquettes(etat);
   const tete = document.createElement('div');
   tete.className = 'barre-tete';
-  tete.innerHTML = `<span class="pastille joueurs">${noms.get(u.id)}</span><div><strong>${u.nom}</strong><br><span class="discret">${u.metier}${Q.surCarte(u) ? '' : ' · hors de combat'}</span></div>`;
+  tete.style.setProperty('--joueur-couleur', joueursDuGroupe(etat).get(u.id)?.couleur);
+  tete.innerHTML = `<span class="pastille joueurs">${noms.get(u.id)}</span><div><strong>${u.nom}</strong><br><span class="discret">${joueursDuGroupe(etat).get(u.id)?.nom} · ${u.metier}${Q.surCarte(u) ? '' : ' · hors de combat'}</span></div>`;
   tete.title = 'Double clic : fiche complète';
   tete.addEventListener('click', () => { if (Q.surCarte(u)) { ui.selection = u.id; rafraichir(); } });
   tete.addEventListener('dblclick', () => ouvrirFiche(u.id));
@@ -479,7 +506,7 @@ function afficherBulleBarre(bouton) {
   const etat = session.etat;
   const u = Q.combattant(etat, ui.bulleBarre.champion);
   const def = definition(etat, ui.bulleBarre.id);
-  const limite = def.limite === 'combat' ? 'une fois par combat' : def.limite ? `recharge ${def.limite} rounds` : 'toujours active';
+  const limite = texteLimite(def, u.capacites.find((c) => c.id === def.id)) || 'toujours active';
   const bulle = $('bulle-capacite');
   bulle.innerHTML = `<strong>${def.icone} ${def.nom}</strong> <span class="discret">· ${K.PHASES_CAPACITE[def.phase]} · ${limite}</span><div>${def.description}</div><div class="discret">${etatCapacite(etat, u, def.id)}</div>`;
   bulle.hidden = false;
@@ -539,6 +566,7 @@ function afficherFrise(etat) {
     const u = Q.combattant(etat, id);
     const li = document.createElement('li');
     li.className = `${u.camp}${id === enCours ? ' en-cours' : ''}${!restants.includes(id) ? ' fait' : ''}${!Q.surCarte(u) || !Q.actif(u) ? ' tombe' : ''}`;
+    if (u.camp === 'joueurs') li.style.setProperty('--joueur-couleur', joueursDuGroupe(etat).get(u.id)?.couleur);
     const raisons = [];
     if (u.tour.charge && u.tour.engage) raisons.push('charge');
     if (u.tour.releve) raisons.push('vient de se relever');
@@ -553,11 +581,15 @@ function afficherFrise(etat) {
 /** Options de l'attaque montrée dans le panneau, selon la capacité choisie pour ce coup. */
 function optionsDuCoup(def) {
   if (!def) return { options: {}, enPlus: 0 };
-  if (def.id === 'coup-au-coeur') return { options: { blesserSur: def.valeur, sansArmure: true, uneSeule: true }, enPlus: 0 };
   if (def.id === 'chatiment') return { options: { forceEnPlus: def.valeur }, enPlus: 0 };
-  if (def.id === 'frenesie') return { options: {}, enPlus: def.valeur };
+  if (def.id === 'griffe') return { options: { imparable: true }, enPlus: 0 };
+  if (def.id === 'pic-perce-armure' || def.id === 'matraque') return { options: { sansArmure: def.id === 'pic-perce-armure', uneSeule: true }, enPlus: 0 };
+  if (def.id === 'machoire') return { options: {}, enPlus: 1 };
   return { options: {}, enPlus: 0 };
 }
+
+/** Coups spéciaux qui ne frappent pas : on montre leur effet plutôt que les chances de blesser. */
+const SANS_FRAPPE = new Set(['coup-de-bouclier', 'poivre', 'menottes', 'penitence-partagee']);
 
 function afficherChoix(etat) {
   const panneau = $('choix');
@@ -602,11 +634,11 @@ function afficherChoix(etat) {
       elements.push(aide);
     }
   }
-  if (def?.id === 'lame-dansante') {
+  if (def?.cible === 'tous') {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cible';
-    b.innerHTML = `<strong>${def.icone} ${def.nom}</strong><br>une attaque contre chacun : ${etat.choix.cibles.map((id) => Q.combattant(etat, id).nom).join(', ')}`;
+    b.innerHTML = `<strong>${def.icone} ${def.nom}</strong><br>contre chacun : ${etat.choix.cibles.map((id) => Q.combattant(etat, id).nom).join(', ')}`;
     b.addEventListener('click', () => session.envoyer({ type: 'choisir', joueur: MOI, capacite: def.id }));
     elements.push(b);
   } else {
@@ -618,8 +650,8 @@ function afficherChoix(etat) {
       b.type = 'button';
       b.className = 'cible';
       b.disabled = Boolean(permises && !permises.has(id));
-      const lignes = ['croc-en-jambe', 'coup-de-bouclier'].includes(def?.id)
-        ? [`${def.id === 'coup-de-bouclier' ? `Repoussé de ${def.codes.recul?.[0] ?? 1} m, puis à terre` : 'À terre'} sur ${seuil(def.valeur)}`]
+      const lignes = def && SANS_FRAPPE.has(def.id)
+        ? [def.id === 'coup-de-bouclier' ? `Repoussé de ${K.nb(def, 'recul', 1)} m, puis à terre sur ${seuil(def.valeur)}` : def.description]
         : lignesCorps(etat, u, cible, u.tour.engage, options, enPlus);
       b.innerHTML = `<strong>${cible.nom}</strong> · ${ETATS[cible.etat]}<br>${lignes.join('<br>')}`;
       b.addEventListener('click', () => envoyerCoup(id));

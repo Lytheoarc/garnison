@@ -10,3 +10,11 @@ rodeur-elfe	Rôdeur elfe	elfe	rare	5	4	4	3	3	1	6	1	8	Tir, Vitesse	arc-long, dagu
 halfelin	Halfelin	halfelin	rare	4	2	4	2	2	1	4	1	8	Tir, Vitesse	arc-court, dague	2D6	Taverne niveau 2	petit, rapide, bon tireur
 apprenti-sorcier	Apprenti sorcier	humain	rare	4	2	2	3	3	1	3	1	7	Savoir	gourdin, dague	2D6	École niveau 2	sorts (après la V1)
 guerrier-homme-lezard	Guerrier homme-lézard	homme-lézard	rare	4	3	1	4	4	1	2	1	7	Force, Combat	lance, bouclier, morsure	2D6	alliance avec les Marais-Lents	robuste, morsure
+hospitaliere	Hospitalière	humain	rare	4	3	3	3	3	1	3	1	8	Savoir	gourdin, dague	2D6	à définir (étape 10)	soins
+apothicaire	Apothicaire	humain	rare	4	2	4	3	3	1	3	1	7	Savoir, Tir	dague, fronde	2D6	à définir (étape 10)	fioles
+ecorcheuse	Écorcheuse	humain	rare	4	4	2	3	3	1	4	1	7	Combat, Vitesse	hache, dague	2D6	à définir (étape 10)	assaut
+ratier	Ratier	humain	commun	4	3	3	3	3	1	4	1	7	Vitesse, Savoir	gourdin, dague, fronde	2D6	dès le départ	pièges
+saltimbanque	Saltimbanque	humain	rare	4	3	4	3	3	1	4	1	7	Vitesse, Tir	dague, couteaux-de-lancer	2D6	à définir (étape 10)	diversion
+prevot	Prévôt	humain	rare	4	4	3	3	3	1	3	1	8	Combat, Force	gourdin, dague, pistolet	2D6	à définir (étape 10)	capture
+penitent	Pénitent	humain	rare	4	3	2	3	3	2	3	1	8	Force, Combat	fleau	2D6	à définir (étape 10)	martyr
+possede	Possédé	humain	rare	4	3	2	4	3	1	3	1	6	Combat, Force	gourdin, dague	2D6	à définir (étape 10)	bête intérieure

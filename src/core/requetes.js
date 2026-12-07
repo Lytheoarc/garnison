@@ -25,21 +25,43 @@ export const pertes = (etat, camp) => effectif(etat, camp).filter((u) => !surCar
 const vuesDeCarte = new WeakMap();
 
 /**
- * La carte du combat avec ce que les capacités y ont posé : palissades (`murs`) et brouillard.
+ * La carte du combat avec ce que les capacités y ont posé : palissades, murets, brouillard.
  * Le plan reste partagé et intact ; la vue est refaite quand `etat.terrain` change d'objet.
+ * `sansBrouillard` : la vue d'un personnage qui voit à travers (Œil des arcanes).
  */
-export function carteDe(etat) {
+export function carteDe(etat, { sansBrouillard = false } = {}) {
   const t = etat.terrain;
-  if (!t || (!t.murs?.length && !t.brouillard?.length)) return etat.carte;
-  let v = vuesDeCarte.get(t);
-  if (!v || v.plan !== etat.carte) {
-    v = { ...etat.carte, plan: etat.carte, murs: new Set(), brouillard: new Set() };
-    for (const m of t.murs ?? []) for (const c of m.cases) v.murs.add(cle(c.q, c.r));
-    for (const b of t.brouillard ?? []) for (const c of b.cases) v.brouillard.add(cle(c.q, c.r));
-    vuesDeCarte.set(t, v);
+  if (!t || (!t.murs?.length && !t.brouillard?.length && !t.murets?.length)) return etat.carte;
+  let vues = vuesDeCarte.get(t);
+  if (!vues || vues.plan !== etat.carte) {
+    const surcharges = new Map();
+    for (const m of t.murs ?? []) for (const c of m.cases) surcharges.set(cle(c.q, c.r), 'palissade');
+    for (const c of t.murets ?? []) surcharges.set(cle(c.q, c.r), 'muret');
+    const brouillard = new Set();
+    for (const b of t.brouillard ?? []) for (const c of b.cases) brouillard.add(cle(c.q, c.r));
+    vues = {
+      plan: etat.carte,
+      avec: { ...etat.carte, surcharges, brouillard },
+      sans: { ...etat.carte, surcharges, brouillard: new Set() },
+    };
+    vuesDeCarte.set(t, vues);
   }
-  return v;
+  return sansBrouillard ? vues.sans : vues.avec;
 }
+
+/** La carte telle que la voit ce personnage. */
+export const vuePour = (etat, u) => carteDe(etat, { sansBrouillard: aCapacite(u, 'oeil-des-arcanes') });
+
+/** Mètres en plus pour entrer sur certaines cases : les chausse-trappes gênent les ennemis du groupe. */
+export function surcouts(etat, u) {
+  const chausse = etat.terrain?.chausse ?? [];
+  if (u.camp !== 'ennemis' || !chausse.length) return null;
+  return new Map(chausse.map((c) => [cle(c.q, c.r), c.surcout]));
+}
+
+/** Camouflé : on ne peut ni le viser ni le charger de loin, tant qu'il n'est pas au contact. */
+export const estCamoufle = (etat, u) => aEffet(u, 'camoufle') && !auContact(etat, u);
+const camoufleLoin = (etat, u, cible) => estCamoufle(etat, cible) && distance(u, cible) > (effet(cible, 'camoufle').valeur ?? 6);
 
 /** Piège posé sur une case, ou null. */
 export const piegeSur = (etat, q, r) => (etat.terrain?.pieges ?? []).find((p) => p.q === q && p.r === r) ?? null;
@@ -116,9 +138,13 @@ export const aCode = (objets, code) => objets.some((o) => o.codes[code]);
 
 /** Sauvegarde d'armure de base : la meilleure armure, un cran de mieux avec un bouclier (6+ seul). */
 export function sauvegardeBase(etat, u) {
+  if (aEffet(u, 'sans-armure')) return null;
   let base = null;
   for (const a of armures(etat, u)) if (a.sauvegarde) base = base == null ? a.sauvegarde : Math.min(base, a.sauvegarde);
   if (aCode(armures(etat, u), 'bouclier')) base = base == null ? 6 : base - 1;
+  // Peau d'écailles, Pied ferme : +1 à la sauvegarde, 6+ sans armure.
+  const plus = effet(u, 'armure')?.valeur ?? 0;
+  if (plus) base = base == null ? 7 - plus : base - plus;
   return base;
 }
 
@@ -140,7 +166,7 @@ export function parade(etat, u) {
   const epee = aCode(armesMelee(etat, u), 'parade');
   const rondache = aCode(armures(etat, u), 'rondache');
   const riposte = aEffet(u, 'riposte');
-  const peut = epee || rondache || riposte;
+  const peut = (epee || rondache || riposte) && !aEffet(u, 'sans-parade');
   const max = peut ? 1 + (riposte ? 1 : 0) + (aCapacite(u, 'maitre-d-escrime') ? 1 : 0) : 0;
   return { peut, relance: epee && rondache, max, restantes: Math.max(0, max - (u.parades ?? 0)) };
 }
@@ -156,7 +182,7 @@ export function budgets(etat, u) {
   const proche = !aCapacite(u, 'vif-comme-le-loup')
     && presents(etat, campAdverse(u.camp)).some((e) => distance(e, u) <= regle.course.interditeSiEnnemiA);
   const desengagement = retenu(etat, u);
-  const course = u.tour.demi || proche || desengagement ? null : u.profil.MV * regle.course.multiplicateur;
+  const course = u.tour.demi || proche || desengagement || aEffet(u, 'sans-course') ? null : u.profil.MV * regle.course.multiplicateur;
   return { marche, course, proche, desengagement };
 }
 
@@ -167,6 +193,7 @@ export function pourquoiImmobile(etat, u) {
   if (u.etat === 'a-terre') return 'à terre';
   if (u.etat === 'sonne') return 'sonné';
   if (u.fuite) return 'en fuite';
+  if (u.leurre) return "un mannequin n'agit pas";
   if (u.tour.arrive) return "vient d'arriver";
   if (u.tour.inactif) return 'vient de se reprendre';
   if (aEffet(u, 'entrave')) return 'entravé';
@@ -174,10 +201,9 @@ export function pourquoiImmobile(etat, u) {
   return null;
 }
 
-/** Options de chemin propres au personnage : grimpeur, Coureur des bois. */
+/** Options de chemin propres au personnage : grimpeur ; Coureur d'égouts passe arbres, ruines et murets pour 1 m. */
 export function optionsDeMarche(u) {
-  const bois = aCapacite(u, 'coureur-des-bois');
-  return { grimpeur: Boolean(u.grimpeur) || bois, leger: bois };
+  return { grimpeur: Boolean(u.grimpeur), leger: aCapacite(u, 'coureur-d-egouts') };
 }
 
 export const peutBouger = (etat, u) => pourquoiImmobile(etat, u) === null;
@@ -193,6 +219,7 @@ export function casesDeplacement(etat, u) {
   const res = carte.chemins(carteDe(etat), etat.regles, u, course ?? marche, {
     bloquees: occupees(etat, u.id),
     interdites: casesAuContact(etat, campAdverse(u.camp)),
+    surcouts: surcouts(etat, u),
     ...optionsDeMarche(u),
   });
   res.delete(cle(u.q, u.r));
@@ -208,6 +235,7 @@ export function pourquoiPasDeCharge(etat, u) {
   if (raison) return raison;
   if (retenu(etat, u)) return "déjà au contact d'un ennemi";
   if (u.tour.demi) return 'vient de se relever';
+  if (aEffet(u, 'sans-charge')) return 'ne peut pas charger ce tour-ci';
   return null;
 }
 
@@ -222,7 +250,7 @@ export function cheminDeCharge(etat, u, e, budget, { sauteur = false } = {}) {
   const interdites = casesAuContact(etat, campAdverse(u.camp));
   for (const k of contact) interdites.delete(k);
   const res = carte.chemins(carteDe(etat), etat.regles, u, budget, {
-    bloquees: occupees(etat, u.id), interdites, arretSeulement: contact, ...optionsDeMarche(u), sauteur,
+    bloquees: occupees(etat, u.id), interdites, arretSeulement: contact, ...optionsDeMarche(u), sauteur, surcouts: surcouts(etat, u),
   });
   let meilleure = null;
   for (const k of contact) {
@@ -245,7 +273,8 @@ export function ciblesCharge(etat, u, { bonus = 0, sauteur = false } = {}) {
   const resultat = [];
   for (const e of presents(etat, campAdverse(u.camp))) {
     if (distance(u, e) - 1 > budget) continue;
-    if (!carte.voit(carteDe(etat), etat.regles, u, e)) continue;
+    if (camoufleLoin(etat, u, e) || effet(u, 'effroi')?.par === e.id) continue;
+    if (!carte.voit(vuePour(etat, u), etat.regles, u, e)) continue;
     const option = cheminDeCharge(etat, u, e, budget, { sauteur });
     if (option) resultat.push(option);
   }
@@ -257,7 +286,9 @@ export function analyseCharge(etat, u, e, { bonus = 0, sauteur = false } = {}) {
   const portee = porteeDeCharge(etat, u) + bonus;
   const raison = pourquoiPasDeCharge(etat, u);
   if (raison) return { possible: false, raison, portee };
-  if (!carte.voit(carteDe(etat), etat.regles, u, e)) return { possible: false, raison: 'hors de vue', portee };
+  if (camoufleLoin(etat, u, e)) return { possible: false, raison: 'camouflé, trop loin pour le repérer', portee };
+  if (effet(u, 'effroi')?.par === e.id) return { possible: false, raison: "n'ose pas le charger", portee };
+  if (!carte.voit(vuePour(etat, u), etat.regles, u, e)) return { possible: false, raison: 'hors de vue', portee };
   const option = cheminDeCharge(etat, u, e, 4 * portee, { sauteur });
   if (!option) return { possible: false, raison: 'aucun chemin libre', portee };
   if (option.cout > portee) return { possible: false, raison: `trop loin : ${option.cout} m pour ${portee} m`, portee, metres: option.cout };
@@ -278,25 +309,46 @@ export function pourquoiPasDeTir(etat, u, { sansArme = false } = {}) {
   if (u.tour.desengage) return "s'est désengagé";
   if (u.tour.couru) return 'a couru';
   if (u.tour.charge) return 'a chargé';
+  if (aEffet(u, 'bete')) return 'métamorphosé';
+  if (aEffet(u, 'sans-tir')) return 'harcelé, ne peut pas tirer';
   if (auContact(etat, u)) return 'au corps à corps';
   if (a && !sansArme && a.codes.lente && u.tour.bouge && !u.tour.grappin) return `${a.nom.toLowerCase()} : ne tire pas après un déplacement`;
   return null;
 }
 
-/** Portée de l'arme de tir, Regard perçant compris ; 0 sans arme de tir. */
-export function porteeDeTir(etat, u) {
-  const a = armeDeTir(etat, u);
-  if (!a) return 0;
-  return a.portee + (aCapacite(u, 'regard-percant') ? (etat.regles.capacites?.['regard-percant']?.valeur ?? 0) : 0);
+/** Mètres de portée en plus donnés par les passives débloquées (code « portee »). */
+function porteeEnPlus(etat, u) {
+  let plus = 0;
+  for (const c of u.capacites ?? []) {
+    const def = etat.regles.capacites?.[c.id];
+    if (c.debloquee && def?.phase === 'passive' && def.codes?.portee) plus += Number(def.codes.portee[0]);
+  }
+  return plus;
 }
 
-/** Bonus pour toucher contre une cible : marquée par une Flèche sifflante, ou provoquée par ce personnage. */
-export function bonusContre(u, cible) {
+/** Portée de l'arme de tir, passives comprises ; 0 sans arme de tir. */
+export function porteeDeTir(etat, u) {
+  const a = armeDeTir(etat, u);
+  return a ? a.portee + porteeEnPlus(etat, u) : 0;
+}
+
+/**
+ * Modificateurs pour toucher d'une attaque de u contre cible : marque, malus du tireur ou du
+ * frappeur (Lumière aveuglante, Poivre), effroi, Curée ; au tir, Petit et vif.
+ */
+export function bonusContre(u, cible, { tir = false } = {}) {
   const bonus = [];
   if (aEffet(cible, 'marque')) bonus.push({ raison: 'cible marquée', valeur: 1 });
-  if (effet(cible, 'defi')?.par === u.id) bonus.push({ raison: 'défi', valeur: 1 });
+  const malus = effet(u, 'malus-toucher');
+  if (malus) bonus.push({ raison: 'gêné', valeur: malus.valeur ?? -1 });
+  if (effet(u, 'effroi')?.par === cible.id) bonus.push({ raison: 'effroi', valeur: -1 });
+  if (aCapacite(u, 'curee') && aEffet(cible, 'saigne')) bonus.push({ raison: 'curée', valeur: 1 });
+  if (tir && aCapacite(cible, 'petit-et-vif')) bonus.push({ raison: 'petit et vif', valeur: -1 });
   return bonus;
 }
+
+/** Œil exercé : +1 pour blesser un ennemi marqué ou entravé. */
+const mieuxBlesser = (u, cible, seuil) => (seuil != null && aCapacite(u, 'oeil-exerce') && (aEffet(cible, 'marque') || aEffet(cible, 'entrave')) ? Math.max(2, seuil - 1) : seuil);
 
 /** Seuils pour blesser et sauvegarder contre une cible, pour une Force et une arme données. */
 export function seuilsContre(etat, force, arme, cible, { sansArmure = false, blesserSur = null } = {}) {
@@ -315,7 +367,7 @@ export const peutTirer = (etat, u) => pourquoiPasDeTir(etat, u) === null;
  * `porteeFixe` et `sansArme` (Fléchette de sommeil), `sansVue` et `sansPortee` (Volée), `tirs`.
  */
 export function detailsTir(etat, u, cible, options = {}) {
-  const { bonus = 0, sansCouvert = false, sansLongue = false, porteeFixe = null, sansArme = false, sansVue = false, sansPortee = false } = options;
+  const { bonus = 0, sansCouvert = false, sansLongue = false, porteeFixe = null, sansArme = false, sansVue = false, sansPortee = false, force: forceFixe = null } = options;
   const a = sansArme ? null : armeDeTir(etat, u);
   const regle = C(etat);
   if (!a && !sansArme) return { impossible: "pas d'arme de tir" };
@@ -325,26 +377,29 @@ export function detailsTir(etat, u, cible, options = {}) {
   const d = distance(u, cible);
   if (d > portee && !sansPortee) return { impossible: `trop loin : ${d} m pour une portée de ${portee} m`, distance: d, portee };
   if (auContact(etat, cible)) return { impossible: 'au corps à corps', distance: d, portee };
-  if (!sansVue && !carte.voit(carteDe(etat), etat.regles, u, cible)) return { impossible: 'hors de vue', distance: d, portee };
+  if (camoufleLoin(etat, u, cible)) return { impossible: 'camouflé, trop loin pour le repérer', distance: d, portee };
+  const vue = vuePour(etat, u);
+  if (!sansVue && !carte.voit(vue, etat.regles, u, cible)) return { impossible: 'hors de vue', distance: d, portee };
   const base = R.seuilToucherTir(regle, u.profil.TIR);
   if (base == null) return { impossible: 'ne sait pas tirer' };
   const sansMalus = Boolean(a?.codes['sans-malus']);
   const modificateurs = [];
-  const couvert = carte.aCouvert(carteDe(etat), etat.regles, u, cible);
+  const couvert = carte.aCouvert(vue, etat.regles, u, cible);
   if (couvert && !sansCouvert) modificateurs.push({ raison: 'couvert', valeur: regle.modificateursTir.couvert });
   const longue = !percant && !sansLongue && porteeFixe == null && d > portee / 2;
   if (longue && !sansMalus) modificateurs.push({ raison: 'longue portée', valeur: regle.modificateursTir.longuePortee });
   if (u.tour.bouge && !u.tour.grappin && !sansMalus) modificateurs.push({ raison: 'a bougé', valeur: regle.modificateursTir.tireurABouge });
-  modificateurs.push(...bonusContre(u, cible));
+  modificateurs.push(...bonusContre(u, cible, { tir: true }));
   if (bonus) modificateurs.push({ raison: bonus > 0 ? 'tir visé' : 'volée', valeur: bonus });
   const seuil = R.borner(base - modificateurs.reduce((s, m) => s + m.valeur, 0));
   const tirs = options.tirs ?? (a?.codes.tirs && d <= Number(a.codes.tirs[1]) ? Number(a.codes.tirs[0]) : 1);
-  const force = a ? R.forceArme(a, u.profil.FOR) : null;
-  const { blesser, sauvegarde } = a ? seuilsContre(etat, force, a, cible) : { blesser: null, sauvegarde: null };
+  const force = forceFixe ?? (a ? R.forceArme(a, u.profil.FOR) : null);
+  const { blesser: brut, sauvegarde } = force != null ? seuilsContre(etat, force, a, cible) : { blesser: null, sauvegarde: null };
+  const blesser = mieuxBlesser(u, cible, brut);
   return {
     cible: cible.id, arme: a?.id ?? null, distance: d, portee, longue, couvert: couvert && !sansCouvert, seuil, modificateurs, tirs,
     force, blesser, sauvegarde,
-    chance: a ? 1 - (1 - R.chanceTotale(seuil, blesser, sauvegarde, regle.critique.de)) ** tirs : R.chance(seuil),
+    chance: force != null ? 1 - (1 - R.chanceTotale(seuil, blesser, sauvegarde, regle.critique.de)) ** tirs : R.chance(seuil),
   };
 }
 
@@ -377,7 +432,7 @@ export function analyseTir(etat, u, cible) {
  * `forceEnPlus` (Châtiment), `blesserSur` et `sansArmure` (Coup au cœur).
  */
 export function detailsCorps(etat, u, cible, arme, premierRound = false, options = {}) {
-  const { forceEnPlus = 0, blesserSur = null, sansArmure = false } = options;
+  const { forceEnPlus = 0, blesserSur = null, sansArmure = false, imparable = false } = options;
   const regle = C(etat);
   let toucher;
   if (cible.etat === 'sonne') toucher = 'hors-de-combat';
@@ -389,7 +444,9 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
   let force = R.forceArme(arme, u.profil.FOR);
   if (arme.codes['force-premier-round'] && !premierRound) force = u.profil.FOR;
   force += forceEnPlus;
-  const { blesser, sauvegarde } = seuilsContre(etat, force, arme, cible, { sansArmure, blesserSur });
+  const seuils = seuilsContre(etat, force, arme, cible, { sansArmure, blesserSur });
+  const blesser = blesserSur ?? mieuxBlesser(u, cible, seuils.blesser);
+  const { sauvegarde } = seuils;
   let chance;
   if (toucher === 'hors-de-combat') chance = 1;
   else if (toucher === 'auto') chance = R.chanceTotale('auto', blesser, sauvegarde, regle.critique.de);
@@ -397,7 +454,7 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
     // La parade de la cible annule un coup réussi si elle bat le jet de toucher.
     const p = parade(etat, cible);
     let reussi = R.chance(toucher);
-    if (p.peut && p.restantes > 0) {
+    if (p.peut && p.restantes > 0 && !imparable) {
       let passe = 0;
       for (let de = toucher; de <= 6; de++) {
         const pare = (6 - de) / 6;
