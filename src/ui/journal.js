@@ -141,7 +141,7 @@ export class Journal {
         this.ligne(`${ICONES.apres} ${e.victoire ? 'Victoire' : 'Défaite'} : blessures graves, expérience, exploration et butin`, 'j-fort');
         return;
       case 'apres-etape':
-        this.ligne(`${ICONES.apres} ${e.etape === 'recap' ? 'Tous les joueurs ont terminé : le récap' : 'Partage des ressources'}`, 'j-discret');
+        this.ligne(`${ICONES.apres} ${{ recap: 'Tous les joueurs ont terminé : le récap', partage: 'Partage des ressources', marche: 'Le marché ouvre' }[e.etape]}`, 'j-discret');
         return;
       case 'apres-termine':
         this.ligne(`${ICONES.fait} Joueur ${e.siege} a terminé son onglet`, 'j-discret');

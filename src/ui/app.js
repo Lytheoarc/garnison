@@ -366,7 +366,7 @@ function afficherInfobulle() {
 function afficherBandeau(etat) {
   if (etat.mode === 'apres') {
     $('bandeau-camp').textContent = 'Après la mission';
-    $('bandeau-phase').textContent = { joueurs: 'Onglets des joueurs', recap: 'Récap', partage: 'Partage des ressources' }[etat.apres.etape];
+    $('bandeau-phase').textContent = { joueurs: 'Onglets des joueurs', recap: 'Récap', partage: 'Partage des ressources', marche: 'Marché' }[etat.apres.etape];
   } else if (etat.issue) {
     $('bandeau-camp').textContent = 'Combat terminé';
     $('bandeau-phase').textContent = titreIssue(etat.issue);

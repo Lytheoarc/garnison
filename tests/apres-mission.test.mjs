@@ -70,18 +70,10 @@ test('expérience : un jet à chaque palier, une capacité sur la case du champi
   assert.equal(apres.campagne.personnages.find((p) => p.id === champion.id).capacites.find((k) => k.id === choix.options[0].valeur).debloquee, true);
 });
 
-test('un onglet par joueur, le récap quand tous ont fini, puis le partage des ressources', () => {
-  const debut = structuredClone(entrer(finie('marche-1')).etat);
-  const [s1, s2] = debut.apres.sieges;
-  debut.campagne.bourses[s2] = 100;
-  let e = debut;
+test('onglets des joueurs, récap, partage, puis marché avec sa part', () => {
+  let e = entrer(finie('marche-1')).etat;
   assert.equal(e.apres.etape, 'joueurs');
-  const p = e.campagne.personnages.find((k) => k.etat === 'actif' && k.siege === s2);
-  const offre = e.apres.marche.offres[0];
-  assert.equal(appliquer(e, { type: 'acheter', offre: offre.id, perso: p.id, joueur: 'un-autre' }, donnees).evenements[0].type, 'refus', 'chacun son onglet');
-  e = faire(e, { type: 'acheter', offre: offre.id, perso: p.id, joueur: 'j1' });
-  const bourse = e.campagne.bourses[s2];
-  assert.equal(bourse, 100 - e.apres.echanges[0].prix);
+  const [s1, s2] = e.apres.sieges;
   assert.equal(appliquer(e, { type: 'etape-suivante' }, donnees).evenements[0].type, 'refus', 'pas de récap avant que tous aient fini');
   while (e.apres.etape === 'joueurs') e = faire(e, actionParDefaut(e));
   e = faire(e, { type: 'etape-suivante' });
@@ -89,9 +81,16 @@ test('un onglet par joueur, le récap quand tous ont fini, puis le partage des r
   const parts = Object.values(e.apres.partage);
   assert.ok(Math.max(...parts) - Math.min(...parts) <= 1, 'parts égales à un écu près');
   e = faire(e, { type: 'partager', de: s1, vers: s2, ecus: 1 });
-  while (e.apres.choix.some((k) => k.resolu == null)) e = faire(e, actionParDefaut(e));
-  const suite = faire(e, { type: 'mission-suivante' });
-  assert.equal(suite.campagne.bourses[s2], bourse + e.apres.partage[s2]);
+  while (e.apres.etape === 'partage') e = faire(e, actionParDefaut(e));
+  const avant = structuredClone(e);
+  assert.equal(e.campagne.bourses[s2], entrer(finie('marche-1')).etat.campagne.bourses[s2] + avant.apres.partage[s2], 'la part est dans la bourse');
+  e.campagne.bourses[s2] = 100;
+  const p = e.campagne.personnages.find((k) => k.etat === 'actif' && k.siege === s2);
+  const offre = e.apres.marche.offres[0];
+  assert.equal(appliquer(e, { type: 'acheter', offre: offre.id, perso: p.id, joueur: 'un-autre' }, donnees).evenements[0].type, 'refus', 'chacun son onglet');
+  e = faire(e, { type: 'acheter', offre: offre.id, perso: p.id, joueur: 'j1' });
+  assert.equal(e.campagne.bourses[s2], 100 - e.apres.echanges[0].prix);
+  assert.equal(appliquer(e, { type: 'mission-suivante' }, donnees).evenements[0].type, 'refus', 'chacun termine son marché');
 });
 
 test('deux missions enchaînées avec les mêmes personnages (validation de l\'étape 9)', () => {
@@ -108,7 +107,7 @@ test('deux missions enchaînées avec les mêmes personnages (validation de l\'�
   }
   const apres2 = apresParDefaut(jouerJusquALaFin(deuxieme).etat);
   assert.equal(apres2.apres.numero, 2);
-  assert.equal(apres2.apres.etape, 'partage');
+  assert.equal(apres2.apres.etape, 'marche');
 });
 
 test('pureté : l\'après-mission ne touche pas à l\'état reçu et se rejoue à l\'identique', () => {

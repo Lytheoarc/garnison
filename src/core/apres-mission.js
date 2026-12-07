@@ -5,9 +5,10 @@
 // traits.tsv, familiers.tsv.
 //
 // L'état garde le dernier combat (carte, combattants, issue) et ajoute `apres` :
-// étapes « joueurs » (un onglet par joueur : ses personnages, ses choix, ses achats ; chacun le
-// termine), « recap » (ce qui est arrivé à chacun, pour tout le monde), « partage » (lots de la
-// ville, écus, objets trouvés, choix du groupe), puis l'action « mission-suivante ». Un joueur
+// étapes « joueurs » (un onglet par joueur : ses personnages et ses choix ; chacun le termine),
+// « recap » (ce qui est arrivé à chacun, pour tout le monde), « partage » (lots de la ville, écus,
+// objets trouvés, choix du groupe), « marche » (un onglet par joueur : achats et ventes pour ses
+// personnages, avec sa part), puis l'action « mission-suivante ». Un joueur
 // n'agit que dans son onglet ; en essai, tous les sièges sont au même joueur (retour du 7 décembre).
 
 import { Tirage } from './des.js';
@@ -752,7 +753,7 @@ const siegesVivants = (c) => [...new Set(c.personnages.filter(vivant).map((p) =>
 /** Un joueur a fini son onglet ; quand tous ont fini, le récap s'ouvre pour tout le monde. */
 function terminer(etat, action, donnees) {
   const a = etat.apres;
-  if (a.etape !== 'joueurs') return refus(etat, 'les onglets des joueurs sont fermés');
+  if (a.etape !== 'joueurs' && a.etape !== 'marche') return refus(etat, 'les onglets des joueurs sont fermés');
   const siege = Number(action.siege);
   if (!a.sieges.includes(siege)) return refus(etat, 'joueur inconnu');
   if (horsDeSonOnglet(etat, action, siege)) return refus(etat, "ce n'est pas ton onglet");
@@ -762,7 +763,7 @@ function terminer(etat, action, donnees) {
   const x = ouvrir(etat, donnees);
   x.a.termines[siege] = true;
   x.ev.push({ type: 'apres-termine', siege });
-  if (x.a.sieges.every((n) => x.a.termines[n])) {
+  if (x.a.etape === 'joueurs' && x.a.sieges.every((n) => x.a.termines[n])) {
     x.a.etape = 'recap';
     x.ev.push({ type: 'apres-etape', etape: 'recap' });
   }
@@ -772,6 +773,7 @@ function terminer(etat, action, donnees) {
 function etapeSuivante(etat, donnees) {
   const a = etat.apres;
   if (a.etape === 'joueurs') return refus(etat, 'chaque joueur termine d\'abord son onglet');
+  if (a.etape === 'partage') return ouvrirMarche(etat, donnees);
   if (a.etape !== 'recap') return refus(etat, 'reste la mission suivante');
   const x = ouvrir(etat, donnees);
   // Partage par défaut : à parts égales entre les joueurs qui ont encore un personnage.
@@ -780,6 +782,22 @@ function etapeSuivante(etat, donnees) {
   x.a.partage = Object.fromEntries(sieges.map((n, i) => [n, Math.floor(ecus / sieges.length) + (i < ecus % sieges.length ? 1 : 0)]));
   x.a.etape = 'partage';
   x.ev.push({ type: 'apres-etape', etape: 'partage' });
+  return fermer(x);
+}
+
+/** Fin du partage : lots au stock, parts aux bourses, objets laissés à la réserve ; le marché ouvre. */
+function ouvrirMarche(etat, donnees) {
+  const reste = etat.apres.choix.filter((k) => k.resolu == null).length;
+  if (reste) return refus(etat, `encore ${reste} choix à faire`);
+  const x = ouvrir(etat, donnees);
+  const { c, a } = x;
+  const valeur = donnees.economie.exploration.valeurDuLot;
+  for (const [k, n] of Object.entries(a.exploration?.repartition ?? {})) c.stock[k] = (c.stock[k] ?? 0) + n * valeur;
+  for (const [n, v] of Object.entries(a.partage)) c.bourses[n] = (c.bourses[n] ?? 0) + v;
+  for (const o of a.objets.filter((k) => !k.attribue)) c.reserve.push(o.objet);
+  a.etape = 'marche';
+  a.termines = {};
+  x.ev.push({ type: 'apres-etape', etape: 'marche' });
   return fermer(x);
 }
 
@@ -827,7 +845,7 @@ function attribuer(etat, action, donnees) {
 
 /** Le marché est dans l'onglet de chaque joueur, pour son champion et ses suivants. */
 function marcheOuvert(etat, action, p) {
-  if (etat.apres.etape !== 'joueurs') return "le marché est dans l'onglet de chaque joueur";
+  if (etat.apres.etape !== 'marche') return 'le marché ouvre après le partage';
   if (horsDeSonOnglet(etat, action, p.siege)) return "ce n'est pas ton personnage";
   if (etat.apres.termines[p.siege]) return 'cet onglet est terminé';
   return null;
@@ -880,16 +898,12 @@ function vendre(etat, action, donnees) {
 
 /** La mission suivante : la mission 1 rejouée (décision du 7 décembre), avec les mêmes personnages. */
 function missionSuivante(etat, donnees) {
-  if (etat.apres.etape !== 'partage') return refus(etat, "d'abord les onglets des joueurs, le récap et le partage");
-  const reste = etat.apres.choix.filter((k) => k.resolu == null).length;
-  if (reste) return refus(etat, `encore ${reste} choix à faire`);
+  const a0 = etat.apres;
+  if (a0.etape !== 'marche') return refus(etat, "d'abord les onglets, le récap, le partage et le marché");
+  const attente = a0.sieges.filter((n) => !a0.termines[n]);
+  if (attente.length) return refus(etat, `en attente du marché : ${attente.map((n) => `Joueur ${n}`).join(', ')}`);
   const x = ouvrir(etat, donnees);
-  const { c, a } = x;
-  // Les lots rejoignent le stock de la ville, les parts d'écus les bourses, le reste la réserve.
-  const valeur = donnees.economie.exploration.valeurDuLot;
-  for (const [k, n] of Object.entries(a.exploration?.repartition ?? {})) c.stock[k] = (c.stock[k] ?? 0) + n * valeur;
-  for (const [n, v] of Object.entries(a.partage)) c.bourses[n] = (c.bourses[n] ?? 0) + v;
-  for (const o of a.objets.filter((k) => !k.attribue)) c.reserve.push(o.objet);
+  const { c } = x;
   if (!c.personnages.some(libre)) return refus(etat, 'plus personne ne peut partir en mission');
   c.numero += 1;
   const graine = `${c.graine}#${c.numero}`;
@@ -924,7 +938,11 @@ export function actionParDefaut(etat) {
     return { type: 'terminer', siege: a.sieges.find((n) => !a.termines[n]) };
   }
   if (a.etape === 'recap') return { type: 'etape-suivante' };
-  const choix = a.choix.find((k) => k.resolu == null);
-  if (choix) return { type: 'resoudre', choix: choix.id, option: optionParDefaut(etat, choix) };
-  return { type: 'mission-suivante' };
+  if (a.etape === 'partage') {
+    const choix = a.choix.find((k) => k.resolu == null);
+    if (choix) return { type: 'resoudre', choix: choix.id, option: optionParDefaut(etat, choix) };
+    return { type: 'etape-suivante' };
+  }
+  const siege = a.sieges.find((n) => !a.termines[n]);
+  return siege != null ? { type: 'terminer', siege } : { type: 'mission-suivante' };
 }
