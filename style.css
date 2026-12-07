@@ -547,3 +547,12 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .recap-siege { border-left: 4px solid var(--joueur-couleur); }
 .recap-siege section { margin: 0.3rem 0; padding: 0; border: 0; }
 
+/* ---------- Actions qui restent à chaque allié ---------- */
+.rangee-actions { display: flex; gap: 3px; margin: 0.2rem 0; }
+.action-pastille { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.3rem; border-radius: 4px; font-size: 0.8rem; border: 1px solid var(--bord); }
+.action-pastille.maintenant { border: 2px solid var(--vert); background: rgba(127, 191, 106, 0.22); }
+.action-pastille.plus-tard { border: 1px dashed var(--accent); }
+.action-pastille.fait { opacity: 0.45; text-decoration: line-through; }
+.action-pastille.fait::after { content: '✓'; font-size: 0.6rem; margin-left: 1px; }
+.action-pastille.non { opacity: 0.15; filter: grayscale(1); }
+

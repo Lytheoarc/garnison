@@ -411,6 +411,14 @@ function rangeeCapacites(etat, u) {
   }).join('');
 }
 
+/** Les cinq actions d'un allié : 🦶 mouvement, ⚡ charge, ⚔️ corps à corps, 🏹 tir, ✨ capacité. */
+const ACTIONS = [['mouvement', '🦶', 'Mouvement'], ['charge', '⚡', 'Charge'], ['corps', '⚔️', 'Corps à corps (se joue seul en fin de tour)'], ['tir', '🏹', 'Tir'], ['capacite', '✨', 'Capacité']];
+const ETATS_ACTION = { maintenant: 'possible maintenant', 'plus-tard': 'possible plus tard dans le tour', fait: 'faite', non: 'pas possible ce tour-ci' };
+function rangeeActions(etat, u) {
+  const r = K.actionsRestantes(etat, u);
+  return `<div class="rangee-actions">${ACTIONS.map(([k, icone, nom]) => `<span class="action-pastille ${r[k]}" title="${nom} : ${ETATS_ACTION[r[k]]}">${icone}</span>`).join('')}</div>`;
+}
+
 function fiche(etat, u, etiquette) {
   const li = document.createElement('li');
   li.className = `fiche ${u.camp}${u.role ? ` ${u.role}` : ''}`;
@@ -441,6 +449,7 @@ function fiche(etat, u, etiquette) {
     <div class="fiche-tete"><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>
     <div class="discret">${role}${rang}${u.metier} · <span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div>
     <div class="profil">${profil}</div>
+    ${u.camp === 'joueurs' && u.camp === etat.camp && Q.surCarte(u) && !etat.issue ? rangeeActions(etat, u) : ''}
     ${u.capacites ? `<div class="rangee-capacites">${rangeeCapacites(etat, u)}</div>` : ''}
     <div class="discret">${equipement}</div>`;
   li.title = 'Double clic : fiche complète';
@@ -465,6 +474,11 @@ function groupeRange(etat) {
 function afficherFiches(etat) {
   const noms = etiquettes(etat);
   $('groupe').replaceChildren(...groupeRange(etat).map((u) => fiche(etat, u, noms.get(u.id))));
+  const titre = document.querySelector('#groupe')?.previousElementSibling;
+  if (titre && titre.tagName === 'H2') {
+    const libres = etat.camp === 'joueurs' && !etat.issue ? Q.presents(etat, 'joueurs').filter((u) => Object.values(K.actionsRestantes(etat, u)).includes('maintenant') && peutAgir(etat, u)).length : 0;
+    titre.textContent = libres ? `Groupe · ${libres} peu${libres > 1 ? 'vent' : 't'} encore agir` : 'Groupe';
+  }
   $('ennemis').replaceChildren(...Q.duCamp(etat, 'ennemis').map((u) => fiche(etat, u, noms.get(u.id))));
   const presents = Q.presents(etat, 'ennemis').length;
   $('titre-ennemis').textContent = `Ennemis · ${presents} sur ${Q.duCamp(etat, 'ennemis').length}${etat.mission.bande ? ` · ${etat.mission.bande.nom}` : ''}`;
