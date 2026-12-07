@@ -183,7 +183,7 @@ function manque(d, c, req) {
     || (req.objet && gens.some((p) => p.equipement.includes(req.objet)))
     || (req.competence && gens.some((p) => p.competences.includes(req.competence)))
     || (req.peuple && gens.some((p) => p.peuple === req.peuple));
-  return ok ? null : `il faut ${nomsDe(d, req)} dans le groupe`;
+  return ok ? null : `il faut dans le groupe : ${nomsDe(d, req)}`;
 }
 
 /** La situation qui attend le groupe, avec ses choix ouverts ou fermés. */
