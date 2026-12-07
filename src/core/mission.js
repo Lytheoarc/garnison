@@ -9,6 +9,7 @@ import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
 import { preparerCapacites, capacitesDeDepart } from './capacites.js';
 import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
+import { saisonDe } from './saisons.js';
 
 /** « deux-mains ; tirs:2:9 » → { 'deux-mains': [], tirs: ['2', '9'] }. */
 export function lireCodes(texte) {
@@ -233,6 +234,12 @@ export function creerMission(donnees, options = {}) {
   groupe.forEach((p, n) => {
     const { profil, atouts, notes: siennes } = profilDeMission(t, donnees, p);
     notes.push(...siennes);
+    // L'été, la chaleur pèse sous une armure lourde.
+    const ete = options.campagne ? saisonDe(donnees, campagne.numero).def.armureLourde : null;
+    if (ete && p.equipement.some((id) => String(donnees.armures.find((k) => k.id === id)?.codes ?? '').split(/\s*;\s*/).includes('lourde'))) {
+      for (const [k, v] of Object.entries(ete)) profil[k] = Math.max(1, profil[k] + v);
+      notes.push(`${p.nom} : chaleur de l'été sous l'armure lourde, ${Object.entries(ete).map(([k, v]) => `${v} ${k}`).join(', ')}`);
+    }
     // Des copies : le combattant ne partage aucun tableau avec son personnage de campagne.
     const c = combattantDe({ nom: p.nom, surnom: p.surnom, archetype: p.archetype, metier: p.metier, profil, bonus: p.bonus, equipement: [...p.equipement] }, {
       id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,

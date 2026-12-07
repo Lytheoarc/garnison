@@ -53,9 +53,11 @@ function plan(etat, donnees) {
     return `<g class="lieu ${n ? 'offert' : ''} ${but ? 'but' : ''}"><title>${echapper(l.nom)}</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(2)}"/>${n ? texte(p.x, p.y + 3.5 * u, 'numero-offre', 10, n) : ''}${n || but ? texte(p.x + r + 3 * u, p.y + 4 * u, 'nom-lieu', 11, echapper(l.nom)) : ''}</g>`;
   }).join('');
   const vp = px(monde.ville);
-  const ville = `<rect x="${vp.x - 7 * u}" y="${vp.y - 7 * u}" width="${14 * u}" height="${14 * u}" class="ville-monde"/>${texte(vp.x + 10 * u, vp.y - 8 * u, 'nom-ville-monde', 12, echapper(monde.ville.nom))}`;
-  const ici = v && v.route != null ? px(v.routes[v.route].cases[v.position]) : null;
-  const groupe = ici ? `<circle cx="${ici.x}" cy="${ici.y}" r="${6 * u}" class="groupe" style="stroke-width:${1.5 * u}px"/>` : '';
+  // Une mission de défense se joue sur place : son numéro s'affiche contre la ville.
+  const ici = offres.get(monde.ville.id);
+  const ville = `<rect x="${vp.x - 7 * u}" y="${vp.y - 7 * u}" width="${14 * u}" height="${14 * u}" class="ville-monde"/>${texte(vp.x + 10 * u, vp.y - 8 * u, 'nom-ville-monde', 12, echapper(monde.ville.nom))}${ici ? `<circle cx="${vp.x - 11 * u}" cy="${vp.y - 11 * u}" r="${7 * u}" class="offre-ville"/>${texte(vp.x - 11 * u, vp.y - 7.5 * u, 'numero-offre', 10, ici)}` : ''}`;
+  const lui = v && v.route != null ? px(v.routes[v.route].cases[v.position]) : null;
+  const groupe = lui ? `<circle cx="${lui.x}" cy="${lui.y}" r="${6 * u}" class="groupe" style="stroke-width:${1.5 * u}px"/>` : '';
   return `<svg class="plan-monde" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" role="img" aria-label="Carte du monde">${hexes}${routes}${lieux}${ville}${groupe}</svg>`;
 }
 
@@ -66,7 +68,7 @@ function panneauOffres(etat, donnees) {
   const cartes = (c.offres ?? []).map((o, i) => `<div class="offre-mission">
       <h4><span class="numero">${i + 1}</span> ${echapper(o.nom)}</h4>
       <p>${echapper(o.objectif)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}</p>
-      <p class="discret">${o.distance} cases · anneau ${o.anneau} · ennemis : ${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · récompense : ${echapper(texteRecompense(o))} · à prendre au plus tard pour la mission ${o.expire}</p>
+      <p class="discret">${o.distance ? `${o.distance} cases` : 'en ville, sans trajet'} · anneau ${o.anneau} · ennemis : ${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · récompense : ${echapper(texteRecompense(o))} · à prendre au plus tard pour la mission ${o.expire}</p>
       <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`).join('');
   return `<section><h3>Missions proposées</h3>${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}
     <p class="discret">Le trajet se fait case par case : explorations, découvertes, objets, rencontres et petits combats en route. Le retour se fait seul.</p></section>`;
@@ -94,7 +96,7 @@ function panneauTrajet(etat, donnees) {
   const blesses = v.tombes.map((id) => c.personnages.find((p) => p.id === id)?.nom).filter(Boolean);
   const trouve = [v.butin ? `${v.butin} écus` : '', ...v.objets.map((id) => htmlObjet(donnees, id))].filter(Boolean).join(', ');
   return `<section><h3>${echapper(v.mission.nom)} · case ${v.position} sur ${route.longueur}</h3>
-    ${passees ? `<ol class="trajet">${passees}</ol>` : `<p class="discret">Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.</p>`}
+    ${passees ? `<ol class="trajet">${passees}</ol>` : `<p class="discret">${route.longueur ? `Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.` : `Le groupe se poste aux abords de ${echapper(carteDuMonde(donnees).ville.nom)} : pas de trajet.`}</p>`}
     ${geste}
     ${blesses.length ? `<p class="detail">Blessés en route, hors du combat jusqu'au retour : ${blesses.map(echapper).join(', ')}.</p>` : ''}
     ${trouve ? `<p class="discret">Trouvé en route, à partager au retour : ${trouve}.</p>` : ''}</section>`;

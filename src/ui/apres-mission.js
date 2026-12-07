@@ -191,6 +191,23 @@ export function blocPromotion(etat, siege) {
     <div class="options">${suivants.map((p) => `<button type="button" class="secondaire option" ${action({ type: 'promouvoir', perso: p.id })}>Promouvoir ${echapper(p.nom)} (${echapper(p.metier)}, ${p.xp} XP)</button>`).join('')}</div></section>`;
 }
 
+/** Le retour en ville : saison qui change, hiver, missions laissées de côté, événement de ville ou grand événement. */
+function sectionRetour(etat) {
+  const a = etat.apres;
+  const lignes = [];
+  if (a.saison) lignes.push(`<p><strong>${echapper(a.saison.icone ?? '')} Changement de saison : ${echapper(a.saison.fin)} › ${echapper(a.saison.debut)}.</strong></p>`);
+  for (const n of a.nouvelles ?? []) lignes.push(`<p class="detail">${echapper(n)}</p>`);
+  for (const ev of a.evenements ?? []) {
+    const k = ev.choixId ? a.choix.find((c) => c.id === ev.choixId) : null;
+    let choix = '';
+    if (k && (a.etape === 'partage' || k.resolu != null)) choix = blocChoix(etat, [k]);
+    else if (k) choix = `<p class="discret">Choix du groupe, au partage des ressources : ${k.options.map((o) => echapper(o.libelle)).join(' ; ')}.</p>`;
+    lignes.push(`<div class="evenement${ev.grand ? ' grand' : ''}"><p><strong>${ev.grand ? 'Grand événement de fin de saison · ' : ''}${echapper(ev.nom)}</strong> : ${echapper(ev.texte)}</p>${ev.notes.length ? `<p class="detail">${echapper(ev.notes.join(' ; '))}</p>` : ''}${choix}</div>`);
+  }
+  if (!lignes.length) lignes.push('<p class="discret">Rien de notable en ville pendant votre absence.</p>');
+  return `<section><h3>En ville pendant votre absence</h3>${lignes.join('')}</section>`;
+}
+
 /** L'écran entier. `onglet` : le joueur dont on montre l'onglet (en essai, tous sont ouverts). */
 export function htmlApres(etat, donnees, { onglet = null, quartier = null } = {}) {
   const a = etat.apres;
@@ -226,12 +243,12 @@ export function htmlApres(etat, donnees, { onglet = null, quartier = null } = {}
     const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n}</h3>
       ${sectionBlessures(etat, donnees, n, 'h4')}${sectionExperience(etat, donnees, n, 'h4')}${lignesEchanges(etat, donnees, n)}</section>`).join('');
     const ensemble = [...a.familiers, ...a.moments, ...etat.campagne.enAttente.filter((e) => e.mission === a.numero).map((e) => `noté pour la suite : ${e.texte}`)].map((l) => `<li>${echapper(l)}</li>`).join('');
-    corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}`;
+    corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionRetour(etat)}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}`;
   } else {
     const reste = a.choix.filter((c) => c.resolu == null).length;
     bouton = `<button type="button" ${reste ? 'disabled' : action({ type: 'etape-suivante' })}>${reste ? `Encore ${reste} choix à faire` : 'Valider le partage et ouvrir le marché'}</button>`;
-    const autres = a.choix.filter((c) => !c.perso && c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom].includes(c.origine));
-    corps = `${sectionExploration(etat, donnees)}${sectionRecompense(etat)}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
+    const autres = a.choix.filter((c) => !c.perso && !c.ville && c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom].includes(c.origine));
+    corps = `${sectionRetour(etat)}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
   }
   return `<header class="apres-tete">
       <h2>Après la mission ${a.numero} : ${a.victoire ? 'victoire' : 'défaite'}</h2>

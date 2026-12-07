@@ -171,6 +171,12 @@ export class Journal {
       case 'vente':
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
         return;
+      case 'evenement-ville':
+        this.ligne(`${ICONES.apres} ${e.grand ? 'Grand événement de fin de saison' : 'En ville'} : ${echapper(e.nom)}`, 'j-fort');
+        return;
+      case 'reparation':
+        this.ligne(`${ICONES.apres} Réparé : ${echapper(e.nom ?? e.batiment)}`, 'j-discret');
+        return;
       case 'carte-du-monde':
         this.titre('Carte du monde', 'j-round');
         return;

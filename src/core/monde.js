@@ -9,10 +9,11 @@
 // data/monde.json et data/rencontres.json.
 
 import { graine as graineDe, Tirage } from './des.js';
-import { cle, distance, ligne, centre, depuisPixel } from './hex.js';
+import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
 import { catalogue } from './ville.js';
+import { saisonDe, noter, compterBande } from './saisons.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
 
@@ -70,8 +71,12 @@ export function carteDuMonde(d) {
 
 const typesDe = (d) => Object.keys(d.monde.types).filter((k) => !k.startsWith('_'));
 
-/** Une mission tirée pour un lieu et un type : de quoi créer son combat (voir mission.creerMission). */
-function missionGeneree(t, d, c, lieu, typeId) {
+/**
+ * Une mission tirée pour un lieu et un type : de quoi créer son combat (voir mission.creerMission).
+ * `options` (missions des événements) : budget (multiplicateur), bande, nom, expireDans, siExpire.
+ * La menace monte un peu à chaque saison écoulée.
+ */
+function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   const type = d.monde.types[typeId];
   const diff = d.monde.difficulte;
   const a = lieu.anneau;
@@ -86,12 +91,14 @@ function missionGeneree(t, d, c, lieu, typeId) {
     if (n) ressources[k] = n;
   }
   c.prochaineOffre = (c.prochaineOffre ?? 0) + 1;
+  const saisons = saisonDe(d, c.numero + 1).index;
+  const budget = diff.budgetDeBase * diff.facteurParAnneau[a - 1] * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons);
   return {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
-    expire: c.numero + d.monde.offres.expireApres,
-    nom: `${type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
-    difficulte: a, effectifConseille: 4,
-    ennemis: { bande: type.bande, budget: Math.round(diff.budgetDeBase * diff.facteurParAnneau[a - 1]), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
+    expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
+    nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
+    difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: options.siExpire ?? null,
+    ennemis: { bande: options.bande ?? type.bande, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { batiments: gen.batiments, arbres: gen.arbres, rochers: gen.rochers, murets: gen.murets },
     recompense: { ecus: diff.ecusParAnneau[a - 1] * (type.ecus ?? 1), butinParEnnemi: 'D6', ressources },
   };
@@ -104,9 +111,10 @@ export function completerOffres(t, d, c) {
   const monde = carteDuMonde(d);
   const max = cfg.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1;
   const pris = new Set(c.offres.map((o) => o.lieuId));
-  for (let essai = 0; c.offres.length < cfg.nombre && essai < 60; essai++) {
+  const ordinaires = () => c.offres.filter((o) => !o.speciale);
+  for (let essai = 0; ordinaires().length < cfg.nombre && essai < 60; essai++) {
     // Toujours au moins une mission proche.
-    const anneau = c.offres.some((o) => o.anneau === 1) ? t.entre(1, max) : 1;
+    const anneau = ordinaires().some((o) => o.anneau === 1) ? t.entre(1, max) : 1;
     const lieux = monde.lieux.filter((l) => l.anneau === anneau && !pris.has(l.id));
     if (!lieux.length) continue;
     const lieu = t.choisir(lieux);
@@ -115,17 +123,45 @@ export function completerOffres(t, d, c) {
   }
 }
 
+/** Une mission venue d'un événement (défense de la ville, chasse) : en plus des missions ordinaires. */
+export function offreSpeciale(t, d, c, spec) {
+  const monde = carteDuMonde(d);
+  const max = d.monde.offres.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1;
+  let lieu;
+  if (spec.lieu === 'ville') lieu = { ...monde.ville, type: d.monde.defense.carte, terrain: d.monde.carte.terrainParDefaut, anneau: max };
+  else {
+    const pris = new Set((c.offres ?? []).map((o) => o.lieuId));
+    const proches = monde.lieux.filter((l) => l.anneau === 1 && !pris.has(l.id));
+    if (!proches.length) return null;
+    lieu = t.choisir(proches);
+  }
+  const o = missionGeneree(t, d, c, lieu, spec.type, { ...spec, speciale: true });
+  (c.offres ??= []).push(o);
+  return o;
+}
+
 // ---------- Le trajet ----------
 
-/** Le chemin de la ville au lieu, tout droit ou par un point de passage décalé sur le côté. */
-function chemin(monde, lieu, ecart) {
+/** Une ligne allongée d'une case par un léger détour (l'hiver). */
+function lignePlusLongue(a, b) {
+  const base = ligne(a, b);
+  if (base.length < 3) return base;
+  const m = base[Math.floor(base.length / 2)];
+  const n = voisins(m.q, m.r).find((v) => distance(a, v) + distance(v, b) === distance(a, b) + 1);
+  return n ? [...ligne(a, n), ...ligne(n, b).slice(1)] : base;
+}
+
+/** Le chemin de la ville au lieu, tout droit ou par un point de passage décalé sur le côté ; l'hiver, une case de plus. */
+function chemin(monde, lieu, ecart, enPlus = 0) {
   const a = monde.ville;
   const b = { q: lieu.q, r: lieu.r };
-  if (!ecart) return ligne(a, b);
+  if (!distance(a, b)) return [{ q: a.q, r: a.r }];
+  const premier = enPlus ? lignePlusLongue : ligne;
+  if (!ecart) return premier(a, b);
   const pa = centre(a.q, a.r, 1);
   const pb = centre(b.q, b.r, 1);
   const w = depuisPixel((pa.x + pb.x) / 2 - (pb.y - pa.y) * ecart, (pa.y + pb.y) / 2 + (pb.x - pa.x) * ecart, 1);
-  return [...ligne(a, w), ...ligne(w, b).slice(1)];
+  return [...premier(a, w), ...ligne(w, b).slice(1)];
 }
 
 function tirerPondere(t, poids) {
@@ -269,15 +305,17 @@ export function appliquerMonde(etat, action, d) {
       if (!partants(etat.campagne).length) return refus(etat, 'plus personne ne peut partir en mission');
       const x = ouvrir(etat, d);
       const monde = carteDuMonde(d);
-      const lieu = monde.lieux.find((l) => l.id === offre.lieuId);
+      // Une défense de la ville se joue sur place : pas de trajet.
+      const lieu = offre.lieuId === monde.ville.id ? monde.ville : monde.lieux.find((l) => l.id === offre.lieuId);
       const cfg = d.monde.trajet;
       const dist = distance(monde.ville, lieu);
-      const routes = dist >= cfg.deuxRoutesDes ? [-1, 1].map((sens) => chemin(monde, lieu, sens * cfg.ecartDesRoutes)) : [chemin(monde, lieu, 0)];
       x.c.offres = x.c.offres.filter((o) => o.id !== offre.id);
       x.c.numero += 1;
+      const enPlus = saisonDe(d, x.c.numero).def.trajetEnPlus ?? 0;
+      const routes = dist >= cfg.deuxRoutesDes ? [-1, 1].map((sens) => chemin(monde, lieu, sens * cfg.ecartDesRoutes, enPlus)) : [chemin(monde, lieu, 0, enPlus)];
       x.c.voyage = {
         mission: offre, routes: routes.map((r) => preparerRoute(x, r, dist)), route: routes.length === 1 ? 0 : null, position: 0,
-        situation: null, combatEnAttente: null, pret: false, tombes: [], tableau: {}, xp: {}, butin: 0, objets: [], modifBudget: 1, journal: [],
+        situation: null, combatEnAttente: null, pret: dist === 0, tombes: [], tableau: {}, xp: {}, butin: 0, objets: [], modifBudget: 1, journal: [],
       };
       x.ev.push({ type: 'depart', mission: offre.nom, routes: routes.length });
       return fermer(x);
@@ -341,6 +379,8 @@ function repondre(etat, action, d) {
   }
   const notes = appliquerEffets(x, effets);
   const texte = `${choix.texte}${detail ? ` (${detail})` : ''} : ${effets.resultat ?? 'fait'}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+  // Un fait marquant entre dans la chronique de la saison.
+  if (effets.fait) noter(d, x.c, x.c.numero, `En route : ${s.texte} ${texte}`);
   const k = w.routes[w.route].cases[w.position];
   k.texte = `${s.texte} ${texte}`;
   w.journal.push(k.texte);
@@ -389,6 +429,7 @@ function reprendreTrajet(etat, d) {
   const { s, c } = x;
   const v = c.voyage;
   const tombes = s.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation' && u.etat === 'hors-de-combat').map((u) => u.id);
+  compterBande(d, c, c.numero, s.mission.bande?.id);
   v.tombes.push(...tombes.filter((id) => !v.tombes.includes(id)));
   for (const [id, n] of Object.entries(s.tableau ?? {})) v.tableau[id] = (v.tableau[id] ?? 0) + n;
   v.butin += s.issue.butin ?? 0;

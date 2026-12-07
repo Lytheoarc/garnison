@@ -625,3 +625,12 @@ ol.trajet { padding-left: 1.2rem; }
 ol.trajet li { margin: 0 0 0.3rem; }
 .icone-case { display: inline-block; width: 1.3rem; }
 
+/* ---------- Saisons, événements de ville et chronique (étape 11 bis) ---------- */
+.evenement { border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 0.7rem; margin: 0.5rem 0; }
+.evenement.grand { border-left-color: var(--ennemi); }
+.plan-ville .bat.endommage { fill: var(--ennemi); opacity: 0.8; }
+.plan-monde .offre-ville { fill: var(--accent); stroke: #1b1a16; stroke-width: 0.5; }
+ul.chronique { padding-left: 1rem; }
+ul.chronique > li { margin: 0 0 0.6rem; }
+ul.chronique ul { padding-left: 1rem; margin: 0.2rem 0 0; }
+

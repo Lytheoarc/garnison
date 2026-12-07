@@ -18,7 +18,8 @@ import { htmlApres } from './apres-mission.js';
 import { htmlMonde } from './monde.js';
 import { personneDebout } from '../core/monde.js';
 import { htmlObjet } from './objets.js';
-import { productionParBatiment, chantiersEnCours } from '../core/ville.js';
+import { productionParBatiment, chantiersEnCours, boisBrule } from '../core/ville.js';
+import { saisonDe, titreSaison, effetsDeSaison } from '../core/saisons.js';
 import { actionParDefaut } from '../core/apres-mission.js';
 import { ConsoleDeDeveloppement } from './console.js';
 import { Journal } from './journal.js';
@@ -810,6 +811,8 @@ function afficherFicheOuverte() {
 // ---------- Rafraîchissement ----------
 /** La barre des ressources de la ville, en haut à droite : au survol, ce que produisent les bâtiments (+) et ce qu'ont coûté les chantiers en cours (-). */
 const RESSOURCES = [['B', 'Bois', '🪵'], ['P', 'Pierre', '🪨'], ['F', 'Fer', '⛓️'], ['V', 'Vivres', '🌾'], ['R', 'Reliques', '✨']];
+const echapper = (texte) => String(texte ?? '').replace(/[&<>"]/g, (k) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[k]));
+
 function afficherRessources(etat) {
   const barre = $('ressources');
   const c = etat.campagne;
@@ -817,16 +820,23 @@ function afficherRessources(etat) {
     barre.hidden = true;
     return;
   }
-  const production = productionParBatiment(donnees, c.ville);
+  // La saison montrée est celle de la mission en cours, ou de la prochaine entre deux missions.
+  const numero = etat.mode === 'combat' || c.voyage ? c.numero : c.numero + 1;
+  const saison = saisonDe(donnees, numero);
+  const production = productionParBatiment(donnees, c, numero);
   const chantiers = chantiersEnCours(donnees, c.ville);
+  const brule = boisBrule(donnees, c, numero);
   const cases = RESSOURCES.map(([k, nom, icone]) => {
     const plus = production.filter((b) => b.production[k]).map((b) => `+${b.production[k]} ${b.nom}${b.niveau === 2 ? ' (niveau 2)' : ''}`);
     const moins = chantiers.filter((b) => b.cout[k]).map((b) => `-${b.cout[k]} chantier ${b.nom}${b.niveau === 2 ? ' (niveau 2)' : ''}, déjà payé`);
+    if (k === 'B' && brule) moins.push(`-${brule} brûlés pour se chauffer (${saison.nom.toLowerCase()})`);
     const total = plus.reduce((t, l) => t + Number(l.split(' ')[0]), 0);
     const lignes = [`${nom} : ${c.stock[k] ?? 0}`, k === 'V' ? 'Les vivres servent à recruter.' : '', plus.length ? `À chaque retour de mission : +${total}` : 'Aucun bâtiment n\'en produit.', ...plus, ...moins].filter(Boolean);
     return `<span class="ressource" title="${lignes.join('\n')}">${icone} <strong>${c.stock[k] ?? 0}</strong>${total ? ` <span class="gain">+${total}</span>` : ''}</span>`;
   }).join('');
-  barre.innerHTML = `${cases}<span class="saison" title="Les saisons s'afficheront ici (étape 11)">Mission ${c.numero}</span>`;
+  const effets = effetsDeSaison(c, saison).map((e) => e.texte).filter(Boolean);
+  const bulle = [`${saison.nom} : ${saison.def.bonus} ; malus : ${saison.def.malus}`, ...effets, `Une saison dure ${saison.parSaison} missions.`].join('\n');
+  barre.innerHTML = `${cases}<span class="saison" title="${echapper(bulle)}">${saison.icone} ${echapper(titreSaison(saison))} · mission ${saison.rang} sur ${saison.parSaison}</span>`;
   barre.hidden = false;
 }
 

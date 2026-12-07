@@ -154,6 +154,7 @@
     {
       "id": "printemps",
       "nom": "Printemps",
+      "icone": "🌱",
       "production": {
         "B": 50
       },
@@ -163,6 +164,10 @@
     {
       "id": "ete",
       "nom": "Été",
+      "icone": "☀️",
+      "armureLourde": {
+        "MV": -1
+      },
       "production": {
         "V": 50
       },
@@ -172,6 +177,8 @@
     {
       "id": "automne",
       "nom": "Automne",
+      "icone": "🍂",
+      "lotsEnChasse": 1,
       "production": {
         "V": 25,
         "P": -25
@@ -182,6 +189,10 @@
     {
       "id": "hiver",
       "nom": "Hiver",
+      "icone": "❄️",
+      "boisParMission": 300,
+      "trajetEnPlus": 1,
+      "poidsAttaque": 0.5,
       "production": {},
       "bonus": "attaques de la ville deux fois moins fréquentes",
       "malus": "300 Bois brûlés par mission pour se chauffer, trajets plus longs d'une case"

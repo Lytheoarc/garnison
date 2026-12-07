@@ -20,7 +20,9 @@ import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
-import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus } from './ville.js';
+import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps } from './ville.js';
+import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
+import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
 const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
@@ -89,6 +91,15 @@ function appliquerEffets(x, effets, ctx) {
   const { d, c, a } = x;
   const p = ctx.perso;
   for (const e of effets ?? []) {
+    // Un effet sous condition (« avec un Herboriste… »), ou le même effet pour chacun du groupe.
+    if (e.si) {
+      if (remplie(d, c, e.si)) appliquerEffets(x, e.effets, ctx);
+      continue;
+    }
+    if (e.qui === 'groupe' && !p) {
+      for (const q of participantsLibres(x)) appliquerEffets(x, [{ ...e, qui: null }], { ...ctx, perso: q });
+      continue;
+    }
     if (e.mort) p.etat = 'mort';
     if (e.relances) {
       const n = lancer(x, e.relances);
@@ -171,7 +182,7 @@ function appliquerEffets(x, effets, ctx) {
       const n = lancer(x, e.recrue);
       c.recrues += n;
       if (e.progressions) c.enAttente.push({ texte: `une recrue aguerrie, avec ${e.progressions} progressions`, mission: c.numero });
-      ligne(ctx.notes, `${n} recrue${n > 1 ? 's' : ''} pour la garnison (étape 10)`);
+      ligne(ctx.notes, `${n} recrue${n > 1 ? 's' : ''} de plus à la garnison`);
     }
     if (e.attente) {
       const texte = e.valeur != null ? `${e.attente} (${lancer(x, e.valeur)})` : e.attente;
@@ -196,7 +207,39 @@ function appliquerEffets(x, effets, ctx) {
       ligne(ctx.notes, `${objet.nom} à ${Math.max(1, Math.floor(objet.prix * e.prix))} écus au marché`);
     }
     if (e.familier) ajouterFamilier(x, e.familier, ctx);
+    // Événements de ville (étape 11 bis).
+    if (e.xpVille && p) {
+      a.xpVille ??= {};
+      a.xpVille[p.id] = { xp: (a.xpVille[p.id]?.xp ?? 0) + e.xpVille, raison: (ctx.origine ?? 'en ville').toLowerCase() };
+      ligne(ctx.notes, `+${e.xpVille} XP pour ${p.nom}`);
+    }
+    if (e.retirerTrait) retirerTrait(x, p, e.retirerTrait, ctx);
+    if (e.traitPrecis) {
+      const cible = p ?? x.t.choisir(participantsLibres(x));
+      const trait = d.traits.find((k) => k.id === e.traitPrecis);
+      if (cible && trait && !cible.traits.includes(trait.id)) {
+        cible.traits.push(trait.id);
+        ligne(ctx.notes, `${cible.nom} : ${trait.nom}`);
+      }
+    }
+    if (e.payer) payer(x, e.payer, ctx.notes);
+    effetDeVille(x, e, ctx);
   }
+}
+
+/** Un personnage oublie un trait du genre donné : celui visé, sinon un actif tiré parmi ceux qui en ont un. */
+function retirerTrait(x, p, genre, ctx) {
+  const { d, c } = x;
+  const siens = (q) => q.traits.filter((id) => d.traits.find((t) => t.id === id)?.genre === genre);
+  const candidats = (p ? [p] : c.personnages.filter(libre)).filter((q) => siens(q).length);
+  if (!candidats.length) {
+    ligne(ctx.notes, 'personne n\'a de trait à oublier');
+    return;
+  }
+  const q = x.t.choisir(candidats);
+  const id = x.t.choisir(siens(q));
+  q.traits = q.traits.filter((k) => k !== id);
+  ligne(ctx.notes, `${q.nom} oublie « ${d.traits.find((t) => t.id === id)?.nom ?? id} »`);
 }
 
 /** Objets rares de la V1 (rareté chiffrée) : aucun pour l'instant, les armes à poudre viendront après. */
@@ -440,6 +483,9 @@ function explorer(x) {
   const lots = cfg.lotsSelonLaSomme.find(([min, max]) => somme >= min && somme <= max)?.[2] ?? 0;
   a.exploration.somme = somme;
   a.exploration.lots = lots;
+  // Automne : un lot de plus en mission de chasse.
+  const automne = saisonDe(d, c.numero).def.lotsEnChasse ?? 0;
+  if (automne && s.mission.typeId === 'chasse') a.exploration.lotsEnPlus += automne;
   // Mule : un lot de plus après une victoire.
   if (a.victoire) {
     for (const p of debout) {
@@ -546,6 +592,48 @@ export function entrerApresMission(etat, donnees) {
     }
   }
 
+  // Retour en ville (étape 11 bis) : la bande comptée pour la chronique, les missions laissées de
+  // côté qui expirent (milice, loups), puis l'événement de ville ou le grand événement de fin de
+  // saison, et le froid si l'hiver a brûlé le dernier Bois.
+  compterBande(d, c, c.numero, s.mission.bande?.id);
+  noter(d, c, c.numero, `Mission ${c.numero}, ${s.mission.nom} : ${victoire ? 'victoire' : 'défaite'}`);
+  a.nouvelles = [];
+  for (const o of offresExpirees(c)) {
+    const notes = [];
+    appliquerEffets(x, o.siExpire, { perso: null, notes, origine: o.nom, titre: o.nom });
+    const texte = `${o.nom}, mission laissée de côté : ${notes.join(' ; ')}`;
+    a.nouvelles.push(texte);
+    noter(d, c, c.numero, texte);
+  }
+  if (a.ville.brule) a.nouvelles.push(`L'hiver a brûlé ${a.ville.brule} Bois${a.ville.froid ? ' : il n\'en reste plus' : ''}`);
+  a.evenements = evenementsDuRetour(x.t, d, c, c.numero, { froid: a.ville.froid });
+  for (const ev of a.evenements) {
+    if (ev.choix) {
+      ev.choixId = creerChoix(x, {
+        type: 'effets', ville: true, titre: ev.nom, perso: null, origine: ev.nom,
+        options: ev.choix.map((o, i) => ({ valeur: i, libelle: o.libelle })), effets: ev.choix.map((o) => o.effets),
+      }).id;
+    } else appliquerEffets(x, ev.effets, { perso: null, notes: ev.notes, origine: ev.nom, titre: ev.nom });
+    noter(d, c, c.numero, `${ev.grand ? 'Grand événement' : 'En ville'} : ${ev.nom}. ${ev.texte}${ev.notes.length ? ` (${ev.notes.join(' ; ')})` : ''}`);
+    x.ev.push({ type: 'evenement-ville', nom: ev.nom, grand: ev.grand });
+  }
+  // Changement de saison : les naissances donnent leurs recrues, le printemps rouvre ce que le froid a fermé.
+  const ici = saisonDe(d, c.numero);
+  const suivante = saisonDe(d, c.numero + 1);
+  if (suivante.index !== ici.index) {
+    a.saison = { fin: titreSaison(ici), debut: titreSaison(suivante), icone: suivante.icone };
+    if (c.recruesSaisonSuivante) {
+      c.recrues = (c.recrues ?? 0) + c.recruesSaisonSuivante;
+      a.nouvelles.push(`Les enfants nés au printemps ont grandi : ${c.recruesSaisonSuivante} recrue${c.recruesSaisonSuivante > 1 ? 's' : ''} de plus`);
+      c.recruesSaisonSuivante = 0;
+    }
+    if (suivante.id === 'printemps') {
+      const rouverts = rouvrirAuPrintemps(d, c);
+      if (rouverts.length) a.nouvelles.push(`Le printemps rouvre : ${rouverts.join(', ')}`);
+    }
+    noter(d, c, c.numero + 1, `Début de la saison : ${titreSaison(suivante)}`);
+  }
+
   // 2. Expérience, 3. progression.
   const cfg = d.apresMission.experience;
   const momentVictoire = moments.find((m) => m.id === 'premiere-victoire');
@@ -558,6 +646,7 @@ export function entrerApresMission(etat, donnees) {
     if (victoire) gains.push({ raison: 'objectif atteint', xp: cfg.objectif });
     if (a.xpBonus[id]) gains.push({ raison: 'blessure grave', xp: a.xpBonus[id] });
     if (a.xpEnRoute?.[id]) gains.push({ raison: 'en route', xp: a.xpEnRoute[id] });
+    if (a.xpVille?.[id]) gains.push({ raison: a.xpVille[id].raison, xp: a.xpVille[id].xp });
     const avant = p.xp;
     p.xp += gains.reduce((t, g) => t + g.xp, 0);
     if (victoire && p.victoires === 0 && momentVictoire && libre(p)) {
@@ -631,6 +720,7 @@ function enterrer(x, p, cause) {
     abattus: p.abattus + (pasEncoreCompte ? x.s.tableau?.[p.id] ?? 0 : 0), competences: p.competences, sequelles: p.sequelles, equipement: p.equipement,
     cause, mission: c.numero,
   });
+  noter(d, c, c.numero, `${p.nom}${p.surnom ? ` ${p.surnom}` : ''} meurt (${cause})`);
   if (a.victoire && cause === 'blessure grave') {
     for (const id of p.equipement) a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: `équipement de ${p.nom}`, attribue: null });
     if (p.familier) a.objets.push({ id: `o${a.prochainObjet++}`, objet: p.familier, genre: 'familier', origine: `familier de ${p.nom}`, attribue: null });
@@ -648,7 +738,9 @@ function remplirMarche(x) {
   const tables = tablesAtouts(d);
   const libres = participantsLibres(x);
   const intendant = libres.some((p) => atoutsDe(p, tables).atouts['offre-marche']) ? cfg.parIntendant : 0;
-  const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0));
+  // La Foire de l'été rend les objets rares plus faciles à trouver toute la saison.
+  const foire = effetsDeSaison(c, saisonDe(d, c.numero)).reduce((t, e) => t + (e.rarete ?? 0), 0);
+  const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0)) + foire;
   // Un colporteur peut apporter un objet rare que le Marché n'a pas encore débloqué.
   const pool = catalogue(d).filter((o) => typeof o.rarete === 'number' && String(o.vendu_par).startsWith('marche') && verrouMarchandise(d, c, o) && o.v1 === 'oui');
   const essais = cfg.raresEssayes + intendant + raresEnPlus(d, c.ville);
@@ -668,6 +760,7 @@ export function appliquerApres(etat, action, donnees) {
     case 'etape-suivante': return etapeSuivante(etat, donnees);
     case 'terminer': return terminer(etat, action, donnees);
     case 'construire': return enVille(etat, action, donnees, (x) => lancerChantier(donnees, x.c, action.batiment), { type: 'chantier', batiment: action.batiment, nom: donnees.batiments.find((b) => b.id === action.batiment)?.nom });
+    case 'reparer': return enVille(etat, action, donnees, (x) => reparer(donnees, x.c, action.batiment), { type: 'reparation', batiment: action.batiment, nom: donnees.batiments.find((b) => b.id === action.batiment)?.nom });
     case 'annuler-chantier': return enVille(etat, action, donnees, (x) => annulerChantier(donnees, x.c, action.batiment), { type: 'chantier-annule', batiment: action.batiment, nom: donnees.batiments.find((b) => b.id === action.batiment)?.nom });
     case 'recruter': {
       const champion = etat.campagne.personnages.find((p) => p.id === action.champion);
@@ -753,6 +846,7 @@ function resoudre(etat, action, donnees) {
     default: break;
   }
   k.notes = notes;
+  if (k.ville) noter(x.d, x.c, x.c.numero, `${k.titre} : ${option.libelle}${notes.length ? ` (${notes.join(' ; ')})` : ''}`);
   x.ev.push({ type: 'choix-fait', choix: k.id, perso: k.perso ?? null, option: option.valeur, libelle: option.court ?? option.libelle, notes });
   return fermer(x);
 }

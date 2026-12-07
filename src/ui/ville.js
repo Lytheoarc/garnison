@@ -23,6 +23,7 @@ const PLAN = [
   { id: 'Sanctuaire', x: 30, y: 228, l: 236, h: 82, teinte: '#2f3a3f' },
   { id: 'Conseil', x: 278, y: 228, l: 236, h: 82, teinte: '#3f3a2f' },
   { id: 'Remparts', x: 526, y: 228, l: 236, h: 82, teinte: '#363636', titre: 'Remparts et portes' },
+  { id: 'Chronique', x: 808, y: 30, l: 140, h: 76, teinte: '#2d2a33', titre: 'Chronique' },
   { id: 'Cimetière', x: 808, y: 120, l: 140, h: 150, teinte: '#25282b', titre: 'Cimetière' },
 ];
 
@@ -39,16 +40,20 @@ function plan(etat, donnees, ouvert) {
       const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
       sous = `${vivants} sur ${placesDeGarnison(donnees, c.ville)} places · ${(c.garnison ?? []).length} recrue${(c.garnison ?? []).length > 1 ? 's' : ''}`;
       if (siegesSansChampion(c).length) sous += ' · promotion possible';
+    } else if (z.id === 'Chronique') {
+      const n = c.chronique?.saisons?.length ?? 0;
+      sous = `${n} saison${n > 1 ? 's' : ''} écrite${n > 1 ? 's' : ''}`;
     } else if (z.id === 'Cimetière') {
       sous = `${c.cimetiere.length} tombe${c.cimetiere.length > 1 ? 's' : ''}`;
       pastilles = c.cimetiere.slice(0, 12).map((_, i) => `<text x="${z.x + 18 + (i % 6) * 20}" y="${z.y + 92 + Math.floor(i / 6) * 22}" class="tombe">✝</text>`).join('');
     } else {
       const debout = ici.filter((b) => (c.ville.batiments[b.id] ?? 0) > 0).length;
       const chantiers = ici.filter((b) => c.ville.chantiers.some((k) => k.id === b.id)).length;
-      sous = `${debout} sur ${ici.length} debout${chantiers ? ` · ${chantiers} en chantier` : ''}`;
+      const abimes = ici.filter((b) => c.ville.endommages?.[b.id]).length;
+      sous = `${debout} sur ${ici.length} debout${chantiers ? ` · ${chantiers} en chantier` : ''}${abimes ? ` · ${abimes} endommagé${abimes > 1 ? 's' : ''}` : ''}`;
       pastilles = ici.map((b, i) => {
         const e = etatBatiment(donnees, c, b.id);
-        const classe = e.chantier ? 'chantier' : e.actuel === 2 ? 'niveau2' : e.actuel ? 'debout' : e.possible ? 'possible' : 'ferme';
+        const classe = e.endommage ? 'endommage' : e.chantier ? 'chantier' : e.actuel === 2 ? 'niveau2' : e.actuel ? 'debout' : e.possible ? 'possible' : 'ferme';
         return `<rect x="${z.x + 14 + i * 18}" y="${z.y + z.h - 24}" width="13" height="13" rx="2" class="bat ${classe}"><title>${echapper(b.nom)}</title></rect>`;
       }).join('');
     }
@@ -84,8 +89,11 @@ function panneauQuartier(etat, donnees, quartier) {
     let geste = '';
     const recent = (c.ville.recents ?? []).some((k) => k.id === b.id && k.lance === c.numero && k.niveau === e.actuel);
     if (recent) geste = `<button type="button" class="secondaire mini-texte" ${action({ type: 'annuler-chantier', batiment: b.id })}>Annuler</button> `;
-    if (e.prochain && !e.chantier) geste += `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
-    const etatTexte = e.chantier ? `en chantier (niveau ${e.chantier.niveau}), fini au retour de la mission` : e.prochain && !e.possible ? e.raison : '';
+    if (e.reparation) {
+      const assez = Object.entries(e.reparation).every(([k, v]) => (c.stock[k] ?? 0) >= v);
+      geste += `<button type="button" class="secondaire mini-texte" ${assez ? action({ type: 'reparer', batiment: b.id }) : 'disabled'}>Réparer · ${echapper(texteRessources(e.reparation))}</button>`;
+    } else if (e.prochain && !e.chantier && !e.endommage) geste += `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
+    const etatTexte = e.endommage ? `${e.raison} ; il ne produit plus et ne compte plus pour le niveau` : e.chantier ? `en chantier (niveau ${e.chantier.niveau}), fini au retour de la mission` : e.prochain && !e.possible ? e.raison : '';
     const actuel = e.actuel ? `<br><span class="discret">Aujourd'hui : ${echapper(b[`effet${e.actuel}`])}</span>` : '';
     return `<li class="${e.actuel ? 'bati' : ''}"><strong>${echapper(e.nom)}</strong> ${niveau} ${geste}${actuel}
       ${e.effet ? `<br><span class="discret">${e.prochain === 1 ? 'Construit' : 'Au niveau 2'} : ${echapper(e.effet)}</span>` : ''}${etatTexte ? `<br><span class="detail">${echapper(etatTexte)}</span>` : ''}</li>`;
@@ -128,8 +136,21 @@ function panneauCimetiere(etat, donnees) {
   return `<section><h3>Cimetière</h3>${tombes ? `<ul class="tombes">${tombes}</ul>` : '<p class="discret">Personne n\'y repose encore.</p>'}</section>`;
 }
 
+/** La chronique : relations avec les nations voisines, puis chaque saison, la plus récente en tête. */
+function panneauChronique(etat, donnees) {
+  const c = etat.campagne;
+  const relations = donnees.monde.nations.map((n) => {
+    const v = c.relations?.[n.id] ?? 0;
+    return `${echapper(n.nom)} ${v > 0 ? '+' : ''}${v}`;
+  }).join(' · ');
+  const saisons = [...(c.chronique?.saisons ?? [])].reverse().map((k) => `<li><strong>${echapper(k.titre)}</strong><ul>${k.lignes.map((l) => `<li>${echapper(l)}</li>`).join('')}</ul></li>`).join('');
+  return `<section><h3>Chronique</h3><p class="discret">Relations (de -3, guerre, à +3, alliance) : ${relations}</p>
+    ${saisons ? `<ul class="chronique">${saisons}</ul>` : '<p class="discret">Rien d\'écrit pour l\'instant.</p>'}</section>`;
+}
+
 /** Le corps de l'écran de la ville. `quartier` : la zone ouverte (choix d'affichage). */
 export function htmlVille(etat, donnees, quartier = null) {
-  const panneau = !quartier ? '' : quartier === 'Garnison' ? panneauGarnison(etat, donnees) : quartier === 'Cimetière' ? panneauCimetiere(etat, donnees) : panneauQuartier(etat, donnees, quartier);
+  const panneaux = { Garnison: panneauGarnison, Cimetière: panneauCimetiere, Chronique: panneauChronique };
+  const panneau = !quartier ? '' : (panneaux[quartier] ?? ((e, d) => panneauQuartier(e, d, quartier)))(etat, donnees);
   return `<section class="ville">${plan(etat, donnees, quartier)}${enTete(etat, donnees)}</section>${panneau}`;
 }

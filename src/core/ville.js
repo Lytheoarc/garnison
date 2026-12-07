@@ -7,6 +7,7 @@ import { lireQuantites, lireRegles } from './donnees.js';
 import { creerRecrue, archetypesDeChampion } from './mission.js';
 import { personnageDe, pisteDe } from './campagne.js';
 import { capacitesDeDepart } from './capacites.js';
+import { saisonDe, effetsDeSaison } from './saisons.js';
 
 export const villeDeDepart = () => ({ batiments: {}, chantiers: [], niveau: 'camp' });
 
@@ -20,9 +21,12 @@ export const texteRessources = (q) => Object.entries(q).map(([k, v]) => `${v} ${
 /** Les bâtiments construits (niveau 1 ou 2). */
 const construits = (ville) => Object.keys(ville.batiments).filter((id) => ville.batiments[id] > 0);
 
+/** Les bâtiments construits et en état : un bâtiment endommagé ne produit plus et ne compte plus pour le niveau. */
+const actifs = (ville) => construits(ville).filter((id) => !ville.endommages?.[id]);
+
 /** Le niveau de la ville : le plus haut dont le nombre de bâtiments et les bâtiments requis sont là. */
 export function niveauDe(d, ville) {
-  const faits = construits(ville);
+  const faits = actifs(ville);
   let niveau = d.economie.niveaux[0];
   for (const n of d.economie.niveaux) {
     if (faits.length >= n.batiments && n.requis.every((r) => faits.includes(r))) niveau = n;
@@ -35,7 +39,7 @@ export function niveauDe(d, ville) {
 export function niveauSuivant(d, ville) {
   const suivant = d.economie.niveaux[rangDe(d, ville.niveau) + 1];
   if (!suivant) return null;
-  const faits = construits(ville);
+  const faits = actifs(ville);
   return { id: suivant.id, nom: suivant.nom, manque: Math.max(0, suivant.batiments - faits.length), requis: suivant.requis.filter((r) => !faits.includes(r)) };
 }
 
@@ -47,11 +51,13 @@ export function etatBatiment(d, c, id) {
   const chantier = ville.chantiers.find((k) => k.id === id) ?? null;
   const prochain = actuel < 2 ? actuel + 1 : null;
   const cout = prochain ? lireQuantites(b[`cout${prochain}`]) : {};
-  const res = { id, nom: b.nom, quartier: b.quartier, actuel, chantier, prochain, cout, effet: prochain ? b[`effet${prochain}`] : null, possible: false, raison: null };
+  const endommage = ville.endommages?.[id] ?? null;
+  const res = { id, nom: b.nom, quartier: b.quartier, actuel, chantier, prochain, cout, effet: prochain ? b[`effet${prochain}`] : null, possible: false, raison: null, endommage, reparation: endommage === 'reparation' ? coutReparation(d, c, id) : null };
   // Le niveau 1 s'ouvre au palier du bâtiment ; le niveau 2, au niveau de ville suivant.
   const requis = prochain ? rangDe(d, b.palier) + (prochain - 1) : null;
   const manque = Object.entries(cout).filter(([k, v]) => (c.stock[k] ?? 0) < v);
-  if (chantier) res.raison = 'en chantier, fini au retour de la mission';
+  if (endommage) res.raison = endommage === 'printemps' ? "fermé par le froid jusqu'au printemps" : "endommagé : à réparer avant de l'améliorer";
+  else if (chantier) res.raison = 'en chantier, fini au retour de la mission';
   else if (!prochain) res.raison = 'au niveau 2';
   else if (rangDe(d, ville.niveau) < requis) res.raison = `${prochain === 1 ? 'se construit' : 'niveau 2'} à partir du niveau ${nomNiveau(d, d.economie.niveaux[requis].id)}`;
   else if (manque.length) res.raison = `il manque ${texteRessources(Object.fromEntries(manque.map(([k, v]) => [k, v - (c.stock[k] ?? 0)])))}`;
@@ -88,17 +94,21 @@ export function retourEnVille(d, c) {
   ville.recents = [];
   const avant = ville.niveau;
   const production = {};
-  for (const id of construits(ville)) {
-    const b = d.batiments.find((k) => k.id === id);
-    for (const [k, v] of Object.entries(lireQuantites(b?.[`prod${ville.batiments[id]}`]))) production[k] = (production[k] ?? 0) + v;
+  for (const b of productionParBatiment(d, c, c.numero)) {
+    for (const [k, v] of Object.entries(b.production)) production[k] = (production[k] ?? 0) + v;
   }
   for (const [k, v] of Object.entries(production)) c.stock[k] = (c.stock[k] ?? 0) + v;
+  // L'hiver, il faut se chauffer : le Bois brûlé part tout seul du stock ; à 0, le froid entre en ville.
+  const brule = boisBrule(d, c, c.numero);
+  const reste = (c.stock.B ?? 0) - brule;
+  const froid = brule > 0 && reste <= 0;
+  if (brule) c.stock.B = Math.max(0, reste);
   const finis = ville.chantiers.filter((k) => k.lance < c.numero);
   for (const k of finis) ville.batiments[k.id] = k.niveau;
   ville.chantiers = ville.chantiers.filter((k) => k.lance >= c.numero);
   ville.niveau = niveauDe(d, ville);
   c.classesOuvertes = classesOuvertes(d, ville);
-  return { production, finis: finis.map((k) => ({ id: k.id, niveau: k.niveau })), avant, apres: ville.niveau };
+  return { production, brule, froid, finis: finis.map((k) => ({ id: k.id, niveau: k.niveau })), avant, apres: ville.niveau };
 }
 
 /** Lance un chantier : paie le coût sur le stock. Rend un texte de refus, ou null. */
@@ -134,10 +144,19 @@ export function proposerRecrues(t, d, regles, c) {
   c.garnison ??= [];
   const voulues = d.economie.garnison.recruesProposees + (c.recrues ?? 0);
   c.recrues = 0;
+  // Le repenti : une recrue de plus, qui arrive avec un trait négatif.
+  let marquees = c.recruesMarquees ?? 0;
+  c.recruesMarquees = 0;
   const pris = { prenoms: new Set(c.personnages.map((p) => p.nom)), surnoms: new Set(c.personnages.map((p) => p.surnom)) };
   while (c.garnison.length < voulues) {
     const recrue = creerRecrue(t, d, t.choisir(d.archetypes), pris);
-    c.garnison.push(personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null }));
+    const p = personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null });
+    if (marquees > 0) {
+      const negatifs = d.traits.filter((k) => k.genre === 'negatif' && k.tirage === 'oui' && !p.traits.includes(k.id));
+      if (negatifs.length) p.traits.push(t.choisir(negatifs).id);
+      marquees -= 1;
+    }
+    c.garnison.push(p);
   }
 }
 
@@ -254,12 +273,82 @@ export function promouvoir(t, d, regles, c, persoId) {
   return null;
 }
 
-/** Ce que rapporte chaque bâtiment debout à chaque retour : [{ id, nom, niveau, production }]. */
-export function productionParBatiment(d, ville) {
-  return construits(ville ?? villeDeDepart()).map((id) => {
+/**
+ * Ce que rapporte chaque bâtiment en état au retour de la mission `numero` : la saison et les
+ * événements de la saison (Bénédiction, Fête des moissons) s'y ajoutent, arrondis à 5.
+ * Rend [{ id, nom, niveau, production, base }].
+ */
+export function productionParBatiment(d, c, numero) {
+  const ville = c.ville ?? villeDeDepart();
+  const saison = saisonDe(d, numero);
+  const effets = effetsDeSaison(c, saison);
+  const pourcent = (id, k) => (saison.def.production?.[k] ?? 0) + effets.reduce((t, e) => t + (e.productionBatiments?.[id] ?? 0), 0);
+  const liste = actifs(ville).map((id) => {
     const b = d.batiments.find((k) => k.id === id);
-    return { id, nom: b?.nom ?? id, niveau: ville.batiments[id], production: lireQuantites(b?.[`prod${ville.batiments[id]}`]) };
+    const base = lireQuantites(b?.[`prod${ville.batiments[id]}`]);
+    const production = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round((v * (100 + pourcent(id, k))) / 500) * 5]));
+    return { id, nom: b?.nom ?? id, niveau: ville.batiments[id], production, base };
   }).filter((k) => Object.keys(k.production).length);
+  for (const e of effets.filter((k) => k.production)) liste.push({ id: 'evenement', nom: e.origine ?? 'événement', niveau: 1, production: { ...e.production }, base: {} });
+  return liste;
+}
+
+/** Le Bois brûlé au retour d'une mission d'hiver (deux fois plus avec le Grand froid). */
+export function boisBrule(d, c, numero) {
+  const saison = saisonDe(d, numero);
+  return (saison.def.boisParMission ?? 0) * effetsDeSaison(c, saison).reduce((t, e) => t * (e.boisHiver ?? 1), 1);
+}
+
+/** Les bâtiments en bois (coût en Bois, sans Pierre) : ceux qu'un incendie peut prendre. */
+export function batimentsEnBois(d, ville) {
+  return actifs(ville ?? villeDeDepart()).filter((id) => {
+    const q = lireQuantites(d.batiments.find((b) => b.id === id)?.cout1);
+    return q.B && !q.P;
+  });
+}
+
+/** Endommage un bâtiment (incendie, attaque perdue, tempête, froid) : `cible` est un id ou « hasard ». Rend son nom, ou null. */
+export function endommager(t, d, c, cible, jusqua = 'reparation') {
+  const ville = (c.ville ??= villeDeDepart());
+  const possibles = actifs(ville);
+  const id = cible === 'hasard' ? (possibles.length ? t.choisir(possibles) : null) : possibles.includes(cible) ? cible : null;
+  if (!id) return null;
+  ville.endommages = { ...(ville.endommages ?? {}), [id]: jusqua };
+  ville.niveau = niveauDe(d, ville);
+  c.classesOuvertes = classesOuvertes(d, ville);
+  return d.batiments.find((b) => b.id === id)?.nom ?? id;
+}
+
+/** La réparation coûte la moitié du prix du niveau actuel, arrondie à 10. */
+export function coutReparation(d, c, id) {
+  const b = d.batiments.find((k) => k.id === id);
+  const cout = lireQuantites(b?.[`cout${c.ville.batiments[id] ?? 1}`]);
+  return Object.fromEntries(Object.entries(cout).map(([k, v]) => [k, Math.ceil(v / 20) * 10]));
+}
+
+/** Répare un bâtiment endommagé, tout de suite : rend un texte de refus, ou null. */
+export function reparer(d, c, id) {
+  const ville = c.ville;
+  const etat = ville?.endommages?.[id];
+  if (!etat) return "ce bâtiment n'est pas endommagé";
+  if (etat === 'printemps') return 'fermé par le froid : il rouvre au printemps';
+  const cout = coutReparation(d, c, id);
+  const manque = Object.entries(cout).filter(([k, v]) => (c.stock[k] ?? 0) < v);
+  if (manque.length) return `il manque ${texteRessources(Object.fromEntries(manque.map(([k, v]) => [k, v - (c.stock[k] ?? 0)])))}`;
+  for (const [k, v] of Object.entries(cout)) c.stock[k] -= v;
+  delete ville.endommages[id];
+  ville.niveau = niveauDe(d, ville);
+  c.classesOuvertes = classesOuvertes(d, ville);
+  return null;
+}
+
+/** Au printemps, les bâtiments fermés par le froid rouvrent. Rend leurs noms. */
+export function rouvrirAuPrintemps(d, c) {
+  const ville = c.ville ?? villeDeDepart();
+  const ids = Object.keys(ville.endommages ?? {}).filter((id) => ville.endommages[id] === 'printemps');
+  for (const id of ids) delete ville.endommages[id];
+  ville.niveau = niveauDe(d, ville);
+  return ids.map((id) => d.batiments.find((b) => b.id === id)?.nom ?? id);
 }
 
 /** Les chantiers en cours, avec ce qu'ils ont coûté : [{ id, nom, niveau, cout }]. */

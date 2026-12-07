@@ -91,6 +91,8 @@
     "_aide": "Les 4 types de la V1. Pour l'instant, chaque mission garde l'objectif « vaincre l'ennemi » (décision du 7 décembre) ; le type change les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
   },
   "difficulte": {
+    "_aideSaisons": "La menace monte de parSaisonPassee (5 %) par saison écoulée depuis le début de la campagne (proposition du 7 décembre, étape 11 bis).",
+    "parSaisonPassee": 0.05,
     "budgetDeBase": 290,
     "reference": {
       "champions": 4,
@@ -112,6 +114,16 @@
     ],
     "_aide": "Budget de menace d'une mission : la base de la mission 1, multipliée par le facteur de son anneau. La récompense en ressources est tirée dans la fourchette de l'anneau (economie.json, missions.recompenseParAnneau), répartie selon le type."
   },
+  "defense": {
+    "_aide": "Mission de défense de la ville (événements Attaque, Représailles, cavaliers du margrave) : pas de trajet, carte de travail empruntée à un lieu en attendant la carte de la ville et ses défenses (session des objectifs de mission). L'anneau de difficulté suit le niveau de la ville (offres.anneauMaxParNiveau).",
+    "carte": "village-pille",
+    "type": "defense"
+  },
+  "nations": [
+    { "id": "hohenbrand", "nom": "Hohenbrand", "peuple": "humains" },
+    { "id": "grisefonte", "nom": "Grisefonte", "peuple": "nains" },
+    { "id": "marais-lents", "nom": "Marais-Lents", "peuple": "hommes-lézards" }
+  ],
   "trajet": {
     "videMin": 20,
     "videMax": 50,
