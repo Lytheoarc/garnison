@@ -8,7 +8,8 @@
 // étapes « joueurs » (un onglet par joueur : ses personnages et ses choix ; chacun le termine),
 // « recap » (ce qui est arrivé à chacun, pour tout le monde), « partage » (lots de la ville, écus,
 // objets trouvés, choix du groupe), « marche » (un onglet par joueur : achats et ventes pour ses
-// personnages, avec sa part), puis l'action « mission-suivante ». Un joueur
+// personnages, avec sa part), « ville » (chantiers et recrues, étape 10), puis l'action
+// « mission-suivante ». Un joueur
 // n'agit que dans son onglet ; en essai, tous les sièges sont au même joueur (retour du 7 décembre).
 
 import { Tirage } from './des.js';
@@ -18,6 +19,7 @@ import { tablesAtouts, atoutsDe } from './atouts.js';
 import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
+import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager } from './ville.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
 const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
@@ -486,6 +488,9 @@ export function entrerApresMission(etat, donnees) {
     xpBonus: {}, prochainChoix: 1, prochainObjet: 1,
   };
   const { a } = x;
+  // Retour en ville : production des bâtiments debout, puis fin des chantiers lancés avant la mission.
+  a.ville = retourEnVille(d, c);
+  if (a.ville.avant !== a.ville.apres) x.ev.push({ type: 'ville-niveau', niveau: a.ville.apres });
   if (s.issue.butin) a.butin.lignes.push({ texte: 'butin ramassé en route', ecus: s.issue.butin });
   if (s.issue.prime) a.butin.lignes.push({ texte: 'récompense de la mission', ecus: s.issue.prime });
   a.butin.ecus = (s.issue.butin ?? 0) + (s.issue.prime ?? 0);
@@ -647,6 +652,13 @@ export function appliquerApres(etat, action, donnees) {
     case 'lots': return repartir(etat, action, donnees);
     case 'etape-suivante': return etapeSuivante(etat, donnees);
     case 'terminer': return terminer(etat, action, donnees);
+    case 'construire': return enVille(etat, action, donnees, (x) => lancerChantier(donnees, x.c, action.batiment), { type: 'chantier', batiment: action.batiment, nom: donnees.batiments.find((b) => b.id === action.batiment)?.nom });
+    case 'annuler-chantier': return enVille(etat, action, donnees, (x) => annulerChantier(donnees, x.c, action.batiment), { type: 'chantier-annule', batiment: action.batiment, nom: donnees.batiments.find((b) => b.id === action.batiment)?.nom });
+    case 'recruter': {
+      const champion = etat.campagne.personnages.find((p) => p.id === action.champion);
+      if (champion && horsDeSonOnglet(etat, action, champion.siege)) return refus(etat, "ce n'est pas ton champion");
+      return enVille(etat, action, donnees, (x) => engager(donnees, x.c, action.recrue, action.champion), { type: 'recrue-engagee', perso: action.recrue, champion: action.champion, nom: etat.campagne.garnison?.find((p) => p.id === action.recrue)?.nom, nomChampion: champion?.nom });
+    }
     case 'partager': return partager(etat, action, donnees);
     case 'attribuer': return attribuer(etat, action, donnees);
     case 'acheter': return acheter(etat, action, donnees);
@@ -774,6 +786,7 @@ function etapeSuivante(etat, donnees) {
   const a = etat.apres;
   if (a.etape === 'joueurs') return refus(etat, 'chaque joueur termine d\'abord son onglet');
   if (a.etape === 'partage') return ouvrirMarche(etat, donnees);
+  if (a.etape === 'marche') return allerEnVille(etat, donnees);
   if (a.etape !== 'recap') return refus(etat, 'reste la mission suivante');
   const x = ouvrir(etat, donnees);
   // Partage par défaut : à parts égales entre les joueurs qui ont encore un personnage.
@@ -782,6 +795,27 @@ function etapeSuivante(etat, donnees) {
   x.a.partage = Object.fromEntries(sieges.map((n, i) => [n, Math.floor(ecus / sieges.length) + (i < ecus % sieges.length ? 1 : 0)]));
   x.a.etape = 'partage';
   x.ev.push({ type: 'apres-etape', etape: 'partage' });
+  return fermer(x);
+}
+
+/** Une action de la ville (chantier, recrue) : `faire` change la campagne et rend un refus ou null. */
+function enVille(etat, action, donnees, faire, evenement) {
+  if (etat.apres.etape !== 'ville') return refus(etat, 'cela se fait en ville, après le marché');
+  const x = ouvrir(etat, donnees);
+  const raison = faire(x);
+  if (raison) return refus(etat, raison);
+  x.ev.push(evenement);
+  return fermer(x);
+}
+
+/** Fin du marché : la ville, avec ses chantiers et les recrues proposées. */
+function allerEnVille(etat, donnees) {
+  const attente = etat.apres.sieges.filter((n) => !etat.apres.termines[n]);
+  if (attente.length) return refus(etat, `en attente du marché : ${attente.map((n) => `Joueur ${n}`).join(', ')}`);
+  const x = ouvrir(etat, donnees);
+  proposerRecrues(x.t, donnees, x.s.regles, x.c);
+  x.a.etape = 'ville';
+  x.ev.push({ type: 'apres-etape', etape: 'ville' });
   return fermer(x);
 }
 
@@ -898,10 +932,7 @@ function vendre(etat, action, donnees) {
 
 /** La mission suivante : la mission 1 rejouée (décision du 7 décembre), avec les mêmes personnages. */
 function missionSuivante(etat, donnees) {
-  const a0 = etat.apres;
-  if (a0.etape !== 'marche') return refus(etat, "d'abord les onglets, le récap, le partage et le marché");
-  const attente = a0.sieges.filter((n) => !a0.termines[n]);
-  if (attente.length) return refus(etat, `en attente du marché : ${attente.map((n) => `Joueur ${n}`).join(', ')}`);
+  if (etat.apres.etape !== 'ville') return refus(etat, "d'abord les onglets, le récap, le partage, le marché et la ville");
   const x = ouvrir(etat, donnees);
   const { c } = x;
   if (!c.personnages.some(libre)) return refus(etat, 'plus personne ne peut partir en mission');
@@ -943,6 +974,9 @@ export function actionParDefaut(etat) {
     if (choix) return { type: 'resoudre', choix: choix.id, option: optionParDefaut(etat, choix) };
     return { type: 'etape-suivante' };
   }
-  const siege = a.sieges.find((n) => !a.termines[n]);
-  return siege != null ? { type: 'terminer', siege } : { type: 'mission-suivante' };
+  if (a.etape === 'marche') {
+    const siege = a.sieges.find((n) => !a.termines[n]);
+    return siege != null ? { type: 'terminer', siege } : { type: 'etape-suivante' };
+  }
+  return { type: 'mission-suivante' };
 }

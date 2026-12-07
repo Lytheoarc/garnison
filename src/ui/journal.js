@@ -141,7 +141,17 @@ export class Journal {
         this.ligne(`${ICONES.apres} ${e.victoire ? 'Victoire' : 'Défaite'} : blessures graves, expérience, exploration et butin`, 'j-fort');
         return;
       case 'apres-etape':
-        this.ligne(`${ICONES.apres} ${{ recap: 'Tous les joueurs ont terminé : le récap', partage: 'Partage des ressources', marche: 'Le marché ouvre' }[e.etape]}`, 'j-discret');
+        this.ligne(`${ICONES.apres} ${{ recap: 'Tous les joueurs ont terminé : le récap', partage: 'Partage des ressources', marche: 'Le marché ouvre', ville: 'Retour en ville : chantiers et recrues' }[e.etape]}`, 'j-discret');
+        return;
+      case 'chantier':
+      case 'chantier-annule':
+        this.ligne(`${ICONES.apres} ${e.type === 'chantier' ? 'Chantier lancé' : 'Chantier annulé'} : ${echapper(e.nom ?? e.batiment)}`, 'j-discret');
+        return;
+      case 'recrue-engagee':
+        this.ligne(`${ICONES.fait} ${echapper(e.nom ?? e.perso)} rejoint ${echapper(e.nomChampion ?? e.champion)} comme suivant`, 'j-discret');
+        return;
+      case 'ville-niveau':
+        this.ligne(`${ICONES.apres} La ville gagne un niveau : ${echapper(e.niveau)}`, 'j-fort');
         return;
       case 'apres-termine':
         this.ligne(`${ICONES.fait} Joueur ${e.siege} a terminé son onglet`, 'j-discret');

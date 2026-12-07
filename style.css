@@ -556,3 +556,12 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .action-pastille.fait::after { content: '✓'; font-size: 0.6rem; margin-left: 1px; }
 .action-pastille.non { opacity: 0.15; filter: grayscale(1); }
 
+/* ---------- Ville (étape 10) ---------- */
+.quartiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.6rem; }
+.quartier { border: 1px solid var(--bord); border-radius: 6px; padding: 0.4rem 0.6rem; }
+.quartier h4 { margin: 0 0 0.3rem; color: var(--accent); }
+.quartier ul { list-style: none; padding: 0; margin: 0; }
+.quartier li { margin: 0 0 0.45rem; }
+.quartier li.bati strong { color: var(--vert); }
+.niveau-bat { font-size: 0.75rem; color: var(--vert); }
+

@@ -67,6 +67,8 @@ export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1
     bourses,
     stock: { B: 0, P: 0, F: 0, V: 0, R: 0, ...depart },
     classesOuvertes: donnees.classes.filter((c) => c.ouverte_par === 'd-office').map((c) => c.id),
+    ville: { batiments: {}, chantiers: [], niveau: 'camp' },
+    garnison: [],
     cimetiere: [],
     reserve: [],
     recrues: 0,

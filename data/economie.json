@@ -13,6 +13,9 @@
   },
   "garnison": {
     "placesAuCamp": 7,
+    "recruesProposees": 2,
+    "suivantsParChampion": 2,
+    "_aideRecrues": "Étape 10 : recrues proposées en ville à chaque retour (plus celles des événements), engagées comme suivants ; un champion a 2 suivants au plus.",
     "entretienParPersonnageEtParSaison": {
       "V": 100
     }

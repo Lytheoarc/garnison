@@ -5,12 +5,13 @@
 
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
 import { htmlPiste, textePiste } from './piste.js';
+import { htmlVille } from './ville.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
 const RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
-const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché']];
+const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché'], ['ville', 'Ville']];
 
 /** Couleur d'un siège de joueur. */
 const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
@@ -210,8 +211,11 @@ export function htmlApres(etat, donnees, { onglet = null } = {}) {
     corps = `${barre}${sectionBlessures(etat, donnees, courant)}${sectionExperience(etat, donnees, courant)}${autresChoix(etat, courant)}`;
   } else if (a.etape === 'marche') {
     const { courant, tete, barre, finis } = ongletsDe();
-    bouton = finis ? `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>` : tete;
+    bouton = finis ? `<button type="button" ${action({ type: 'etape-suivante' })}>Aller en ville</button>` : tete;
     corps = `${barre}${sectionMarche(etat, donnees, courant)}`;
+  } else if (a.etape === 'ville') {
+    bouton = `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>`;
+    corps = htmlVille(etat, donnees);
   } else if (a.etape === 'recap') {
     bouton = `<button type="button" ${action({ type: 'etape-suivante' })}>Passer au partage des ressources</button>`;
     const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n}</h3>

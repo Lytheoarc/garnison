@@ -107,7 +107,7 @@ test('deux missions enchaînées avec les mêmes personnages (validation de l\'�
   }
   const apres2 = apresParDefaut(jouerJusquALaFin(deuxieme).etat);
   assert.equal(apres2.apres.numero, 2);
-  assert.equal(apres2.apres.etape, 'marche');
+  assert.equal(apres2.apres.etape, 'ville');
 });
 
 test('pureté : l\'après-mission ne touche pas à l\'état reçu et se rejoue à l\'identique', () => {
