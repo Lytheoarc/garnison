@@ -366,7 +366,7 @@ function afficherInfobulle() {
 function afficherBandeau(etat) {
   if (etat.mode === 'apres') {
     $('bandeau-camp').textContent = 'Après la mission';
-    $('bandeau-phase').textContent = { bilan: 'Bilan', partage: 'Partage du butin', marche: 'Marché' }[etat.apres.etape];
+    $('bandeau-phase').textContent = { joueurs: 'Onglets des joueurs', recap: 'Récap', partage: 'Partage des ressources' }[etat.apres.etape];
   } else if (etat.issue) {
     $('bandeau-camp').textContent = 'Combat terminé';
     $('bandeau-phase').textContent = titreIssue(etat.issue);
@@ -746,7 +746,8 @@ function rafraichir() {
   plateau.dessiner(etat, vue);
 }
 
-/** L'écran d'après-mission, par-dessus la carte. */
+/** L'écran d'après-mission, par-dessus la carte. L'onglet ouvert est un choix d'affichage, pas d'état. */
+let ongletApres = null;
 function afficherApres(etat) {
   const ecran = $('apres');
   if (etat.mode !== 'apres') {
@@ -754,24 +755,33 @@ function afficherApres(etat) {
     return;
   }
   const haut = ecran.scrollTop;
-  ecran.innerHTML = htmlApres(etat, donnees);
+  ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres });
   ecran.hidden = false;
   ecran.scrollTop = haut;
 }
 
 $('apres').addEventListener('click', (evenement) => {
+  const onglet = evenement.target.closest('[data-onglet]');
+  if (onglet) {
+    ongletApres = Number(onglet.dataset.onglet);
+    afficherApres(session.etat);
+    return;
+  }
   const achat = evenement.target.closest('[data-achat]');
-  if (achat) {
+  if (achat && !achat.disabled) {
     const pour = $('apres').querySelector(`select[data-pour="${achat.dataset.achat}"]`);
-    session.envoyer({ type: 'acheter', offre: achat.dataset.achat, perso: pour?.value });
+    session.envoyer({ type: 'acheter', offre: achat.dataset.achat, perso: pour?.value, joueur: MOI });
     return;
   }
   const bouton = evenement.target.closest('[data-action]');
-  if (bouton && !bouton.disabled) session.envoyer(JSON.parse(bouton.dataset.action));
+  if (!bouton || bouton.disabled) return;
+  const a = JSON.parse(bouton.dataset.action);
+  if (a.type === 'terminer') ongletApres = null; // on passe au joueur suivant
+  session.envoyer({ ...a, joueur: MOI });
 });
 $('apres').addEventListener('change', (evenement) => {
   const choix = evenement.target.closest('select[data-modele]');
-  if (choix) session.envoyer({ ...JSON.parse(choix.dataset.modele), [choix.dataset.champ]: choix.value || null });
+  if (choix) session.envoyer({ ...JSON.parse(choix.dataset.modele), [choix.dataset.champ]: choix.value || null, joueur: MOI });
 });
 
 /** Déroulement automatique : tour ennemi et coups, au rythme des animations ; en jeu automatique, l'après-mission aussi. */

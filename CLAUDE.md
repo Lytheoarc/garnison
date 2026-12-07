@@ -13,7 +13,7 @@ Le GDD (document de conception, Claude Doc « Projet Garnison ») est la seule r
 - Une session, une étape, un test. On ne passe à l'étape suivante qu'une fois la précédente validée.
 - Une idée nouvelle en cours d'étape va dans « Après la V1 » du GDD, pas dans le code.
 - Les chiffres et tableaux vivent dans `data/`, jamais en dur dans le code : Lytheo doit pouvoir rééquilibrer seul.
-- Pendant la construction : une dizaine de tests au plus par étape, pour les bugs et l'équilibrage ; la couverture complète des règles se fera à la fin (décision du 7 décembre, tout va encore changer). `node --test` doit passer avant chaque envoi.
+- Pendant la construction : 5 tests au plus par étape, tous types confondus (code, équilibrage, vérifications dans le navigateur) ; une grosse session de test viendra à part (décision du 7 décembre, 17 h 41). Couper court plutôt que multiplier les essais. `node --test` doit passer avant chaque envoi.
 - Chaque étape validée fait l'objet d'un commit clair sur `main`.
 
 ## Architecture (à respecter)

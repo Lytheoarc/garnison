@@ -141,7 +141,10 @@ export class Journal {
         this.ligne(`${ICONES.apres} ${e.victoire ? 'Victoire' : 'Défaite'} : blessures graves, expérience, exploration et butin`, 'j-fort');
         return;
       case 'apres-etape':
-        this.ligne(`${ICONES.apres} ${e.etape === 'partage' ? 'Partage du butin' : 'Le marché ouvre'}`, 'j-discret');
+        this.ligne(`${ICONES.apres} ${e.etape === 'recap' ? 'Tous les joueurs ont terminé : le récap' : 'Partage des ressources'}`, 'j-discret');
+        return;
+      case 'apres-termine':
+        this.ligne(`${ICONES.fait} Joueur ${e.siege} a terminé son onglet`, 'j-discret');
         return;
       case 'choix-fait':
         this.ligne(`${ICONES.fait} ${e.perso ? `${n(e.perso)} : ` : ''}${echapper(e.libelle)}${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`, 'j-discret');

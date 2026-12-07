@@ -539,3 +539,11 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .marque-capacite { color: var(--accent); }
 .fiche-piste { margin: 0.2rem 0 0.5rem; }
 .fiche-piste p { margin: 0; font-size: 0.8rem; }
+
+/* ---------- Onglets des joueurs et récap ---------- */
+.onglets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.4rem; }
+.onglet { border-bottom: 3px solid transparent; }
+.onglet.actif { border-bottom-color: var(--joueur-couleur); color: var(--texte); }
+.recap-siege { border-left: 4px solid var(--joueur-couleur); }
+.recap-siege section { margin: 0.3rem 0; padding: 0; border: 0; }
+

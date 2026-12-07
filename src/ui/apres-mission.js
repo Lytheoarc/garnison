@@ -1,6 +1,6 @@
-// Écran d'après-mission : le bilan (blessures graves, expérience et progression, exploration,
-// récompense ou revers, avec les choix à faire), le partage du butin, le marché, puis la mission
-// suivante. L'écran lit l'état et envoie des actions ; aucune règle ici. Les boutons portent leur
+// Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix,
+// marché pour ses personnages), le récap pour tout le monde, le partage des ressources, puis la
+// mission suivante. L'écran lit l'état et envoie des actions ; aucune règle ici. Les boutons portent leur
 // action en JSON (data-action) ; app.js les écoute une seule fois sur le conteneur.
 
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
@@ -10,7 +10,7 @@ const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
 const RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
-const ETAPES = [['bilan', 'Bilan'], ['partage', 'Partage'], ['marche', 'Marché']];
+const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources']];
 
 /** Couleur d'un siège de joueur. */
 const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
@@ -20,6 +20,11 @@ function nomPerso(etat, id) {
   if (!p) return echapper(id);
   return `<b class="nom-perso" style="--joueur-couleur: ${couleurSiege(p.siege)}">${echapper(p.nom)}</b>`;
 }
+
+/** Le siège d'un personnage, vivant ou mort pendant la mission. */
+const siegeDe = (etat, id) => (etat.campagne.personnages.find((p) => p.id === id) ?? etat.campagne.cimetiere.find((p) => p.id === id))?.siege ?? null;
+/** Filtre : tout le groupe (siege null) ou un seul joueur. */
+const duSiege = (etat, siege) => (id) => siege == null || siegeDe(etat, id) === Number(siege);
 
 const nomObjet = (donnees, id) => donnees.armes.find((a) => a.id === id)?.nom ?? donnees.armures.find((a) => a.id === id)?.nom ?? donnees.familiers.find((f) => f.id === id)?.nom ?? id;
 const prixObjet = (donnees, id) => donnees.armes.find((a) => a.id === id)?.prix ?? donnees.armures.find((a) => a.id === id)?.prix ?? 0;
@@ -37,23 +42,27 @@ function blocChoix(etat, choix) {
   }).join('');
 }
 
-function sectionBlessures(etat, donnees) {
+function sectionBlessures(etat, donnees, siege = null, balise = 'h3') {
   const a = etat.apres;
-  const lignes = a.blessures.map((b) => `<li>${nomPerso(etat, b.perso)} : D66 ${b.d66}, <strong>${echapper(b.nom)}</strong> <span class="discret">(${echapper(b.texte)})</span>${b.notes.length ? `<br><span class="detail">${echapper(b.notes.join(' ; '))}</span>` : ''}${b.issue === 'mort' ? ' <span class="mort">mort</span>' : b.issue === 'captif' ? ' <span class="captif">captif</span>' : ''}</li>`);
-  for (const f of a.familiers) lignes.push(`<li>${echapper(f)}</li>`);
-  for (const m of a.moments) lignes.push(`<li>${echapper(m)}</li>`);
-  const rancons = a.choix.filter((c) => c.type === 'rancon');
-  return `<section><h3>Blessures graves</h3>${lignes.length ? `<ul>${lignes.join('')}</ul>` : '<p class="discret">Personne n\'a été mis hors de combat.</p>'}${blocChoix(etat, rancons)}</section>`;
+  const garde = duSiege(etat, siege);
+  const lignes = a.blessures.filter((b) => garde(b.perso)).map((b) => `<li>${nomPerso(etat, b.perso)} : D66 ${b.d66}, <strong>${echapper(b.nom)}</strong> <span class="discret">(${echapper(b.texte)})</span>${b.notes.length ? `<br><span class="detail">${echapper(b.notes.join(' ; '))}</span>` : ''}${b.issue === 'mort' ? ' <span class="mort">mort</span>' : b.issue === 'captif' ? ' <span class="captif">captif</span>' : ''}</li>`);
+  if (siege == null) {
+    for (const f of a.familiers) lignes.push(`<li>${echapper(f)}</li>`);
+    for (const m of a.moments) lignes.push(`<li>${echapper(m)}</li>`);
+  }
+  const rancons = a.choix.filter((c) => c.type === 'rancon' && garde(c.perso));
+  return `<section><${balise}>Blessures graves</${balise}>${lignes.length ? `<ul>${lignes.join('')}</ul>` : '<p class="discret">Personne n\'a été mis hors de combat.</p>'}${blocChoix(etat, rancons)}</section>`;
 }
 
-function sectionExperience(etat, donnees) {
+function sectionExperience(etat, donnees, siege = null, balise = 'h3') {
   const a = etat.apres;
-  const lignes = a.experience.map((e) => {
+  const garde = duSiege(etat, siege);
+  const lignes = a.experience.filter((e) => garde(e.perso)).map((e) => {
     const p = etat.campagne.personnages.find((k) => k.id === e.perso);
     const progressions = a.progressions.filter((r) => r.perso === e.perso).map((r) => (r.case === 'capacite'
       ? `<li><span class="marque-capacite">Case de capacité ${r.numero}</span> (${r.xp} XP) : ${echapper(r.texte)}</li>`
       : `<li>Palier ${r.numero} (${r.xp} XP)${r.de ? ` · 2D6 ${r.de.join('+')} = ${r.de[0] + r.de[1]}` : ''} : ${echapper(r.texte)}</li>`)).join('');
-    const choix = a.choix.filter((c) => c.perso === e.perso && ['capacite', 'competence', 'stat', 'classe'].includes(c.type));
+    const choix = a.choix.filter((c) => c.perso === e.perso && c.type !== 'rancon');
     const traits = a.traitsGagnes.filter((t) => t.perso === e.perso).map((t) => `<li>Trait ${echapper(donnees.traits.find((k) => k.id === t.trait)?.nom)} (${echapper(t.raison)})${t.remplace ? `, à la place de ${echapper(donnees.traits.find((k) => k.id === t.remplace)?.nom)}` : ''}</li>`).join('');
     return `<div class="perso-xp">
       <p>${nomPerso(etat, e.perso)} <span class="discret">${echapper(p?.metier ?? '')}</span> · XP ${e.avant} → <strong>${e.apres}</strong> <span class="discret">(${e.gains.map((g) => `${echapper(g.raison)} +${g.xp}`).join(', ')})</span></p>
@@ -62,7 +71,7 @@ function sectionExperience(etat, donnees) {
       ${blocChoix(etat, choix)}
     </div>`;
   });
-  return `<section><h3>Expérience et progression</h3>${lignes.join('') || '<p class="discret">Personne ne revient.</p>'}<p class="discret">Piste d'expérience : un jet de progression à chaque palier (bord épais). Suivants : ${textePiste(donnees, {})} Un champion a en plus ses cases de capacité (dorées) : ${textePiste(donnees, { capacites: [] }, 9)}</p></section>`;
+  return `<section><${balise}>Expérience et progression</${balise}>${lignes.join('') || '<p class="discret">Personne ne revient.</p>'}${balise === 'h3' ? `<p class="discret">Piste d'expérience : un jet de progression à chaque palier (bord épais). Suivants : ${textePiste(donnees, {})} Un champion a en plus ses cases de capacité (dorées) : ${textePiste(donnees, { capacites: [] }, 9)}</p>` : ''}</section>`;
 }
 
 function sectionExploration(etat, donnees) {
@@ -80,7 +89,7 @@ function sectionExploration(etat, donnees) {
     n[de] -= 1;
     return { type: 'lots', repartition: n };
   };
-  const controles = a.etape === 'bilan' && total ? cles.map((k) => {
+  const controles = a.etape === 'partage' && total ? cles.map((k) => {
     const autres = cles.filter((o) => o !== k);
     const plusGros = autres.filter((o) => r[o] > 0).sort((p, q) => r[q] - r[p])[0];
     const plusPetit = autres.sort((p, q) => r[p] - r[q])[0];
@@ -89,7 +98,7 @@ function sectionExploration(etat, donnees) {
       <button type="button" class="mini" ${plusGros ? action(deplacer(k, plusGros)) : 'disabled'} title="Un lot de plus">+</button></span>`;
   }).join('') : cles.filter((k) => r[k]).map((k) => `${RESSOURCES[k]} ${r[k]}`).join(', ');
   const lieu = ex.lieu ? `<p>${ex.lieu.nombre} dés de ${ex.lieu.valeur} : <strong>${echapper(ex.lieu.nom)}</strong> <span class="discret">(${echapper(ex.lieu.texte)})</span>${ex.lieu.notes.length ? `<br><span class="detail">${echapper(ex.lieu.notes.join(' ; '))}</span>` : ''}</p>` : '<p class="discret">Aucun dé identique : pas de lieu particulier.</p>';
-  const choix = a.choix.filter((c) => c.type === 'objet' || (c.type === 'effets' && c.origine === ex.lieu?.nom));
+  const choix = a.etape === 'partage' ? a.choix.filter((c) => !c.perso && (c.type === 'objet' || (c.type === 'effets' && c.origine === ex.lieu?.nom))) : [];
   return `<section><h3>Exploration</h3>
     <p>Dés : ${des} · somme ${ex.somme}${relances ? ` <span class="discret">(${relances})</span>` : ''}</p>
     <p>${total} lot${total > 1 ? 's' : ''} de ${donnees.economie.exploration.valeurDuLot}${ex.lotsEnPlus ? ` (dont ${ex.lotsEnPlus} en plus)` : ''} : ${controles || 'rien'}</p>
@@ -98,7 +107,7 @@ function sectionExploration(etat, donnees) {
 
 function sectionRecompense(etat) {
   const r = etat.apres.recompense;
-  const choix = etat.apres.choix.filter((c) => c.type === 'effets' && (c.origine === r.nom || c.origine === 'Artisan'));
+  const choix = etat.apres.etape === 'partage' ? etat.apres.choix.filter((c) => !c.perso && c.type === 'effets' && c.origine === r.nom) : [];
   return `<section><h3>Récompense ou revers</h3><p>2D6 ${r.des.join('+')} = ${r.total} : <strong>${echapper(r.nom)}</strong> <span class="discret">(${echapper(r.texte)})</span>${r.notes.length ? `<br><span class="detail">${echapper(r.notes.join(' ; '))}</span>` : ''}</p>${blocChoix(etat, choix)}${etat.apres.notes.map((n) => `<p class="detail">${echapper(n)}</p>`).join('')}</section>`;
 }
 
@@ -131,19 +140,20 @@ function sectionPartage(etat, donnees) {
   </section>`;
 }
 
-function sectionMarche(etat, donnees) {
+function sectionMarche(etat, donnees, siege) {
   const a = etat.apres;
   const c = etat.campagne;
-  const vivants = c.personnages.filter((p) => p.etat === 'actif');
-  const bourses = Object.entries(c.bourses).map(([n, v]) => `<span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n} : <strong>${v}</strong> écus</span>`).join(' ');
-  const choixPerso = (id) => `<select data-pour="${id}">${vivants.map((p) => `<option value="${p.id}">${echapper(p.nom)} (J${p.siege})</option>`).join('')}</select>`;
-  const offres = a.marche.offres.map((o) => `<li>${echapper(nomObjet(donnees, o.objet))} · <strong>${o.prix}</strong> écus <span class="discret">(${echapper(o.origine)})</span> pour ${choixPerso(o.id)} <button type="button" class="secondaire mini-texte" data-achat="${o.id}">Acheter</button></li>`).join('');
+  const ferme = Boolean(a.termines[siege]);
+  const vivants = c.personnages.filter((p) => p.etat === 'actif' && p.siege === Number(siege));
+  const bourses = `<span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(siege)}"></span> Joueur ${siege} : <strong>${c.bourses[siege] ?? 0}</strong> écus</span>`;
+  const choixPerso = (id) => `<select data-pour="${id}" ${ferme ? 'disabled' : ''}>${vivants.map((p) => `<option value="${p.id}">${echapper(p.nom)}</option>`).join('')}</select>`;
+  const offres = vivants.length ? a.marche.offres.map((o) => `<li>${echapper(nomObjet(donnees, o.objet))} · <strong>${o.prix}</strong> écus <span class="discret">(${echapper(o.origine)})</span> pour ${choixPerso(o.id)} <button type="button" class="secondaire mini-texte" data-achat="${o.id}" ${ferme ? 'disabled' : ''}>Acheter</button></li>`).join('') : '';
   const ventes = vivants.map((p) => {
     const objets = p.equipement.filter((id) => donnees.armes.find((k) => k.id === id)?.type !== 'naturelle');
     if (!objets.length) return '';
-    return `<li>${nomPerso(etat, p.id)} : ${objets.map((id) => `<button type="button" class="secondaire mini-texte" ${action({ type: 'vendre', perso: p.id, objet: id })}>${echapper(nomObjet(donnees, id))} (${Math.floor(prixObjet(donnees, id) * donnees.apresMission.marche.venteAuPrixDe)})</button>`).join(' ')}</li>`;
+    return `<li>${nomPerso(etat, p.id)} : ${objets.map((id) => `<button type="button" class="secondaire mini-texte" ${ferme ? 'disabled' : action({ type: 'vendre', perso: p.id, objet: id })}>${echapper(nomObjet(donnees, id))} (${Math.floor(prixObjet(donnees, id) * donnees.apresMission.marche.venteAuPrixDe)})</button>`).join(' ')}</li>`;
   }).join('');
-  return `<section><h3>Marché</h3>
+  return `<section><h3>Marché <span class="discret">(pour ses personnages, avec sa bourse)</span></h3>
     <p>${bourses}</p>
     ${offres ? `<ul class="offres">${offres}</ul>` : '<p class="discret">Le marché n\'a plus rien à vendre.</p>'}
     <h4>Vendre (moitié prix)</h4><ul class="ventes">${ventes}</ul>
@@ -161,19 +171,50 @@ function sectionCampagne(etat, donnees) {
   </section>`;
 }
 
-/** L'écran entier. */
-export function htmlApres(etat, donnees) {
+/** Ce qu'un joueur a acheté et vendu, pour le récap. */
+function lignesEchanges(etat, donnees, siege) {
+  const lignes = (etat.apres.echanges ?? []).filter((k) => siegeDe(etat, k.perso) === Number(siege))
+    .map((k) => `<li>${nomPerso(etat, k.perso)} ${k.type === 'achat' ? 'achète' : 'vend'} ${echapper(nomObjet(donnees, k.objet))} (${k.prix} écus)</li>`).join('');
+  return lignes ? `<section><h4>Marché</h4><ul>${lignes}</ul></section>` : '';
+}
+
+/** Les choix d'un joueur qui ne tiennent ni aux blessures ni à l'expérience. */
+function autresChoix(etat, siege) {
   const a = etat.apres;
-  const reste = a.choix.filter((c) => c.resolu == null).length;
+  const avecXp = new Set(a.experience.map((e) => e.perso));
+  return blocChoix(etat, a.choix.filter((c) => c.perso && c.type !== 'rancon' && !avecXp.has(c.perso) && siegeDe(etat, c.perso) === Number(siege)));
+}
+
+/** L'écran entier. `onglet` : le joueur dont on montre l'onglet (en essai, tous sont ouverts). */
+export function htmlApres(etat, donnees, { onglet = null } = {}) {
+  const a = etat.apres;
+  const sieges = a.sieges ?? [];
   const etapes = ETAPES.map(([id, nom]) => `<span class="etape ${a.etape === id ? 'active' : ''}">${nom}</span>`).join(' › ');
   let bouton;
-  if (a.etape === 'bilan') bouton = `<button type="button" ${reste ? 'disabled' : action({ type: 'etape-suivante' })}>${reste ? `Encore ${reste} choix à faire` : 'Passer au partage'}</button>`;
-  else if (a.etape === 'partage') bouton = `<button type="button" ${action({ type: 'etape-suivante' })}>Valider le partage et ouvrir le marché</button>`;
-  else bouton = `<button type="button" ${action({ type: 'mission-suivante' })}>Mission suivante</button>`;
-  const autres = a.choix.filter((c) => c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom, 'Artisan'].includes(c.origine));
-  const corps = a.etape === 'bilan'
-    ? `${sectionBlessures(etat, donnees)}${sectionExperience(etat, donnees)}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}${blocChoix(etat, autres)}`
-    : a.etape === 'partage' ? sectionPartage(etat, donnees) : `${sectionPartage(etat, donnees)}${sectionMarche(etat, donnees)}`;
+  let corps;
+  if (a.etape === 'joueurs') {
+    const courant = sieges.includes(onglet) ? onglet : sieges.find((n) => !a.termines[n]) ?? sieges[0];
+    const reste = a.choix.filter((c) => c.resolu == null && c.perso && siegeDe(etat, c.perso) === courant).length;
+    bouton = a.termines[courant]
+      ? `<button type="button" disabled>Joueur ${courant} a terminé</button>`
+      : `<button type="button" ${reste ? 'disabled' : action({ type: 'terminer', siege: courant })}>${reste ? `Encore ${reste} choix à faire` : `Terminer l'onglet du joueur ${courant}`}</button>`;
+    const attente = sieges.filter((n) => !a.termines[n]);
+    const onglets = sieges.map((n) => `<button type="button" class="onglet ${n === courant ? 'actif' : ''}" data-onglet="${n}" style="--joueur-couleur: ${couleurSiege(n)}"><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n}${a.termines[n] ? ' ✔' : ''}</button>`).join('');
+    corps = `<nav class="onglets" aria-label="Onglets des joueurs">${onglets}</nav>
+      <p class="discret">Phase de test : tous les onglets sont ouverts. En partie à plusieurs, chaque joueur ne verra que le sien. En attente : ${attente.map((n) => `Joueur ${n}`).join(', ') || 'personne'} ; le récap s'ouvre quand tous ont terminé.</p>
+      ${sectionBlessures(etat, donnees, courant)}${sectionExperience(etat, donnees, courant)}${autresChoix(etat, courant)}${sectionMarche(etat, donnees, courant)}`;
+  } else if (a.etape === 'recap') {
+    bouton = `<button type="button" ${action({ type: 'etape-suivante' })}>Passer au partage des ressources</button>`;
+    const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n}</h3>
+      ${sectionBlessures(etat, donnees, n, 'h4')}${sectionExperience(etat, donnees, n, 'h4')}${lignesEchanges(etat, donnees, n)}</section>`).join('');
+    const ensemble = [...a.familiers, ...a.moments].map((l) => `<li>${echapper(l)}</li>`).join('');
+    corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}`;
+  } else {
+    const reste = a.choix.filter((c) => c.resolu == null).length;
+    bouton = `<button type="button" ${reste ? 'disabled' : action({ type: 'mission-suivante' })}>${reste ? `Encore ${reste} choix à faire` : 'Valider le partage et partir en mission'}</button>`;
+    const autres = a.choix.filter((c) => !c.perso && c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom].includes(c.origine));
+    corps = `${sectionExploration(etat, donnees)}${sectionRecompense(etat)}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
+  }
   return `<header class="apres-tete">
       <h2>Après la mission ${a.numero} : ${a.victoire ? 'victoire' : 'défaite'}</h2>
       <p class="etapes">${etapes}</p>
