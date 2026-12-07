@@ -5,6 +5,8 @@
 import { cle, distance } from './hex.js';
 import * as carte from './carte.js';
 import * as Q from './requetes.js';
+import * as K from './capacites.js';
+import { effet, aEffet } from './effets.js';
 
 /** Distance à laquelle un adversaire peut charger : 2 × MV. */
 const menace = (etat, e) => Q.porteeDeCharge(etat, e);
@@ -27,9 +29,14 @@ function estProie(etat, cible) {
   return cible.etat !== 'debout' || Q.ennemisAuContact(etat, cible).length > 0;
 }
 
+/** Défi : un ennemi provoqué ne vise que le spadassin quand il le peut. */
+const provocateur = (u) => effet(u, 'defi')?.par ?? null;
+
 function deciderCharge(etat, u, style) {
   const options = Q.ciblesCharge(etat, u);
   if (!options.length) return null;
+  const defi = provocateur(u);
+  if (defi && options.some((o) => o.cible === defi)) return { type: 'charger', id: u.id, cible: defi };
   const allies = Q.presents(etat, u.camp).filter((a) => a.id !== u.id && Q.actif(a));
   const tireAvant = Q.armeDeTir(etat, u) && Q.ciblesTir(etat, u).length > 0;
   let retenues = options;
@@ -54,12 +61,13 @@ function deciderMouvement(etat, u, style) {
   if (Q.retenu(etat, u)) return null;
   const portee = Q.casesDeplacement(etat, u);
   if (!portee.size) return null;
+  // Les ennemis ne voient pas les pièges ; ils ne marchent pas non plus dans le brouillard exprès.
   const adversaires = Q.presents(etat, Q.campAdverse(u.camp));
   if (!adversaires.length) return null;
   const ctx = {
     adversaires,
     allies: Q.presents(etat, u.camp).filter((a) => a.id !== u.id && Q.actif(a)),
-    champ: carte.champ(etat.carte, etat.regles, adversaires),
+    champ: carte.champ(Q.carteDe(etat), etat.regles, adversaires),
     tireur: Boolean(Q.armeDeTir(etat, u)),
   };
   let choix = style;
@@ -123,12 +131,16 @@ NOTES.gardien = NOTES.brute;
 function deciderTir(etat, u) {
   const options = Q.ciblesTir(etat, u);
   if (!options.length) return null;
+  const defi = provocateur(u);
+  if (defi && options.some((o) => o.cible === defi)) return { type: 'tirer', id: u.id, cible: defi };
   const meilleure = options.reduce((a, b) => (b.chance > a.chance || (b.chance === a.chance && b.distance < a.distance) ? b : a));
   return { type: 'tirer', id: u.id, cible: meilleure.cible };
 }
 
 /** Cible d'un coup au corps à corps : sonnée d'abord, puis à terre, puis la plus facile à blesser. */
 export function choisirCibleMelee(etat, u, cibles) {
+  const defi = provocateur(u);
+  if (defi && cibles.some((c) => c.id === defi)) return cibles.find((c) => c.id === defi);
   const arme = Q.armesMelee(etat, u)[0];
   let meilleure = null;
   let note = -Infinity;
@@ -138,4 +150,118 @@ export function choisirCibleMelee(etat, u, cibles) {
     if (v > note) { meilleure = c; note = v; }
   }
   return meilleure;
+}
+
+// ---------- Capacités du groupe en jeu automatique ----------
+
+const important = (e) => e.rang === 'chef' || e.rang === 'heros';
+const adversairesActifs = (etat, u) => Q.presents(etat, Q.campAdverse(u.camp)).filter(Q.actif);
+const procheDUnEnnemi = (etat, a, metres) => adversairesActifs(etat, a).some((e) => distance(e, a) <= metres);
+const plusProche = (etat, u, c) => Math.min(99, ...adversairesActifs(etat, u).map((e) => distance(e, c)));
+
+/** Note d'une capacité pour le groupe : { note, action } ; une note nulle veut dire « pas maintenant ». */
+function noterCapacite(etat, u, def) {
+  const c = K.cibles(etat, u, def.id);
+  const action = (extra = {}) => ({ type: 'capacite', id: u.id, capacite: def.id, ...extra });
+  const unite = (id) => Q.combattant(etat, id);
+  const meilleure = (ids, note) => ids.reduce((m, id) => (note(unite(id)) > note(unite(m)) ? id : m), ids[0]);
+  switch (def.id) {
+    case 'riposte': {
+      const menace = Q.auContact(etat, u) || adversairesActifs(etat, u).some((e) => distance(e, u) <= Q.porteeDeCharge(etat, e) + 1);
+      return { note: menace ? 5 : 0, action: action() };
+    }
+    case 'cri-de-meute': case 'benediction': {
+      const n = c.touches.filter((id) => procheDUnEnnemi(etat, unite(id), 10)).length;
+      return { note: n >= 2 ? n : 0, action: action() };
+    }
+    case 'ralliement': {
+      const fuyards = c.touches.filter((id) => unite(id).fuite).length;
+      return { note: fuyards ? 10 : 0, action: action() };
+    }
+    case 'hurlement': case 'lumiere-aveuglante':
+      return { note: c.touches.length >= 2 ? 2 * c.touches.length : 0, action: action() };
+    case 'imposition-des-mains': case 'dernier-sacrement':
+      return { note: c.ids.length ? 9 : 0, action: action({ cible: c.ids[0] }) };
+    case 'garde': {
+      const exposes = c.ids.filter((id) => Q.auContact(etat, unite(id)));
+      if (!exposes.length) return { note: 0 };
+      return { note: 4, action: action({ cible: meilleure(exposes, (a) => Q.ennemisAuContact(etat, a).length) }) };
+    }
+    case 'defi': {
+      if (!c.ids.length || !procheDUnEnnemi(etat, u, 4)) return { note: 0 };
+      return { note: 3, action: action({ cible: meilleure(c.ids, (e) => (important(e) ? 10 : 0) + e.profil.MEL - distance(e, u) * 0.1) }) };
+    }
+    case 'chien-de-chasse': case 'piege-a-loup': {
+      if (!c.cases.length || !procheDUnEnnemi(etat, u, def.id === 'piege-a-loup' ? 10 : 16)) return { note: 0 };
+      const lieu = c.cases.reduce((m, x) => (plusProche(etat, u, x) < plusProche(etat, u, m) ? x : m));
+      return { note: def.id === 'chien-de-chasse' ? 6 : 3, action: action({ q: lieu.q, r: lieu.r }) };
+    }
+    case 'saut-du-loup': case 'charge-ecrasante': {
+      if (!c.ids.length) return { note: 0 };
+      if (def.id === 'saut-du-loup' && Q.ciblesCharge(etat, u).length) return { note: 0 };
+      return { note: 5, action: action({ cible: meilleure(c.ids, (e) => (important(e) ? 3 : 0) - distance(e, u) * 0.1) }) };
+    }
+    case 'tir-vise': case 'fleche-sifflante': case 'fleches-dentelees': {
+      if (!c.ids.length) return { note: 0 };
+      const chance = (e) => Q.detailsTir(etat, u, e, K.optionsDeTir(def)).chance + (important(e) ? 0.2 : 0);
+      const bonus = { 'tir-vise': 3, 'fleche-sifflante': 2, 'fleches-dentelees': 2.5 }[def.id];
+      return { note: bonus, action: action({ cible: meilleure(c.ids, chance) }) };
+    }
+    case 'flechette-de-sommeil': {
+      const vises = c.ids.filter((id) => important(unite(id)));
+      return { note: vises.length ? 4 : 0, action: action({ cible: vises[0] }) };
+    }
+    case 'lacet': {
+      const chargeurs = c.ids.filter((id) => {
+        const e = unite(id);
+        return Q.actif(e) && Q.presents(etat, u.camp).some((a) => distance(a, e) <= Q.porteeDeCharge(etat, e) + 1);
+      });
+      return { note: chargeurs.length ? 3 : 0, action: action({ cible: chargeurs[0] }) };
+    }
+    case 'volee': {
+      let mieux = null;
+      for (const x of c.cases) {
+        const n = K.ennemisDeVolee(etat, u, def, x).length;
+        if (!mieux || n > mieux.n) mieux = { n, x };
+      }
+      return { note: mieux && mieux.n >= 2 ? 2 * mieux.n : 0, action: mieux && action({ q: mieux.x.q, r: mieux.x.r }) };
+    }
+    default:
+      // Pas de l'ombre, grappin, mur de boucliers, fumigène : laissés aux joueurs.
+      return { note: 0 };
+  }
+}
+
+/** Capacité que le groupe utilise maintenant pour ce champion, ou null. */
+export function deciderCapacite(etat, u) {
+  if (!u.capacites || !Q.actif(u)) return null;
+  let choix = null;
+  for (const c of u.capacites) {
+    const def = K.definition(etat, c.id);
+    if (!def || def.phase === 'corps-a-corps' || !K.disponibilite(etat, u, c.id).ok) continue;
+    const { note, action } = noterCapacite(etat, u, def);
+    if (note > 0 && action && (!choix || note > choix.note)) choix = { note, action };
+  }
+  return choix?.action ?? null;
+}
+
+/** Le coup d'un champion du groupe : une cible, et une capacité de corps à corps si elle sert. */
+export function deciderCoup(etat, u, choix) {
+  const cibles = choix.cibles.map((id) => Q.combattant(etat, id));
+  const cible = choisirCibleMelee(etat, u, cibles);
+  for (const id of choix.capacites ?? []) {
+    const def = K.definition(etat, id);
+    const ok = {
+      'lame-dansante': cibles.length >= 2,
+      'coup-de-bouclier': cibles.length >= 2 && cible.etat === 'debout',
+      'croc-en-jambe': cible.etat === 'debout',
+      'coup-au-coeur': important(cible) || cible.profil.ROB >= 4,
+      frenesie: true,
+      chatiment: true,
+    }[id];
+    if (!ok) continue;
+    if (def.cible === 'ennemi-contact' && !K.cibles(etat, u, id).ids.includes(cible.id)) continue;
+    return { cible: cible.id, capacite: id };
+  }
+  return { cible: cible.id };
 }

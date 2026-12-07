@@ -1,0 +1,104 @@
+{
+  "_aide": "Listes des bandes ennemies, à la manière d'une bande de figurines : un chef, des héros en nombre limité, une troupe. Le budget de menace de la mission achète d'abord le chef et les minimums, puis des figurines tirées au hasard selon leur poids, dans les limites de chaque type et du total.",
+  "affames": {
+    "nom": "Les affamés",
+    "faction": "Brigands",
+    "maxFigurines": 15,
+    "chef": "chef-des-affames",
+    "types": [
+      {
+        "id": "brute-affamee",
+        "role": "heros",
+        "min": 0,
+        "max": 4,
+        "poids": 1
+      },
+      {
+        "id": "archer-affame",
+        "role": "troupe",
+        "min": 1,
+        "max": 5,
+        "poids": 2
+      },
+      {
+        "id": "affame",
+        "role": "troupe",
+        "min": 0,
+        "max": 12,
+        "poids": 5
+      },
+      {
+        "id": "chien-errant",
+        "role": "troupe",
+        "min": 0,
+        "max": 3,
+        "poids": 1
+      }
+    ]
+  },
+  "brigands": {
+    "nom": "Brigands",
+    "faction": "Brigands",
+    "maxFigurines": 15,
+    "chef": "chef-pillard",
+    "types": [
+      {
+        "id": "coupe-jarret",
+        "role": "heros",
+        "min": 0,
+        "max": 3,
+        "poids": 2
+      },
+      {
+        "id": "archer-brigand",
+        "role": "troupe",
+        "min": 1,
+        "max": 5,
+        "poids": 2
+      },
+      {
+        "id": "pillard",
+        "role": "troupe",
+        "min": 2,
+        "max": 12,
+        "poids": 5
+      }
+    ]
+  },
+  "betes-sauvages": {
+    "nom": "Bêtes sauvages",
+    "faction": "Bêtes sauvages",
+    "maxFigurines": 15,
+    "chef": "loup-alpha",
+    "types": [
+      {
+        "id": "ours",
+        "role": "heros",
+        "min": 0,
+        "max": 1,
+        "poids": 1
+      },
+      {
+        "id": "sanglier",
+        "role": "troupe",
+        "min": 0,
+        "max": 3,
+        "poids": 2
+      },
+      {
+        "id": "araignee-geante",
+        "role": "troupe",
+        "min": 0,
+        "max": 2,
+        "poids": 1
+      },
+      {
+        "id": "loup",
+        "role": "troupe",
+        "min": 2,
+        "max": 12,
+        "poids": 5
+      }
+    ]
+  }
+}

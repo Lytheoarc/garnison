@@ -1,10 +1,13 @@
-// Mise en place d'une mission de combat : règles recopiées dans l'état, carte, recrues du groupe,
-// ennemis et déploiement. Tout le hasard passe par la graine de la partie.
+// Mise en place d'une mission de combat : règles recopiées dans l'état, carte, groupe (un champion
+// par siège de joueur et ses suivants), bande ennemie et déploiement. Tout le hasard passe par la
+// graine de la partie.
 
 import { graine as graineDe, Tirage } from './des.js';
 import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
 import { genererCarte, normaliserTypes, positionsDeploiement } from './carte.js';
 import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
+import { preparerCapacites, capacitesDeDepart } from './capacites.js';
+import { recalculerProfil } from './effets.js';
 
 /** « deux-mains ; tirs:2:9 » → { 'deux-mains': [], tirs: ['2', '9'] }. */
 export function lireCodes(texte) {
@@ -25,20 +28,85 @@ export function preparerRegles(donnees) {
     deploiement: g.deploiement,
     armes: objets(donnees.armes, ['id', 'nom', 'type', 'portee', 'force', 'regles']),
     armures: objets(donnees.armures, ['id', 'nom', 'sauvegarde', 'bonus', 'regles']),
+    capacites: preparerCapacites(donnees.capacites ?? []),
+    creatures: Object.fromEntries((donnees.creatures ?? []).map((c) => [
+      c.id, { id: c.id, nom: c.nom, profil: profilDe(c), equipement: lireListe(c.equipement), regles: c.regles },
+    ])),
   };
 }
 
-/** Côté de la carte selon le nombre de personnages du groupe. */
+/** Côté de la carte selon le nombre de joueurs, c'est-à-dire de champions. */
 export function coteDeCarte(generation, nombre) {
   const ligne = generation.taille.find((t) => t.joueurs.includes(nombre));
   if (ligne) return ligne.cote;
   return nombre < generation.taille[0].joueurs[0] ? generation.taille[0].cote : generation.taille.at(-1).cote;
 }
 
-/** Budget de menace d'une mission pour un nombre de personnages donné. */
-export function budgetDeMenace(mission, nombre) {
-  const { budget, ecartParPersonnage } = mission.ennemis;
-  return Math.round(budget * (1 + (ecartParPersonnage / 100) * (nombre - mission.effectifConseille)));
+/** Valeur d'un groupe pour le budget de menace : un champion, qui a ses capacités, compte plus qu'un suivant. */
+export function valeurDuGroupe(mission, { champions, suivants }) {
+  return champions * mission.ennemis.valeurChampion + suivants * mission.ennemis.valeurSuivant;
+}
+
+/**
+ * Budget de menace d'une mission pour un groupe { champions, suivants } (suivants : leur nombre
+ * total). Le budget des données vaut pour le groupe de référence ; il suit la valeur du groupe.
+ */
+export function budgetDeMenace(mission, groupe) {
+  const reference = valeurDuGroupe(mission, mission.ennemis.reference);
+  return Math.round((mission.ennemis.budget * valeurDuGroupe(mission, groupe)) / reference);
+}
+
+/** Comportement d'IA sans accent : « bête » → « bete ». */
+const sansAccent = (texte) => String(texte ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/**
+ * Compose une bande ennemie (data/bandes.json) : le chef, les minimums de chaque type, puis des
+ * figurines tirées selon leur poids, tant que le budget, le maximum de chaque type et la taille
+ * de la bande le permettent. Rend les lignes d'ennemis (avec leur rang) et la menace dépensée.
+ */
+export function composerBande(t, donnees, bande, budget) {
+  const ligne = (id) => {
+    const e = donnees.ennemis.find((x) => x.id === id);
+    if (!e) throw new Error(`ennemi inconnu : ${id}`);
+    return e;
+  };
+  const liste = [{ ligne: ligne(bande.chef), rang: 'chef', ordre: -1 }];
+  let depense = liste[0].ligne.menace;
+  const compte = {};
+  const ajouter = (type) => {
+    const l = ligne(type.id);
+    liste.push({ ligne: l, rang: type.role, ordre: bande.types.indexOf(type) });
+    depense += l.menace;
+    compte[type.id] = (compte[type.id] ?? 0) + 1;
+  };
+  const auHasard = (possibles) => {
+    let tirage = t.entre(1, possibles.reduce((somme, p) => somme + p.poids, 0));
+    return possibles.find((p) => (tirage -= p.poids) <= 0);
+  };
+  for (const type of bande.types) for (let i = 0; i < type.min; i++) ajouter(type);
+  while (liste.length < bande.maxFigurines) {
+    const possibles = bande.types.filter((type) => (compte[type.id] ?? 0) < type.max && depense + ligne(type.id).menace <= budget);
+    if (!possibles.length) break;
+    ajouter(auHasard(possibles));
+  }
+  // Bande pleine : le reste du budget l'améliore. La figurine la moins chère (au-delà des minimums)
+  // cède sa place à une plus chère, tant que le budget et les maximums le permettent.
+  while (liste.length >= bande.maxFigurines) {
+    const typeDe = (x) => bande.types.find((type) => type.id === x.ligne.id);
+    const cedables = liste.filter((x) => x.rang !== 'chef' && compte[x.ligne.id] > typeDe(x).min);
+    if (!cedables.length) break;
+    const moinsChere = cedables.reduce((m, x) => (x.ligne.menace < m.ligne.menace ? x : m));
+    const possibles = bande.types.filter((type) => (compte[type.id] ?? 0) < type.max
+      && ligne(type.id).menace > moinsChere.ligne.menace
+      && depense - moinsChere.ligne.menace + ligne(type.id).menace <= budget);
+    if (!possibles.length) break;
+    liste.splice(liste.indexOf(moinsChere), 1);
+    compte[moinsChere.ligne.id] -= 1;
+    depense -= moinsChere.ligne.menace;
+    ajouter(auHasard(possibles));
+  }
+  liste.sort((a, b) => a.ordre - b.ordre);
+  return { ennemis: liste.map(({ ligne: l, rang }) => ({ ...l, rang })), depense };
 }
 
 const profilDe = (ligne) => Object.fromEntries(CARACTERISTIQUES.map((c) => [c, ligne[c]]));
@@ -67,67 +135,105 @@ export function creerRecrue(t, donnees, archetype, pris = { prenoms: new Set(), 
 function combattantDe(base, champs) {
   return {
     ...base, ...champs,
-    pv: base.profil.PV, etat: 'debout', fuite: false, paradeUtilisee: false, tour: tourVide(),
+    base: { ...base.profil },
+    pv: base.profil.PV, etat: 'debout', fuite: false, parades: 0, effets: [], capaciteCeTour: false, tour: tourVide(),
   };
 }
 
+/** Archétypes qui ont des capacités de champion, dans l'ordre du tableau des archétypes. */
+export function archetypesDeChampion(donnees, regles) {
+  const avec = new Set(Object.values(regles.capacites).map((c) => c.archetype));
+  return donnees.archetypes.filter((a) => avec.has(a.id));
+}
+
+/** « sergent, chasseur » ou ['sergent', 'chasseur'] → liste ; un nombre → null. */
+function listeDArchetypes(demande) {
+  if (Array.isArray(demande)) return demande.map(String);
+  if (typeof demande === 'string' && /[a-z]/i.test(demande)) return demande.split(',').map((x) => x.trim()).filter(Boolean);
+  return null;
+}
+
 /**
- * Crée l'état de combat d'une mission. Options : graine, personnages (nombre de recrues, 2 à 6),
- * mission (identifiant dans data/missions.json), joueurs (humains qui se partagent les recrues).
+ * Crée l'état de combat d'une mission. Options :
+ * - graine ;
+ * - champions : leur nombre (1 à 6, un par siège de joueur), ou la liste de leurs archétypes
+ *   (« sergent, chasseur, hasard ») ; `personnages` est l'ancien nom de cette option ;
+ * - suivants : suivants par champion (0 à 2, 1 au premier combat) ;
+ * - toutes : les champions ont toutes leurs capacités (essais) ;
+ * - mission : identifiant dans data/missions.json ;
+ * - joueurs : humains qui se partagent les champions.
  */
 export function creerMission(donnees, options = {}) {
-  const {
-    graine = 'garnison',
-    personnages = donnees.missions['mission-1'].effectifConseille,
-    mission: idMission = 'mission-1',
-    joueurs = [{ id: 'j1', nom: 'Joueur 1' }],
-  } = options;
+  const idMission = options.mission ?? 'mission-1';
   const m = donnees.missions[idMission];
   if (!m) throw new Error(`mission inconnue : ${idMission}`);
-  const nombre = Math.max(1, Math.min(6, Number(personnages) || 4));
+  const {
+    graine = 'garnison',
+    suivants = 1,
+    toutes = false,
+    joueurs = [{ id: 'j1', nom: 'Joueur 1' }],
+  } = options;
+  const demande = options.champions ?? options.personnages ?? m.effectifConseille;
   const t = new Tirage(graineDe(graine));
   const regles = preparerRegles(donnees);
+  const pool = archetypesDeChampion(donnees, regles);
+  const voulus = listeDArchetypes(demande);
+  const nombre = Math.max(1, Math.min(6, voulus ? voulus.length : Number(demande) || m.effectifConseille));
+  const parChampion = Math.max(0, Math.min(2, Number(suivants) || 0));
 
   const { carte, bandes } = genererCarte(t, { cote: coteDeCarte(donnees.generationCartes, nombre), ...m.carte }, regles);
 
-  // Le groupe : des recrues tirées parmi les archétypes communs, sans doublon tant que possible.
-  const communs = donnees.archetypes.filter((a) => a.rarete === 'commun');
-  const pris = { prenoms: new Set(), surnoms: new Set() };
-  let sac = [];
-  const groupe = [];
-  for (let i = 0; i < nombre; i++) {
-    if (!sac.length) sac = [...communs];
-    const archetype = sac.splice(t.entre(0, sac.length - 1), 1)[0];
-    groupe.push(creerRecrue(t, donnees, archetype, pris));
-  }
-
-  // Les ennemis : un budget de menace calibré pour l'effectif conseillé, qui gagne ou perd un
-  // pourcentage par personnage d'écart. Le chef et les ennemis obligatoires d'abord, puis la troupe
-  // tant que le budget le permet.
-  const ligne = (id) => {
-    const e = donnees.ennemis.find((x) => x.id === id);
-    if (!e) throw new Error(`ennemi inconnu : ${id}`);
-    return e;
+  // Archétypes tirés sans doublon tant que possible : les champions d'abord (un archétype demandé
+  // est pris tel quel), puis les suivants dans un autre sac.
+  const sacs = { champions: [], suivants: [] };
+  const tirer = (nom) => {
+    if (!sacs[nom].length) sacs[nom] = [...pool];
+    return sacs[nom].splice(t.entre(0, sacs[nom].length - 1), 1)[0];
   };
-  const ennemis = [ligne(m.ennemis.chef), ...(m.ennemis.obligatoires ?? []).map(ligne)];
-  const budget = budgetDeMenace(m, nombre);
-  let depense = ennemis.reduce((total, e) => total + e.menace, 0);
-  const troupe = ligne(m.ennemis.troupe);
-  while (depense + troupe.menace <= budget) {
-    ennemis.push(troupe);
-    depense += troupe.menace;
+  const archetypes = [];
+  for (let i = 0; i < nombre; i++) {
+    const voulu = pool.find((a) => a.id === voulus?.[i]);
+    if (voulu) sacs.champions = (sacs.champions.length ? sacs.champions : [...pool]).filter((a) => a !== voulu);
+    archetypes.push(voulu ?? null);
   }
+  for (let i = 0; i < nombre; i++) archetypes[i] ??= tirer('champions');
+  const pris = { prenoms: new Set(), surnoms: new Set() };
+  const groupe = archetypes.map((a) => {
+    const champion = creerRecrue(t, donnees, a, pris);
+    const siens = [];
+    for (let k = 0; k < parChampion; k++) siens.push(creerRecrue(t, donnees, tirer('suivants'), pris));
+    return { champion, suivants: siens };
+  });
 
-  const placesJoueurs = positionsDeploiement(carte, regles, [bandes.joueurs[0], bandes.joueurs[0] + 1, bandes.joueurs[1]], groupe.length);
+  // La bande ennemie, payée sur un budget de menace qui suit la valeur du groupe.
+  const bande = donnees.bandes[m.ennemis.bande];
+  if (!bande) throw new Error(`bande inconnue : ${m.ennemis.bande}`);
+  const budget = budgetDeMenace(m, { champions: nombre, suivants: nombre * parChampion });
+  const { ennemis, depense } = composerBande(t, donnees, bande, budget);
+
+  const total = nombre * (1 + parChampion);
+  const placesJoueurs = positionsDeploiement(carte, regles, [bandes.joueurs[0], bandes.joueurs[0] + 1, bandes.joueurs[1]], total);
   const placesEnnemis = positionsDeploiement(carte, regles, [bandes.ennemis[1], bandes.ennemis[1] - 1, bandes.ennemis[0]], ennemis.length);
 
   const combattants = [];
-  groupe.forEach((r, i) => {
-    combattants.push(combattantDe(r, {
-      id: `p${i + 1}`, camp: 'joueurs', joueur: joueurs[i % joueurs.length].id, comportement: null, ...placesJoueurs[i],
-    }));
+  let n = 0;
+  groupe.forEach(({ champion, suivants: siens }, i) => {
+    const joueur = joueurs[i % joueurs.length].id;
+    const c = combattantDe(champion, {
+      id: `p${n + 1}`, camp: 'joueurs', joueur, comportement: null, role: 'champion',
+      capacites: capacitesDeDepart(regles, champion.archetype, toutes), ...placesJoueurs[n],
+    });
+    recalculerProfil(c, regles);
+    combattants.push(c);
+    n++;
+    for (const r of siens) {
+      combattants.push(combattantDe(r, {
+        id: `p${n + 1}`, camp: 'joueurs', joueur, comportement: null, role: 'suivant', champion: c.id, ...placesJoueurs[n],
+      }));
+      n++;
+    }
   });
-  const compte = (id) => ennemis.filter((x) => x.id === id).length;
+  const compte = (id) => ennemis.filter((e) => e.id === id).length;
   const numeros = {};
   ennemis.forEach((e, i) => {
     numeros[e.id] = (numeros[e.id] ?? 0) + 1;
@@ -135,7 +241,7 @@ export function creerMission(donnees, options = {}) {
     combattants.push(combattantDe({
       nom: nomEnnemi, surnom: '', archetype: e.id, metier: e.faction,
       profil: profilDe(e), bonus: null, equipement: lireListe(e.equipement),
-    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: e.comportement, ...placesEnnemis[i] }));
+    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, ...placesEnnemis[i] }));
   });
 
   const etat = {
@@ -145,10 +251,12 @@ export function creerMission(donnees, options = {}) {
     mission: {
       id: idMission, nom: m.nom, lieu: m.lieu, objectif: m.objectif, difficulte: m.difficulte,
       effectifConseille: m.effectifConseille, recompense: m.recompense,
+      bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
     },
     regles,
     carte,
     bandes,
+    terrain: { murs: [], brouillard: [], pieges: [] },
     joueurs: joueurs.map((j) => ({ id: j.id, nom: j.nom })),
     combattants,
     round: 1,

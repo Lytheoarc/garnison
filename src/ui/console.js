@@ -1,13 +1,16 @@
 // Console de développement (réservée à l'hôte une fois le réseau branché).
 // S'ouvre avec le bouton « Console » ou la touche en haut à gauche du clavier.
-// Elle termine un combat bloqué (victoire ou repli) ; chaque usage est noté dans le journal.
+// Elle termine un combat bloqué (victoire ou repli) et donne ou recharge les capacités des
+// champions pour les essais ; chaque usage est noté dans le journal.
 
 import { exporter, importer } from '../core/etat.js';
 
 const AIDE = [
   'aide : cette liste',
   'de 2D6 : lance des dés (D6, 2D6, D3+1, D66…)',
-  'nouvelle [personnages] [graine] : nouvelle mission, 2 à 6 personnages',
+  'nouvelle [champions] [suivants] [graine] : nouvelle mission ; champions = 2 à 6, ou leurs archétypes (sergent,chasseur) ; suivants = 0 à 2',
+  'capacites : donne aux champions leurs six capacités (essais)',
+  'recharger : remet à zéro recharges et capacités utilisées',
   'auto : le groupe joue tout seul (ou reprend la main)',
   'avancer : fait un pas du déroulement automatique',
   'victoire : termine le combat par une victoire (noté au journal)',
@@ -60,13 +63,36 @@ export class ConsoleDeDeveloppement {
           session.envoyer({ type: 'lancer', expression: args.join('') || 'D6' });
           break;
         case 'nouvelle': {
-          const personnages = Number(args[0]);
-          const avecNombre = Number.isInteger(personnages) && personnages >= 2 && personnages <= 6;
-          const graine = (avecNombre ? args.slice(1) : args).join(' ');
-          this.commandes.nouvelle?.({ personnages: avecNombre ? personnages : 4, graine });
+          const reste = [...args];
+          let champions = 4;
+          const nombre = Number(reste[0]);
+          if (Number.isInteger(nombre) && nombre >= 1 && nombre <= 6) {
+            champions = nombre;
+            reste.shift();
+          } else {
+            // Une liste d'archétypes : « sergent,chasseur,hasard ».
+            const connus = new Set([...Object.values(session.etat.regles.capacites ?? {}).map((c) => c.archetype), 'hasard']);
+            const liste = (reste[0] ?? '').split(',').filter(Boolean);
+            if (liste.length && liste.every((a) => connus.has(a))) {
+              champions = liste;
+              reste.shift();
+            }
+          }
+          let suivants = 1;
+          if (/^[0-2]$/.test(reste[0] ?? '')) suivants = Number(reste.shift());
+          this.commandes.nouvelle?.({ champions, suivants, graine: reste.join(' ') });
           this.ecrire(`Nouvelle mission, graine ${session.etat.graine}.`);
           break;
         }
+        case 'capacites':
+        case 'capacités':
+          session.envoyer({ type: 'console', commande: 'capacites' });
+          this.ecrire('Les champions ont leurs six capacités.');
+          break;
+        case 'recharger':
+          session.envoyer({ type: 'console', commande: 'recharger' });
+          this.ecrire('Capacités rechargées.');
+          break;
         case 'auto': {
           const actif = this.commandes.basculerAuto?.();
           this.ecrire(actif ? 'Le groupe joue tout seul. Tape « auto » pour reprendre la main.' : 'Le groupe vous rend la main.');

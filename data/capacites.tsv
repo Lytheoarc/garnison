@@ -1,0 +1,37 @@
+id	archetype	nom	icone	depart	phase	cible	portee	limite	duree	valeur	codes	description
+riposte	spadassin	Riposte	🤺	oui	joueurs	soi	0	2	1	1		Jusqu'à son prochain tour, il pare un coup de plus, et chaque coup paré lui donne aussitôt une attaque contre l'attaquant.
+pas-de-l-ombre	spadassin	Pas de l'ombre	💨	oui	mouvement	case	6	2	0	6		Se glisse jusqu'à 6 m sans coup d'opportunité, même s'il est au contact, et peut finir au contact d'un ennemi (sans les bonus de la charge).
+lame-dansante	spadassin	Lame dansante	🌀	non	corps-a-corps	aucune	0	3	0	1		À son coup, frappe une fois chaque ennemi à son contact, au lieu de ses attaques habituelles.
+defi	spadassin	Défi	🗡️	non	joueurs	ennemi	8	combat	2	1		Provoque un ennemi visible à 8 m : pendant 2 rounds, il ne charge, ne frappe et ne vise que le spadassin quand il le peut, et le spadassin a +1 pour toucher contre lui.
+coup-au-coeur	spadassin	Coup au cœur	💔	non	corps-a-corps	ennemi-contact	1	combat	0	2	sans-armure	Une seule attaque, qui blesse sur 2+ et ignore l'armure.
+maitre-d-escrime	spadassin	Maître d'escrime	🎭	non	passive	aucune	0		0	1		Pare un coup de plus à chaque phase de corps à corps.
+tir-vise	tireur	Tir visé	🎯	oui	tir	ennemi	0	2	0	1	sans-couvert ; sans-longue	Un tir à +1 pour toucher, qui ignore le couvert et le malus de longue portée.
+grappin	tireur	Grappin	🪝	oui	mouvement	case	12	2	0	12		Se hisse au grappin sur une case libre qu'il voit à 12 m ou moins, même en hauteur, sans test ; il tire ensuite sans malus de mouvement.
+fleche-sifflante	tireur	Flèche sifflante	📯	non	tir	ennemi	0	3	2	1		Un tir qui marque la cible, même s'il la rate : pendant 2 rounds, tous les tirs et les coups contre elle ont +1 pour toucher.
+volee	tireur	Volée	🌧️	non	tir	case	0	combat	0	2	toucher:-1	Tire une fois sur chaque ennemi à 2 m ou moins d'une case qu'il voit à portée de son arme, à -1 pour toucher.
+flechette-de-sommeil	tireur	Fléchette de sommeil	💤	non	tir	ennemi	12	combat	0	0		Un tir à 12 m ou moins : s'il touche, la cible est Sonnée, sans jet pour blesser.
+regard-percant	tireur	Regard perçant	🦅	non	passive	aucune	0		0	4		Son arme de tir porte 4 m plus loin et ne subit jamais le malus de longue portée.
+saut-du-loup	jeune-loup	Saut du loup	🐺	oui	charges	ennemi	0	2	0	2		Charge en bondissant : 2 m de plus, par-dessus les obstacles bas et la hauteur, sans test.
+cri-de-meute	jeune-loup	Cri de meute	📣	oui	joueurs	aucune	6	3	2	1	stats:MV:INI	Lui et les alliés à 6 m gagnent +1 MV et +1 INI pendant 2 rounds.
+frenesie	jeune-loup	Frénésie	🔥	non	corps-a-corps	aucune	0	combat	0	2		Deux attaques de plus à ce coup.
+croc-en-jambe	jeune-loup	Croc-en-jambe	🦵	non	corps-a-corps	ennemi-contact	1	2	0	3		Au lieu de frapper, fait tomber un ennemi à son contact : il est À terre sur 3+.
+hurlement	jeune-loup	Hurlement	🌕	non	joueurs	aucune	6	combat	0	0		Chaque ennemi à 6 m teste son Sang-froid ; s'il le rate, il fuit aussitôt.
+vif-comme-le-loup	jeune-loup	Vif comme le loup	🐾	non	passive	aucune	0		0	1	stats:MV	+1 MV, et il court même à 8 m d'un ennemi.
+garde	sergent	Garde	🛡️	oui	joueurs	allie	2	2	1	0		Protège un allié à 2 m jusqu'à son prochain tour : les tirs et les coups qui le visent frappent le sergent à sa place.
+mur-de-boucliers	sergent	Mur de boucliers	🧱	oui	mouvement	case	2	combat	2	3		Dresse une palissade de 3 cases à 2 m ou moins pendant 2 rounds : infranchissable, elle cache la vue.
+ralliement	sergent	Ralliement	🚩	non	joueurs	aucune	8	3	2	1	stats:SF	Les alliés en fuite à 8 m se reprennent aussitôt, et les alliés à 8 m gagnent +1 SF pendant 2 rounds.
+coup-de-bouclier	sergent	Coup de bouclier	🔨	non	corps-a-corps	ennemi-contact	1	2	0	4	recul:2	Au lieu de frapper, repousse un ennemi à son contact de 2 m ; sur 4+, il tombe À terre.
+charge-ecrasante	sergent	Charge écrasante	🐂	non	charges	ennemi	0	3	0	4		Une charge normale ; à l'arrivée, la cible tombe À terre sur 4+, avant les coups.
+veteran	sergent	Vétéran	🎖️	non	passive	aucune	0		0	0		Relance un test de Sang-froid raté : ralliement, seul contre plusieurs, déroute du groupe s'il en est le meneur.
+chien-de-chasse	chasseur	Chien de chasse	🐕	oui	joueurs	case	2	combat	0	0		Siffle son chien, qui arrive sur une case libre à 2 m et combat sous les ordres du joueur jusqu'à la fin du combat, dès le tour suivant.
+piege-a-loup	chasseur	Piège à loup	🪤	oui	mouvement	case	2	3	0	0		Pose un piège caché sur une case libre à 2 m : le premier ennemi qui y passe s'arrête et tombe À terre.
+fumigene	chasseur	Fumigène	🌫️	non	joueurs	case	8	combat	2	2		Un nuage de 2 m de rayon autour d'une case à 8 m, pendant 2 rounds : il cache la vue, personne ne tire à travers ni dedans.
+lacet	chasseur	Lacet	➰	non	tir	ennemi	8	3	1	0		Au lieu de tirer, entrave un ennemi qu'il voit à 8 m : il ne bouge ni ne charge à son prochain tour.
+fleches-dentelees	chasseur	Flèches dentelées	🩸	non	tir	ennemi	0	2	2	2		Un tir ; s'il touche, la cible saigne : au début de ses 2 prochains tours, elle subit une touche de Force 2, sans armure.
+coureur-des-bois	chasseur	Coureur des bois	🌲	non	passive	aucune	0		0	0		Arbres, ruines et murets ne lui coûtent que 1 m, et il escalade sans test.
+imposition-des-mains	frere-d-armes	Imposition des mains	🙌	oui	joueurs	allie-tombe	2	2	0	1		Un allié À terre ou Sonné à 2 m se relève aussitôt avec 1 PV (demi-mouvement, il frappe en dernier).
+benediction	frere-d-armes	Bénédiction	✨	oui	joueurs	aucune	6	3	2	1	stats:MEL:SF	Lui et les alliés à 6 m gagnent +1 MÊL et +1 SF pendant 2 rounds.
+chatiment	frere-d-armes	Châtiment	⚡	non	corps-a-corps	aucune	0	2	0	2		Ses attaques de ce coup ont +2 en Force.
+lumiere-aveuglante	frere-d-armes	Lumière aveuglante	🌟	non	joueurs	aucune	4	combat	1	-1	stats:MEL:TIR	Les ennemis à 4 m perdent 1 MÊL et 1 TIR pendant 1 round.
+dernier-sacrement	frere-d-armes	Dernier sacrement	🕯️	non	joueurs	allie-hors	2	combat	0	1		Un allié tombé hors de combat à 2 m revient À terre avec 1 PV.
+foi-inebranlable	frere-d-armes	Foi inébranlable	🙏	non	passive	aucune	0		0	6		Les alliés à 6 m de lui ne font jamais le test de seul contre plusieurs.

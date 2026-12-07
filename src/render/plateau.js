@@ -1,5 +1,6 @@
-// Dessin 2D du combat sur un canvas : terrain, hauteur, portées, flèches de charge et de tir,
-// personnages et animations simples (déplacement, projectile, coup, texte flottant).
+// Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade,
+// brouillard, pièges), portées, cibles d'une capacité, flèches de charge et de tir, personnages
+// avec leurs effets, et animations simples (déplacement, projectile, coup, texte flottant).
 // Graphismes de travail : formes simples jusqu'au point de contrôle V1.
 // Aucune règle ici : le plateau dessine ce que l'interface lui donne.
 
@@ -29,6 +30,13 @@ const COULEURS = {
   cibleTir: '#e3c06d',
   rouge: '#e0644f',
   texte: '#16140f',
+  palissade: '#7a5a32',
+  planche: '#a37b45',
+  brouillard: 'rgba(196, 200, 204, 0.55)',
+  capacite: '#b98ee8',
+  zoneCapacite: 'rgba(185, 142, 232, 0.22)',
+  zoneVisee: 'rgba(185, 142, 232, 0.55)',
+  champion: '#e9d9a6',
 };
 
 const MS_PAR_CASE = 85;
@@ -39,15 +47,30 @@ const MS_PAR_CASE = 85;
  */
 export function etiquettes(etat) {
   const resultat = new Map();
-  const groupe = etat.combattants.filter((u) => u.camp === 'joueurs');
+  const groupe = etat.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation');
+  for (const u of etat.combattants.filter((c) => c.role === 'invocation')) resultat.set(u.id, 'Ch');
   const initiales = groupe.map((u) => u.nom[0].toUpperCase());
   groupe.forEach((u, i) => {
     const doublon = initiales.filter((x) => x === initiales[i]).length > 1;
     resultat.set(u.id, doublon ? `${initiales[i]}${i + 1}` : initiales[i]);
   });
+  // Ennemis : un code court par type (A, Ar, B, Ch…), puis le numéro quand le type en a plusieurs.
+  const codes = new Map();
+  const pris = new Set();
+  const ennemis = etat.combattants.filter((c) => c.camp === 'ennemis');
+  const nombre = (u) => ennemis.filter((e) => e.archetype === u.archetype).length;
+  // Le type le plus nombreux prend la lettre la plus courte.
+  for (const u of [...ennemis].sort((a, b) => nombre(b) - nombre(a))) {
+    if (codes.has(u.archetype)) continue;
+    const mots = u.nom.replace(/\s*\d+$/, '').split(/\s+/);
+    const essais = [mots[0][0], mots[0].slice(0, 2), mots[0][0] + (mots[1]?.[0] ?? ''), mots[0].slice(0, 3)].map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase());
+    const code = essais.find((x) => !pris.has(x)) ?? u.archetype.slice(0, 3);
+    pris.add(code);
+    codes.set(u.archetype, code);
+  }
   for (const u of etat.combattants.filter((c) => c.camp === 'ennemis')) {
     const numero = u.nom.match(/\d+$/);
-    resultat.set(u.id, numero ? numero[0] : u.nom[0].toUpperCase());
+    resultat.set(u.id, `${codes.get(u.archetype)}${numero ? numero[0] : ''}`);
   }
   return resultat;
 }
@@ -127,11 +150,34 @@ export class Plateau {
     for (const e of evenements) {
       switch (e.type) {
         case 'deplacement': {
-          const duree = (e.chemin.length - 1) * MS_PAR_CASE;
+          const duree = e.mode === 'grappin' ? Math.max(250, e.metres * 45) : (e.chemin.length - 1) * MS_PAR_CASE;
           this.animations.push({ type: 'glisse', id: e.id, chemin: e.chemin, debut: maintenant + t, duree });
+          if (e.mode === 'grappin') this.animations.push({ type: 'corde', de: e.chemin[0], vers: e.chemin.at(-1), debut: maintenant + t, duree });
           t += duree;
           break;
         }
+        case 'repousse': {
+          const duree = (e.chemin.length - 1) * MS_PAR_CASE;
+          if (duree) this.animations.push({ type: 'glisse', id: e.cible, chemin: e.chemin, debut: maintenant + t, duree });
+          texte(e.cible, 'Repoussé', COULEURS.cibleTir);
+          t += duree + 150;
+          break;
+        }
+        case 'capacite': {
+          const def = etat.regles.capacites?.[e.capacite];
+          texte(e.id, def ? `${def.icone} ${def.nom}` : 'Capacité', COULEURS.capacite);
+          t += 450;
+          break;
+        }
+        case 'garde': texte(e.id, 'Garde', COULEURS.cibleOk); t += 200; break;
+        case 'riposte': texte(e.id, 'Riposte', COULEURS.cibleTir); t += 200; break;
+        case 'renverse': texte(e.cible, e.ok ? 'Renversé' : 'Tient bon', e.ok ? COULEURS.rouge : COULEURS.survol); t += 350; break;
+        case 'piege': texte(e.id, 'Piège !', COULEURS.rouge); t += 400; break;
+        case 'saignement': texte(e.id, 'Saigne', COULEURS.rouge); t += 300; break;
+        case 'invocation': texte(e.id, 'Chien !', COULEURS.cibleOk); t += 300; break;
+        case 'rallie': texte(e.id, 'Se reprend', COULEURS.cibleOk); t += 200; break;
+        case 'retour': texte(e.id, 'Revient', COULEURS.cibleOk); t += 300; break;
+        case 'terrain': t += 250; break;
         case 'tir': {
           const de = position(e.id);
           const vers = position(e.cible);
@@ -176,7 +222,7 @@ export class Plateau {
           t += 350;
           break;
         case 'etat':
-          texte(e.id, e.apres === 'debout' ? 'Se relève' : 'À terre', COULEURS.survol);
+          texte(e.id, e.apres === 'debout' ? 'Se relève' : e.apres === 'sonne' ? 'Sonné' : 'À terre', COULEURS.survol);
           t += 300;
           break;
         case 'charge': texte(e.id, 'Charge', COULEURS.cibleOk); break;
@@ -227,7 +273,8 @@ export class Plateau {
 
   /**
    * vue : { selection, portee (Map clé → nœud avec mode et désengagement), ciblesOk (Set d'ids), ciblesTir (Set d'ids),
-   *         fleche { de, vers, possible, texte }, survol, choix (Set d'ids) }
+   *         fleche { de, vers, possible, texte }, survol, choix (Set d'ids),
+   *         capacite { unites (Set d'ids), cases (liste), touches (Set d'ids), zone (liste de cases visées) } }
    */
   dessiner(etat, vue = {}) {
     const ctx = this.ctx;
@@ -236,6 +283,7 @@ export class Plateau {
     const maintenant = performance.now();
     const { carte } = etat;
     const { portee = new Map(), survol = null } = vue;
+    const terrain = etat.terrain ?? {};
 
     // Terrain
     for (const c of toutesLesCases(carte)) {
@@ -250,10 +298,19 @@ export class Plateau {
       if (carte.acces[cle(c.q, c.r)] === 'echelle') this.echelle(c.q, c.r);
     }
 
+    // Ce que les capacités ont posé : palissades, pièges (vus des joueurs seulement)
+    for (const m of terrain.murs ?? []) for (const c of m.cases) this.palissade(c.q, c.r);
+    for (const p of terrain.pieges ?? []) this.piege(p.q, p.r);
+
     // Portée de déplacement
     for (const [k, n] of portee) {
       const [q, r] = k.split(',').map(Number);
       this.hexagone(q, r, n.desengagement ? COULEURS.desengagement : n.mode === 'course' ? COULEURS.course : COULEURS.marche, null);
+    }
+    // Cibles d'une capacité : cases permises, puis la zone visée sous la souris
+    if (vue.capacite) {
+      for (const c of vue.capacite.cases ?? []) this.hexagone(c.q, c.r, COULEURS.zoneCapacite, null);
+      for (const c of vue.capacite.zone ?? []) this.hexagone(c.q, c.r, COULEURS.zoneVisee, COULEURS.capacite, 1.5);
     }
     if (survol) this.hexagone(survol.q, survol.r, null, COULEURS.survol, 2);
 
@@ -264,14 +321,18 @@ export class Plateau {
     const noms = etiquettes(etat);
     for (const u of etat.combattants) {
       if (u.etat === 'hors-de-combat' || u.etat === 'enfui') continue;
-      this.personnage(u, vue, maintenant, noms.get(u.id));
+      this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles);
     }
+
+    // Brouillard par-dessus le terrain et les personnages : on devine à peine ce qui s'y cache.
+    for (const b of terrain.brouillard ?? []) for (const c of b.cases) this.hexagone(c.q, c.r, COULEURS.brouillard, null);
 
     // Animations par-dessus
     for (const a of this.animations) {
       if (maintenant < a.debut) continue;
       const k = (maintenant - a.debut) / a.duree;
       if (a.type === 'projectile') this.projectile(a, k);
+      else if (a.type === 'corde' && k < 1) this.corde(a);
       else if (a.type === 'impact') this.impact(a, k);
       else if (a.type === 'croix') this.croix(a, k);
       else if (a.type === 'fantome' && k < 1) this.rond(a.q, a.r, 0.6, a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi);
@@ -332,29 +393,43 @@ export class Plateau {
     ctx.stroke();
   }
 
-  personnage(u, vue, maintenant, lettre) {
+  personnage(u, vue, maintenant, lettre, regles) {
     const ctx = this.ctx;
     const { x, y } = this.positionAffichee(u, maintenant);
     const t = this.taille;
     const fait = u.tour && (u.tour.bouge || u.tour.tire);
     const couleur = u.camp === 'joueurs' ? (fait ? COULEURS.joueurFait : COULEURS.joueur) : (fait ? COULEURS.ennemiFait : COULEURS.ennemi);
     const couche = u.etat === 'a-terre' || u.etat === 'sonne';
+    const rayon = u.role === 'invocation' ? 0.46 : 0.6;
 
-    // Anneaux : sélection, cible possible
+    // Anneaux : sélection, cible possible, cible ou personnage touché par une capacité
     if (vue.selection === u.id) this.anneau(x, y, t * 0.86, COULEURS.selection, 2.5);
     if (vue.ciblesOk?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleOk, 2);
     if (vue.ciblesTir?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleTir, 2);
     if (vue.choix?.has(u.id)) this.anneau(x, y, t * 0.92, COULEURS.cibleTir, 3);
+    if (vue.capacite?.unites?.has(u.id)) this.anneau(x, y, t * 0.9, COULEURS.capacite, 2.5);
+    if (vue.capacite?.touches?.has(u.id)) this.anneau(x, y, t * 0.8, COULEURS.capacite, 1.5);
 
     ctx.beginPath();
-    if (couche) ctx.ellipse(x, y + t * 0.12, t * 0.66, t * 0.36, 0, 0, Math.PI * 2);
-    else ctx.arc(x, y, t * 0.6, 0, Math.PI * 2);
+    if (couche) ctx.ellipse(x, y + t * 0.12, t * (rayon + 0.06), t * 0.36, 0, 0, Math.PI * 2);
+    else ctx.arc(x, y, t * rayon, 0, Math.PI * 2);
     ctx.fillStyle = couleur;
     ctx.fill();
-    if (u.comportement === 'chef') this.anneau(x, y, t * 0.6, '#f0d27a', 2);
+    if (u.comportement === 'chef' || u.rang === 'chef') this.anneau(x, y, t * 0.6, '#f0d27a', 2);
+    else if (u.rang === 'heros') this.anneau(x, y, t * 0.6, '#c9c4b8', 1.5);
+    if (u.role === 'champion') this.anneau(x, y, t * 0.6, COULEURS.champion, 2);
+
+    // Effets en cours : leurs icônes au-dessus du jeton (trois au plus)
+    const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
+    if (icones.length && t >= 9) {
+      ctx.font = `${Math.max(9, Math.round(t * 0.5))}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      icones.forEach((icone, i) => ctx.fillText(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, y - t * 0.95));
+    }
 
     ctx.fillStyle = COULEURS.texte;
-    ctx.font = `bold ${Math.max(8, Math.round(t * (lettre.length > 1 ? 0.5 : 0.66)))}px system-ui, sans-serif`;
+    ctx.font = `bold ${Math.max(8, Math.round(t * (lettre.length > 2 ? 0.42 : lettre.length > 1 ? 0.5 : 0.66)))}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(lettre, x, y + 1 + (couche ? t * 0.1 : 0));
@@ -366,6 +441,55 @@ export class Plateau {
       ctx.font = `bold ${Math.max(8, Math.round(t * 0.6))}px system-ui, sans-serif`;
       ctx.fillText(marque, x + t * 0.62, y - t * 0.55);
     }
+  }
+
+  /** Palissade : planches de bois sur la case. */
+  palissade(q, r) {
+    this.hexagone(q, r, COULEURS.palissade, '#3d2c16', 1.5);
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    const t = this.taille;
+    ctx.strokeStyle = COULEURS.planche;
+    ctx.lineWidth = Math.max(1.5, t * 0.12);
+    ctx.beginPath();
+    for (const dx of [-0.32, 0, 0.32]) {
+      ctx.moveTo(x + dx * t, y - t * 0.55);
+      ctx.lineTo(x + dx * t, y + t * 0.55);
+    }
+    ctx.stroke();
+  }
+
+  /** Piège à loup : deux mâchoires dentées, visibles des joueurs seulement. */
+  piege(q, r) {
+    const { x, y } = this.pixel(q, r);
+    const ctx = this.ctx;
+    const t = this.taille;
+    ctx.strokeStyle = '#b9b2a2';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, t * 0.42, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.arc(x, y, t * 0.42, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = -2; i <= 2; i++) {
+      ctx.moveTo(x + i * t * 0.14, y - t * 0.12);
+      ctx.lineTo(x + i * t * 0.14, y + t * 0.12);
+    }
+    ctx.stroke();
+  }
+
+  corde(a) {
+    const p0 = this.pixel(a.de.q, a.de.r);
+    const p1 = this.pixel(a.vers.q, a.vers.r);
+    const ctx = this.ctx;
+    ctx.strokeStyle = 'rgba(232, 224, 204, 0.8)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   anneau(x, y, rayon, couleur, epaisseur) {

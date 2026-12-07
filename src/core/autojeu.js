@@ -2,14 +2,16 @@
 // Sert à la simulation des combats, aux tests de bout en bout et à la console.
 
 import { appliquer } from './etat.js';
-import { decider, choisirCibleMelee } from './ia.js';
+import { decider, deciderCapacite, deciderCoup } from './ia.js';
 import * as Q from './requetes.js';
 
-/** Prochaine action du groupe pendant que les joueurs ont la main, ou un « Prêt ». */
+/** Prochaine action du groupe pendant que les joueurs ont la main : une capacité, une action, ou un « Prêt ». */
 export function prochaineActionDuGroupe(etat) {
   const unites = Q.presents(etat, 'joueurs').filter((u) => !etat.prets[u.joueur]);
   const passe = { charges: 'charges', mouvement: 'mouvements', tir: 'tir' }[etat.phase];
   for (const u of passe ? unites : []) {
+    const capacite = deciderCapacite(etat, u);
+    if (capacite) return { ...capacite, joueur: u.joueur };
     const action = decider(etat, u.id, passe);
     if (action) return { ...action, joueur: u.joueur };
   }
@@ -23,8 +25,9 @@ export function jouerUnPas(etat) {
   if (etat.attente === 'auto') return appliquer(etat, { type: 'avancer' });
   if (etat.attente === 'choix') {
     const u = Q.combattant(etat, etat.choix.id);
-    const cible = choisirCibleMelee(etat, u, etat.choix.cibles.map((id) => Q.combattant(etat, id)));
-    return appliquer(etat, { type: 'choisir', joueur: etat.choix.joueur, cible: cible.id });
+    const resultat = appliquer(etat, { type: 'choisir', joueur: etat.choix.joueur, ...deciderCoup(etat, u, etat.choix) });
+    if (resultat.evenements[0]?.type !== 'refus') return resultat;
+    return appliquer(etat, { type: 'choisir', joueur: etat.choix.joueur, cible: etat.choix.cibles[0] });
   }
   if (etat.attente === 'joueurs') {
     const action = prochaineActionDuGroupe(etat);

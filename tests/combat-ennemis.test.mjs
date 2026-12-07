@@ -6,7 +6,8 @@ import { distance, versDecale } from '../src/core/hex.js';
 import { jouerJusquALaFin, jouerUnPas } from '../src/core/autojeu.js';
 import { decider } from '../src/core/ia.js';
 import * as Q from '../src/core/requetes.js';
-import { budgetDeMenace } from '../src/core/mission.js';
+import { budgetDeMenace, composerBande } from '../src/core/mission.js';
+import { Tirage } from '../src/core/des.js';
 import { donnees, combatDEssai, unite, cartePlate, aleaPour, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
 
 /** Passe le tour des joueurs sans rien faire et laisse jouer les ennemis. */
@@ -23,25 +24,46 @@ function tourEnnemi(etat) {
   return { etat: courant, evenements };
 }
 
-test('mission 1 : un chef, au moins un archer, puis des affamés selon le budget de menace', () => {
+test('mission 1 : la bande des affamés, payée sur un budget qui suit la valeur du groupe', () => {
   const m = donnees.missions['mission-1'];
+  const bande = donnees.bandes[m.ennemis.bande];
   const menace = (id) => donnees.ennemis.find((e) => e.id === id).menace;
+  const moinsCher = Math.min(...bande.types.map((t) => menace(t.id)));
   for (const n of [2, 3, 4, 5, 6]) {
-    const etat = creerPartie(donnees, { graine: `compo-${n}`, personnages: n });
+    const etat = creerPartie(donnees, { graine: `compo-${n}`, champions: n });
     const ennemis = Q.duCamp(etat, 'ennemis');
-    const budget = budgetDeMenace(m, n);
+    const budget = budgetDeMenace(m, { champions: n, suivants: n });
     const depense = ennemis.reduce((total, e) => total + menace(e.archetype), 0);
-    assert.equal(Q.duCamp(etat, 'joueurs').length, n);
-    assert.equal(ennemis.filter((e) => e.archetype === 'chef-des-affames').length, 1);
+    assert.equal(Q.duCamp(etat, 'joueurs').length, 2 * n, 'un champion et un suivant par joueur');
+    assert.deepEqual(ennemis.filter((e) => e.rang === 'chef').map((e) => e.archetype), [bande.chef]);
     assert.ok(ennemis.some((e) => Q.armeDeTir(etat, e)), 'au moins un ennemi avec un arc');
-    assert.ok(depense <= Math.max(budget, menace('chef-des-affames') + menace('archer-affame')), `${n} personnages : budget dépassé`);
-    assert.ok(budget - depense < menace(m.ennemis.troupe), `${n} personnages : budget mal dépensé`);
-    assert.equal(etat.mission.nom, 'Ouvrir le camp');
+    assert.ok(ennemis.length <= bande.maxFigurines);
+    for (const t of bande.types) {
+      const nb = ennemis.filter((e) => e.archetype === t.id).length;
+      assert.ok(nb >= t.min && nb <= t.max, `${n} champions : ${t.id} × ${nb}`);
+      assert.ok(ennemis.filter((e) => e.archetype === t.id).every((e) => e.rang === t.role));
+    }
+    assert.ok(depense <= budget, `${n} champions : budget dépassé`);
+    assert.ok(ennemis.length === bande.maxFigurines || budget - depense < moinsCher, `${n} champions : budget mal dépensé`);
+    assert.equal(etat.mission.menace.depense, depense);
     assert.deepEqual([etat.attente, etat.phase, etat.round], ['joueurs', 'mouvement', 1]);
   }
-  // 30 % plus fort qu'avant le 6 décembre (85 points pour 4) : un ennemi de plus à 4.
-  assert.equal(budgetDeMenace(m, 4), m.ennemis.budget);
-  assert.equal(Q.duCamp(creerPartie(donnees, { graine: 'compo-4', personnages: 4 }), 'ennemis').length, 5);
+  assert.equal(budgetDeMenace(m, m.ennemis.reference), m.ennemis.budget);
+  // Un champion compte une fois et demie un suivant.
+  assert.equal(budgetDeMenace(m, { champions: 2, suivants: 0 }), Math.round((m.ennemis.budget * 3) / 10));
+  // Sans suivants : moins d'ennemis.
+  const seuls = creerPartie(donnees, { graine: 'compo-4', champions: 4, suivants: 0 });
+  assert.equal(Q.duCamp(seuls, 'joueurs').length, 4);
+  assert.ok(Q.duCamp(seuls, 'ennemis').length < Q.duCamp(creerPartie(donnees, { graine: 'compo-4', champions: 4 }), 'ennemis').length);
+});
+
+test('bande : au plus 15 figurines, même avec un budget énorme, et les minimums d\'abord', () => {
+  const bande = donnees.bandes.brigands;
+  const { ennemis } = composerBande(new Tirage(7), donnees, bande, 10_000);
+  assert.equal(ennemis.length, bande.maxFigurines);
+  assert.equal(ennemis[0].id, bande.chef);
+  const petit = composerBande(new Tirage(7), donnees, bande, 0).ennemis;
+  assert.deepEqual(petit.map((e) => e.id), ['chef-pillard', 'archer-brigand', 'pillard', 'pillard']);
 });
 
 test('corps à corps : deux armes et une main libre donnent une attaque de plus, numérotée dans l\'événement', () => {
@@ -63,20 +85,43 @@ test('mission 1 : les deux camps se déploient à 16 m l\'un de l\'autre', () =>
   assert.equal(Math.min(...joueurs) - Math.max(...ennemis), 16);
 });
 
-test('recrues : archétypes communs, +1 à une caractéristique sans dépasser le maximum, noms uniques', () => {
+test('champions et suivants : archétypes à capacités, +1 à une caractéristique sans dépasser le maximum, noms uniques', () => {
   const maximums = new Map(donnees.maximums.map((m) => [m.peuple, m]));
+  const avecCapacites = new Set(donnees.capacites.map((c) => c.archetype));
   for (let i = 0; i < 30; i++) {
-    const etat = creerPartie(donnees, { graine: `recrue-${i}`, personnages: 6 });
+    const etat = creerPartie(donnees, { graine: `recrue-${i}`, champions: 6 });
     const groupe = Q.duCamp(etat, 'joueurs');
     assert.equal(new Set(groupe.map((u) => u.nom)).size, groupe.length);
+    const champions = groupe.filter((u) => u.role === 'champion');
+    assert.equal(champions.length, 6);
+    assert.equal(new Set(champions.map((u) => u.archetype)).size, 6, 'six champions, six archétypes');
     for (const u of groupe) {
       const archetype = donnees.archetypes.find((a) => a.id === u.archetype);
-      assert.equal(archetype.rarete, 'commun');
+      assert.ok(avecCapacites.has(archetype.id));
       assert.ok(donnees.combat.bonusRecrue.includes(u.bonus));
-      assert.equal(u.profil[u.bonus], archetype[u.bonus] + 1);
-      for (const [c, v] of Object.entries(u.profil)) assert.ok(v <= maximums.get(archetype.peuple)[c], `${u.nom} : ${c} au-delà du maximum`);
+      assert.equal(u.base[u.bonus], archetype[u.bonus] + 1);
+      for (const [c, v] of Object.entries(u.base)) assert.ok(v <= maximums.get(archetype.peuple)[c], `${u.nom} : ${c} au-delà du maximum`);
+      if (u.role === 'champion') {
+        assert.equal(u.capacites.length, 6);
+        assert.equal(u.capacites.filter((c) => c.debloquee).length, 2);
+      } else {
+        assert.equal(u.role, 'suivant');
+        assert.equal(groupe.find((c) => c.id === u.champion)?.joueur, u.joueur, 'le suivant est mené par le joueur de son champion');
+        assert.equal(u.capacites, undefined);
+      }
     }
   }
+});
+
+test('champions choisis : la liste d\'archétypes est suivie, « hasard » tire au sort', () => {
+  const etat = creerPartie(donnees, { graine: 'choix', champions: 'sergent, hasard, chasseur', suivants: 2 });
+  const champions = Q.duCamp(etat, 'joueurs').filter((u) => u.role === 'champion');
+  assert.equal(champions[0].archetype, 'sergent');
+  assert.equal(champions[2].archetype, 'chasseur');
+  assert.ok(!['sergent', 'chasseur'].includes(champions[1].archetype));
+  assert.equal(Q.duCamp(etat, 'joueurs').length, 9);
+  const toutes = creerPartie(donnees, { graine: 'choix', champions: ['tireur'], toutes: true });
+  assert.ok(toutes.combattants[0].capacites.every((c) => c.debloquee));
 });
 
 test('brute : charge l\'ennemi le plus proche quand il est à portée', () => {

@@ -77,6 +77,7 @@ body {
   right: 1rem;
   top: 100%;
   z-index: 20;
+  width: 21rem;
   padding: 0.8rem 1rem;
   border: 1px solid var(--bord);
   border-radius: 6px;
@@ -84,7 +85,12 @@ body {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-.menu-nouvelle p { margin: 0 0 0.5rem; }
+.menu-nouvelle p { margin: 0.5rem 0 0.4rem; }
+.choix-archetypes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-top: 0.5rem; }
+.choix-archetypes select { font: inherit; font-size: 0.85rem; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); padding: 0.2rem; }
+.menu-nouvelle .case-a-cocher { display: flex; align-items: center; gap: 0.4rem; color: var(--texte); }
+.menu-nouvelle .case-a-cocher input { width: auto; margin: 0; }
+#lancer-mission { margin-top: 0.7rem; }
 .menu-nouvelle label { display: block; margin-top: 0.6rem; font-size: 0.9rem; color: var(--discret); }
 .menu-nouvelle input { display: block; margin-top: 0.3rem; width: 100%; font: inherit; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); padding: 0.25rem 0.4rem; }
 .boutons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -150,14 +156,70 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-direction: column;
 }
 
 #plateau {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  min-height: 0;
   cursor: pointer;
 }
+
+/* Barre de capacités du champion, sous la carte */
+.barre-capacites {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+  padding: 0.45rem 0.6rem;
+  border-top: 1px solid var(--bord);
+  background: var(--panneau);
+}
+.barre-capacites[hidden] { display: none; }
+.barre-tete {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 9rem;
+  margin-right: 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.barre-capacites .capacite {
+  position: relative;
+  width: 5.4rem;
+  padding: 0.3rem 0.2rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  background: var(--fond);
+  color: var(--texte);
+  border: 2px solid var(--bord);
+  border-radius: 6px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.barre-capacites .capacite .icone { font-size: 1.55rem; line-height: 1.2; }
+.barre-capacites .capacite .nom { font-weight: 600; }
+.barre-capacites .capacite .moment { color: var(--discret); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.barre-capacites .capacite .touche { position: absolute; top: 2px; left: 5px; color: var(--discret); font-size: 0.65rem; }
+.barre-capacites .capacite .compte {
+  position: absolute; top: 0.9rem; left: 50%; transform: translateX(-50%);
+  font-size: 1.35rem; font-weight: 800; color: var(--texte); text-shadow: 0 0 4px #000, 0 0 2px #000;
+}
+.barre-capacites .capacite .cadenas { position: absolute; top: 2px; right: 4px; font-size: 0.8rem; }
+.barre-capacites .capacite.prete { border-color: #b98ee8; box-shadow: 0 0 8px rgba(185, 142, 232, 0.55); }
+.barre-capacites .capacite.choisie { border-color: var(--texte); background: #3a2f4a; }
+.barre-capacites .capacite.passive { border-style: dashed; }
+.barre-capacites .capacite.verrou { opacity: 0.38; }
+.barre-capacites .capacite.recharge .icone, .barre-capacites .capacite.epuisee .icone { filter: grayscale(1) brightness(0.6); }
+.barre-capacites .capacite.epuisee { opacity: 0.55; }
+.barre-capacites .capacite:disabled { opacity: 0.4; }
+.bulle-capacite { max-width: 24rem; }
+.bulle-capacite div { margin-top: 0.25rem; }
 
 /* Fiches des personnages */
 .fiches { list-style: none; margin: 0 0 1rem; padding: 0; }
@@ -173,6 +235,15 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 }
 
 .fiche.ennemis { border-left-color: var(--ennemi); }
+.fiche.champion { border-left-color: #e9d9a6; }
+.fiche.suivant, .fiche.invocation { margin-left: 0.9rem; }
+.rang { color: var(--accent); }
+.rangee-capacites { margin: 0.15rem 0; letter-spacing: 0.1rem; }
+.mini-capacite { display: inline-block; font-size: 0.95rem; position: relative; }
+.mini-capacite sub { font-size: 0.6rem; font-weight: 700; color: var(--texte); }
+.mini-capacite.verrou { opacity: 0.25; }
+.mini-capacite.recharge, .mini-capacite.epuisee { filter: grayscale(1); opacity: 0.55; }
+.mini-capacite.prete { text-shadow: 0 0 6px rgba(185, 142, 232, 0.9); }
 .fiche.joueurs { cursor: pointer; }
 .fiche.choisie { border-color: var(--texte); background: #2c281f; }
 .fiche.a-agir .fiche-tete::after { content: " · à jouer"; color: var(--accent); font-size: 0.8rem; }
@@ -224,6 +295,9 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 }
 
 .panneau-choix p { margin: 0 0 0.5rem; }
+.choix-capacites { margin-bottom: 0.5rem; }
+button.choisi { background: var(--accent); color: var(--fond); }
+.panneau-choix .cible:disabled { opacity: 0.35; }
 .panneau-choix .cible {
   display: inline-block;
   margin: 0.2rem 0.4rem 0.2rem 0;
@@ -281,6 +355,10 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 .profil-ligne tr.discret td { font-weight: 400; font-size: 0.8rem; }
 .profil-ligne th:first-child { text-align: left; font-weight: 400; color: var(--discret); }
 .profil-ligne td.bonus { color: var(--accent); }
+.profil-ligne td.hausse { color: var(--vert); }
+.profil-ligne td.baisse { color: var(--erreur); }
+.capacites td.icone-capacite { font-size: 1.4rem; text-align: center; width: 2.2rem; }
+.capacites tr.verrouillee { opacity: 0.55; }
 .equipement { width: 100%; font-size: 0.82rem; }
 .equipement th, .equipement td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--bord); text-align: left; vertical-align: top; }
 .equipement th { color: var(--discret); font-weight: 600; }
@@ -399,3 +477,7 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
   .gauche { display: none; }
   .mission { display: none; }
 }
+
+/* Journal : capacités */
+.j-capacite { color: #b98ee8; }
+.j-capacite-ligne { border-left: 2px solid #b98ee8; padding-left: 0.3rem; }

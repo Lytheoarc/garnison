@@ -6,6 +6,8 @@ archer-brigand	Archer brigand	Brigands	tireur	4	3	3	3	3	1	3	1	6	arc-court, dague
 chef-des-affames	Chef des affamés	Brigands	chef	4	3	3	3	3	1	4	1	7	epee, dague, armure-legere	40	mission 1 seulement
 affame	Affamé	Brigands	brute	4	2	2	3	3	1	3	1	5	gourdin, casque	15	mission 1 seulement
 archer-affame	Archer affamé	Brigands	tireur	4	2	3	3	3	1	3	1	5	arc, dague	25	mission 1 seulement
+brute-affamee	Brute affamée	Brigands	brute	4	3	2	4	3	1	3	1	6	hache, casque	30	héros des affamés
+chien-errant	Chien errant	Brigands	bete	6	3	0	3	3	1	4	1	4	morsure	15	suit les affamés
 loup	Loup	Bêtes sauvages	bête	8	3	0	3	3	1	4	1	5	morsure	20	meute : +1 pour toucher si un autre loup est au contact de la même cible
 loup-alpha	Loup alpha	Bêtes sauvages	chef	8	4	0	4	3	1	4	2	6	morsure	45	les loups à 6 m utilisent son SF
 sanglier	Sanglier	Bêtes sauvages	bête	7	3	0	4	4	1	3	1	6	morsure	30	charge : +1 FOR au premier round

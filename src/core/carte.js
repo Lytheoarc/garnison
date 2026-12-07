@@ -28,9 +28,17 @@ const indexDe = (carte, q, r) => {
   return o.ligne * carte.largeur + o.colonne;
 };
 
+/**
+ * Type d'une case. Une carte peut porter des surcharges posées en combat : `murs` (Set de clés,
+ * des palissades infranchissables) et `brouillard` (Set de clés, qui cache la vue).
+ */
 export function typeCase(carte, q, r) {
-  return dansLaCarte(carte, q, r) ? carte.types[indexDe(carte, q, r)] : null;
+  if (!dansLaCarte(carte, q, r)) return null;
+  if (carte.murs?.has(cle(q, r))) return 'palissade';
+  return carte.types[indexDe(carte, q, r)];
 }
+
+const TERRAIN_LEGER = new Set(['arbre', 'ruine', 'muret']);
 
 export function hauteurCase(carte, q, r) {
   return dansLaCarte(carte, q, r) ? carte.h[indexDe(carte, q, r)] : 0;
@@ -87,7 +95,7 @@ class FileParCout {
  * Rend une Map clé → { q, r, cout, tests, precedent, pas }.
  */
 export function chemins(carte, regles, depart, budget, options = {}) {
-  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false } = options;
+  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false } = options;
   const origine = cle(depart.q, depart.r);
   const resultat = new Map([[origine, { q: depart.q, r: depart.r, cout: 0, tests: 0, precedent: null, pas: null }]]);
   const file = new FileParCout();
@@ -100,8 +108,12 @@ export function chemins(carte, regles, depart, budget, options = {}) {
     for (const v of voisins(courant.q, courant.r)) {
       const k = cle(v.q, v.r);
       if (bloquees.has(k) || interdites.has(k)) continue;
-      const p = pas(carte, regles, courant, v);
+      let p = pas(carte, regles, courant, v);
       if (!p) continue;
+      // Saut du loup : chaque pas coûte 1 m, hauteur et obstacles bas compris, sans test.
+      if (sauteur) p = { cout: 1, test: null, hauteur: p.hauteur };
+      // Coureur des bois : arbres, ruines et murets ne coûtent que 1 m.
+      else if (leger && p.hauteur === 0 && TERRAIN_LEGER.has(typeCase(carte, v.q, v.r))) p = { ...p, cout: 1 };
       const cout = courant.cout + p.cout;
       if (cout > budget) continue;
       const test = p.test === 'escalade' && grimpeur ? null : p.test;
@@ -168,6 +180,8 @@ export function voit(carte, regles, a, b) {
   const zb = hauteurCase(carte, b.q, b.r) + yeux;
   const cases = ligne(a, b);
   const n = cases.length - 1;
+  // Le brouillard cache tout ce qui est dedans ou derrière, sauf au contact.
+  if (carte.brouillard?.size && n > 1 && cases.some((c) => carte.brouillard.has(cle(c.q, c.r)))) return false;
   for (let i = 1; i < n; i++) {
     const c = cases[i];
     const type = typeCase(carte, c.q, c.r);
@@ -182,6 +196,7 @@ export function voit(carte, regles, a, b) {
 
 /** La cible est-elle à couvert ? Sur une case qui couvre, ou derrière un obstacle bas collé à elle. */
 export function aCouvert(carte, regles, tireur, cible) {
+  if (carte.brouillard?.has(cle(cible.q, cible.r))) return true;
   const ici = typeCase(carte, cible.q, cible.r);
   if (ici && regles.cases[ici].couvert >= 1) return true;
   const cases = ligne(tireur, cible);

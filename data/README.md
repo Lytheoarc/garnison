@@ -7,6 +7,9 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`archetypes.tsv`](archetypes.tsv) | profils des 11 archétypes (5 communs, 6 rares), équipement de départ, bourse, arrivée |
 | [`maximums.tsv`](maximums.tsv) | maximums des caractéristiques par peuple |
 | [`ennemis.tsv`](ennemis.tsv) | profils des Brigands et des Bêtes sauvages, comportement, coût en budget de menace |
+| [`bandes.json`](bandes.json) | listes des bandes ennemies : chef, héros et troupe, minimum, maximum et poids de chaque type, 15 figurines au plus |
+| [`capacites.tsv`](capacites.tsv) | les 36 capacités des champions, six par archétype : moment, cible, portée, limite, durée, valeur, codes, effet |
+| [`creatures.tsv`](creatures.tsv) | profils des créatures appelées par une capacité (le chien de chasse) |
 | [`armes.tsv`](armes.tsv) | armes : prix en écus, rareté (« commune » ou seuil du test sur 2D6), portée en mètres, Force, règles, codes lus par le combat |
 | [`armures.tsv`](armures.tsv) | armures et boucliers : prix, sauvegarde, règles, codes lus par le combat |
 | [`batiments.tsv`](batiments.tsv) | les 39 bâtiments par palier de ville (37 dans la V1) : coûts, production par mission, effets |
@@ -15,7 +18,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux et les routes en jours ; image : [`carte-du-monde.svg`](carte-du-monde.svg) |
 | [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux |
 | [`combat.json`](combat.json) | règles chiffrées du combat : rounds, course, charge, seuils de toucher, de blesser et d'armure, coup critique, jet de blessure, déroute, fuite, chute, bonus des recrues |
-| [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (budget de menace des ennemis, carte, récompense) |
+| [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (bande ennemie, budget de menace, carte, récompense) |
 | [`noms.json`](noms.json) | prénoms et surnoms des recrues |
 
 ## Colonnes à connaître
@@ -25,6 +28,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 - **regles1 / regles2** (bâtiments) : codes lus par le jeu et la simulation. `entretien:-25` (entretien -25 %), `bonus:ferme+boulangerie:25` (+25 % à ces bâtiments), `hiver:100` (production doublée en hiver), `anneau:1` (missions d'un anneau plus loin), `troc:2:1`, `compte:2`, `garnison:10`.
 - **codes** (armes et armures) : règles lues par le combat. `sauvegarde:-1` (l'armure de la cible perd un cran), `assommant` (un 2 au jet de blessure donne Sonné), `parade`, `premier` (frappe d'abord au premier round), `dernier`, `deux-mains`, `force-premier-round`, `tirs:2:9` (deux tirs à 9 m ou moins), `sans-malus`, `lente` (pas de tir après un déplacement), `casque`, `bouclier`, `rondache`.
 - **v1** : « oui » si l'élément fait partie du contenu minimum de la V1.
+- **Capacités** (`capacites.tsv`) : `depart` « oui » pour les deux du départ ; `phase` parmi `joueurs` (toute la main des joueurs), `charges`, `mouvement`, `tir`, `corps-a-corps` (au coup du champion), `passive` ; `cible` parmi `soi`, `aucune`, `ennemi`, `ennemi-contact`, `allie`, `allie-tombe`, `allie-hors`, `case` ; `portee` en mètres (0 : la portée de l'arme) ; `limite` : rounds de recharge, ou `combat` pour une fois par combat ; `duree` en rounds ; `valeur` : le nombre propre à la capacité (bonus, seuil, mètres) ; `codes` : `stats:MV:INI` (caractéristiques changées de `valeur`), `toucher:-1`, `recul:2`, `sans-armure`, `sans-couvert`, `sans-longue`.
 
 ## Règles de l'économie
 
@@ -35,7 +39,25 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 
 ## Équilibre du combat
 
-Les ennemis d'une mission se paient sur un budget de menace (`missions.json`), calibré pour l'effectif conseillé et augmenté ou réduit de 15 % par personnage d'écart : le chef et les ennemis obligatoires d'abord, puis la troupe tant que le budget le permet. La menace de chaque ennemi est dans `ennemis.tsv`.
+Depuis le 7 décembre, chaque joueur mène un champion et ses suivants (un au premier combat). Les ennemis d'une mission forment une bande (`bandes.json`) payée sur un budget de menace (`missions.json`). Le budget est calibré pour un groupe de référence (4 champions, 4 suivants) et suit la valeur du groupe réel : un champion compte 1,5, un suivant 1. On achète le chef, les minimums de chaque type, puis des figurines tirées selon leur poids, jusqu'à 15. Une bande pleine dépense le reste du budget en remplaçant ses figurines les moins chères par de plus chères. La menace de chaque ennemi est dans `ennemis.tsv`.
+
+Mission 1, depuis le 7 décembre : la bande « Les affamés », 290 points pour 4 champions et 4 suivants. `node tools/simulation-combat.mjs 200` joue 200 combats par effectif, l'IA menant les deux camps et le groupe utilisant les deux capacités de départ de chaque champion :
+
+| Champions | Groupe | Ennemis en moyenne | Victoire | Rounds en moyenne | Hors de combat dans le groupe |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 4 | 6,1 | 75 % | 3,9 | 1,25 |
+| 3 | 6 | 9,9 | 79 % | 3,9 | 1,95 |
+| 4 | 8 | 13,8 | 78 % | 4,0 | 3,06 |
+| 5 | 10 | 15 | 91 % | 3,9 | 2,87 |
+| 6 | 12 | 15 | 95 % | 3,7 | 2,63 |
+
+Avec les six capacités de chaque champion (`node tools/simulation-combat.mjs 100 mission-1 1 toutes`), la victoire monte à 79, 92, 93, 95 et 100 % de 2 à 6 champions : la progression rend le groupe nettement plus fort, les missions suivantes devront aligner des bandes plus dures. L'IA du groupe n'utilise ni Pas de l'ombre, ni Grappin, ni Mur de boucliers, ni Fumigène.
+
+À 5 et 6 champions, la bande des affamés atteint ses 15 figurines et son meilleur équipement avant d'avoir dépensé son budget : la mission 1 reste plus facile pour un grand groupe.
+
+### Avant le 7 décembre
+
+Un personnage par joueur, sans suivants ni capacités ; le budget gagnait ou perdait 15 % par personnage d'écart avec l'effectif conseillé.
 
 Mission 1, depuis le 6 décembre au soir : 112 points pour 4 personnages (85 avant, environ +30 %), un chef en armure légère, un archer affamé obligatoire, des affamés casqués pour le reste. `node tools/simulation-combat.mjs 300` joue 300 combats par effectif, l'IA menant les deux camps :
 

@@ -45,7 +45,7 @@ export function unite(camp, modele, colonne, ligne, surcharges = {}) {
     comportement: camp === 'ennemis' ? source.comportement : null,
     profil: { ...profil, ...autreProfil },
     equipement: lireListe(source.equipement),
-    pv: (autreProfil?.PV ?? profil.PV), etat: 'debout', fuite: false, paradeUtilisee: false, tour: tourVide(),
+    pv: (autreProfil?.PV ?? profil.PV), etat: 'debout', fuite: false, parades: 0, effets: [], tour: tourVide(),
     ...pos(colonne, ligne),
     ...reste,
   };

@@ -138,7 +138,7 @@ test('plusieurs ennemis au contact : le joueur choisit sa cible quand vient son 
     unite('ennemis', 'affame', 12, 19, { profil: { INI: 2 } }), unite('ennemis', 'affame', 13, 20, { profil: { INI: 1 } }),
   ], { alea: aleaPour([1, 1, 1]) });
   const { etat: enAttente, evenements } = avancerJusqua(jouer(etat, { type: 'pret', joueur: 'j1' }).etat, (e) => e.attente === 'choix');
-  assert.deepEqual(evenements.at(-1), { type: 'choix', joueur: 'j1', id: 'p1', cibles: ['e1', 'e2'] });
+  assert.deepEqual(evenements.at(-1), { type: 'choix', joueur: 'j1', id: 'p1', cibles: ['e1', 'e2'], capacites: [] });
   const choix = jouer(enAttente, { type: 'choisir', joueur: 'j1', cible: 'e2' });
   assert.equal(choix.evenements[0].cible, 'e2');
 });

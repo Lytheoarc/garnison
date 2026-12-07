@@ -188,12 +188,51 @@ test('missions : ennemis connus, récompense et carte complètes', () => {
   const ennemis = new Set(donnees.ennemis.map((e) => e.id));
   for (const [id, m] of Object.entries(donnees.missions)) {
     if (id.startsWith('_')) continue;
-    for (const e of [m.ennemis.chef, m.ennemis.troupe, ...(m.ennemis.obligatoires ?? [])]) assert.ok(ennemis.has(e), `${id} : ennemi inconnu « ${e} »`);
+    assert.ok(donnees.bandes[m.ennemis.bande], `${id} : bande inconnue « ${m.ennemis.bande} »`);
     assert.ok(Number.isInteger(m.ennemis.budget) && m.ennemis.budget > 0, `${id} : budget de menace manquant`);
-    assert.ok(Number.isInteger(m.ennemis.ecartParPersonnage), `${id} : écart par personnage manquant`);
+    assert.ok(m.ennemis.reference.champions > 0 && m.ennemis.reference.suivants >= 0, `${id} : groupe de référence manquant`);
+    assert.ok(m.ennemis.valeurChampion > 0 && m.ennemis.valeurSuivant > 0, `${id} : valeurs du groupe manquantes`);
     assert.ok(Number.isInteger(m.recompense.ecus), `${id} : récompense en écus manquante`);
     for (const champ of ['arbres', 'rochers', 'murets', 'batiments']) assert.ok(m.carte[champ] !== undefined, `${id} : carte.${champ} manque`);
   }
+});
+
+test('bandes : chef et types connus, minimums dans les maximums, 15 figurines au plus', () => {
+  const ennemis = new Set(donnees.ennemis.map((e) => e.id));
+  for (const [id, b] of Object.entries(donnees.bandes)) {
+    if (id.startsWith('_')) continue;
+    assert.ok(ennemis.has(b.chef), `${id} : chef inconnu « ${b.chef} »`);
+    assert.ok(b.maxFigurines > 0 && b.maxFigurines <= 15, `${id} : taille de bande`);
+    const minimums = b.types.reduce((s, t) => s + t.min, 1);
+    assert.ok(minimums <= b.maxFigurines, `${id} : les minimums dépassent la bande`);
+    for (const t of b.types) {
+      assert.ok(ennemis.has(t.id), `${id} : ennemi inconnu « ${t.id} »`);
+      assert.ok(['heros', 'troupe'].includes(t.role), `${id} : rôle de ${t.id}`);
+      assert.ok(Number.isInteger(t.min) && t.min >= 0 && t.max >= t.min && t.poids > 0, `${id} : nombres de ${t.id}`);
+    }
+  }
+});
+
+test('capacités : six par archétype de champion, deux au départ, phases et cibles connues', () => {
+  const phases = ['joueurs', 'charges', 'mouvement', 'tir', 'corps-a-corps', 'passive'];
+  const cibles = ['soi', 'aucune', 'ennemi', 'ennemi-contact', 'allie', 'allie-tombe', 'allie-hors', 'case'];
+  const parArchetype = new Map();
+  for (const c of donnees.capacites) {
+    assert.ok(donnees.archetypes.some((a) => a.id === c.archetype), `${c.id} : archétype inconnu`);
+    assert.ok(phases.includes(c.phase), `${c.id} : phase « ${c.phase} »`);
+    assert.ok(cibles.includes(c.cible), `${c.id} : cible « ${c.cible} »`);
+    assert.ok(['oui', 'non'].includes(c.depart), `${c.id} : départ`);
+    if (c.phase === 'passive') assert.equal(c.limite, '', `${c.id} : une passive n'a pas de limite`);
+    else assert.ok(c.limite === 'combat' || (Number.isInteger(c.limite) && c.limite > 0), `${c.id} : limite`);
+    assert.ok(c.icone && c.description, `${c.id} : icône ou description`);
+    assert.ok(!c.description.includes('\u2014'), `${c.id} : pas de tiret cadratin`);
+    parArchetype.set(c.archetype, [...(parArchetype.get(c.archetype) ?? []), c]);
+  }
+  for (const [a, liste] of parArchetype) {
+    assert.equal(liste.length, 6, `${a} : six capacités`);
+    assert.equal(liste.filter((c) => c.depart === 'oui').length, 2, `${a} : deux au départ`);
+  }
+  assert.ok(donnees.creatures.some((c) => c.id === 'chien-de-chasse'), 'le chien de chasse a un profil');
 });
 
 test('noms des recrues : assez de prénoms et de surnoms, sans doublon', () => {

@@ -1,10 +1,12 @@
 // Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums
-// de son peuple, valeurs de combat, équipement, compétences, traits et état du tour.
+// de son peuple, valeurs de combat, capacités du champion, effets en cours, équipement,
+// compétences, traits et état du tour.
 
 import * as Q from '../core/requetes.js';
+import * as K from '../core/capacites.js';
 import { forceArme, seuilSauvegarde } from '../core/regles.js';
 import { CARACTERISTIQUES } from '../core/donnees.js';
-import { ETATS } from './textes.js';
+import { ETATS, etatCapacite, texteEffet, RANGS } from './textes.js';
 
 const NOMS_CARAC = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
 const TITRES_CARAC = {
@@ -23,7 +25,11 @@ const maj = (texte) => (texte ? texte[0].toUpperCase() + texte.slice(1) : '');
 
 function tableauProfil(u, max) {
   const entete = CARACTERISTIQUES.map((c) => `<th title="${TITRES_CARAC[c]}">${NOMS_CARAC[c]}</th>`).join('');
-  const valeurs = CARACTERISTIQUES.map((c) => `<td${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${u.profil[c]}</td>`).join('');
+  const valeurs = CARACTERISTIQUES.map((c) => {
+    const ecart = u.base ? u.profil[c] - u.base[c] : 0;
+    if (ecart) return `<td class="${ecart > 0 ? 'hausse' : 'baisse'}" title="${u.base[c]} de base, ${ecart > 0 ? '+' : ''}${ecart} par les capacités">${u.profil[c]}</td>`;
+    return `<td${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${u.profil[c]}</td>`;
+  }).join('');
   const maximums = max ? `<tr class="discret"><th>Maximum</th>${CARACTERISTIQUES.map((c) => `<td>${max[c]}</td>`).join('')}</tr>` : '';
   return `<table class="profil-ligne"><tr><th></th>${entete}</tr><tr><th>Profil</th>${valeurs}</tr>${maximums}</table>`;
 }
@@ -40,9 +46,14 @@ function lignesCombat(etat, u) {
   const protections = Q.armures(etat, u).map((a) => a.nom.toLowerCase());
   lignes.push(`Sauvegarde : ${base == null ? 'aucune' : `${seuilSauvegarde(regle, base, regle.sauvegarde.forceSansMalus)}+ contre une Force de ${regle.sauvegarde.forceSansMalus} ou moins${protections.length ? ` (${protections.join(', ')})` : ''}`}`);
   const p = Q.parade(etat, u);
-  lignes.push(`Parade : ${p.peut ? (p.relance ? 'oui, une parade ratée se relance' : 'oui') : 'non'}`);
+  const parades = p.max > 1 ? `${p.max} par phase` : 'une par phase';
+  lignes.push(`Parade : ${p.peut ? `${parades}${p.relance ? ', une parade ratée se relance' : ''}` : 'non'}`);
   const tir = Q.armeDeTir(etat, u);
-  if (tir) lignes.push(`Tir : ${tir.nom.toLowerCase()}, portée ${tir.portee} m (longue au-delà de ${tir.portee / 2}), Force ${forceArme(tir, u.profil.FOR)}`);
+  if (tir) {
+    const portee = Q.porteeDeTir(etat, u);
+    const longue = portee > tir.portee ? 'jamais de longue portée' : `longue au-delà de ${portee / 2}`;
+    lignes.push(`Tir : ${tir.nom.toLowerCase()}, portée ${portee} m (${longue}), Force ${forceArme(tir, u.profil.FOR)}`);
+  }
   lignes.push(`Marche ${u.profil.MV} m · course et charge ${u.profil.MV * regle.course.multiplicateur} m`);
   return lignes;
 }
@@ -75,8 +86,26 @@ function ceTour(etat, u) {
   if (u.tour.tire) marques.push('a tiré');
   if (u.tour.releve) marques.push("s'est relevé : demi-mouvement, frappe en dernier");
   if (u.tour.inactif) marques.push("s'est repris : ne fait rien de ce tour");
+  if (u.tour.arrive) marques.push("vient d'arriver : agit au tour suivant");
+  if (u.tour.grappin) marques.push('a pris le grappin : tire sans malus de mouvement');
+  if (u.capaciteCeTour) marques.push('a utilisé sa capacité du tour');
   if (Q.surCarte(u) && Q.auContact(etat, u)) marques.push('au corps à corps');
   return marques.length ? marques.join(', ') : 'rien pour le moment';
+}
+
+/** Les six capacités d'un champion : icône, nom, moment, limite, état et effet. */
+function tableauCapacites(etat, u) {
+  const lignes = u.capacites.map((c) => {
+    const def = K.definition(etat, c.id);
+    const limite = def.limite === 'combat' ? 'une fois par combat' : def.limite ? `recharge ${def.limite} rounds` : '';
+    const dispo = etatCapacite(etat, u, c.id);
+    return `<tr class="${c.debloquee ? '' : 'verrouillee'}">
+      <td class="icone-capacite">${def.icone}</td>
+      <td><strong>${echapper(def.nom)}</strong><br><span class="discret">${echapper(maj(K.PHASES_CAPACITE[def.phase]))}${limite ? ` · ${limite}` : ''}</span></td>
+      <td>${echapper(def.description)}<br><span class="discret">${echapper(maj(dispo))}</span></td>
+    </tr>`;
+  });
+  return `<table class="equipement capacites">${lignes.join('')}</table>`;
 }
 
 /** HTML de la fiche d'un personnage. */
@@ -86,9 +115,11 @@ export function ficheHtml(etat, donnees, u, etiquette) {
   const peuple = joueur ? modele?.peuple : null;
   const max = peuple ? donnees.maximums.find((m) => m.peuple === peuple) : null;
   const etat_ = u.fuite && Q.surCarte(u) ? 'En fuite' : ETATS[u.etat];
+  const champion = u.champion ? Q.combattant(etat, u.champion) : null;
+  const role = { champion: 'champion', suivant: champion ? `suivant de ${champion.nom}` : 'suivant', invocation: champion ? `appelé par ${champion.nom}` : 'appelé' }[u.role];
   const sousTitre = joueur
-    ? [u.metier, peuple, modele?.rarete === 'commun' ? 'archétype commun' : 'archétype rare'].filter(Boolean).join(' · ')
-    : [modele?.faction, u.comportement ? COMPORTEMENTS[u.comportement] ?? u.comportement : null].filter(Boolean).join(' · ');
+    ? [role, u.metier, peuple, u.role === 'invocation' ? null : modele?.rarete === 'commun' ? 'archétype commun' : 'archétype rare'].filter(Boolean).join(' · ')
+    : [RANGS[u.rang], modele?.faction, u.comportement ? COMPORTEMENTS[u.comportement] ?? u.comportement : null].filter(Boolean).join(' · ');
 
   const sections = [];
   sections.push(`<p class="discret">${echapper(sousTitre)}</p>`);
@@ -96,8 +127,12 @@ export function ficheHtml(etat, donnees, u, etiquette) {
   sections.push(tableauProfil(u, max));
   if (u.bonus) sections.push(`<p class="discret">Recrue : +1 en ${NOMS_CARAC[u.bonus]} (${TITRES_CARAC[u.bonus].toLowerCase()}).</p>`);
   sections.push(`<h3>Au combat</h3><ul>${lignesCombat(etat, u).map((l) => `<li>${echapper(l)}</li>`).join('')}</ul>`);
+  const effets = (u.effets ?? []).map((e) => texteEffet(etat, e)).filter(Boolean);
+  if (effets.length) sections.push(`<h3>Effets en cours</h3><ul>${effets.map((l) => `<li>${l}</li>`).join('')}</ul>`);
+  if (u.capacites) sections.push(`<h3>Capacités de champion</h3>${tableauCapacites(etat, u)}<p class="discret">Deux au départ ; les quatre autres se débloquent avec la progression (étape 9). En essai, la console les donne toutes (« capacites »).</p>`);
+  else if (u.role === 'suivant') sections.push('<h3>Capacités</h3><p class="discret">Un suivant n\'a pas de capacités de champion. Il garde son équipement et progresse avec l\'expérience (étape 9) ; il ne passe jamais à un autre joueur.</p>');
   sections.push(`<h3>Équipement</h3>${tableauEquipement(etat, u)}`);
-  if (joueur) {
+  if (joueur && u.role !== 'invocation') {
     sections.push('<h3>Compétences</h3><p class="discret">Aucune pour l\'instant : elles s\'apprennent avec l\'expérience, après les missions (étape 9).</p>');
     if (modele?.familles) sections.push(`<p class="discret">Familles accessibles : ${echapper(modele.familles)}.</p>`);
     sections.push('<h3>Traits</h3><p class="discret">Deux positifs et deux négatifs, tirés à la création à partir de l\'étape 9.</p>');

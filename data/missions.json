@@ -1,5 +1,5 @@
 {
-  "_aide": "Missions écrites à la main. Les ennemis se paient sur un budget de menace calibré pour l'effectif conseillé, qui gagne ou perd un pourcentage par personnage d'écart : le chef et les ennemis obligatoires d'abord, puis la troupe tant que le budget le permet. La menace de chaque ennemi est dans ennemis.tsv.",
+  "_aide": "Missions écrites à la main. Les ennemis viennent d'une bande (bandes.json) payée sur un budget de menace. Le budget est calibré pour le groupe de référence (champions et suivants) et suit la valeur du groupe réel : un champion compte plus qu'un suivant, car il a ses capacités.",
   "mission-1": {
     "nom": "Ouvrir le camp",
     "lieu": "Ruines du gué",
@@ -7,14 +7,15 @@
     "difficulte": 1,
     "effectifConseille": 4,
     "ennemis": {
-      "chef": "chef-des-affames",
-      "obligatoires": [
-        "archer-affame"
-      ],
-      "troupe": "affame",
-      "budget": 112,
-      "ecartParPersonnage": 15,
-      "_aide": "112 points pour 4 personnages (85 avant le 6 décembre, +30 % environ) ; 15 % de plus ou de moins par personnage d'écart."
+      "bande": "affames",
+      "budget": 290,
+      "reference": {
+        "champions": 4,
+        "suivants": 4
+      },
+      "valeurChampion": 1.5,
+      "valeurSuivant": 1,
+      "_aide": "290 points pour 4 champions et 4 suivants (calibré le 7 décembre : environ 78 % de victoires en simulation de 2 à 4 champions). Avant le 7 décembre : 112 points pour 4 personnages sans suivants."
     },
     "carte": {
       "theme": "ruines",

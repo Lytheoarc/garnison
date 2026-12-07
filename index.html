@@ -25,15 +25,24 @@
       <button id="bouton-console" type="button" class="secondaire">Console</button>
     </div>
     <div id="menu-nouvelle" class="menu-nouvelle" hidden>
-      <p>Nombre de personnages :</p>
+      <p>Champions (un par joueur) :</p>
       <div class="boutons">
-        <button type="button" data-personnages="2">2</button>
-        <button type="button" data-personnages="3">3</button>
-        <button type="button" data-personnages="4">4</button>
-        <button type="button" data-personnages="5">5</button>
-        <button type="button" data-personnages="6">6</button>
+        <button type="button" class="secondaire" data-champions="2">2</button>
+        <button type="button" class="secondaire" data-champions="3">3</button>
+        <button type="button" class="secondaire" data-champions="4">4</button>
+        <button type="button" class="secondaire" data-champions="5">5</button>
+        <button type="button" class="secondaire" data-champions="6">6</button>
       </div>
+      <div id="choix-archetypes" class="choix-archetypes"></div>
+      <p>Suivants par champion :</p>
+      <div class="boutons">
+        <button type="button" class="secondaire" data-suivants="0">0</button>
+        <button type="button" class="secondaire" data-suivants="1">1</button>
+        <button type="button" class="secondaire" data-suivants="2">2</button>
+      </div>
+      <label class="case-a-cocher"><input id="toutes-capacites" type="checkbox"> Les six capacités dès le départ (essais)</label>
       <label>Graine (facultative) <input id="graine-nouvelle" autocomplete="off" spellcheck="false" placeholder="au hasard"></label>
+      <div class="boutons"><button type="button" id="lancer-mission">Lancer la mission</button></div>
     </div>
   </header>
 
@@ -41,13 +50,15 @@
     <aside class="gauche">
       <h2>Groupe</h2>
       <ul id="groupe" class="fiches"></ul>
-      <h2>Ennemis</h2>
+      <h2 id="titre-ennemis">Ennemis</h2>
       <ul id="ennemis" class="fiches"></ul>
     </aside>
 
-    <section class="centre">
+    <section id="centre" class="centre">
       <canvas id="plateau" aria-label="Carte de combat"></canvas>
+      <div id="barre-capacites" class="barre-capacites" aria-label="Capacités du champion" hidden></div>
       <div id="infobulle" class="infobulle" hidden></div>
+      <div id="bulle-capacite" class="infobulle bulle-capacite" hidden></div>
       <div id="choix" class="panneau-choix" hidden></div>
       <div id="fin" class="ecran-fin" hidden></div>
       <div id="fiche-perso" class="fiche-modale" role="dialog" aria-label="Fiche du personnage" hidden></div>
@@ -66,11 +77,12 @@
         <p>Charges : survolez un ennemi entouré de vert pour voir la flèche et vos chances, cliquez-le pour charger. Personne n'est obligé de charger ; sans charge possible, la phase passe d'elle-même.</p>
         <p>Mouvement : cases dorées en marchant, orangées en courant (pas de tir ensuite). Un personnage au contact peut se désengager (cases violettes) : chaque ennemi au contact lui porte d'abord un coup d'opportunité.</p>
         <p>Tir : survolez une cible pour voir la portée, le couvert et vos chances, cliquez-la pour tirer.</p>
-        <p>Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible.</p>
+        <p>Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible, et un champion peut y placer une capacité de corps à corps.</p>
+        <p>Chaque joueur mène un champion et ses suivants. La barre sous la carte montre les six capacités du champion choisi : cliquez-en une (ou touches 1 à 6), puis sa cible en violet ; une capacité sans cible se confirme d'un second clic. Une capacité par tour et par champion ; le chiffre indique les rounds de recharge, le cadenas une capacité à débloquer.</p>
         <p>Survol d'une case : son terrain. Double clic sur un personnage : sa fiche complète.</p>
         <p>Clic droit ou Échap : désélectionner. Touche ² : console.</p>
       </details>
-      <p class="discret version">Étapes 4 à 6 · combat de la mission 1</p>
+      <p class="discret version">Étape 6 bis · champions, suivants et capacités</p>
     </aside>
   </main>
 

@@ -1,8 +1,8 @@
 // Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/.
 // Le même code sert au navigateur, aux tests et aux outils.
 
-export const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'classes'];
-export const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms'];
+export const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'classes', 'capacites', 'creatures'];
+export const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes'];
 export const CARACTERISTIQUES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
 
 const ENTIER = /^-?\d+$/;
