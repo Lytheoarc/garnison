@@ -25,6 +25,8 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`exploration.json`](exploration.json) | les lieux révélés par les séries de dés (2 à 6 dés identiques) et la table 2D6 des récompenses et revers |
 | [`competences.tsv`](competences.tsv) | les 54 compétences des cinq familles : effet, codes lus par le combat, `v1` « oui » si elle est déjà active (seules celles-là sont proposées) |
 | [`traits.tsv`](traits.tsv) | traits positifs et négatifs : effet, codes, `tirage` « oui » s'ils peuvent être tirés |
+| [`monde.json`](monde.json) | carte du monde et trajet (étape 11) : cases par lieue, terrains, missions proposées, types de mission de la V1, difficulté et récompense par anneau, trajet (cases vides, petits combats, deux routes), petits combats |
+| [`rencontres.json`](rencontres.json) | briques du générateur de rencontres : situations par genre et par terrain, choix (avec classe, objet ou compétence demandés, tests), effets, suites liées à la chronique |
 | [`objets.tsv`](objets.tsv) | objets divers du marché (corde et grappin, porte-bonheur, cape de brume…) : prix, rareté, bâtiment qui les vend, effet, codes ; `v1` « non » : visibles au marché mais pas encore actifs |
 | [`familiers.tsv`](familiers.tsv) | les 21 familiers : rareté, où on les trouve, codes, `v1` « oui » si leur effet est déjà actif |
 

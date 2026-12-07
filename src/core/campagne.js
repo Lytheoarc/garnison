@@ -80,7 +80,9 @@ export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1
 
 /** Les personnages qui partent en mission : vivants et libres, siège par siège, le champion d'abord. */
 export function partants(campagne) {
-  const libres = campagne.personnages.filter((p) => p.etat === 'actif');
+  // Ceux qui sont tombés pendant le trajet en cours ne combattent plus jusqu'au retour.
+  const tombes = campagne.voyage?.tombes ?? [];
+  const libres = campagne.personnages.filter((p) => p.etat === 'actif' && !tombes.includes(p.id));
   return [...libres].sort((a, b) => a.siege - b.siege || (a.role === 'champion' ? -1 : 0) - (b.role === 'champion' ? -1 : 0) || Number(a.id.slice(1)) - Number(b.id.slice(1)));
 }
 

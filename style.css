@@ -598,3 +598,30 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 b.objet { cursor: help; text-decoration: underline dotted var(--discret); }
 .promotion { border-color: var(--accent); }
 .rayon .rarete { font-size: 0.75rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 3px; }
+
+/* ---------- Carte du monde (étape 11) ---------- */
+.monde { display: grid; grid-template-columns: minmax(420px, 1.25fr) minmax(300px, 1fr); gap: 0.9rem; align-items: start; }
+.plan-monde { width: 100%; display: block; background: #1b1a16; border: 1px solid var(--bord); border-radius: 6px; }
+.plan-monde polygon { stroke: #00000033; stroke-width: 0.6; }
+.plan-monde .route { fill: none; stroke-linejoin: round; }
+.plan-monde .route.choisie { stroke: var(--accent); }
+.plan-monde .route.possible { stroke: var(--texte); stroke-dasharray: 4 3; }
+.plan-monde .route.ecartee { stroke: #ffffff22; stroke-dasharray: 2 3; }
+.plan-monde .marque-case { text-anchor: middle; }
+.plan-monde .numero-route { text-anchor: middle; font-weight: 700; fill: var(--texte); paint-order: stroke; stroke: #1b1a16; }
+.plan-monde .lieu circle { fill: #d8cfb8; stroke: #1b1a16; stroke-width: 0.5; }
+.plan-monde .lieu.offert circle { fill: var(--accent); }
+.plan-monde .lieu.but circle { fill: var(--ennemi); }
+.plan-monde .numero-offre { font-weight: 700; text-anchor: middle; fill: #1b1a16; stroke: none; }
+.plan-monde .nom-lieu { fill: var(--texte); paint-order: stroke; stroke: #1b1a16; }
+.plan-monde .ville-monde { fill: var(--accent); stroke: #1b1a16; }
+.plan-monde .nom-ville-monde { font-weight: 700; fill: var(--accent); paint-order: stroke; stroke: #1b1a16; }
+.plan-monde .groupe { fill: var(--joueur); stroke: #fff; }
+.offre-mission { border: 1px solid var(--bord); border-radius: 6px; padding: 0.5rem 0.7rem; margin: 0 0 0.6rem; }
+.offre-mission h4 { margin: 0 0 0.3rem; }
+.offre-mission .numero { display: inline-block; min-width: 1.3rem; text-align: center; background: var(--accent); color: #1b1a16; border-radius: 50%; }
+.offre-mission p { margin: 0.2rem 0; }
+ol.trajet { padding-left: 1.2rem; }
+ol.trajet li { margin: 0 0 0.3rem; }
+.icone-case { display: inline-block; width: 1.3rem; }
+

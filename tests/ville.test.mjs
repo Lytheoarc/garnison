@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { appliquer, creerPartie } from '../src/core/etat.js';
 import { actionParDefaut } from '../src/core/apres-mission.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
-import { donnees } from './outils-combat.mjs';
+import { donnees, jusquAuCombat } from './outils-combat.mjs';
 
 const faire = (etat, action) => {
   const r = appliquer(etat, action, donnees);
@@ -33,8 +33,8 @@ test('trois bâtiments achetés en ville : le camp devient un hameau tout de sui
   const champion = e.campagne.personnages.find((p) => p.role === 'champion' && p.etat === 'actif');
   const recrue = e.campagne.garnison[0];
   e = faire(e, { type: 'recruter', recrue: recrue.id, champion: champion.id });
-  e = faire(e, { type: 'mission-suivante' });
-  assert.ok(e.combattants.some((u) => u.id === recrue.id && u.champion === champion.id), 'la recrue part en mission avec son champion');
+  e = jusquAuCombat(faire(e, { type: 'mission-suivante' }), faire, actionParDefaut, jouerJusquALaFin);
+  assert.ok(e.combattants.some((u) => u.id === recrue.id && u.champion === champion.id) || e.campagne.voyage.tombes.includes(recrue.id), 'la recrue part en mission avec son champion');
   const retour = faire(jouerJusquALaFin(e).etat, { type: 'apres-mission' });
   const v = retour.campagne.ville;
   assert.deepEqual(Object.keys(v.batiments).sort(), ['bucheron', 'cabane-de-chasseur', 'puits']);

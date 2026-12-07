@@ -1,11 +1,11 @@
 {
-  "_aide": "Carte du monde fixe. x et y en lieues (x vers l'est, y vers le sud), Krähenfurt au centre. Chaque lieu a un type de mission-lieu (voir generation-cartes.json) et un anneau de difficulté. Les routes donnent les jours de marche.",
+  "_aide": "Carte du monde fixe. x et y en lieues (x vers l'est, y vers le sud), Krähenfurt au centre. Chaque lieu a un type de mission-lieu (voir generation-cartes.json) et un anneau de difficulté. Le jeu ne compte pas de jours : la distance se compte en cases sur la carte du monde (voir monde.json).",
   "ville": { "id": "krahenfurt", "nom": "Krähenfurt", "x": 0, "y": 0 },
   "anneaux": [
-    { "anneau": 1, "difficulte": 1, "jours": "1" },
-    { "anneau": 2, "difficulte": 2, "jours": "2" },
-    { "anneau": 3, "difficulte": 3, "jours": "3 à 4" },
-    { "anneau": 4, "difficulte": 4, "jours": "5 et plus" }
+    { "anneau": 1, "difficulte": 1 },
+    { "anneau": 2, "difficulte": 2 },
+    { "anneau": 3, "difficulte": 3 },
+    { "anneau": 4, "difficulte": 4 }
   ],
   "nations": [
     { "id": "hohenbrand", "nom": "Margraviat de Hohenbrand", "peuple": "humains", "direction": "nord" },

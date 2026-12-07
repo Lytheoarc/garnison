@@ -6,6 +6,7 @@ import { Tirage } from './des.js';
 import { appliquerCombat, VERSION_ETAT } from './combat.js';
 import { creerMission } from './mission.js';
 import { entrerApresMission, appliquerApres } from './apres-mission.js';
+import { appliquerMonde } from './monde.js';
 
 export { VERSION_ETAT };
 
@@ -28,6 +29,7 @@ export function appliquer(etat, action, donnees = null) {
   if (action.type === 'lancer') return lancerDes(etat, action);
   if (action.type === 'apres-mission') return entrerApresMission(etat, donnees);
   if (etat.mode === 'apres') return appliquerApres(etat, action, donnees);
+  if (etat.mode === 'carte' || action.type === 'reprendre-trajet') return appliquerMonde(etat, action, donnees);
   return appliquerCombat(etat, action);
 }
 

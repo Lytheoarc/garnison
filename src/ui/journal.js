@@ -171,8 +171,21 @@ export class Journal {
       case 'vente':
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
         return;
+      case 'carte-du-monde':
+        this.titre('Carte du monde', 'j-round');
+        return;
+      case 'depart':
+        this.ligne(`${ICONES.apres} Départ : ${echapper(e.mission)}${e.routes > 1 ? ', deux routes possibles' : ''}`, 'j-fort');
+        return;
+      case 'case':
+        this.ligne(`${ICONES.apres} Case ${e.position} : ${echapper(e.texte ?? '')}`, 'j-discret');
+        return;
+      case 'rencontre':
+      case 'reprise':
+        this.ligne(`${ICONES.fait} ${echapper(e.texte)}`, 'j-discret');
+        return;
       case 'nouvelle-mission':
-        this.titre(`Mission ${e.numero} : ${etat.mission.nom}`, 'j-round');
+        this.titre(e.petit ? `Combat en route (mission ${e.numero})` : `Mission ${e.numero} : ${etat.mission.nom}`, 'j-round');
         for (const note of etat.notesDepart ?? []) this.ligne(`🩹 ${echapper(note)}`, 'j-discret');
         return;
       case 'capacite': {

@@ -1,0 +1,809 @@
+{
+ "_aide": "Briques du générateur de rencontres (étape 11). genre : exploration, decouverte, objet, evenement (sur le trajet) ou arrivee (avant le combat de la mission). terrains : les cases où la situation peut sortir (toutes si absent). exige : un fait de la chronique de la campagne. Chaque choix peut demander une classe (champion ou archétype), une classe de ville, une compétence, un objet ou un peuple ; un test se règle sur la meilleure caractéristique du groupe (D6, 2D6 pour le Sang-froid). Effets : ressource, ecus, objet (commun, rare ou un id), xp (qui : tous, hasard), bonus ou malus pour la prochaine mission, fait, budget (combat de la mission), combat (petit combat tout de suite), recrue.",
+ "situations": [
+  {
+   "id": "grange",
+   "genre": "exploration",
+   "texte": "Une grange abandonnée se dresse près du chemin, la porte battante.",
+   "choix": [
+    {
+     "texte": "La fouiller",
+     "effets": {
+      "ressource": {
+       "V": 100,
+       "B": 50
+      },
+      "resultat": "Du grain sec et des planches saines."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "malus": {
+       "stat": "MV",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "Une poutre cède : une cheville foulée pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Passer son chemin",
+     "effets": {
+      "resultat": "Le groupe ne s'attarde pas."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline"
+   ]
+  },
+  {
+   "id": "ruines-ronces",
+   "genre": "exploration",
+   "texte": "Des ruines envahies de ronces ; on devine une cave sous les gravats.",
+   "choix": [
+    {
+     "texte": "Dégager l'entrée",
+     "effets": {
+      "objet": "commun",
+      "resultat": "Un vieux coffre, encore fermé."
+     },
+     "test": {
+      "stat": "FOR"
+     },
+     "echec": {
+      "resultat": "Les gravats ne bougent pas."
+     }
+    },
+    {
+     "texte": "Le ratier se glisse par les trous",
+     "effets": {
+      "objet": "rare",
+      "resultat": "Il remonte un objet de prix."
+     },
+     "requiert": {
+      "classe": [
+       "ratier"
+      ]
+     }
+    },
+    {
+     "texte": "Laisser les ruines",
+     "effets": {
+      "resultat": "Rien de plus."
+     }
+    }
+   ],
+   "terrains": [
+    "lande",
+    "colline",
+    "plaine"
+   ]
+  },
+  {
+   "id": "chene-creux",
+   "genre": "exploration",
+   "texte": "Un vieux chêne creux, marqué d'une entaille récente : une cache.",
+   "choix": [
+    {
+     "texte": "Regarder dedans",
+     "effets": {
+      "ecus": 8,
+      "resultat": "Une bourse oubliée."
+     }
+    },
+    {
+     "texte": "Guetter le propriétaire",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "resultat": "Personne ne vient ; la patience a payé en leçons de guet."
+     }
+    }
+   ],
+   "terrains": [
+    "foret"
+   ]
+  },
+  {
+   "id": "chariot-renverse",
+   "genre": "exploration",
+   "texte": "Un chariot renversé dans le fossé, les bœufs partis.",
+   "choix": [
+    {
+     "texte": "Récupérer le chargement",
+     "effets": {
+      "ressource": {
+       "B": 100,
+       "F": 50
+      },
+      "resultat": "Des planches et quelques ferrures."
+     }
+    },
+    {
+     "texte": "Le remettre sur ses roues",
+     "effets": {
+      "ressource": {
+       "B": 150,
+       "P": 100
+      },
+      "resultat": "Le chariot rapporte son plein chargement en ville."
+     },
+     "test": {
+      "stat": "FOR"
+     },
+     "echec": {
+      "ressource": {
+       "B": 50
+      },
+      "resultat": "Trop lourd : on sauve ce qu'on peut."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline"
+   ]
+  },
+  {
+   "id": "source",
+   "genre": "decouverte",
+   "texte": "Une source claire coule au pied des rochers.",
+   "choix": [
+    {
+     "texte": "Se reposer un moment",
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Le groupe repart l'esprit clair : +1 SF pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Remplir les outres et repartir",
+     "effets": {
+      "resultat": "Rien de plus."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "colline",
+    "montagne"
+   ]
+  },
+  {
+   "id": "sentier-gibier",
+   "genre": "decouverte",
+   "texte": "Un sentier de gibier bien marqué s'enfonce dans les fourrés.",
+   "choix": [
+    {
+     "texte": "Chasser",
+     "effets": {
+      "ressource": {
+       "V": 150
+      },
+      "resultat": "Un cerf, de quoi nourrir la garnison."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "resultat": "Le gibier a filé."
+     }
+    },
+    {
+     "texte": "Continuer",
+     "effets": {
+      "resultat": "Le groupe garde le cap."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "plaine"
+   ]
+  },
+  {
+   "id": "carriere-oubliee",
+   "genre": "decouverte",
+   "texte": "Une carrière oubliée, des blocs déjà taillés au sol.",
+   "choix": [
+    {
+     "texte": "Charger des blocs",
+     "effets": {
+      "ressource": {
+       "P": 200
+      },
+      "resultat": "La ville aura sa pierre."
+     }
+    },
+    {
+     "texte": "Laisser les blocs",
+     "effets": {
+      "resultat": "Rien de plus."
+     }
+    }
+   ],
+   "terrains": [
+    "colline",
+    "montagne"
+   ]
+  },
+  {
+   "id": "herbes",
+   "genre": "decouverte",
+   "texte": "Des herbes de toutes sortes poussent dans un creux humide.",
+   "choix": [
+    {
+     "texte": "Cueillir ce qu'on reconnaît",
+     "effets": {
+      "ressource": {
+       "V": 50
+      },
+      "resultat": "Quelques herbes comestibles."
+     }
+    },
+    {
+     "texte": "L'apothicaire trie les bonnes plantes",
+     "effets": {
+      "objet": "racine-amere",
+      "resultat": "Une racine amère, bonne contre l'étourdissement."
+     },
+     "requiert": {
+      "classe": [
+       "apothicaire",
+       "hospitaliere"
+      ]
+     }
+    }
+   ],
+   "terrains": [
+    "marais",
+    "plaine",
+    "foret"
+   ]
+  },
+  {
+   "id": "voyageur-mort",
+   "genre": "objet",
+   "texte": "Le corps d'un voyageur, à moitié détroussé, gît sous un buisson.",
+   "choix": [
+    {
+     "texte": "Fouiller ses affaires",
+     "effets": {
+      "objet": "commun",
+      "resultat": "Ce que les pillards ont laissé."
+     }
+    },
+    {
+     "texte": "L'enterrer",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "fait": "voyageur-enterre",
+      "resultat": "Un geste qui forge le caractère."
+     }
+    }
+   ]
+  },
+  {
+   "id": "pierre-gravee",
+   "genre": "objet",
+   "texte": "Une croix gravée sur une pierre plate : quelqu'un a enterré quelque chose.",
+   "choix": [
+    {
+     "texte": "Creuser",
+     "effets": {
+      "ecus": 15,
+      "objet": "rare",
+      "resultat": "Un coffret et sa bourse."
+     },
+     "test": {
+      "stat": "FOR"
+     },
+     "echec": {
+      "resultat": "La terre est trop dure, il faut repartir."
+     }
+    },
+    {
+     "texte": "Laisser la pierre",
+     "effets": {
+      "resultat": "Rien de plus."
+     }
+    }
+   ],
+   "terrains": [
+    "lande",
+    "plaine"
+   ]
+  },
+  {
+   "id": "deserteurs",
+   "genre": "evenement",
+   "texte": "Trois déserteurs affamés sortent des fourrés et demandent à manger.",
+   "choix": [
+    {
+     "texte": "Partager les vivres",
+     "effets": {
+      "ressource": {
+       "V": -50
+      },
+      "fait": "deserteurs-epargnes",
+      "resultat": "Ils remercient et disparaissent vers le nord."
+     }
+    },
+    {
+     "texte": "Les chasser",
+     "effets": {
+      "resultat": "Ils détalent sans demander leur reste."
+     }
+    },
+    {
+     "texte": "Les dépouiller",
+     "effets": {
+      "ecus": 6,
+      "fait": "deserteurs-depouilles",
+      "resultat": "Quelques pièces, et des regards mauvais."
+     }
+    }
+   ]
+  },
+  {
+   "id": "peage",
+   "genre": "evenement",
+   "texte": "Des brigands ont tendu une chaîne en travers du chemin : il faut payer le passage.",
+   "choix": [
+    {
+     "texte": "Payer en vivres",
+     "effets": {
+      "ressource": {
+       "V": -100
+      },
+      "resultat": "La chaîne tombe."
+     }
+    },
+    {
+     "texte": "Forcer le passage",
+     "effets": {
+      "combat": 1,
+      "resultat": "Les brigands sortent les lames."
+     }
+    },
+    {
+     "texte": "Contourner par les fourrés",
+     "effets": {
+      "resultat": "Le groupe passe sans être vu."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "combat": 1,
+      "resultat": "Repérés : il faut se battre."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline",
+    "foret"
+   ]
+  },
+  {
+   "id": "paysan-blesse",
+   "genre": "evenement",
+   "texte": "Un paysan blessé gémit au bord du chemin.",
+   "choix": [
+    {
+     "texte": "Le soigner",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "fait": "paysan-sauve",
+      "resultat": "Il bénit le groupe et rentre chez lui."
+     }
+    },
+    {
+     "texte": "Le laisser",
+     "effets": {
+      "resultat": "Le chemin continue."
+     }
+    }
+   ]
+  },
+  {
+   "id": "patrouille",
+   "genre": "evenement",
+   "texte": "Une patrouille du margrave contrôle la route.",
+   "choix": [
+    {
+     "texte": "Montrer patte blanche",
+     "effets": {
+      "resultat": "Les soldats laissent passer."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "Fouillés et humiliés : -1 SF pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Le prévôt parle aux soldats",
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Ils échangent des nouvelles utiles."
+     },
+     "requiert": {
+      "classe": [
+       "prevot",
+       "sergent"
+      ]
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline"
+   ]
+  },
+  {
+   "id": "loups",
+   "genre": "evenement",
+   "texte": "Des loups suivent le groupe depuis une heure.",
+   "choix": [
+    {
+     "texte": "Les affronter",
+     "effets": {
+      "combat": 1,
+      "resultat": "La meute attaque."
+     }
+    },
+    {
+     "texte": "Allumer des feux et presser le pas",
+     "effets": {
+      "resultat": "Les loups renoncent."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "combat": 1,
+      "resultat": "Ils attaquent quand même."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "montagne",
+    "lande"
+   ]
+  },
+  {
+   "id": "pont-effondre",
+   "genre": "evenement",
+   "texte": "Le pont du ruisseau s'est effondré.",
+   "choix": [
+    {
+     "texte": "Passer à gué",
+     "effets": {
+      "resultat": "Tout le monde passe, trempé."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "malus": {
+       "stat": "MV",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "Une glissade : -1 MV pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Tendre la corde et le grappin",
+     "effets": {
+      "resultat": "Le groupe passe à sec."
+     },
+     "requiert": {
+      "objet": "corde-et-grappin"
+     }
+    },
+    {
+     "texte": "Faire le détour",
+     "effets": {
+      "resultat": "Une heure de perdue, rien de plus."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "marais",
+    "foret"
+   ]
+  },
+  {
+   "id": "brouillard",
+   "genre": "evenement",
+   "texte": "Un brouillard épais tombe d'un coup.",
+   "choix": [
+    {
+     "texte": "Avancer quand même",
+     "effets": {
+      "resultat": "Le groupe retrouve la route."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "combat": 1,
+      "resultat": "Le groupe tombe sur une bande égarée."
+     }
+    },
+    {
+     "texte": "L'éclaireur trouve le chemin",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "resultat": "Il mène le groupe sans faux pas."
+     },
+     "requiert": {
+      "classeVille": [
+       "eclaireur"
+      ]
+     }
+    }
+   ],
+   "terrains": [
+    "marais",
+    "lande"
+   ]
+  },
+  {
+   "id": "ermite",
+   "genre": "evenement",
+   "texte": "Un ermite offre l'abri de sa cabane pour la nuit.",
+   "choix": [
+    {
+     "texte": "Accepter",
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Une nuit calme : +1 SF pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Prier avec lui",
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Ses paroles restent avec le groupe."
+     },
+     "requiert": {
+      "classe": [
+       "frere-d-armes",
+       "penitent"
+      ]
+     }
+    },
+    {
+     "texte": "Refuser poliment",
+     "effets": {
+      "resultat": "Le groupe dort à la belle étoile."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "montagne"
+   ]
+  },
+  {
+   "id": "deserteurs-reviennent",
+   "genre": "evenement",
+   "texte": "Les déserteurs que vous avez nourris vous attendent : ils connaissent un raccourci vers votre but.",
+   "choix": [
+    {
+     "texte": "Suivre le raccourci",
+     "effets": {
+      "budget": 0.85,
+      "resultat": "Le groupe arrivera par où l'ennemi ne l'attend pas."
+     }
+    },
+    {
+     "texte": "Leur proposer la garnison",
+     "effets": {
+      "recrue": 1,
+      "resultat": "L'un d'eux rejoindra la ville."
+     }
+    }
+   ],
+   "exige": "deserteurs-epargnes",
+   "poids": 3
+  },
+  {
+   "id": "deserteurs-vengeurs",
+   "genre": "evenement",
+   "texte": "Les déserteurs que vous avez dépouillés reviennent, armés cette fois.",
+   "choix": [
+    {
+     "texte": "Se battre",
+     "effets": {
+      "combat": 1,
+      "resultat": "Ils veulent leur revanche."
+     }
+    },
+    {
+     "texte": "Leur rendre leurs pièces",
+     "effets": {
+      "ecus": -6,
+      "resultat": "Ils crachent par terre et s'en vont."
+     }
+    }
+   ],
+   "exige": "deserteurs-depouilles",
+   "poids": 3
+  },
+  {
+   "id": "paysan-reconnaissant",
+   "genre": "decouverte",
+   "texte": "Le paysan que vous avez soigné vous rattrape avec un sac de provisions.",
+   "choix": [
+    {
+     "texte": "Accepter",
+     "effets": {
+      "ressource": {
+       "V": 150
+      },
+      "resultat": "De quoi recruter un homme de plus."
+     }
+    }
+   ],
+   "exige": "paysan-sauve",
+   "poids": 3
+  },
+  {
+   "id": "sentinelle",
+   "genre": "arrivee",
+   "texte": "Une sentinelle somnole à l'entrée du lieu.",
+   "choix": [
+    {
+     "texte": "Attaquer par surprise",
+     "effets": {
+      "budget": 0.85,
+      "resultat": "L'ennemi sera moins nombreux à se lever à temps."
+     }
+    },
+    {
+     "texte": "Le ratier se faufile et sème la pagaille",
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Une partie de l'ennemi court après les rats."
+     },
+     "requiert": {
+      "classe": [
+       "ratier"
+      ]
+     }
+    },
+    {
+     "texte": "Attendre le bon moment",
+     "effets": {
+      "resultat": "Le combat s'engage normalement."
+     }
+    }
+   ]
+  },
+  {
+   "id": "sur-leurs-gardes",
+   "genre": "arrivee",
+   "texte": "L'ennemi vous a vus venir et se met en ordre de bataille.",
+   "choix": [
+    {
+     "texte": "Attaquer tout de suite",
+     "effets": {
+      "budget": 1.15,
+      "resultat": "Ils sont prêts : le combat sera plus dur."
+     }
+    },
+    {
+     "texte": "Passer par les hauteurs",
+     "effets": {
+      "resultat": "Le groupe arrive par le flanc."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "budget": 1.15,
+      "resultat": "Repérés en chemin : ils sont prêts."
+     }
+    }
+   ]
+  },
+  {
+   "id": "prisonnier",
+   "genre": "arrivee",
+   "texte": "Un prisonnier ligoté crie à l'aide au bord du camp ennemi.",
+   "choix": [
+    {
+     "texte": "Le libérer d'abord",
+     "effets": {
+      "recrue": 1,
+      "resultat": "Il rejoindra la garnison."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "budget": 1.1,
+      "resultat": "L'alerte est donnée."
+     }
+    },
+    {
+     "texte": "Attaquer sans s'en soucier",
+     "effets": {
+      "resultat": "Le combat s'engage."
+     }
+    }
+   ]
+  },
+  {
+   "id": "pieges",
+   "genre": "arrivee",
+   "texte": "Des pièges grossiers barrent l'approche.",
+   "choix": [
+    {
+     "texte": "Le sapeur les désarme",
+     "effets": {
+      "budget": 0.9,
+      "resultat": "Les pièges servent maintenant au groupe."
+     },
+     "requiert": {
+      "classeVille": [
+       "sapeur"
+      ]
+     }
+    },
+    {
+     "texte": "Passer prudemment",
+     "effets": {
+      "resultat": "Personne ne se blesse."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "malus": {
+       "stat": "MV",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "Un pied pris dans un collet : -1 MV pour ce combat."
+     }
+    },
+    {
+     "texte": "Faire le tour",
+     "effets": {
+      "resultat": "Le combat s'engage normalement."
+     }
+    }
+   ]
+  }
+ ]
+}

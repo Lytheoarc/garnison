@@ -15,6 +15,8 @@ import { SessionLocale } from '../net/session-locale.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
+import { htmlMonde } from './monde.js';
+import { personneDebout } from '../core/monde.js';
 import { htmlObjet } from './objets.js';
 import { productionParBatiment, chantiersEnCours } from '../core/ville.js';
 import { actionParDefaut } from '../core/apres-mission.js';
@@ -366,7 +368,11 @@ function afficherInfobulle() {
 
 // ---------- Panneaux ----------
 function afficherBandeau(etat) {
-  if (etat.mode === 'apres') {
+  if (etat.mode === 'carte') {
+    const v = etat.campagne.voyage;
+    $('bandeau-camp').textContent = 'Carte du monde';
+    $('bandeau-phase').textContent = !v ? 'Choisir une mission' : v.route == null ? 'Choisir la route' : 'En route';
+  } else if (etat.mode === 'apres') {
     $('bandeau-camp').textContent = 'Après la mission';
     $('bandeau-phase').textContent = { joueurs: 'Onglets des joueurs', recap: 'Récap', partage: 'Partage des ressources', marche: 'Marché', ville: 'Ville' }[etat.apres.etape];
   } else if (etat.issue) {
@@ -378,10 +384,13 @@ function afficherBandeau(etat) {
       ? `Corps à corps : ${etat.choix.capacites?.length ? 'cible et capacité' : 'choisissez la cible'}`
       : NOMS_PHASES[etat.phase];
   }
-  $('bandeau-round').textContent = etat.mode === 'apres' ? `Mission ${etat.apres.numero}` : `Round ${etat.round} sur ${etat.regles.combat.roundsMax}`;
+  $('bandeau-round').textContent = etat.mode === 'carte' ? `Mission ${etat.campagne.numero + (etat.campagne.voyage ? 0 : 1)}` : etat.mode === 'apres' ? `Mission ${etat.apres.numero}` : `Round ${etat.round} sur ${etat.mission.roundsMax ?? etat.regles.combat.roundsMax}`;
   $('bandeau').dataset.camp = etat.issue ? 'fin' : etat.camp;
-  $('mission').textContent = `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}`;
-  const aMoi = etat.attente === 'joueurs' && !etat.prets[MOI];
+  $('mission').textContent = etat.mode === 'carte'
+    ? (etat.campagne.voyage ? `${etat.campagne.voyage.mission.nom} · en route · mission ${etat.campagne.numero}` : 'Carte du monde')
+    : `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}`;
+  // Hors d'un combat en cours (après-mission, carte du monde), il n'y a pas de phase à passer.
+  const aMoi = (etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'joueurs' && !etat.prets[MOI];
   const pret = $('pret');
   pret.disabled = !aMoi;
   // Plus aucune action normale possible : le bouton change de couleur pour inviter à passer.
@@ -473,7 +482,38 @@ function groupeRange(etat) {
   return [...range, ...groupe.filter((u) => !range.includes(u))];
 }
 
+/** Sur la carte du monde, le groupe vient de la campagne : qui est en route, qui est tombé en route. */
+function fichesDuVoyage(etat) {
+  const c = etat.campagne;
+  const tombes = c.voyage?.tombes ?? [];
+  const gens = c.personnages.filter((p) => p.etat === 'actif').map((p) => ({ ...p, camp: 'joueurs', etat: tombes.includes(p.id) ? 'hors-de-combat' : 'debout' }));
+  const couleurs = joueursDuGroupe({ combattants: gens, joueurs: etat.joueurs });
+  const champions = gens.filter((u) => u.role === 'champion');
+  const ranges = champions.flatMap((ch) => [ch, ...gens.filter((u) => u.champion === ch.id)]);
+  return [...ranges, ...gens.filter((u) => !ranges.includes(u))].map((u) => {
+    const j = couleurs.get(u.id);
+    const chef = gens.find((k) => k.id === u.champion);
+    const li = document.createElement('li');
+    li.className = `fiche joueurs ${u.role ?? ''}${u.etat === 'hors-de-combat' ? ' hors' : ''}`;
+    li.style.setProperty('--joueur-couleur', j?.couleur);
+    li.innerHTML = `
+      <div class="fiche-tete"><strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>
+      <div class="discret"><span class="joueur-de" style="--joueur-couleur: ${j?.couleur}">● ${j?.nom ?? 'Groupe'}</span> · ${u.role === 'champion' ? 'champion' : `suivant de ${chef?.nom ?? '?'}`} · ${u.metier} · ${u.etat === 'hors-de-combat' ? 'Blessé en route' : 'En route'}</div>
+      <div class="profil">${LETTRES.map((k) => `<span>${NOMS_CARAC[k] ?? k} ${u.profil[k]}</span>`).join(' ')}</div>
+      <div class="discret">${u.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</div>`;
+    return li;
+  });
+}
+
 function afficherFiches(etat) {
+  if (etat.mode === 'carte') {
+    $('groupe').replaceChildren(...fichesDuVoyage(etat));
+    const titre = document.querySelector('#groupe')?.previousElementSibling;
+    if (titre && titre.tagName === 'H2') titre.textContent = 'Groupe en route';
+    $('ennemis').replaceChildren();
+    $('titre-ennemis').textContent = 'Ennemis';
+    return;
+  }
   const noms = etiquettes(etat);
   $('groupe').replaceChildren(...groupeRange(etat).map((u) => fiche(etat, u, noms.get(u.id))));
   const titre = document.querySelector('#groupe')?.previousElementSibling;
@@ -688,9 +728,31 @@ function envoyerCoup(cible) {
   session.envoyer({ type: 'choisir', joueur: MOI, cible, ...(capacite ? { capacite } : {}) });
 }
 
+/** La carte du monde, par-dessus la carte de combat. */
+function afficherMonde(etat) {
+  const ecran = $('monde');
+  if (etat.mode !== 'carte') {
+    ecran.hidden = true;
+    return;
+  }
+  const haut = ecran.scrollTop;
+  ecran.innerHTML = htmlMonde(etat, donnees);
+  ecran.hidden = false;
+  ecran.scrollTop = haut;
+}
+
+/** Le bouton de fin de combat : reprendre la route après un combat en route gagné, sinon l'après-mission. */
+function boutonFin(etat) {
+  const i = etat.issue;
+  if (!etat.campagne) return '<button type="button" id="rejouer">Nouvelle mission</button>';
+  if (etat.mission.petit && i.victoire && personneDebout(etat)) return '<button type="button" id="reprendre-trajet">Reprendre la route</button>';
+  const texte = !etat.mission.petit ? 'Après la mission : blessures, expérience, butin' : `${i.victoire ? 'Plus personne debout' : 'Combat perdu'} : rentrer en ville (blessures, expérience, butin)`;
+  return `<button type="button" id="vers-apres">${texte}</button>`;
+}
+
 function afficherFin(etat) {
   const ecran = $('fin');
-  if (!etat.issue || etat.mode === 'apres') {
+  if (!etat.issue || etat.mode === 'apres' || etat.mode === 'carte') {
     ecran.hidden = true;
     if (!etat.issue) ui.finVue = null;
     return;
@@ -712,11 +774,12 @@ function afficherFin(etat) {
     <p><strong>${i.ecus} écus</strong> à répartir : ${i.prime} de récompense, ${i.butin} de butin ramassé en route.</p>
     <ul>${groupe}</ul>
     <div class="boutons">
-      ${etat.campagne ? '<button type="button" id="vers-apres">Après la mission : blessures, expérience, butin</button>' : '<button type="button" id="rejouer">Nouvelle mission</button>'}
+      ${boutonFin(etat)}
       <button type="button" id="fermer-fin" class="secondaire">Revoir la carte et le journal</button>
     </div>`;
   ecran.hidden = false;
   $('vers-apres')?.addEventListener('click', () => session.envoyer({ type: 'apres-mission' }));
+  $('reprendre-trajet')?.addEventListener('click', () => session.envoyer({ type: 'reprendre-trajet' }));
   $('rejouer')?.addEventListener('click', () => ouvrirMenuNouvelle());
   $('fermer-fin').addEventListener('click', () => { ecran.hidden = true; });
 }
@@ -780,6 +843,7 @@ function rafraichir() {
   afficherChoix(etat);
   afficherFin(etat);
   afficherApres(etat);
+  afficherMonde(etat);
   if (ui.fiche) afficherFicheOuverte();
   afficherInfobulle();
   plateau.dessiner(etat, vue);
@@ -825,6 +889,10 @@ $('apres').addEventListener('click', (evenement) => {
   const a = JSON.parse(bouton.dataset.action);
   if (a.type === 'terminer') ongletApres = null; // on passe au joueur suivant
   session.envoyer({ ...a, joueur: MOI });
+});
+$('monde').addEventListener('click', (evenement) => {
+  const bouton = evenement.target.closest('[data-action]');
+  if (bouton && !bouton.disabled) session.envoyer({ ...JSON.parse(bouton.dataset.action), joueur: MOI });
 });
 $('apres').addEventListener('change', (evenement) => {
   const choix = evenement.target.closest('select[data-modele]');

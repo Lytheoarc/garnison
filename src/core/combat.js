@@ -258,7 +258,7 @@ function phaseSuivante(x) {
   else {
     if (s.camp === 'joueurs') s.camp = 'ennemis';
     else {
-      if (s.round >= C(s).roundsMax) {
+      if (s.round >= (s.mission.roundsMax ?? C(s).roundsMax)) {
         finir(x, issueAuDernierRound(s));
         return;
       }

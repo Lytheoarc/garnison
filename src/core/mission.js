@@ -168,8 +168,9 @@ function listeDArchetypes(demande) {
  * - joueurs : humains qui se partagent les champions.
  */
 export function creerMission(donnees, options = {}) {
-  const idMission = options.mission ?? options.campagne?.mission ?? 'mission-1';
-  const m = donnees.missions[idMission];
+  // Une mission écrite à la main (missions.json) ou tirée sur la carte du monde (options.definition).
+  const idMission = options.definition?.id ?? options.mission ?? options.campagne?.mission ?? 'mission-1';
+  const m = options.definition ?? donnees.missions[idMission];
   if (!m) throw new Error(`mission inconnue : ${idMission}`);
   const {
     graine = 'garnison',
@@ -264,6 +265,7 @@ export function creerMission(donnees, options = {}) {
     mission: {
       id: idMission, nom: m.nom, lieu: m.lieu, objectif: m.objectif, difficulte: m.difficulte,
       effectifConseille: m.effectifConseille, recompense: m.recompense,
+      petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null,
       bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
     },
     regles,

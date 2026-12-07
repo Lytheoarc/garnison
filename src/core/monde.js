@@ -1,0 +1,413 @@
+// Carte du monde et trajet (étape 11). La carte reprend les lieux de carte-du-monde.json, posés sur
+// des cases hexagonales (une ville ou un lieu tient dans une case). Entre deux missions, le groupe
+// choisit une des missions proposées, puis la route si le trajet est long, et avance case par case :
+// chaque case cache une exploration, une découverte, un objet, un événement, un petit combat ou rien.
+// Au bout, une rencontre d'arrivée, puis le combat de la mission. Le retour se fait seul.
+//
+// Tout ce qui dure pendant le trajet vit dans la campagne (campagne.voyage) : les combats en route
+// créent leur propre état de combat et le trajet reprend ensuite. Les chiffres viennent de
+// data/monde.json et data/rencontres.json.
+
+import { graine as graineDe, Tirage } from './des.js';
+import { cle, distance, ligne, centre, depuisPixel } from './hex.js';
+import { creerMission } from './mission.js';
+import { partants } from './campagne.js';
+import { catalogue } from './ville.js';
+
+const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
+
+function ouvrir(etat, d) {
+  const { carte, regles, ...reste } = etat;
+  const s = structuredClone(reste);
+  s.carte = carte;
+  s.regles = regles;
+  return { s, t: new Tirage(etat.alea), ev: [], d, c: s.campagne };
+}
+
+function fermer(x) {
+  x.s.alea = x.t.alea;
+  return { etat: x.s, evenements: x.ev };
+}
+
+// ---------- La carte du monde, fixe ----------
+
+const MEMO = new WeakMap();
+
+/** La carte du monde : { rayon, taille, cases (Map clé → { q, r, terrain }), lieux, ville }. */
+export function carteDuMonde(d) {
+  if (MEMO.has(d)) return MEMO.get(d);
+  const cfg = d.monde.carte;
+  // Une case vaut `lieuesParCase` lieues : deux centres voisins sont à √3 × taille.
+  const taille = cfg.lieuesParCase / Math.sqrt(3);
+  const lieux = d.carteDuMonde.lieux.map((l) => ({ ...l, ...depuisPixel(l.x, l.y, taille), terrain: cfg.terrainDesLieux[l.type] ?? cfg.terrainParDefaut }));
+  const ville = { ...d.carteDuMonde.ville, q: 0, r: 0 };
+  const t = new Tirage(graineDe(cfg.graine));
+  const cases = new Map();
+  const R = cfg.rayon;
+  for (let q = -R; q <= R; q++) {
+    for (let r = Math.max(-R, -q - R); r <= Math.min(R, -q + R); r++) {
+      let terrain = cfg.terrainParDefaut;
+      if (distance({ q, r }, ville) > 2) {
+        // Le lieu le plus proche donne le terrain, avec un peu de bruit pour des bords irréguliers.
+        let meilleur = Infinity;
+        for (const l of lieux) {
+          const dd = distance({ q, r }, l) + (t.entre(0, 100) / 100) * cfg.bruit;
+          if (dd < meilleur) {
+            meilleur = dd;
+            terrain = l.terrain;
+          }
+        }
+      }
+      cases.set(cle(q, r), { q, r, terrain });
+    }
+  }
+  const res = { rayon: R, taille, cases, lieux, ville };
+  MEMO.set(d, res);
+  return res;
+}
+
+// ---------- Les missions proposées ----------
+
+const typesDe = (d) => Object.keys(d.monde.types).filter((k) => !k.startsWith('_'));
+
+/** Une mission tirée pour un lieu et un type : de quoi créer son combat (voir mission.creerMission). */
+function missionGeneree(t, d, c, lieu, typeId) {
+  const type = d.monde.types[typeId];
+  const diff = d.monde.difficulte;
+  const a = lieu.anneau;
+  const gen = d.generationCartes.lieux[lieu.type] ?? {};
+  const fourchette = d.economie.missions.recompenseParAnneau[a] ?? { min: 400, max: 1000 };
+  const total = Math.round(t.entre(fourchette.min, fourchette.max) / 50) * 50;
+  const poids = type.ressources ?? {};
+  const somme = Object.values(poids).reduce((s, v) => s + v, 0) || 1;
+  const ressources = {};
+  for (const [k, v] of Object.entries(poids)) {
+    const n = Math.round((total * v) / somme / 50) * 50;
+    if (n) ressources[k] = n;
+  }
+  c.prochaineOffre = (c.prochaineOffre ?? 0) + 1;
+  return {
+    id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
+    expire: c.numero + d.monde.offres.expireApres,
+    nom: `${type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
+    difficulte: a, effectifConseille: 4,
+    ennemis: { bande: type.bande, budget: Math.round(diff.budgetDeBase * diff.facteurParAnneau[a - 1]), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
+    carte: { batiments: gen.batiments, arbres: gen.arbres, rochers: gen.rochers, murets: gen.murets },
+    recompense: { ecus: diff.ecusParAnneau[a - 1] * (type.ecus ?? 1), butinParEnnemi: 'D6', ressources },
+  };
+}
+
+/** Complète les missions proposées (3), sans doublon de lieu ; les offres trop anciennes disparaissent. */
+export function completerOffres(t, d, c) {
+  const cfg = d.monde.offres;
+  c.offres = (c.offres ?? []).filter((o) => o.expire > c.numero);
+  const monde = carteDuMonde(d);
+  const max = cfg.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1;
+  const pris = new Set(c.offres.map((o) => o.lieuId));
+  for (let essai = 0; c.offres.length < cfg.nombre && essai < 60; essai++) {
+    // Toujours au moins une mission proche.
+    const anneau = c.offres.some((o) => o.anneau === 1) ? t.entre(1, max) : 1;
+    const lieux = monde.lieux.filter((l) => l.anneau === anneau && !pris.has(l.id));
+    if (!lieux.length) continue;
+    const lieu = t.choisir(lieux);
+    pris.add(lieu.id);
+    c.offres.push(missionGeneree(t, d, c, lieu, t.choisir(typesDe(d))));
+  }
+}
+
+// ---------- Le trajet ----------
+
+/** Le chemin de la ville au lieu, tout droit ou par un point de passage décalé sur le côté. */
+function chemin(monde, lieu, ecart) {
+  const a = monde.ville;
+  const b = { q: lieu.q, r: lieu.r };
+  if (!ecart) return ligne(a, b);
+  const pa = centre(a.q, a.r, 1);
+  const pb = centre(b.q, b.r, 1);
+  const w = depuisPixel((pa.x + pb.x) / 2 - (pb.y - pa.y) * ecart, (pa.y + pb.y) / 2 + (pb.x - pa.x) * ecart, 1);
+  return [...ligne(a, w), ...ligne(w, b).slice(1)];
+}
+
+function tirerPondere(t, poids) {
+  const entrees = Object.entries(poids).filter(([k]) => !k.startsWith('_'));
+  let n = t.entre(1, entrees.reduce((s, [, v]) => s + v, 0));
+  for (const [k, v] of entrees) {
+    n -= v;
+    if (n <= 0) return k;
+  }
+  return entrees[0][0];
+}
+
+/** Ce que cache chaque case d'une route : tiré au départ, découvert en avançant. */
+function preparerRoute(x, cases, dist) {
+  const { t, d } = x;
+  const cfg = d.monde.trajet;
+  const monde = carteDuMonde(d);
+  const route = cases.map((h) => ({ q: h.q, r: h.r, terrain: monde.cases.get(cle(h.q, h.r))?.terrain ?? 'plaine', genre: null, faite: false, texte: null }));
+  const milieu = route.slice(1, -1);
+  const combats = Math.min(milieu.length, dist <= cfg.petiteMissionJusqua ? t.entre(cfg.combatsPetiteMission[0], cfg.combatsPetiteMission[1]) : Math.max(1, Math.round(milieu.length / cfg.casesParCombat)));
+  const ordre = milieu.map((_, i) => i);
+  for (let i = ordre.length - 1; i > 0; i--) {
+    const j = t.entre(0, i);
+    [ordre[i], ordre[j]] = [ordre[j], ordre[i]];
+  }
+  for (const i of ordre.slice(0, combats)) milieu[i].genre = 'combat';
+  const vide = t.entre(cfg.videMin, cfg.videMax);
+  for (const k of milieu.filter((m) => !m.genre)) k.genre = t.entre(1, 100) <= vide ? 'vide' : tirerPondere(t, cfg.poids);
+  route[0].genre = 'depart';
+  route[0].faite = true;
+  route.at(-1).genre = 'arrivee';
+  return { cases: route, longueur: route.length - 1, combats, vide };
+}
+
+/** Le groupe en route : les partants, sans ceux qui sont tombés pendant ce trajet. */
+const enRoute = (c) => partants(c);
+
+// ---------- Les rencontres ----------
+
+function nomsDe(d, req) {
+  if (req.classe) return req.classe.map((id) => d.archetypes.find((a) => a.id === id)?.nom ?? id).join(' ou ');
+  if (req.classeVille) return req.classeVille.map((id) => d.classes.find((k) => k.id === id)?.nom ?? id).join(' ou ');
+  if (req.objet) return catalogue(d).find((o) => o.id === req.objet)?.nom ?? req.objet;
+  if (req.competence) return d.competences.find((k) => k.id === req.competence)?.nom ?? req.competence;
+  if (req.peuple) return req.peuple;
+  return '';
+}
+
+/** Pourquoi le groupe ne peut pas prendre ce choix, ou null. */
+function manque(d, c, req) {
+  if (!req) return null;
+  const gens = enRoute(c);
+  const ok = (req.classe && gens.some((p) => req.classe.includes(p.classeChampion) || req.classe.includes(p.archetype)))
+    || (req.classeVille && gens.some((p) => req.classeVille.includes(p.classe)))
+    || (req.objet && gens.some((p) => p.equipement.includes(req.objet)))
+    || (req.competence && gens.some((p) => p.competences.includes(req.competence)))
+    || (req.peuple && gens.some((p) => p.peuple === req.peuple));
+  return ok ? null : `il faut ${nomsDe(d, req)} dans le groupe`;
+}
+
+/** La situation qui attend le groupe, avec ses choix ouverts ou fermés. */
+function presenter(d, c, s) {
+  return { id: s.id, genre: s.genre, texte: s.texte, choix: s.choix.map((k, i) => ({ i, texte: k.texte, test: k.test?.stat ?? null, raison: manque(d, c, k.requiert) })) };
+}
+
+/**
+ * Tire une situation dans la pioche de son genre : sans remise, remélangée quand elle est vide.
+ * Une suite (qui exige un fait de la chronique) s'ajoute quand le fait est là, avec son poids.
+ */
+function tirerSituation(x, genre, terrain) {
+  const { t, d, c } = x;
+  c.chronique ??= { faits: [], suitesVues: [] };
+  const convient = (s) => s.genre === genre && (!s.terrains || s.terrains.includes(terrain));
+  const ordinaires = d.rencontres.situations.filter((s) => convient(s) && !s.exige);
+  const suites = d.rencontres.situations.filter((s) => convient(s) && s.exige && c.chronique.faits.includes(s.exige) && !c.chronique.suitesVues.includes(s.id));
+  c.pioche ??= {};
+  let pile = c.pioche[genre] ?? [];
+  if (!pile.some((id) => ordinaires.some((s) => s.id === id))) pile = d.rencontres.situations.filter((s) => s.genre === genre && !s.exige).map((s) => s.id);
+  const candidats = [...pile.filter((id) => ordinaires.some((s) => s.id === id)), ...suites.flatMap((s) => Array(s.poids ?? 1).fill(s.id))];
+  if (!candidats.length) return null;
+  const id = t.choisir(candidats);
+  c.pioche[genre] = pile.filter((k) => k !== id);
+  const s = d.rencontres.situations.find((k) => k.id === id);
+  if (s.exige) c.chronique.suitesVues.push(s.id);
+  return presenter(d, c, s);
+}
+
+function objetAuHasard(t, d, quoi) {
+  if (quoi !== 'commun' && quoi !== 'rare') return quoi;
+  const pool = catalogue(d).filter((o) => o.v1 === 'oui' && o.type !== 'naturelle' && (quoi === 'rare' ? typeof o.rarete === 'number' : typeof o.rarete !== 'number'));
+  return t.choisir(pool).id;
+}
+
+/** Les effets d'une rencontre : ressources, écus, objets, expérience, bonus ou malus, faits, combat. */
+function appliquerEffets(x, e) {
+  const { t, d, c } = x;
+  const v = c.voyage;
+  const gens = enRoute(c);
+  const qui = () => (e.qui === 'tous' ? gens : gens.length ? [t.choisir(gens)] : []);
+  const notes = [];
+  for (const [k, n] of Object.entries(e.ressource ?? {})) c.stock[k] = Math.max(0, (c.stock[k] ?? 0) + n);
+  if (e.ecus) v.butin = Math.max(0, v.butin + e.ecus);
+  if (e.objet) v.objets.push(objetAuHasard(t, d, e.objet));
+  if (e.xp) for (const p of qui()) v.xp[p.id] = (v.xp[p.id] ?? 0) + e.xp;
+  // Bonus et malus durent jusqu'au retour : ils s'usent avec la mission, comme les blessures légères.
+  for (const sorte of ['bonus', 'malus']) {
+    const m = e[sorte];
+    if (!m) continue;
+    for (const p of qui()) {
+      const q = c.personnages.find((k) => k.id === p.id);
+      q.temporaires = [...(q.temporaires ?? []), { effets: { [m.stat]: m.valeur }, missions: 1, texte: `${m.valeur > 0 ? '+' : ''}${m.valeur} ${m.stat} (en route)` }];
+      if (e.qui !== 'tous') notes.push(q.nom);
+    }
+  }
+  if (e.fait && !c.chronique.faits.includes(e.fait)) c.chronique.faits.push(e.fait);
+  if (e.budget) v.modifBudget *= e.budget;
+  if (e.combat) v.combatEnAttente = { force: e.combat };
+  if (e.recrue) c.recrues = (c.recrues ?? 0) + e.recrue;
+  return notes;
+}
+
+// ---------- Actions ----------
+
+/** La carte du monde s'ouvre : missions proposées complétées, pas de trajet en cours. */
+export function ouvrirLaCarte(x) {
+  x.s.mode = 'carte';
+  x.c.voyage = null;
+  completerOffres(x.t, x.d, x.c);
+  x.ev.push({ type: 'carte-du-monde' });
+}
+
+export function appliquerMonde(etat, action, d) {
+  if (action.type === 'reprendre-trajet') return reprendreTrajet(etat, d);
+  if (etat.mode !== 'carte') return refus(etat, "la carte du monde n'est pas ouverte");
+  const v = etat.campagne.voyage;
+  switch (action.type) {
+    case 'choisir-mission': {
+      if (v) return refus(etat, 'un trajet est déjà en cours');
+      const offre = (etat.campagne.offres ?? []).find((o) => o.id === action.offre);
+      if (!offre) return refus(etat, 'mission inconnue');
+      if (!partants(etat.campagne).length) return refus(etat, 'plus personne ne peut partir en mission');
+      const x = ouvrir(etat, d);
+      const monde = carteDuMonde(d);
+      const lieu = monde.lieux.find((l) => l.id === offre.lieuId);
+      const cfg = d.monde.trajet;
+      const dist = distance(monde.ville, lieu);
+      const routes = dist >= cfg.deuxRoutesDes ? [-1, 1].map((sens) => chemin(monde, lieu, sens * cfg.ecartDesRoutes)) : [chemin(monde, lieu, 0)];
+      x.c.offres = x.c.offres.filter((o) => o.id !== offre.id);
+      x.c.numero += 1;
+      x.c.voyage = {
+        mission: offre, routes: routes.map((r) => preparerRoute(x, r, dist)), route: routes.length === 1 ? 0 : null, position: 0,
+        situation: null, combatEnAttente: null, pret: false, tombes: [], tableau: {}, xp: {}, butin: 0, objets: [], modifBudget: 1, journal: [],
+      };
+      x.ev.push({ type: 'depart', mission: offre.nom, routes: routes.length });
+      return fermer(x);
+    }
+    case 'choisir-route': {
+      if (!v || v.route != null) return refus(etat, 'pas de route à choisir');
+      if (!v.routes[action.route]) return refus(etat, 'route inconnue');
+      const x = ouvrir(etat, d);
+      x.c.voyage.route = Number(action.route);
+      return fermer(x);
+    }
+    case 'avancer': {
+      if (!v || v.route == null) return refus(etat, 'choisissez une mission et une route');
+      if (v.situation) return refus(etat, 'une décision attend le groupe');
+      if (v.combatEnAttente) return refus(etat, 'un combat attend le groupe');
+      const route = v.routes[v.route];
+      if (v.position >= route.longueur) return refus(etat, 'le groupe est arrivé');
+      const x = ouvrir(etat, d);
+      const w = x.c.voyage;
+      w.position += 1;
+      const k = w.routes[w.route].cases[w.position];
+      k.faite = true;
+      if (k.genre === 'combat') {
+        w.combatEnAttente = { force: 1 };
+        k.texte = 'Une bande barre la route : il faut se battre.';
+      } else if (k.genre === 'vide') k.texte = 'Rien sur cette case.';
+      else {
+        w.situation = tirerSituation(x, k.genre, k.terrain);
+        if (!w.situation) k.texte = 'Rien de notable.';
+        else k.texte = w.situation.texte;
+        if (k.genre === 'arrivee' && !w.situation) w.pret = true;
+      }
+      x.ev.push({ type: 'case', position: w.position, genre: k.genre, texte: k.texte });
+      return fermer(x);
+    }
+    case 'repondre': return repondre(etat, action, d);
+    case 'combattre': return combattre(etat, d);
+    default: return refus(etat, 'action inconnue sur la carte');
+  }
+}
+
+function repondre(etat, action, d) {
+  const v = etat.campagne.voyage;
+  if (!v?.situation) return refus(etat, 'aucune décision en attente');
+  const s = d.rencontres.situations.find((k) => k.id === v.situation.id);
+  const choix = s.choix[Number(action.option)];
+  if (!choix) return refus(etat, 'choix inconnu');
+  const raison = manque(d, etat.campagne, choix.requiert);
+  if (raison) return refus(etat, raison);
+  const x = ouvrir(etat, d);
+  const w = x.c.voyage;
+  let effets = choix.effets ?? {};
+  let detail = '';
+  if (choix.test) {
+    const stat = choix.test.stat;
+    const meilleur = Math.max(0, ...enRoute(x.c).map((p) => p.profil[stat] ?? 0));
+    const de = stat === 'SF' ? x.t.d6() + x.t.d6() : x.t.d6();
+    const reussi = de <= meilleur;
+    detail = `test de ${stat} : ${de} pour ${meilleur}, ${reussi ? 'réussi' : 'raté'}`;
+    if (!reussi) effets = choix.echec ?? {};
+  }
+  const notes = appliquerEffets(x, effets);
+  const texte = `${choix.texte}${detail ? ` (${detail})` : ''} : ${effets.resultat ?? 'fait'}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+  const k = w.routes[w.route].cases[w.position];
+  k.texte = `${s.texte} ${texte}`;
+  w.journal.push(k.texte);
+  w.situation = null;
+  if (k.genre === 'arrivee' && !w.combatEnAttente) w.pret = true;
+  x.ev.push({ type: 'rencontre', texte });
+  return fermer(x);
+}
+
+/** Lance le combat qui attend : un petit combat en route, ou le combat de la mission à l'arrivée. */
+function combattre(etat, d) {
+  const c = etat.campagne;
+  const v = c.voyage;
+  if (!v) return refus(etat, 'pas de trajet en cours');
+  if (!partants(c).length) return refus(etat, 'plus personne ne peut combattre');
+  const k = v.routes[v.route].cases[v.position];
+  if (v.combatEnAttente) {
+    const cfg = d.monde.petitCombat;
+    const campagne = structuredClone(c);
+    campagne.voyage.combatEnAttente = null;
+    const definition = {
+      ...v.mission, id: `${v.mission.id}-route-${v.position}`, nom: 'Combat en route', lieu: d.monde.carte.terrains[k.terrain] ?? k.terrain,
+      objectif: 'repousser la bande qui barre la route', petit: true, roundsMax: cfg.roundsMax,
+      ennemis: { ...v.mission.ennemis, bande: cfg.bandeParTerrain[k.terrain] ?? cfg.bande, budget: Math.round(v.mission.ennemis.budget * cfg.partDuBudget * v.combatEnAttente.force) },
+      carte: { cote: cfg.cote, batiments: cfg.batiments, arbres: cfg.arbres, rochers: cfg.rochers, murets: cfg.murets },
+      recompense: { ecus: 0, butinParEnnemi: 'D6' },
+    };
+    const suite = creerMission(d, { campagne, graine: `${c.graine}#${c.numero}-${v.position}`, definition });
+    return { etat: suite, evenements: [{ type: 'nouvelle-mission', numero: c.numero, petit: true }] };
+  }
+  if (v.position < v.routes[v.route].longueur || !v.pret || v.situation) return refus(etat, "le groupe n'est pas encore arrivé");
+  const definition = { ...v.mission, ennemis: { ...v.mission.ennemis, budget: Math.round(v.mission.ennemis.budget * v.modifBudget) } };
+  const suite = creerMission(d, { campagne: structuredClone(c), graine: `${c.graine}#${c.numero}`, definition });
+  return { etat: suite, evenements: [{ type: 'nouvelle-mission', numero: c.numero }] };
+}
+
+/** Quelqu'un du groupe tient encore debout à la fin de ce combat. */
+export const personneDebout = (etat) => etat.combattants.some((u) => u.camp === 'joueurs' && u.role !== 'invocation' && u.etat !== 'hors-de-combat');
+
+/** Après un petit combat gagné : les blessés ne combattent plus de ce trajet, la route reprend. */
+function reprendreTrajet(etat, d) {
+  if (etat.mode !== 'combat' || !etat.issue || !etat.mission?.petit) return refus(etat, 'pas de combat en route à quitter');
+  if (!etat.issue.victoire) return refus(etat, 'combat perdu : le groupe rentre en ville');
+  if (!personneDebout(etat)) return refus(etat, 'plus personne debout : le groupe rentre en ville');
+  const x = ouvrir(etat, d);
+  const { s, c } = x;
+  const v = c.voyage;
+  const tombes = s.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation' && u.etat === 'hors-de-combat').map((u) => u.id);
+  v.tombes.push(...tombes.filter((id) => !v.tombes.includes(id)));
+  for (const [id, n] of Object.entries(s.tableau ?? {})) v.tableau[id] = (v.tableau[id] ?? 0) + n;
+  v.butin += s.issue.butin ?? 0;
+  const k = v.routes[v.route].cases[v.position];
+  k.texte = `Combat en route gagné : ${s.issue.pertes.ennemis} ennemi${s.issue.pertes.ennemis > 1 ? 's' : ''} hors de combat${tombes.length ? `, ${tombes.length} blessé${tombes.length > 1 ? 's' : ''} qui ne combattront plus de ce trajet` : ''}.`;
+  v.journal.push(k.texte);
+  if (k.genre === 'arrivee') v.pret = true;
+  s.mode = 'carte';
+  x.ev.push({ type: 'reprise', texte: k.texte });
+  return fermer(x);
+}
+
+/** Ce que ferait le groupe en jeu automatique sur la carte. */
+export function actionParDefautMonde(etat) {
+  const c = etat.campagne;
+  const v = c.voyage;
+  if (!v) return c.offres?.length ? { type: 'choisir-mission', offre: c.offres[0].id } : null;
+  if (v.route == null) return { type: 'choisir-route', route: 0 };
+  if (v.situation) return { type: 'repondre', option: v.situation.choix.find((k) => !k.raison)?.i ?? 0 };
+  if (v.combatEnAttente || (v.pret && v.position >= v.routes[v.route].longueur)) return { type: 'combattre' };
+  return { type: 'avancer' };
+}

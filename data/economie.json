@@ -184,7 +184,7 @@
       "nom": "Hiver",
       "production": {},
       "bonus": "attaques de la ville deux fois moins fréquentes",
-      "malus": "300 Bois brûlés par mission pour se chauffer, trajets +1 jour"
+      "malus": "300 Bois brûlés par mission pour se chauffer, trajets plus longs d'une case"
     }
   ],
   "rythme": {

@@ -112,3 +112,17 @@ export function avancerJusqua(etat, condition, limite = 200) {
 }
 
 export const trouver = (etat, id) => etat.combattants.find((c) => c.id === id);
+
+/** De la carte du monde au combat de la mission : trajet par défaut, petits combats joués par l'IA. */
+export function jusquAuCombat(etat, faire, actionParDefaut, jouerJusquALaFin) {
+  let e = etat;
+  for (let i = 0; i < 400; i++) {
+    if (e.mode === 'combat' && !e.issue) {
+      if (!e.mission.petit) return e;
+      e = jouerJusquALaFin(e).etat;
+      continue;
+    }
+    e = faire(e, actionParDefaut(e));
+  }
+  throw new Error('pas de combat de mission');
+}

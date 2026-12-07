@@ -1,0 +1,153 @@
+{
+  "_aide": "Carte du monde et trajet (étape 11, décision du 7 décembre, 20 h 34). La carte reprend les lieux de carte-du-monde.json, posés sur des cases hexagonales ; une ville ou un lieu tient dans une case. Le jeu ne compte pas de jours : seul le nombre de missions fait passer le temps.",
+  "carte": {
+    "lieuesParCase": 1.5,
+    "rayon": 26,
+    "graine": "carte-du-monde",
+    "bruit": 2.5,
+    "terrainParDefaut": "plaine",
+    "terrainDesLieux": {
+      "lisiere-de-foret": "foret",
+      "foret-petrifiee": "foret",
+      "domaine-de-chasse": "foret",
+      "col-de-montagne": "montagne",
+      "grotte-de-glace": "montagne",
+      "mine-effondree": "montagne",
+      "fort-abandonne": "colline",
+      "tour-en-ruine": "colline",
+      "vignoble-en-terrasses": "colline",
+      "aqueduc-en-ruine": "colline",
+      "marais": "marais",
+      "village-sur-pilotis": "marais",
+      "cimetiere": "lande",
+      "champ-de-bataille-oublie": "lande",
+      "chapelle-en-ruine": "lande"
+    },
+    "terrains": {
+      "plaine": "Plaine",
+      "foret": "Forêt",
+      "colline": "Collines",
+      "marais": "Marais",
+      "montagne": "Montagne",
+      "lande": "Lande"
+    },
+    "_aideCarte": "lieuesParCase : une case vaut 1,5 lieue, donc les lieux de l'anneau 1 sont à 5 ou 6 cases de Krähenfurt. Le terrain d'une case vient du lieu le plus proche (terrainDesLieux), brouillé par bruit, en cases."
+  },
+  "offres": {
+    "nombre": 3,
+    "expireApres": 3,
+    "anneauMaxParNiveau": {
+      "camp": 1,
+      "hameau": 2,
+      "village": 3,
+      "bourg": 4,
+      "ville": 4,
+      "cite": 4
+    },
+    "_aide": "3 missions proposées à chaque retour sur la carte ; une offre non prise disparaît au bout de 3 missions. Le niveau de la ville ouvre les anneaux plus lointains."
+  },
+  "types": {
+    "recuperation": {
+      "nom": "Récupération",
+      "objectif": "ramener ce qui reste de valeur dans le lieu",
+      "bande": "brigands",
+      "ressources": {
+        "B": 1,
+        "P": 1.5,
+        "F": 1,
+        "V": 0.5
+      }
+    },
+    "chasse": {
+      "nom": "Chasse",
+      "objectif": "abattre les bêtes qui rôdent autour du lieu",
+      "bande": "betes-sauvages",
+      "ressources": {
+        "V": 2,
+        "B": 0.5
+      }
+    },
+    "defense": {
+      "nom": "Défense",
+      "objectif": "tenir le lieu face aux pillards",
+      "bande": "brigands",
+      "ressources": {
+        "B": 1,
+        "P": 1,
+        "V": 1
+      }
+    },
+    "pillage": {
+      "nom": "Pillage",
+      "objectif": "vider le repaire ennemi de son butin",
+      "bande": "brigands",
+      "ecus": 2,
+      "ressources": {
+        "F": 1.5,
+        "P": 1,
+        "B": 0.5
+      }
+    },
+    "_aide": "Les 4 types de la V1. Pour l'instant, chaque mission garde l'objectif « vaincre l'ennemi » (décision du 7 décembre) ; le type change les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
+  },
+  "difficulte": {
+    "budgetDeBase": 290,
+    "reference": {
+      "champions": 4,
+      "suivants": 4
+    },
+    "valeurChampion": 1.5,
+    "valeurSuivant": 1,
+    "facteurParAnneau": [
+      1,
+      1.25,
+      1.5,
+      1.8
+    ],
+    "ecusParAnneau": [
+      20,
+      30,
+      40,
+      55
+    ],
+    "_aide": "Budget de menace d'une mission : la base de la mission 1, multipliée par le facteur de son anneau. La récompense en ressources est tirée dans la fourchette de l'anneau (economie.json, missions.recompenseParAnneau), répartie selon le type."
+  },
+  "trajet": {
+    "videMin": 20,
+    "videMax": 50,
+    "petiteMissionJusqua": 6,
+    "combatsPetiteMission": [
+      1,
+      2
+    ],
+    "casesParCombat": 3,
+    "deuxRoutesDes": 7,
+    "ecartDesRoutes": 0.35,
+    "poids": {
+      "exploration": 3,
+      "decouverte": 2,
+      "objet": 1,
+      "evenement": 3
+    },
+    "_aide": "Sur chaque trajet, 20 à 50 % des cases n'ont rien (tiré pour chaque mission). Une mission à 6 cases ou moins compte 1 ou 2 petits combats en route ; au-delà, un toutes les 4 cases. À partir de 7 cases, deux routes au choix. Les autres cases se partagent selon les poids. Le retour se fait seul."
+  },
+  "petitCombat": {
+    "partDuBudget": 0.33,
+    "roundsMax": 3,
+    "cote": 24,
+    "batiments": [
+      0,
+      1
+    ],
+    "arbres": 0.05,
+    "rochers": 0.03,
+    "murets": 1,
+    "bandeParTerrain": {
+      "foret": "betes-sauvages",
+      "montagne": "betes-sauvages",
+      "marais": "betes-sauvages"
+    },
+    "bande": "brigands",
+    "_aide": "Combats en route : un tiers du budget de la mission, 3 rounds au plus, petite carte. Un personnage mis hors de combat en route ne combat plus de tout le trajet et tire sa blessure grave à l'après-mission."
+  }
+}

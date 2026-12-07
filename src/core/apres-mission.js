@@ -19,6 +19,7 @@ import { tablesAtouts, atoutsDe } from './atouts.js';
 import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
+import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
 import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus } from './ville.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
@@ -472,13 +473,20 @@ function repartirLots(x) {
 /** Le combat est fini : tout ce qui se tire après la mission, et les choix qui attendent le groupe. */
 export function entrerApresMission(etat, donnees) {
   if (!etat.issue) return refus(etat, "le combat n'est pas fini");
-  if (etat.mode === 'apres') return refus(etat, "l'après-mission est déjà ouverte");
+  if (etat.mode !== 'combat') return refus(etat, etat.mode === 'apres' ? "l'après-mission est déjà ouverte" : 'pas de combat à clore');
   if (!etat.campagne) return refus(etat, 'pas de campagne en cours');
   if (!donnees) return refus(etat, "les tables de l'après-mission manquent");
   const x = ouvrir(etat, donnees);
   const { s, d, c } = x;
   const victoire = Boolean(s.issue.victoire);
   const participants = s.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation' && perso(x, u.id)).map((u) => u.id);
+  // Le trajet : ceux qui sont tombés en route tirent aussi leur blessure grave ; ennemis abattus,
+  // expérience, écus et objets trouvés en route s'ajoutent à ceux de la mission.
+  const voyage = c.voyage ?? null;
+  const tombesEnRoute = (voyage?.tombes ?? []).filter((id) => perso(x, id) && !participants.includes(id));
+  participants.push(...tombesEnRoute);
+  s.tableau ??= {};
+  for (const [id, n] of Object.entries(voyage?.tableau ?? {})) s.tableau[id] = (s.tableau[id] ?? 0) + n;
   s.mode = 'apres';
   x.a = s.apres = {
     etape: 'joueurs', numero: c.numero, victoire, participants,
@@ -494,7 +502,12 @@ export function entrerApresMission(etat, donnees) {
   if (a.ville.avant !== a.ville.apres) x.ev.push({ type: 'ville-niveau', niveau: a.ville.apres });
   if (s.issue.butin) a.butin.lignes.push({ texte: 'butin ramassé en route', ecus: s.issue.butin });
   if (s.issue.prime) a.butin.lignes.push({ texte: 'récompense de la mission', ecus: s.issue.prime });
-  a.butin.ecus = (s.issue.butin ?? 0) + (s.issue.prime ?? 0);
+  if (voyage?.butin) a.butin.lignes.push({ texte: 'trouvé pendant le trajet', ecus: voyage.butin });
+  a.butin.ecus = (s.issue.butin ?? 0) + (s.issue.prime ?? 0) + (voyage?.butin ?? 0);
+  for (const id of voyage?.objets ?? []) a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: 'trouvé en route', attribue: null });
+  a.xpEnRoute = { ...(voyage?.xp ?? {}) };
+  a.ressourcesMission = victoire ? { ...(s.mission.recompense?.ressources ?? {}) } : {};
+  c.voyage = null;
 
   // Les blessures temporaires qui ont servi pendant cette mission s'usent d'une mission.
   for (const id of participants) {
@@ -506,7 +519,7 @@ export function entrerApresMission(etat, donnees) {
   for (const p of c.personnages.filter((k) => k.etat === 'captif' && !participants.includes(k.id))) choixRancon(x, p);
 
   // 1. Blessures graves, et les familiers des personnages hors de combat.
-  const tombes = participants.filter((id) => Q.combattant(s, id)?.etat === 'hors-de-combat');
+  const tombes = participants.filter((id) => Q.combattant(s, id)?.etat === 'hors-de-combat' || tombesEnRoute.includes(id));
   for (const id of tombes) {
     const p = perso(x, id);
     if (p.familier) {
@@ -544,6 +557,7 @@ export function entrerApresMission(etat, donnees) {
     if (abattus) gains.push({ raison: `${abattus} ennemi${abattus > 1 ? 's' : ''} hors de combat`, xp: abattus * cfg.parEnnemi });
     if (victoire) gains.push({ raison: 'objectif atteint', xp: cfg.objectif });
     if (a.xpBonus[id]) gains.push({ raison: 'blessure grave', xp: a.xpBonus[id] });
+    if (a.xpEnRoute?.[id]) gains.push({ raison: 'en route', xp: a.xpEnRoute[id] });
     const avant = p.xp;
     p.xp += gains.reduce((t, g) => t + g.xp, 0);
     if (victoire && p.victoires === 0 && momentVictoire && libre(p)) {
@@ -842,6 +856,7 @@ function ouvrirMarche(etat, donnees) {
   const { c, a } = x;
   const valeur = donnees.economie.exploration.valeurDuLot;
   for (const [k, n] of Object.entries(a.exploration?.repartition ?? {})) c.stock[k] = (c.stock[k] ?? 0) + n * valeur;
+  for (const [k, n] of Object.entries(a.ressourcesMission ?? {})) c.stock[k] = (c.stock[k] ?? 0) + n;
   for (const [n, v] of Object.entries(a.partage)) c.bourses[n] = (c.bourses[n] ?? 0) + v;
   for (const o of a.objets.filter((k) => !k.attribue)) c.reserve.push(o.objet);
   a.etape = 'marche';
@@ -976,10 +991,9 @@ function missionSuivante(etat, donnees) {
   const x = ouvrir(etat, donnees);
   const { c } = x;
   if (!c.personnages.some(libre)) return refus(etat, 'plus personne ne peut partir en mission');
-  c.numero += 1;
-  const graine = `${c.graine}#${c.numero}`;
-  const suite = creerMission(donnees, { campagne: c, graine });
-  return { etat: suite, evenements: [{ type: 'nouvelle-mission', numero: c.numero }] };
+  // La carte du monde s'ouvre : le groupe choisit sa prochaine mission (étape 11).
+  ouvrirLaCarte(x);
+  return fermer(x);
 }
 
 // ---------- Jeu automatique ----------
@@ -1001,7 +1015,11 @@ function optionParDefaut(etat, choix) {
 
 /** Prochaine action de l'après-mission en jeu automatique, ou null. */
 export function actionParDefaut(etat) {
-  if (etat.mode !== 'apres') return etat.issue && etat.campagne ? { type: 'apres-mission' } : null;
+  if (etat.mode === 'carte') return actionParDefautMonde(etat);
+  if (etat.mode !== 'apres') {
+    if (!etat.issue || !etat.campagne) return null;
+    return etat.mission?.petit && etat.issue.victoire && personneDebout(etat) ? { type: 'reprendre-trajet' } : { type: 'apres-mission' };
+  }
   const a = etat.apres;
   if (a.etape === 'joueurs') {
     const choix = a.choix.find((k) => k.resolu == null && k.perso && !a.termines[siegeDe(etat, k.perso)]);
