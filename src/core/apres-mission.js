@@ -20,7 +20,8 @@ import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
-import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps } from './ville.js';
+import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
+import { objectifRempli } from './monde.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
@@ -98,6 +99,11 @@ function appliquerEffets(x, effets, ctx) {
     }
     if (e.qui === 'groupe' && !p) {
       for (const q of participantsLibres(x)) appliquerEffets(x, [{ ...e, qui: null }], { ...ctx, perso: q });
+      continue;
+    }
+    if (e.qui === 'hasard' && !p) {
+      const q = participantsLibres(x).length ? x.t.choisir(participantsLibres(x)) : null;
+      if (q) appliquerEffets(x, [{ ...e, qui: null }], { ...ctx, perso: q });
       continue;
     }
     if (e.mort) p.etat = 'mort';
@@ -536,7 +542,7 @@ export function entrerApresMission(etat, donnees) {
   s.mode = 'apres';
   x.a = s.apres = {
     etape: 'joueurs', numero: c.numero, victoire, participants,
-    sieges: [...new Set(c.personnages.map((p) => p.siege))].sort((p, q) => p - q), termines: {}, echanges: [],
+    sieges: [...new Set(c.personnages.map((p) => p.siege).filter((n) => n != null))].sort((p, q) => p - q), termines: {}, echanges: [],
     blessures: [], familiers: [], experience: [], progressions: [], traitsGagnes: [], moments: [],
     exploration: null, recompense: null, choix: [], notes: [],
     butin: { ecus: 0, lignes: [] }, partage: {}, objets: [], marche: { offres: [], marchandage: [] },
@@ -606,6 +612,14 @@ export function entrerApresMission(etat, donnees) {
     noter(d, c, c.numero, texte);
   }
   if (a.ville.brule) a.nouvelles.push(`L'hiver a brûlé ${a.ville.brule} Bois${a.ville.froid ? ' : il n\'en reste plus' : ''}`);
+  // Objectif secondaire : rempli ou non d'après la fin du combat ; sa récompense, puis +1 XP chacun.
+  const os = s.mission.objectifSecondaire;
+  if (os) {
+    const reussi = objectifRempli(s, os, victoire);
+    a.objectifSecondaire = { nom: os.nom, texte: os.texte, reussi, notes: [] };
+    if (reussi) appliquerEffets(x, os.recompense, { perso: null, notes: a.objectifSecondaire.notes, origine: os.nom, titre: os.nom });
+    noter(d, c, c.numero, `Objectif secondaire, ${os.nom} : ${reussi ? 'rempli' : 'manqué'}`);
+  }
   a.evenements = evenementsDuRetour(x.t, d, c, c.numero, { froid: a.ville.froid });
   for (const ev of a.evenements) {
     if (ev.choix) {
@@ -614,7 +628,7 @@ export function entrerApresMission(etat, donnees) {
         options: ev.choix.map((o, i) => ({ valeur: i, libelle: o.libelle })), effets: ev.choix.map((o) => o.effets),
       }).id;
     } else appliquerEffets(x, ev.effets, { perso: null, notes: ev.notes, origine: ev.nom, titre: ev.nom });
-    noter(d, c, c.numero, `${ev.grand ? 'Grand événement' : 'En ville'} : ${ev.nom}. ${ev.texte}${ev.notes.length ? ` (${ev.notes.join(' ; ')})` : ''}`);
+    noter(d, c, c.numero, `${ev.grand ? 'Grand événement' : ev.retour ? 'Sur le retour' : 'En ville'} : ${ev.nom}. ${ev.texte}${ev.notes.length ? ` (${ev.notes.join(' ; ')})` : ''}`);
     x.ev.push({ type: 'evenement-ville', nom: ev.nom, grand: ev.grand });
   }
   // Changement de saison : les naissances donnent leurs recrues, le printemps rouvre ce que le froid a fermé.
@@ -647,6 +661,7 @@ export function entrerApresMission(etat, donnees) {
     if (a.xpBonus[id]) gains.push({ raison: 'blessure grave', xp: a.xpBonus[id] });
     if (a.xpEnRoute?.[id]) gains.push({ raison: 'en route', xp: a.xpEnRoute[id] });
     if (a.xpVille?.[id]) gains.push({ raison: a.xpVille[id].raison, xp: a.xpVille[id].xp });
+    if (a.objectifSecondaire?.reussi) gains.push({ raison: 'objectif secondaire', xp: d.monde.objectifsSecondaires.xp });
     const avant = p.xp;
     p.xp += gains.reduce((t, g) => t + g.xp, 0);
     if (victoire && p.victoires === 0 && momentVictoire && libre(p)) {
@@ -765,7 +780,29 @@ export function appliquerApres(etat, action, donnees) {
     case 'recruter': {
       const champion = etat.campagne.personnages.find((p) => p.id === action.champion);
       if (champion && horsDeSonOnglet(etat, action, champion.siege)) return refus(etat, "ce n'est pas ton champion");
-      return enVille(etat, action, donnees, (x) => engager(donnees, x.c, action.recrue, action.champion), { type: 'recrue-engagee', perso: action.recrue, champion: action.champion, nom: etat.campagne.garnison?.find((p) => p.id === action.recrue)?.nom, nomChampion: champion?.nom });
+      return enVille(etat, action, donnees, (x) => engager(donnees, x.c, action.recrue, action.champion ?? null), { type: 'recrue-engagee', perso: action.recrue, champion: action.champion ?? null, nom: etat.campagne.garnison?.find((p) => p.id === action.recrue)?.nom, nomChampion: champion?.nom });
+    }
+    // Garnison (décision du 8 décembre) : un champion prend un suivant disponible, ou rend le sien.
+    case 'affecter': {
+      const champion = etat.campagne.personnages.find((p) => p.id === action.champion);
+      if (champion && horsDeSonOnglet(etat, action, champion.siege)) return refus(etat, "ce n'est pas ton champion");
+      const nom = etat.campagne.personnages.find((p) => p.id === action.suivant)?.nom;
+      return enVille(etat, action, donnees, (x) => affecter(donnees, x.c, action.suivant, action.champion), { type: 'suivant-pris', nom, nomChampion: champion?.nom });
+    }
+    case 'liberer': {
+      const p = etat.campagne.personnages.find((k) => k.id === action.suivant);
+      if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton suivant");
+      return enVille(etat, action, donnees, (x) => liberer(x.c, action.suivant), { type: 'suivant-rendu', nom: p?.nom });
+    }
+    // Guilde : changer la classe d'un personnage ou le rôle d'un champion, contre des écus.
+    case 'changer-classe':
+    case 'changer-role': {
+      const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+      if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton personnage");
+      const quoi = action.type === 'changer-classe' ? 'classe' : 'role';
+      const valeur = action[quoi];
+      const nouveau = quoi === 'classe' ? donnees.classes.find((k) => k.id === valeur)?.nom : donnees.archetypes.find((k) => k.id === valeur)?.nom;
+      return enVille(etat, action, donnees, (x) => changerALaGuilde(x.t, donnees, x.s.regles, x.c, action.perso, quoi, valeur), { type: 'guilde', quoi, nom: p?.nom, nouveau });
     }
     case 'partager': return partager(etat, action, donnees);
     case 'attribuer': return attribuer(etat, action, donnees);
@@ -775,9 +812,9 @@ export function appliquerApres(etat, action, donnees) {
     case 'promouvoir': {
       const p = etat.campagne.personnages.find((k) => k.id === action.perso);
       if (!['joueurs', 'ville'].includes(etat.apres.etape)) return refus(etat, 'une promotion se fait dans l\'onglet du joueur ou en ville');
-      if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton suivant");
+      if (p && horsDeSonOnglet(etat, action, p.siege ?? action.siege)) return refus(etat, "ce n'est pas ton suivant");
       const x = ouvrir(etat, donnees);
-      const raison = promouvoir(x.t, donnees, x.s.regles, x.c, action.perso);
+      const raison = promouvoir(x.t, donnees, x.s.regles, x.c, action.perso, action.siege ?? null);
       if (raison) return refus(etat, raison);
       const q = perso(x, action.perso);
       x.ev.push({ type: 'promotion', perso: q.id, nom: q.nom, classe: q.metier, capacites: q.capacites.filter((k) => k.debloquee).length });
@@ -881,7 +918,7 @@ function repartir(etat, action, donnees) {
 }
 
 /** Sièges qui reçoivent une part : ceux qui ont encore un personnage vivant. */
-const siegesVivants = (c) => [...new Set(c.personnages.filter(vivant).map((p) => p.siege))].sort((p, q) => p - q);
+const siegesVivants = (c) => [...new Set(c.personnages.filter(vivant).map((p) => p.siege).filter((n) => n != null))].sort((p, q) => p - q);
 
 /** Un joueur a fini son onglet ; quand tous ont fini, le récap s'ouvre pour tout le monde. */
 function terminer(etat, action, donnees) {

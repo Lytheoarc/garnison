@@ -12,7 +12,7 @@ import { graine as graineDe, Tirage } from './des.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
-import { catalogue } from './ville.js';
+import { catalogue, affecter, liberer } from './ville.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
@@ -92,12 +92,20 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   }
   c.prochaineOffre = (c.prochaineOffre ?? 0) + 1;
   const saisons = saisonDe(d, c.numero + 1).index;
+  // Règle spéciale (selon la saison) et objectif secondaire (selon le type), décision du 8 décembre.
+  const rs = d.monde.reglesSpeciales;
+  const possibles = rs.liste.filter((k) => k.saisons.includes(saisonDe(d, c.numero + 1).id));
+  const regle = possibles.length && t.entre(1, 100) <= rs.chance ? t.choisir(possibles.flatMap((k) => Array(k.poids ?? 1).fill(k))) : null;
+  const os = d.monde.objectifsSecondaires;
+  const objectifs = os.liste.filter((k) => k.types.includes(typeId));
+  const objectifSecondaire = objectifs.length && t.entre(1, 100) <= os.chance ? t.choisir(objectifs) : null;
   const budget = diff.budgetDeBase * diff.facteurParAnneau[a - 1] * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons);
   return {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
     nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
     difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: options.siExpire ?? null,
+    regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
     ennemis: { bande: options.bande ?? type.bande, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { batiments: gen.batiments, arbres: gen.arbres, rochers: gen.rochers, murets: gen.murets },
     recompense: { ecus: diff.ecusParAnneau[a - 1] * (type.ecus ?? 1), butinParEnnemi: 'D6', ressources },
@@ -352,6 +360,21 @@ export function appliquerMonde(etat, action, d) {
       return fermer(x);
     }
     case 'repondre': return repondre(etat, action, d);
+    // Avant le départ, chaque champion compose son groupe selon la mission choisie.
+    case 'affecter':
+    case 'liberer': {
+      if (v) return refus(etat, 'le groupe est déjà parti');
+      const c0 = etat.campagne;
+      const qui = c0.personnages.find((k) => k.id === (action.type === 'affecter' ? action.champion : action.suivant));
+      const siege = c0.sieges.find((k) => k.numero === qui?.siege);
+      if (action.joueur && siege && siege.joueur !== action.joueur) return refus(etat, "ce n'est pas ton champion");
+      const x = ouvrir(etat, d);
+      const raison = action.type === 'affecter' ? affecter(d, x.c, action.suivant, action.champion) : liberer(x.c, action.suivant);
+      if (raison) return refus(etat, raison);
+      const nom = c0.personnages.find((k) => k.id === action.suivant)?.nom;
+      x.ev.push(action.type === 'affecter' ? { type: 'suivant-pris', nom, nomChampion: qui?.nom } : { type: 'suivant-rendu', nom });
+      return fermer(x);
+    }
     case 'combattre': return combattre(etat, d);
     default: return refus(etat, 'action inconnue sur la carte');
   }
@@ -403,7 +426,7 @@ function combattre(etat, d) {
     campagne.voyage.combatEnAttente = null;
     const definition = {
       ...v.mission, id: `${v.mission.id}-route-${v.position}`, nom: 'Combat en route', lieu: d.monde.carte.terrains[k.terrain] ?? k.terrain,
-      objectif: 'repousser la bande qui barre la route', petit: true, roundsMax: cfg.roundsMax,
+      objectif: 'repousser la bande qui barre la route', petit: true, roundsMax: cfg.roundsMax, regle: null, objectifSecondaire: null,
       ennemis: { ...v.mission.ennemis, bande: cfg.bandeParTerrain[k.terrain] ?? cfg.bande, budget: Math.round(v.mission.ennemis.budget * cfg.partDuBudget * v.combatEnAttente.force) },
       carte: { cote: cfg.cote, batiments: cfg.batiments, arbres: cfg.arbres, rochers: cfg.rochers, murets: cfg.murets },
       recompense: { ecus: 0, butinParEnnemi: 'D6' },
@@ -452,3 +475,20 @@ export function actionParDefautMonde(etat) {
   if (v.combatEnAttente || (v.pret && v.position >= v.routes[v.route].longueur)) return { type: 'combattre' };
   return { type: 'avancer' };
 }
+
+/**
+ * L'objectif secondaire d'une mission est-il rempli, d'après l'état de fin du combat ?
+ * chef : le chef ennemi hors de combat ; rounds : victoire assez vite ; intacts : victoire sans
+ * personne hors de combat ; point : un allié a atteint la case marquée.
+ */
+export function objectifRempli(s, os, victoire) {
+  const allies = s.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation');
+  switch (os.condition) {
+    case 'chef': return s.combattants.some((u) => u.camp === 'ennemis' && u.rang === 'chef' && u.etat === 'hors-de-combat');
+    case 'rounds': return victoire && s.round <= os.rounds;
+    case 'intacts': return victoire && !allies.some((u) => u.etat === 'hors-de-combat');
+    case 'point': return Boolean(s.objectif?.atteint);
+    default: return false;
+  }
+}
+

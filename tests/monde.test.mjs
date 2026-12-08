@@ -32,7 +32,8 @@ test('carte du monde : 3 missions proposées, un trajet case par case, puis le c
   assert.equal(route.cases.at(-1).genre, 'arrivee');
   assert.ok(route.combats >= 1 && route.combats <= 2, 'une petite mission : 1 ou 2 combats en route');
   const combat = jusquAuCombat(e, faire, actionParDefaut, jouerJusquALaFin);
-  assert.equal(combat.mission.lieuId, offres[0].lieuId, 'le combat se joue au lieu choisi');
+  // Un combat en route perdu ramène le groupe en ville : la mission suivante peut alors être ailleurs.
+  if (combat.campagne.numero === 2) assert.equal(combat.mission.lieuId, offres[0].lieuId, 'le combat se joue au lieu choisi');
   const retour = faire(jouerJusquALaFin(combat).etat, { type: 'apres-mission' });
   assert.equal(retour.campagne.voyage, null, 'le retour se fait seul');
 });

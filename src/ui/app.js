@@ -118,10 +118,9 @@ function championActif(etat) {
     const u = Q.combattant(etat, etat.choix.id);
     if (u?.capacites) return u;
   }
+  // Décision du 8 décembre : les capacités ne s'affichent que quand on clique sur un champion.
   const u = selectionne(etat);
-  if (u?.capacites) return u;
-  if (u?.champion) return Q.combattant(etat, u.champion);
-  return etat.combattants.find((c) => c.capacites && c.joueur === MOI) ?? null;
+  return u?.capacites ? u : null;
 }
 
 /** Ce personnage a-t-il encore quelque chose à faire dans la phase ? Se désengager ne compte pas. */
@@ -389,7 +388,8 @@ function afficherBandeau(etat) {
   $('bandeau').dataset.camp = etat.issue ? 'fin' : etat.camp;
   $('mission').textContent = etat.mode === 'carte'
     ? (etat.campagne.voyage ? `${etat.campagne.voyage.mission.nom} · en route · mission ${etat.campagne.numero}` : 'Carte du monde')
-    : `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}`;
+    : `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}${etat.mission.regle ? ` · ${etat.mission.regle.icone ?? ''} ${etat.mission.regle.nom}` : ''}${etat.mission.objectifSecondaire ? ` · 🎯 ${etat.mission.objectifSecondaire.nom}${etat.objectif?.atteint ? ' ✓' : ''}` : ''}`;
+  $('mission').title = [etat.mode !== 'carte' && etat.mission.regle ? `Règle spéciale : ${etat.mission.regle.nom}, ${etat.mission.regle.texte}` : '', etat.mode !== 'carte' && etat.mission.objectifSecondaire ? `Objectif secondaire (facultatif) : ${etat.mission.objectifSecondaire.texte}` : ''].filter(Boolean).join('\n');
   // Hors d'un combat en cours (après-mission, carte du monde), il n'y a pas de phase à passer.
   const aMoi = (etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'joueurs' && !etat.prets[MOI];
   const pret = $('pret');
@@ -487,7 +487,7 @@ function groupeRange(etat) {
 function fichesDuVoyage(etat) {
   const c = etat.campagne;
   const tombes = c.voyage?.tombes ?? [];
-  const gens = c.personnages.filter((p) => p.etat === 'actif').map((p) => ({ ...p, camp: 'joueurs', etat: tombes.includes(p.id) ? 'hors-de-combat' : 'debout' }));
+  const gens = c.personnages.filter((p) => p.etat === 'actif' && (p.role !== 'suivant' || p.champion)).map((p) => ({ ...p, camp: 'joueurs', etat: tombes.includes(p.id) ? 'hors-de-combat' : 'debout' }));
   const couleurs = joueursDuGroupe({ combattants: gens, joueurs: etat.joueurs });
   const champions = gens.filter((u) => u.role === 'champion');
   const ranges = champions.flatMap((ch) => [ch, ...gens.filter((u) => u.champion === ch.id)]);
@@ -533,8 +533,18 @@ const COURT = { joueurs: 'Main', charges: 'Charge', mouvement: 'Mouv.', tir: 'Ti
 function afficherBarre(etat) {
   const barre = $('barre-capacites');
   const u = championActif(etat);
-  if (!u || etat.issue) {
+  if (etat.issue || (etat.mode ?? 'combat') !== 'combat') {
     barre.hidden = true;
+    return;
+  }
+  if (!u) {
+    // La barre garde sa place, pour que la carte ne change pas de taille à chaque clic.
+    const s = selectionne(etat);
+    const vide = document.createElement('div');
+    vide.className = 'barre-vide';
+    vide.textContent = s?.camp === 'joueurs' ? `${s.nom} : un suivant n'a pas de capacités. Cliquez sur un champion pour voir les siennes.` : 'Cliquez sur un champion pour voir ses capacités.';
+    barre.hidden = false;
+    barre.replaceChildren(vide);
     return;
   }
   barre.hidden = false;
@@ -897,6 +907,8 @@ $('apres').addEventListener('click', (evenement) => {
   const bouton = evenement.target.closest('[data-action]');
   if (!bouton || bouton.disabled) return;
   const a = JSON.parse(bouton.dataset.action);
+  // Un bouton lié à une liste (Guilde) : la valeur choisie part avec l'action.
+  if (bouton.dataset.avec) a[bouton.dataset.cle] = document.getElementById(bouton.dataset.avec)?.value ?? null;
   if (a.type === 'terminer') ongletApres = null; // on passe au joueur suivant
   session.envoyer({ ...a, joueur: MOI });
 });
@@ -904,6 +916,13 @@ $('monde').addEventListener('click', (evenement) => {
   const bouton = evenement.target.closest('[data-action]');
   if (bouton && !bouton.disabled) session.envoyer({ ...JSON.parse(bouton.dataset.action), joueur: MOI });
 });
+
+// Le plateau se recalcule dès que sa place change (barre des capacités, barre du stock, panneaux,
+// nouvelle mission), pas seulement quand la fenêtre change de taille : sinon la souris vise à côté.
+new ResizeObserver(() => {
+  plateau.ajuster(session.etat.carte);
+  rafraichir();
+}).observe($('plateau'));
 $('apres').addEventListener('change', (evenement) => {
   const choix = evenement.target.closest('select[data-modele]');
   if (choix) session.envoyer({ ...JSON.parse(choix.dataset.modele), [choix.dataset.champ]: choix.value || null, joueur: MOI });

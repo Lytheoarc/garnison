@@ -10,6 +10,8 @@ const AIDE = [
   'de 2D6 : lance des dés (D6, 2D6, D3+1, D66…)',
   'nouvelle [champions] [suivants] [graine] : nouvelle mission ; champions = 2 à 6, ou leurs archétypes (sergent,chasseur) ; suivants = 0 à 2',
   'heros [archetype] : un nouveau héros et un suivant rejoignent le groupe (entre deux missions, essais)',
+  'ressources [nombre] : ajoute du Bois, de la Pierre, du Fer et des Vivres (1000 par défaut, essais)',
+  'ecus [nombre] : ajoute des écus à chaque joueur (100 par défaut, essais)',
   'capacites : donne aux champions leurs six capacités (essais)',
   'recharger : remet à zéro recharges et capacités utilisées',
   'auto : le groupe joue tout seul (ou reprend la main)',
@@ -85,6 +87,10 @@ export class ConsoleDeDeveloppement {
           this.ecrire(`Nouvelle mission, graine ${session.etat.graine}.`);
           break;
         }
+        case 'ressources':
+        case 'ecus':
+          session.envoyer({ type: 'console', commande: commande.toLowerCase(), nombre: args[0] ?? null });
+          break;
         case 'heros':
         case 'héros':
           session.envoyer({ type: 'console', commande: 'heros', archetype: args[0] ?? null });

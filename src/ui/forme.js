@@ -1,0 +1,20 @@
+// Mise en forme commune des textes courts (décision du 8 décembre) : un titre, puis une information
+// par pastille, chacune précédée de son icône, pour lire d'un coup d'œil. Graphismes de travail.
+
+export const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** Les icônes partagées par les écrans. */
+export const ICONE = {
+  lieu: '📍', distance: '🧭', ennemis: '⚔️', recompense: '💰', delai: '⏳', regle: '✦', objectif: '🎯',
+  effet: '⚙️', suite: '⬆️', xp: '⭐', vivres: '🍞', ecus: '🪙', groupe: '👥', classe: '🎓', role: '🛡️',
+  retour: '🛤️', ville: '🏘️', grand: '🌟', nouvelle: '📜', blesse: '🩹', trouve: '🎒', places: '🏠',
+};
+
+/** Une information : son icône puis son contenu (déjà échappé), avec une bulle au survol si besoin. */
+export const info = (icone, contenu, bulle = '') => `<span class="info"${bulle ? ` title="${echapper(bulle)}"` : ''}><span class="info-icone" aria-hidden="true">${icone}</span>${contenu}</span>`;
+
+/** Une rangée d'informations ; les vides sont ignorées. */
+export function infos(...liste) {
+  const pleines = liste.flat().filter(Boolean);
+  return pleines.length ? `<div class="infos">${pleines.join('')}</div>` : '';
+}

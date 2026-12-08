@@ -13,7 +13,7 @@ ferme	Ferme	Fermes	hameau	600 B, 200 P	1000 B, 400 P	300 V	500 V			+300 V par mi
 boucherie	Boucherie	Fermes	hameau	400 B, 200 P	800 B, 300 P	200 V	350 V	hiver:100	hiver:100	+200 V par mission ; le double en hiver (salaisons)	+350 V ; le double en hiver	non
 forge	Forge	Artisans	hameau	500 B, 300 P, 100 F	900 B, 600 P, 300 F					armes de mêlée en vente	armes de qualité : +1 pour toucher, prix doublé ; Nain prospecteur possible	oui
 tannerie	Tannerie	Artisans	hameau	400 B	800 B					armure légère et casque en vente	armures légères -25 %	oui
-caserne	Caserne	Militaire	hameau	600 B, 400 P	1200 B, 800 P			garnison:10	garnison:13	garnison portée à 10 places	13 places ; recrues proposées avec 1 progression	oui
+caserne	Caserne	Militaire	hameau	600 B, 400 P	1200 B, 800 P			garnison:16	garnison:20	garnison portée à 16 places	20 places ; recrues proposées avec 1 progression	oui
 chapelle	Chapelle	Sanctuaire	hameau	600 P	1500 P, 2 R					bénédiction avant mission : +1 SF pour 10 écus	Temple : +1 R par saison ; bénédiction qui relance une blessure grave sauf la mort ; Frère d'armes possible	oui
 hotel-de-ville	Hôtel de ville	Conseil	hameau	1000 P, 500 B	2000 P, 500 F					requis pour le bourg	une fois par saison, relance l'événement de ville tiré	oui
 tour-de-guet	Tour de guet	Remparts	hameau	400 B	800 P					carte visible un anneau plus loin ; attaques annoncées une mission à l'avance	deux anneaux ; Rôdeur elfe possible	oui
@@ -24,7 +24,7 @@ ecuries	Écuries	Militaire	village	600 B	1200 B, 300 P					trajets plus courts d
 taverne	Taverne	Marché	village	500 B	900 B, 300 P					+1 recrue proposée et une rumeur par saison	+2 recrues et deux rumeurs ; Halfelin possible	non
 cimetiere	Cimetière	Sanctuaire	village	300 P	700 P					+1 SF en défense de la ville	ossuaire : +1 R par saison	non
 menagerie	Ménagerie	Fermes	village	500 B, 200 P	900 B, 300 P					garde les familiers en trop ; on en change entre deux missions	un familier commun tiré au hasard chaque saison	non
-guilde	Guilde	Conseil	village	600 B, 300 P	1000 B, 500 P					un personnage change de classe entre deux missions, pour 30 écus	changement gratuit, une fois par saison et par personnage	non
+guilde	Guilde	Conseil	village	600 B, 300 P	1000 B, 500 P			guilde:1	guilde:2	un personnage change de classe (30 écus), un champion change de rôle (60 écus), entre deux missions	changement de classe gratuit, une fois par saison et par personnage	oui
 armurerie	Armurerie	Artisans	bourg	600 P, 300 F	1200 P, 600 F					armure lourde et boucliers en vente	armures -20 %	non
 atelier-de-charrettes	Atelier de charrettes	Artisans	bourg	800 B, 200 F	1500 B, 500 F			anneau:1		charrette : les missions de l'anneau suivant s'ouvrent avant le niveau de ville prévu	chariot couvert : trajets plus courts d'une case vers les anneaux 3 et 4	non
 arene	Arène	Militaire	bourg	800 B, 400 P	1500 P					combat d'entraînement entre missions : +1 XP au vainqueur ; requise pour la cité	paris : +3D6 écus ; recrue aguerrie possible	non

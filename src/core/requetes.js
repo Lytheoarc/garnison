@@ -400,6 +400,9 @@ export function detailsTir(etat, u, cible, options = {}) {
   const portee = porteeFixe ?? porteeDeTir(etat, u);
   const d = distance(u, cible);
   if (d > portee && !sansPortee) return { impossible: `trop loin : ${d} m pour une portée de ${portee} m`, distance: d, portee };
+  // Règle spéciale de la mission : de nuit ou dans le brouillard, on ne voit pas loin.
+  const nuit = etat.mission?.regle;
+  if (nuit?.vue && d > nuit.vue && !sansPortee) return { impossible: `${nuit.nom.toLowerCase()} : on ne voit qu'à ${nuit.vue} m`, distance: d, portee };
   if (auContact(etat, cible)) return { impossible: 'au corps à corps', distance: d, portee };
   if (camoufleLoin(etat, u, cible)) return { impossible: 'camouflé, trop loin pour le repérer', distance: d, portee };
   const vue = vuePour(etat, u);
@@ -417,6 +420,7 @@ export function detailsTir(etat, u, cible, options = {}) {
   if (longue && !sansMalus) modificateurs.push({ raison: 'longue portée', valeur: regle.modificateursTir.longuePortee });
   if (u.tour.bouge && !u.tour.grappin && !sansMalus) modificateurs.push({ raison: 'a bougé', valeur: regle.modificateursTir.tireurABouge });
   modificateurs.push(...bonusContre(u, cible, { tir: true }));
+  if (nuit?.tir) modificateurs.push({ raison: nuit.nom.toLowerCase(), valeur: nuit.tir });
   if (bonus) modificateurs.push({ raison: bonus > 0 ? 'tir visé' : 'volée', valeur: bonus });
   const seuil = R.borner(base - modificateurs.reduce((s, m) => s + m.valeur, 0));
   let tirs = options.tirs ?? (a?.codes.tirs && d <= Number(a.codes.tirs[1]) ? Number(a.codes.tirs[0]) : 1);

@@ -6,6 +6,7 @@
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
 import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
+import { info, ICONE } from './forme.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { catalogue, verrouMarchandise, siegesSansChampion } from '../core/ville.js';
 
@@ -186,26 +187,33 @@ export function blocPromotion(etat, siege) {
   const c = etat.campagne;
   if (!siegesSansChampion(c).includes(Number(siege))) return '';
   const suivants = c.personnages.filter((p) => p.siege === Number(siege) && p.role === 'suivant' && p.etat === 'actif');
+  if (!suivants.length) return '';
   return `<section class="promotion"><h3>Le champion du joueur ${siege} est mort</h3>
-    <p>Un de ses suivants peut devenir le nouveau champion : il reçoit une classe de champion tirée au hasard, avec ses capacités, et les autres suivants le suivent.</p>
-    <div class="options">${suivants.map((p) => `<button type="button" class="secondaire option" ${action({ type: 'promouvoir', perso: p.id })}>Promouvoir ${echapper(p.nom)} (${echapper(p.metier)}, ${p.xp} XP)</button>`).join('')}</div></section>`;
+    <p>Un de ses suivants peut devenir le nouveau champion : il reçoit une classe de champion tirée au hasard, avec ses capacités, et les autres suivants le suivent. En ville, un suivant disponible de la garnison peut aussi être promu.</p>
+    <div class="options">${suivants.map((p) => `<button type="button" class="secondaire option" ${action({ type: 'promouvoir', perso: p.id, siege: Number(siege) })}>Promouvoir ${echapper(p.nom)} (${echapper(p.metier)}, ${p.xp} XP)</button>`).join('')}</div></section>`;
 }
 
-/** Le retour en ville : saison qui change, hiver, missions laissées de côté, événement de ville ou grand événement. */
+/**
+ * Au retour de la mission : objectif secondaire, événement du chemin du retour, saison qui change,
+ * nouvelles de la ville, événement de ville ou grand événement, chacun sous son icône.
+ */
 function sectionRetour(etat) {
   const a = etat.apres;
   const lignes = [];
-  if (a.saison) lignes.push(`<p><strong>${echapper(a.saison.icone ?? '')} Changement de saison : ${echapper(a.saison.fin)} › ${echapper(a.saison.debut)}.</strong></p>`);
-  for (const n of a.nouvelles ?? []) lignes.push(`<p class="detail">${echapper(n)}</p>`);
+  const o = a.objectifSecondaire;
+  if (o) lignes.push(`<p>${info(ICONE.objectif, `<strong>Objectif secondaire, ${echapper(o.nom)}</strong> : ${o.reussi ? 'rempli' : 'manqué'}${o.reussi && o.notes.length ? ` · ${echapper(o.notes.join(' ; '))}, +1 XP chacun` : ''}`)}</p>`);
+  if (a.saison) lignes.push(`<p>${info(a.saison.icone || ICONE.nouvelle, `<strong>Changement de saison</strong> : ${echapper(a.saison.fin)} › ${echapper(a.saison.debut)}`)}</p>`);
+  for (const n of a.nouvelles ?? []) lignes.push(`<p class="detail">${info(ICONE.nouvelle, echapper(n))}</p>`);
   for (const ev of a.evenements ?? []) {
     const k = ev.choixId ? a.choix.find((c) => c.id === ev.choixId) : null;
     let choix = '';
     if (k && (a.etape === 'partage' || k.resolu != null)) choix = blocChoix(etat, [k]);
-    else if (k) choix = `<p class="discret">Choix du groupe, au partage des ressources : ${k.options.map((o) => echapper(o.libelle)).join(' ; ')}.</p>`;
-    lignes.push(`<div class="evenement${ev.grand ? ' grand' : ''}"><p><strong>${ev.grand ? 'Grand événement de fin de saison · ' : ''}${echapper(ev.nom)}</strong> : ${echapper(ev.texte)}</p>${ev.notes.length ? `<p class="detail">${echapper(ev.notes.join(' ; '))}</p>` : ''}${choix}</div>`);
+    else if (k) choix = `<p class="discret">Choix du groupe, au partage des ressources : ${k.options.map((x) => echapper(x.libelle)).join(' ; ')}.</p>`;
+    const [icone, genre] = ev.grand ? [ICONE.grand, 'Grand événement de fin de saison'] : ev.retour ? [ICONE.retour, 'Sur le chemin du retour'] : [ICONE.ville, 'En ville'];
+    lignes.push(`<div class="evenement${ev.grand ? ' grand' : ''}"><p>${info(icone, `<span class="discret">${genre} ·</span> <strong>${echapper(ev.nom)}</strong>`)}</p><p>${echapper(ev.texte)}</p>${ev.notes.length ? `<p class="detail">${echapper(ev.notes.join(' ; '))}</p>` : ''}${choix}</div>`);
   }
-  if (!lignes.length) lignes.push('<p class="discret">Rien de notable en ville pendant votre absence.</p>');
-  return `<section><h3>En ville pendant votre absence</h3>${lignes.join('')}</section>`;
+  if (!lignes.length) lignes.push('<p class="discret">Rien de notable au retour.</p>');
+  return `<section><h3>Au retour de la mission</h3>${lignes.join('')}</section>`;
 }
 
 /** L'écran entier. `onglet` : le joueur dont on montre l'onglet (en essai, tous sont ouverts). */

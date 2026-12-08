@@ -4,11 +4,11 @@
 // recrues et promouvoir un suivant (garnison), ou lire les tombes (cimetière). L'écran lit l'état et
 // envoie des actions ; les règles viennent du moteur (src/core/ville.js).
 
-import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion } from '../core/ville.js';
+import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion } from '../core/ville.js';
 import { PALETTE } from '../render/couleurs.js';
 import { htmlObjet } from './objets.js';
+import { echapper, info, infos, ICONE } from './forme.js';
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
@@ -94,40 +94,109 @@ function panneauQuartier(etat, donnees, quartier) {
       geste += `<button type="button" class="secondaire mini-texte" ${assez ? action({ type: 'reparer', batiment: b.id }) : 'disabled'}>Réparer · ${echapper(texteRessources(e.reparation))}</button>`;
     } else if (e.prochain && !e.chantier && !e.endommage) geste += `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
     const etatTexte = e.endommage ? `${e.raison} ; il ne produit plus et ne compte plus pour le niveau` : e.chantier ? `en chantier (niveau ${e.chantier.niveau}), fini au retour de la mission` : e.prochain && !e.possible ? e.raison : '';
-    const actuel = e.actuel ? `<br><span class="discret">Aujourd'hui : ${echapper(b[`effet${e.actuel}`])}</span>` : '';
-    return `<li class="${e.actuel ? 'bati' : ''}"><strong>${echapper(e.nom)}</strong> ${niveau} ${geste}${actuel}
-      ${e.effet ? `<br><span class="discret">${e.prochain === 1 ? 'Construit' : 'Au niveau 2'} : ${echapper(e.effet)}</span>` : ''}${etatTexte ? `<br><span class="detail">${echapper(etatTexte)}</span>` : ''}</li>`;
+    return `<li class="${e.actuel ? 'bati' : ''}"><div class="ligne-titre"><strong>${echapper(e.nom)}</strong> ${niveau}</div>
+      ${infos(e.actuel && info(ICONE.effet, echapper(b[`effet${e.actuel}`]), "Ce qu'il fait aujourd'hui"), e.effet && info(e.prochain === 1 ? '🔨' : ICONE.suite, `${e.prochain === 1 ? 'construit' : 'au niveau 2'} : ${echapper(e.effet)}`))}
+      ${etatTexte ? `<p class="detail">${echapper(etatTexte)}</p>` : ''}${geste ? `<div class="gestes">${geste}</div>` : ''}</li>`;
   }).join('');
-  return `<section><h3>${echapper(quartier)}</h3><ul class="batiments">${lignes || '<li class="discret">Aucun bâtiment de la V1 ici.</li>'}</ul></section>`;
+  return `<section><h3>${echapper(quartier)}</h3><ul class="batiments">${lignes || '<li class="discret">Aucun bâtiment de la V1 ici.</li>'}</ul></section>${quartier === 'Conseil' ? panneauGuilde(etat, donnees) : ''}`;
+}
+
+const STATS = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'INI', 'ATT', 'SF'];
+const profilCourt = (p) => STATS.map((k) => `${k === 'MEL' ? 'MÊL' : k} ${p.profil[k]}`).join(' ');
+const bouton = (a, texte, { raison = null, classe = 'secondaire mini-texte' } = {}) => `<button type="button" class="${classe}" ${raison ? 'disabled' : action(a)} title="${echapper(raison ?? '')}">${texte}</button>`;
+
+/** Une carte de personnage, compacte : nom, métier, classe, XP, profil, équipement, puis ses boutons. */
+function cartePerso(donnees, p, gestes = '') {
+  const classe = p.classe ? donnees.classes.find((k) => k.id === p.classe)?.nom : null;
+  return `<li class="carte-perso"><div class="ligne-titre"><strong>${echapper(p.nom)}</strong> <span class="discret">${echapper(p.surnom ?? '')}</span></div>
+    ${infos(info(ICONE.role, echapper(p.metier)), classe && info(ICONE.classe, echapper(classe)), info(ICONE.xp, `${p.xp ?? 0} XP`))}
+    <div class="profil-court">${profilCourt(p)}</div>
+    ${p.equipement?.length ? `<div class="discret">${p.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</div>` : ''}
+    ${gestes ? `<div class="gestes">${gestes}</div>` : ''}</li>`;
+}
+
+/**
+ * Les groupes avant le départ (décision du 8 décembre) : chaque champion, ses suivants, et les
+ * disponibles qu'il peut prendre ; un suivant rendu à la garnison peut partir avec un autre joueur.
+ * Sert en ville et sur la carte du monde, avant de choisir la mission.
+ */
+export function htmlComposition(etat, donnees) {
+  const c = etat.campagne;
+  const max = donnees.economie.garnison.suivantsParChampion;
+  const champions = c.personnages.filter((p) => p.role === 'champion' && p.etat === 'actif');
+  // Les suivants d'un champion mort se reprennent comme des disponibles.
+  const orphelins = c.personnages.filter((p) => p.role === 'suivant' && p.etat === 'actif' && p.champion && !champions.some((k) => k.id === p.champion));
+  const libres = [...disponibles(c), ...orphelins];
+  const groupes = champions.map((ch) => {
+    const siens = suivantsDe(c, ch.id).filter((p) => p.etat === 'actif');
+    const prendre = siens.length < max && libres.length
+      ? `<div class="gestes"><span class="discret">Prendre :</span> ${libres.map((p) => bouton({ type: 'affecter', suivant: p.id, champion: ch.id }, `${echapper(p.nom)} <span class="discret">${echapper(p.metier)}</span>`)).join(' ')}</div>`
+      : '';
+    return `<div class="groupe-champion" style="--joueur-couleur: ${couleurSiege(ch.siege)}">
+      <div class="ligne-titre"><span class="pastille-siege" style="background: ${couleurSiege(ch.siege)}"></span> <strong>${echapper(ch.nom)}</strong> <span class="discret">${echapper(ch.metier)} · ${siens.length} suivant${siens.length > 1 ? 's' : ''} sur ${max}</span></div>
+      ${siens.length ? `<ul class="cartes-perso">${siens.map((p) => cartePerso(donnees, p, bouton({ type: 'liberer', suivant: p.id }, 'Rendre à la garnison'))).join('')}</ul>` : '<p class="discret">Aucun suivant.</p>'}
+      ${prendre}</div>`;
+  }).join('');
+  return `<section><h3>${ICONE.groupe} Composer les groupes</h3>
+    <p class="discret">Chaque champion emmène ${max} suivants au plus, pris parmi les disponibles. Composez selon la mission ; un suivant rendu à la garnison peut partir avec un autre joueur.</p>
+    ${groupes}
+    <h4>Disponibles · ${libres.length}</h4>
+    ${libres.length ? `<ul class="cartes-perso">${libres.map((p) => cartePerso(donnees, p)).join('')}</ul>` : '<p class="discret">Aucun suivant disponible : recrutez-en en ville.</p>'}</section>`;
 }
 
 function panneauGarnison(etat, donnees) {
   const c = etat.campagne;
   const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif');
   const places = placesDeGarnison(donnees, c.ville);
-  const champions = c.personnages.filter((p) => p.role === 'champion' && p.etat === 'actif');
-  const max = donnees.economie.garnison.suivantsParChampion;
   const recrues = (c.garnison ?? []).map((r) => {
-    const cout = coutRecrue(donnees, c, r);
-    const gestes = champions.map((p) => {
-      const raison = pourquoiPasDEngager(donnees, c, r, p);
-      return `<button type="button" class="secondaire mini-texte" ${raison ? 'disabled' : action({ type: 'recruter', recrue: r.id, champion: p.id })} title="${echapper(raison ?? '')}" style="border-color: ${couleurSiege(p.siege)}">Suivant de ${echapper(p.nom)}</button>${raison ? ` <span class="detail">${echapper(raison)}</span>` : ''}`;
-    }).join('<br>');
-    return `<li><strong>${echapper(r.nom)}</strong> ${echapper(r.surnom)} · ${echapper(r.metier)} · <strong>${cout} Vivres</strong><br>
-      <span class="discret">${['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'INI', 'ATT', 'SF'].map((k) => `${k === 'MEL' ? 'MÊL' : k} ${r.profil[k]}`).join(' ')} · ${r.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</span><br>
-      ${gestes || '<span class="detail">Aucun champion vivant : promouvez d\'abord un suivant.</span>'}</li>`;
+    const raison = pourquoiPasDEngager(donnees, c, r, null);
+    return cartePerso(donnees, r, `${bouton({ type: 'recruter', recrue: r.id }, `Recruter · ${coutRecrue(donnees, c, r)} Vivres`, { raison })}${raison ? ` <span class="detail">${echapper(raison)}</span>` : ''}`);
   }).join('');
-  const parChampion = champions.map((p) => `<li><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> ${echapper(p.nom)} (${echapper(p.metier)}) : ${suivantsDe(c, p.id).length} suivant${suivantsDe(c, p.id).length > 1 ? 's' : ''} sur ${max}</li>`).join('');
   const promotions = siegesSansChampion(c).map((n) => {
-    const suivants = c.personnages.filter((p) => p.siege === n && p.role === 'suivant' && p.etat === 'actif');
-    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n} n'a plus de champion : ${suivants.map((p) => `<button type="button" class="secondaire mini-texte" ${action({ type: 'promouvoir', perso: p.id })}>Promouvoir ${echapper(p.nom)}</button>`).join(' ')} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
+    const candidats = [...c.personnages.filter((p) => p.siege === n && p.role === 'suivant' && p.etat === 'actif'), ...disponibles(c)];
+    const gestes = candidats.map((p) => bouton({ type: 'promouvoir', perso: p.id, siege: n }, `Promouvoir ${echapper(p.nom)}`)).join(' ');
+    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n} n'a plus de champion : ${gestes || 'personne à promouvoir, recrutez d\'abord.'} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
   }).join('');
-  return `<section><h3>Place de la garnison</h3>
-    <p>${vivants.length} personnage${vivants.length > 1 ? 's' : ''} pour ${places} places. Une recrue se paie en Vivres : plus elle est forte, plus elle en demande. Un champion a ${max} suivants au plus.</p>
-    ${promotions ? `<ul>${promotions}</ul>` : ''}
-    <ul>${parChampion}</ul>
-    <h4>Recrues proposées</h4>${recrues ? `<ul class="recrues">${recrues}</ul>` : '<p class="discret">Personne ne se présente.</p>'}
-  </section>`;
+  return `<section><h3>Garnison</h3>
+    ${infos(info(ICONE.places, `${vivants.length} personnages pour ${places} places`, 'La Caserne ajoute des places'), info(ICONE.vivres, 'recruter coûte des Vivres, plus pour une recrue forte'))}
+    ${promotions ? `<ul>${promotions}</ul>` : ''}</section>
+    ${htmlComposition(etat, donnees)}
+    <section><h3>À recruter · ${(c.garnison ?? []).length}</h3>
+    <p class="discret">Une recrue engagée rejoint les disponibles ; un champion la prend ensuite dans son groupe.</p>
+    ${recrues ? `<ul class="cartes-perso">${recrues}</ul>` : '<p class="discret">Personne ne se présente.</p>'}</section>`;
+}
+
+/** La Guilde (Conseil) : changer la classe d'un personnage ou le rôle d'un champion, en écus. */
+function panneauGuilde(etat, donnees) {
+  const c = etat.campagne;
+  if (!(c.ville.batiments.guilde > 0) || c.ville.endommages?.guilde) return '';
+  const roles = rolesDeChampion(donnees, etat.regles);
+  const classes = (c.classesOuvertes ?? []).map((id) => donnees.classes.find((k) => k.id === id)).filter(Boolean);
+  const gens = c.personnages.filter((p) => p.etat === 'actif' && p.siege != null).sort((a, b) => a.siege - b.siege || (a.role === 'champion' ? -1 : 1));
+  const lignes = gens.map((p) => {
+    const bourse = c.bourses[p.siege] ?? 0;
+    const classe = p.classe ? donnees.classes.find((k) => k.id === p.classe)?.nom : null;
+    let gestes = '';
+    if (p.classe) {
+      const prix = prixGuilde(donnees, c, p, 'classe');
+      const id = `guilde-classe-${p.id}`;
+      gestes += `<div class="gestes"><select id="${id}">${classes.filter((k) => k.id !== p.classe).map((k) => `<option value="${k.id}">${echapper(k.nom)}</option>`).join('')}</select>
+        <button type="button" class="secondaire mini-texte" ${bourse < prix ? 'disabled' : action({ type: 'changer-classe', perso: p.id })} data-avec="${id}" data-cle="classe">Changer de classe · ${prix ? `${prix} écus` : 'gratuit'}</button></div>`;
+    }
+    if (p.role === 'champion') {
+      const prix = prixGuilde(donnees, c, p, 'role');
+      const id = `guilde-role-${p.id}`;
+      const actuel = p.classeChampion ?? p.archetype;
+      gestes += `<div class="gestes"><select id="${id}">${roles.filter((k) => k.id !== actuel).map((k) => `<option value="${k.id}">${echapper(k.nom)}</option>`).join('')}</select>
+        <button type="button" class="secondaire mini-texte" ${bourse < prix ? 'disabled' : action({ type: 'changer-role', perso: p.id })} data-avec="${id}" data-cle="role">Changer de rôle · ${prix} écus</button></div>`;
+    }
+    return `<li class="carte-perso"><div class="ligne-titre"><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> <strong>${echapper(p.nom)}</strong> <span class="discret">${p.role === 'champion' ? 'champion' : 'suivant'}</span></div>
+      ${infos(info(ICONE.role, echapper(p.metier)), info(ICONE.classe, classe ? echapper(classe) : 'pas encore de classe'), info(ICONE.ecus, `${bourse} écus`, 'Bourse de son joueur'))}
+      ${gestes}</li>`;
+  }).join('');
+  return `<section><h3>${ICONE.classe} Guilde</h3>
+    <p class="discret">Changer la classe d'un personnage, ou le rôle d'un champion : sa classe de champion et ses capacités, avec autant de capacités débloquées qu'avant, tirées au hasard. Son joueur paie en écus.</p>
+    <ul class="cartes-perso">${lignes}</ul></section>`;
 }
 
 function panneauCimetiere(etat, donnees) {

@@ -3,6 +3,8 @@
 // Depuis l'étape 4, une partie est un combat de mission (voir combat.js et mission.js).
 
 import { Tirage } from './des.js';
+import { surCarte } from './requetes.js';
+import { distance } from './hex.js';
 import { appliquerCombat, VERSION_ETAT } from './combat.js';
 import { creerMission } from './mission.js';
 import { entrerApresMission, appliquerApres } from './apres-mission.js';
@@ -30,9 +32,34 @@ export function appliquer(etat, action, donnees = null) {
   if (action.type === 'lancer') return lancerDes(etat, action);
   if (action.type === 'apres-mission') return entrerApresMission(etat, donnees);
   if (action.type === 'console' && action.commande === 'heros') return herosDEssai(etat, action, donnees);
+  if (action.type === 'console' && ['ressources', 'ecus'].includes(action.commande)) return donsDEssai(etat, action);
   if (etat.mode === 'apres') return appliquerApres(etat, action, donnees);
   if (etat.mode === 'carte' || action.type === 'reprendre-trajet') return appliquerMonde(etat, action, donnees);
-  return appliquerCombat(etat, action);
+  return objectifAtteint(appliquerCombat(etat, action), etat);
+}
+
+/** Objectif secondaire à atteindre : dès qu'un allié se tient sur la case marquée ou à côté, il est rempli. */
+function objectifAtteint(r, avant) {
+  const s = r.etat;
+  const o = s.objectif;
+  if (s === avant || !o || o.atteint) return r;
+  const qui = s.combattants.find((u) => u.camp === 'joueurs' && surCarte(u) && distance(u, o) <= 1);
+  if (!qui) return r;
+  s.objectif = { ...o, atteint: true, par: qui.id };
+  return { etat: s, evenements: [...r.evenements, { type: 'objectif-atteint', nom: o.nom, par: qui.nom }] };
+}
+
+/** Console d'essai : des ressources pour la ville, ou des écus pour chaque joueur. */
+function donsDEssai(etat, action) {
+  if (!etat.campagne) return refus(etat, 'pas de campagne en cours');
+  const n = Math.max(0, Math.round(Number(action.nombre) || (action.commande === 'ecus' ? 100 : 1000)));
+  const s = structuredClone({ ...etat, carte: null, regles: null });
+  s.carte = etat.carte;
+  s.regles = etat.regles;
+  const c = s.campagne;
+  if (action.commande === 'ressources') for (const k of ['B', 'P', 'F', 'V']) c.stock[k] = (c.stock[k] ?? 0) + n;
+  else for (const k of c.sieges) c.bourses[k.numero] = (c.bourses[k.numero] ?? 0) + n;
+  return { etat: s, evenements: [{ type: 'console', commande: action.commande, texte: action.commande === 'ressources' ? `+${n} Bois, Pierre, Fer et Vivres` : `+${n} écus pour chaque joueur` }] };
 }
 
 /** Console : un héros et un suivant rejoignent le groupe, entre deux missions seulement. */

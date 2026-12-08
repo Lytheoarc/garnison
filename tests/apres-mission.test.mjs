@@ -100,7 +100,7 @@ test('deux missions enchaînées avec les mêmes personnages (validation de l\'�
   const deuxieme = jusquAuCombat(carte, faire, actionParDefaut, jouerJusquALaFin);
   assert.equal(deuxieme.campagne.numero, 2);
   const tombes = deuxieme.campagne.voyage.tombes;
-  const vivants = apres1.campagne.personnages.filter((p) => p.etat === 'actif' && !tombes.includes(p.id)).map((p) => p.id);
+  const vivants = apres1.campagne.personnages.filter((p) => p.etat === 'actif' && !tombes.includes(p.id) && (p.role !== 'suivant' || p.champion)).map((p) => p.id);
   assert.deepEqual(Q.duCamp(deuxieme, 'joueurs').map((u) => u.id), vivants, 'les survivants repartent, sauf les blessés en route');
   for (const id of vivants) {
     const p = deuxieme.campagne.personnages.find((k) => k.id === id);

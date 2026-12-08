@@ -3,6 +3,8 @@
   "chance": 75,
   "sansRepetition": 3,
   "froid": "le-froid",
+  "chanceRetour": 5,
+  "_aideRetour": "Le retour se fait seul ; très rarement (« chanceRetour » fois sur 100), il réserve un événement, montré avec ceux de la ville.",
   "milice": {
     "_aide": "Une mission de défense de la ville que le groupe ne prend pas : la milice défend seule, 2D6 plus 1 par défense debout, contre le seuil. Ratée : un bâtiment est endommagé.",
     "seuil": 8,
@@ -112,6 +114,18 @@
         { "libelle": "+300 Fer", "effets": [ { "ressource": { "F": 300 } } ] },
         { "libelle": "+300 Vivres", "effets": [ { "ressource": { "V": 300 } } ] }
       ] }
+  ],
+  "retour": [
+    { "id": "embuscade-au-gue", "nom": "Embuscade au gué", "texte": "Des pillards guettent le groupe au gué, sur le chemin du retour.",
+      "choix": [
+        { "libelle": "Forcer le passage : un blessé léger (-1 MV pour la prochaine mission)", "effets": [ { "temporaire": { "MV": -1 }, "missions": 1, "qui": "hasard" } ] },
+        { "libelle": "Faire un long détour : 100 Vivres mangés en route", "effets": [ { "ressource": { "V": -100 } } ] }
+      ] },
+    { "id": "orphelin", "nom": "Orphelin", "texte": "Un enfant perdu suit le groupe jusqu'aux portes de la ville.", "effets": [ { "recrue": 1 } ] },
+    { "id": "eboulis", "nom": "Éboulis", "texte": "Un éboulis a mis au jour une vieille cache le long du chemin.", "effets": [ { "objet": "vieux-plan" } ] },
+    { "id": "pelerins", "nom": "Pèlerins", "texte": "Des pèlerins partagent le feu du groupe et ses histoires.", "effets": [ { "xpVille": 1, "qui": "groupe" } ] },
+    { "id": "pont-emporte", "nom": "Pont emporté", "texte": "Le pont est emporté : le groupe rentre par les collines, et le détour coûte cher.", "effets": [ { "ressource": { "V": -100 } } ] },
+    { "id": "marchand-ambulant", "nom": "Marchand ambulant", "texte": "Un marchand ambulant fait route avec le groupe jusqu'au marché.", "effets": [ { "marchand": true, "prix": 1 } ] }
   ],
   "grands": [
     { "id": "represailles", "nom": "Représailles", "genre": "attaque à repousser", "exige": { "bandeRecurrente": 2 }, "poids": 3,

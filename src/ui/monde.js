@@ -5,7 +5,9 @@
 
 import { carteDuMonde } from '../core/monde.js';
 import { centre, coins } from '../core/hex.js';
-import { htmlObjet } from './objets.js';
+import { htmlObjet, nomObjet } from './objets.js';
+import { info, infos, ICONE } from './forme.js';
+import { htmlComposition } from './ville.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
@@ -63,15 +65,40 @@ function plan(etat, donnees) {
 
 const texteRecompense = (o) => [`${o.recompense.ecus} écus`, ...Object.entries(o.recompense.ressources ?? {}).map(([k, n]) => `${n} ${RESSOURCES[k]}`)].join(', ');
 
+/** Les effets d'une récompense d'objectif secondaire, en clair. */
+function texteEffets(donnees, effets) {
+  return (effets ?? []).map((e) => {
+    if (e.ecus) return `${e.ecus} écus`;
+    if (e.ressource) return Object.entries(e.ressource).map(([k, n]) => `${n} ${RESSOURCES[k]}`).join(', ');
+    if (e.recrue) return `${e.recrue} recrue${e.recrue > 1 ? 's' : ''}`;
+    if (e.objet) return nomObjet(donnees, e.objet);
+    return '';
+  }).filter(Boolean).join(', ');
+}
+
+/** La règle spéciale et l'objectif secondaire d'une mission, une ligne chacun. */
+export function lignesSpeciales(mission, donnees) {
+  const r = mission.regle;
+  const o = mission.objectifSecondaire;
+  return `${r ? `<p class="special">${info(r.icone ?? ICONE.regle, `<strong>${echapper(r.nom)}</strong> : ${echapper(r.texte)}`, 'Règle spéciale de la mission')}</p>` : ''}${o ? `<p class="special">${info(ICONE.objectif, `<strong>${echapper(o.nom)}</strong> : ${echapper(o.texte)} · ${echapper(texteEffets(donnees, o.recompense))}, +${donnees.monde.objectifsSecondaires.xp} XP chacun`, 'Objectif secondaire, facultatif')}</p>` : ''}`;
+}
+
+function carteOffre(o, i, donnees) {
+  const type = donnees.monde.types[o.typeId];
+  return `<div class="offre-mission">
+    <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
+    <p class="but">${echapper(o.objectif)}</p>
+    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, `${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · anneau ${o.anneau}`, 'Bande ennemie et anneau de difficulté (1 à 4)'))}
+    ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
+    ${lignesSpeciales(o, donnees)}
+    <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
+}
+
 function panneauOffres(etat, donnees) {
-  const c = etat.campagne;
-  const cartes = (c.offres ?? []).map((o, i) => `<div class="offre-mission">
-      <h4><span class="numero">${i + 1}</span> ${echapper(o.nom)}</h4>
-      <p>${echapper(o.objectif)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}</p>
-      <p class="discret">${o.distance ? `${o.distance} cases` : 'en ville, sans trajet'} · anneau ${o.anneau} · ennemis : ${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · récompense : ${echapper(texteRecompense(o))} · à prendre au plus tard pour la mission ${o.expire}</p>
-      <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`).join('');
+  const cartes = (etat.campagne.offres ?? []).map((o, i) => carteOffre(o, i, donnees)).join('');
   return `<section><h3>Missions proposées</h3>${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}
-    <p class="discret">Le trajet se fait case par case : explorations, découvertes, objets, rencontres et petits combats en route. Le retour se fait seul.</p></section>`;
+    <p class="discret">Le trajet se fait case par case : explorations, découvertes, objets, rencontres et petits combats en route. Le retour se fait seul.</p></section>
+    ${htmlComposition(etat, donnees)}`;
 }
 
 function panneauRoutes(etat) {
@@ -95,11 +122,13 @@ function panneauTrajet(etat, donnees) {
   else geste = `<button type="button" ${action({ type: 'avancer' })}>Avancer d'une case</button>`;
   const blesses = v.tombes.map((id) => c.personnages.find((p) => p.id === id)?.nom).filter(Boolean);
   const trouve = [v.butin ? `${v.butin} écus` : '', ...v.objets.map((id) => htmlObjet(donnees, id))].filter(Boolean).join(', ');
-  return `<section><h3>${echapper(v.mission.nom)} · case ${v.position} sur ${route.longueur}</h3>
+  return `<section><h3>${echapper(v.mission.nom)}</h3>
+    ${infos(info(ICONE.distance, `case ${v.position} sur ${route.longueur}`), info(ICONE.groupe, `${c.personnages.filter((p) => p.etat === 'actif' && (p.role !== 'suivant' || p.champion) && !v.tombes.includes(p.id)).length} en état de combattre`))}
+    ${lignesSpeciales(v.mission, donnees)}
     ${passees ? `<ol class="trajet">${passees}</ol>` : `<p class="discret">${route.longueur ? `Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.` : `Le groupe se poste aux abords de ${echapper(carteDuMonde(donnees).ville.nom)} : pas de trajet.`}</p>`}
     ${geste}
-    ${blesses.length ? `<p class="detail">Blessés en route, hors du combat jusqu'au retour : ${blesses.map(echapper).join(', ')}.</p>` : ''}
-    ${trouve ? `<p class="discret">Trouvé en route, à partager au retour : ${trouve}.</p>` : ''}</section>`;
+    ${blesses.length ? `<p class="detail">${info(ICONE.blesse, `Blessés en route, hors du combat jusqu'au retour : ${blesses.map(echapper).join(', ')}`)}</p>` : ''}
+    ${trouve ? `<p class="discret">${info(ICONE.trouve, `Trouvé en route, à partager au retour : ${trouve}`)}</p>` : ''}</section>`;
 }
 
 /** L'écran entier de la carte du monde. */

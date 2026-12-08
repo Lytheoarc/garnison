@@ -4,7 +4,8 @@
 
 import { graine as graineDe, Tirage } from './des.js';
 import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
-import { genererCarte, normaliserTypes, positionsDeploiement } from './carte.js';
+import { genererCarte, normaliserTypes, positionsDeploiement, typeCase, hauteurCase } from './carte.js';
+import { toutesLesCases, cle } from './hex.js';
 import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
 import { preparerCapacites, capacitesDeDepart } from './capacites.js';
 import { recalculerProfil } from './effets.js';
@@ -262,6 +263,31 @@ export function creerMission(donnees, options = {}) {
     }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, ...placesEnnemis[i] }));
   });
 
+  // Règle spéciale de la mission : la boue ou le gel ralentissent tous les combattants.
+  if (m.regle?.mv) {
+    for (const u of combattants) {
+      u.profil.MV = Math.max(1, u.profil.MV + m.regle.mv);
+      if (u.base) u.base.MV = Math.max(1, u.base.MV + m.regle.mv);
+    }
+  }
+  // Objectif secondaire à atteindre : une case marquée, libre et praticable, du côté de l'ennemi.
+  let objectif = null;
+  if (m.objectifSecondaire?.condition === 'point') {
+    const prises = new Set(combattants.map((u) => cle(u.q, u.r)));
+    const dans = (r, [a, b]) => r >= a && r <= b;
+    const libres = toutesLesCases(carte).filter((k) => {
+      const type = typeCase(carte, k.q, k.r);
+      return type && regles.cases[type]?.cout != null && !prises.has(cle(k.q, k.r)) && hauteurCase(carte, k.q, k.r) === 0 && !dans(k.r, bandes.ennemis) && !dans(k.r, bandes.joueurs);
+    });
+    const milieu = (bande) => (bande[0] + bande[1]) / 2;
+    const cote = libres.filter((k) => Math.abs(k.r - milieu(bandes.ennemis)) < Math.abs(k.r - milieu(bandes.joueurs)));
+    const choix = cote.length ? cote : libres;
+    if (choix.length) {
+      const k = t.choisir(choix);
+      objectif = { id: m.objectifSecondaire.id, nom: m.objectifSecondaire.nom, q: k.q, r: k.r, atteint: false };
+    }
+  }
+
   const etat = {
     version: VERSION_ETAT,
     graine: String(graine),
@@ -274,7 +300,9 @@ export function creerMission(donnees, options = {}) {
       effectifConseille: m.effectifConseille, recompense: m.recompense,
       petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null,
       bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
+      regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null,
     },
+    objectif,
     regles,
     carte,
     bandes,

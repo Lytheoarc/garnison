@@ -171,6 +171,18 @@ export class Journal {
       case 'vente':
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
         return;
+      case 'objectif-atteint':
+        this.ligne(`🎯 Objectif secondaire rempli : ${echapper(e.nom)} (${echapper(e.par)})`, 'j-fort');
+        return;
+      case 'suivant-pris':
+        this.ligne(`${ICONES.apres} ${echapper(e.nom)} part avec ${echapper(e.nomChampion ?? '')}`, 'j-discret');
+        return;
+      case 'suivant-rendu':
+        this.ligne(`${ICONES.apres} ${echapper(e.nom)} retourne à la garnison`, 'j-discret');
+        return;
+      case 'guilde':
+        this.ligne(`${ICONES.apres} Guilde : ${echapper(e.nom)} ${e.quoi === 'classe' ? 'prend la classe' : 'prend le rôle'} ${echapper(e.nouveau ?? '')}`, 'j-discret');
+        return;
       case 'evenement-ville':
         this.ligne(`${ICONES.apres} ${e.grand ? 'Grand événement de fin de saison' : 'En ville'} : ${echapper(e.nom)}`, 'j-fort');
         return;

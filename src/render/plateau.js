@@ -337,6 +337,25 @@ export class Plateau {
     for (const p of terrain.pieges ?? []) this.piege(p.q, p.r);
     for (const c of terrain.charges ?? []) this.chargeDePoudre(c.q, c.r);
 
+    // Objectif secondaire à atteindre : la case marquée, tant qu'aucun allié ne l'a rejointe.
+    if (etat.objectif && !etat.objectif.atteint) {
+      const p = this.pixel(etat.objectif.q, etat.objectif.r);
+      ctx.save();
+      ctx.strokeStyle = '#e8c35a';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, this.taille * 0.78, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#e8c35a';
+      ctx.font = `${Math.round(this.taille * 0.95)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✦', p.x, p.y + 1);
+      ctx.restore();
+    }
+
     // Portée de déplacement
     for (const [k, n] of portee) {
       const [q, r] = k.split(',').map(Number);

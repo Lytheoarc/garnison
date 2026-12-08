@@ -48,7 +48,7 @@
   },
   "types": {
     "recuperation": {
-      "nom": "Récupération",
+      "nom": "Récupération", "icone": "📦",
       "objectif": "ramener ce qui reste de valeur dans le lieu",
       "bande": "brigands",
       "ressources": {
@@ -59,7 +59,7 @@
       }
     },
     "chasse": {
-      "nom": "Chasse",
+      "nom": "Chasse", "icone": "🏹",
       "objectif": "abattre les bêtes qui rôdent autour du lieu",
       "bande": "betes-sauvages",
       "ressources": {
@@ -68,7 +68,7 @@
       }
     },
     "defense": {
-      "nom": "Défense",
+      "nom": "Défense", "icone": "🛡️",
       "objectif": "tenir le lieu face aux pillards",
       "bande": "brigands",
       "ressources": {
@@ -78,7 +78,7 @@
       }
     },
     "pillage": {
-      "nom": "Pillage",
+      "nom": "Pillage", "icone": "🔥",
       "objectif": "vider le repaire ennemi de son butin",
       "bande": "brigands",
       "ecus": 2,
@@ -124,6 +124,30 @@
     { "id": "grisefonte", "nom": "Grisefonte", "peuple": "nains" },
     { "id": "marais-lents", "nom": "Marais-Lents", "peuple": "hommes-lézards" }
   ],
+  "reglesSpeciales": {
+    "_aide": "Règles spéciales de mission (décision du 8 décembre : dès la V1). Une mission sur « chance » pour 100 en tire une, selon la saison de la mission. vue : on ne tire pas au-delà de ce nombre de mètres ; tir : modificateur pour toucher au tir ; mv : modificateur de MV pour tous les combattants. Les combats en route n'en ont pas.",
+    "chance": 40,
+    "liste": [
+      { "id": "nuit", "nom": "Combat de nuit", "icone": "🌙", "texte": "on ne voit qu'à 8 m : pas de tir au-delà", "vue": 8, "saisons": ["printemps", "ete", "automne", "hiver"], "poids": 3 },
+      { "id": "brouillard", "nom": "Brouillard", "icone": "🌫️", "texte": "on ne voit qu'à 12 m : pas de tir au-delà", "vue": 12, "saisons": ["printemps", "automne"], "poids": 2 },
+      { "id": "pluie", "nom": "Pluie battante", "icone": "🌧️", "texte": "-1 pour toucher au tir", "tir": -1, "saisons": ["printemps", "ete", "automne"], "poids": 2 },
+      { "id": "boue", "nom": "Terrain boueux", "icone": "🟫", "texte": "-1 MV pour tous les combattants", "mv": -1, "saisons": ["printemps", "automne"], "poids": 1 },
+      { "id": "sol-gele", "nom": "Sol gelé", "icone": "🧊", "texte": "-1 MV pour tous les combattants", "mv": -1, "saisons": ["hiver"], "poids": 3 }
+    ]
+  },
+  "objectifsSecondaires": {
+    "_aide": "Objectif secondaire, facultatif : un bonus contre un risque de plus (GDD). Une mission sur « chance » pour 100 en tire un parmi ceux de son type. condition : chef (le chef ennemi hors de combat), rounds (victoire en « rounds » rounds au plus), intacts (victoire sans personne hors de combat), point (un allié atteint la case marquée sur la carte). Récompense : effets de l'après-mission, plus « xp » pour chaque personnage du groupe.",
+    "chance": 75,
+    "xp": 1,
+    "liste": [
+      { "id": "chef", "nom": "Abattre le chef", "texte": "mettre le chef ennemi hors de combat", "condition": "chef", "types": ["recuperation", "chasse", "defense", "pillage"], "recompense": [ { "ecus": 20 } ] },
+      { "id": "coup-de-main", "nom": "Coup de main", "texte": "gagner en 4 rounds au plus", "condition": "rounds", "rounds": 4, "types": ["pillage", "recuperation", "chasse"], "recompense": [ { "ressource": { "V": 200 } } ] },
+      { "id": "sans-perte", "nom": "Sans perte", "texte": "gagner sans personne hors de combat", "condition": "intacts", "types": ["defense", "recuperation", "chasse"], "recompense": [ { "ecus": 15 } ] },
+      { "id": "prisonnier", "nom": "Libérer un prisonnier", "texte": "atteindre le prisonnier, marqué sur la carte", "condition": "point", "types": ["recuperation", "pillage", "defense"], "recompense": [ { "recrue": 1 } ] },
+      { "id": "cache", "nom": "Fouiller une cache", "texte": "atteindre la cache, marquée sur la carte", "condition": "point", "types": ["pillage", "recuperation", "chasse"], "recompense": [ { "objet": "vieux-plan" } ] },
+      { "id": "taniere", "nom": "Trouver la tanière", "texte": "atteindre la tanière, marquée sur la carte", "condition": "point", "types": ["chasse"], "recompense": [ { "ressource": { "V": 300 } } ] }
+    ]
+  },
   "trajet": {
     "videMin": 20,
     "videMax": 50,

@@ -148,6 +148,14 @@ export function proposerRecrues(t, d, regles, c) {
   let marquees = c.recruesMarquees ?? 0;
   c.recruesMarquees = 0;
   const pris = { prenoms: new Set(c.personnages.map((p) => p.nom)), surnoms: new Set(c.personnages.map((p) => p.surnom)) };
+  // Au premier passage en ville, la garnison offre ses premiers suivants disponibles.
+  if (!c.premiersDisponibles) {
+    c.premiersDisponibles = true;
+    for (let i = 0; i < (d.economie.garnison.disponiblesAuDepart ?? 0); i++) {
+      const recrue = creerRecrue(t, d, t.choisir(d.archetypes), pris);
+      c.personnages.push(personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null }));
+    }
+  }
   while (c.garnison.length < voulues) {
     const recrue = creerRecrue(t, d, t.choisir(d.archetypes), pris);
     const p = personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null });
@@ -163,18 +171,108 @@ export function proposerRecrues(t, d, regles, c) {
 /** Les suivants vivants d'un champion. */
 export const suivantsDe = (c, championId) => c.personnages.filter((p) => p.champion === championId && (p.etat === 'actif' || p.etat === 'captif'));
 
-/** Engage une recrue proposée comme suivant d'un champion. Rend un texte de refus, ou null. */
-export function engager(d, c, recrueId, championId) {
+/**
+ * Les suivants disponibles (décision du 8 décembre) : engagés, sans champion. Avant une mission,
+ * chaque champion y prend ses suivants et peut y rendre les siens : ils passent d'un joueur à l'autre.
+ */
+export const disponibles = (c) => c.personnages.filter((p) => p.role === 'suivant' && !p.champion && p.etat === 'actif');
+
+/** Engage une recrue proposée : elle rejoint les disponibles, ou directement un champion. Rend un refus, ou null. */
+export function engager(d, c, recrueId, championId = null) {
   const recrue = (c.garnison ?? []).find((p) => p.id === recrueId);
-  const champion = c.personnages.find((p) => p.id === championId && p.role === 'champion' && p.etat === 'actif');
+  const champion = championId ? c.personnages.find((p) => p.id === championId && p.role === 'champion' && p.etat === 'actif') : null;
   if (!recrue) return 'recrue inconnue';
-  if (!champion) return 'champion inconnu';
+  if (championId && !champion) return 'champion inconnu';
   const raison = pourquoiPasDEngager(d, c, recrue, champion);
   if (raison) return raison;
   c.stock.V -= coutRecrue(d, c, recrue);
   c.garnison = c.garnison.filter((p) => p !== recrue);
-  Object.assign(recrue, { siege: champion.siege, joueur: champion.joueur, champion: champion.id });
+  Object.assign(recrue, champion ? { siege: champion.siege, joueur: champion.joueur, champion: champion.id } : { siege: null, joueur: null, champion: null });
   c.personnages.push(recrue);
+  return null;
+}
+
+/** Un champion prend un suivant disponible (ou celui d'un champion mort). Rend un refus, ou null. */
+export function affecter(d, c, suivantId, championId) {
+  const p = c.personnages.find((k) => k.id === suivantId && k.role === 'suivant' && k.etat === 'actif');
+  const champion = c.personnages.find((k) => k.id === championId && k.role === 'champion' && k.etat === 'actif');
+  if (!p) return 'suivant inconnu';
+  if (!champion) return 'champion inconnu';
+  if (p.champion === champion.id) return `${p.nom} suit déjà ${champion.nom}`;
+  const chef = c.personnages.find((k) => k.id === p.champion && (k.etat === 'actif' || k.etat === 'captif'));
+  if (chef) return `${p.nom} suit ${chef.nom} : son joueur doit d'abord le rendre à la garnison`;
+  const max = d.economie.garnison.suivantsParChampion;
+  if (suivantsDe(c, champion.id).length >= max) return `${champion.nom} a déjà ${max} suivants`;
+  Object.assign(p, { siege: champion.siege, joueur: champion.joueur, champion: champion.id });
+  return null;
+}
+
+/** Un suivant retourne parmi les disponibles. Rend un refus, ou null. */
+export function liberer(c, suivantId) {
+  const p = c.personnages.find((k) => k.id === suivantId && k.role === 'suivant' && k.etat === 'actif');
+  if (!p) return 'suivant inconnu';
+  if (!p.champion) return `${p.nom} attend déjà à la garnison`;
+  Object.assign(p, { siege: null, joueur: null, champion: null });
+  return null;
+}
+
+// ---------- Guilde : changer de classe ou de rôle ----------
+
+const niveauGuilde = (c) => (c.ville?.endommages?.guilde ? 0 : c.ville?.batiments?.guilde ?? 0);
+
+/** Le prix d'un changement à la Guilde, en écus du joueur : au niveau 2, la classe change gratuitement une fois par saison. */
+export function prixGuilde(d, c, p, quoi) {
+  if (quoi === 'classe' && niveauGuilde(c) >= 2 && p.guildeSaison !== saisonDe(d, c.numero + 1).index) return 0;
+  return d.economie.guilde[quoi];
+}
+
+/** Les rôles de champion possibles : les classes de champion, chacune avec ses capacités. */
+export const rolesDeChampion = (d, regles) => archetypesDeChampion(d, regles);
+
+/** Pourquoi ce changement est impossible à la Guilde, ou null. `quoi` : classe ou role. */
+export function pourquoiPasGuilde(d, regles, c, p, quoi, valeur) {
+  if (!niveauGuilde(c)) return 'il faut une Guilde en état';
+  if (!p || p.etat !== 'actif') return 'personnage absent';
+  if (!p.siege) return "un suivant disponible change à la Guilde une fois qu'un champion l'a pris";
+  if (quoi === 'classe') {
+    if (!p.classe) return 'pas encore de classe : elle se choisit à la première progression';
+    if (valeur === p.classe) return "c'est déjà sa classe";
+    if (!(c.classesOuvertes ?? []).includes(valeur)) return 'classe pas encore ouverte en ville';
+  } else {
+    if (p.role !== 'champion') return 'seul un champion a un rôle';
+    if (valeur === (p.classeChampion ?? p.archetype)) return "c'est déjà son rôle";
+    if (!rolesDeChampion(d, regles).some((a) => a.id === valeur)) return 'rôle inconnu';
+  }
+  const prix = prixGuilde(d, c, p, quoi);
+  const bourse = c.bourses[p.siege] ?? 0;
+  if (bourse < prix) return `il manque ${prix - bourse} écus (${prix} demandés)`;
+  return null;
+}
+
+/**
+ * Change à la Guilde la classe d'un personnage, ou le rôle d'un champion : sa classe de champion et
+ * ses capacités, avec autant de capacités débloquées qu'avant, tirées au hasard. Rend un refus, ou null.
+ */
+export function changerALaGuilde(t, d, regles, c, persoId, quoi, valeur) {
+  const p = c.personnages.find((k) => k.id === persoId);
+  const raison = pourquoiPasGuilde(d, regles, c, p, quoi, valeur);
+  if (raison) return raison;
+  const prix = prixGuilde(d, c, p, quoi);
+  c.bourses[p.siege] -= prix;
+  if (quoi === 'classe') {
+    if (!prix) p.guildeSaison = saisonDe(d, c.numero + 1).index;
+    p.classe = valeur;
+    return null;
+  }
+  const classe = rolesDeChampion(d, regles).find((a) => a.id === valeur);
+  const avant = (p.capacites ?? []).filter((k) => k.debloquee).length;
+  Object.assign(p, { classeChampion: classe.id, metier: classe.nom });
+  p.capacites = capacitesDeDepart(regles, classe.id, false).map(({ id, debloquee }) => ({ id, debloquee }));
+  for (let i = p.capacites.filter((k) => k.debloquee).length; i < avant; i++) {
+    const verrouillees = p.capacites.filter((k) => !k.debloquee);
+    if (!verrouillees.length) break;
+    t.choisir(verrouillees).debloquee = true;
+  }
   return null;
 }
 
@@ -232,10 +330,10 @@ export function coutRecrue(d, c, recrue) {
   return Math.round((v.base + (rare ? v.rare : 0) + v.parProgression * (recrue.progressions ?? 0)) * (100 + reduction) / 100);
 }
 
-/** Pourquoi un champion ne peut pas engager cette recrue, ou null. */
-export function pourquoiPasDEngager(d, c, recrue, champion) {
+/** Pourquoi cette recrue ne peut pas être engagée (pour ce champion, s'il y en a un), ou null. */
+export function pourquoiPasDEngager(d, c, recrue, champion = null) {
   const max = d.economie.garnison.suivantsParChampion;
-  if (suivantsDe(c, champion.id).length >= max) return `${champion.nom} a déjà ${max} suivants`;
+  if (champion && suivantsDe(c, champion.id).length >= max) return `${champion.nom} a déjà ${max} suivants`;
   const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
   const places = placesDeGarnison(d, c.ville);
   if (vivants >= places) return `la garnison est pleine (${vivants} sur ${places} places ; la Caserne en ajoute)`;
@@ -244,11 +342,10 @@ export function pourquoiPasDEngager(d, c, recrue, champion) {
   return null;
 }
 
-/** Les sièges dont le champion est mort mais qui ont encore un suivant : ils peuvent en promouvoir un. */
+/** Les sièges dont le champion est mort : ils peuvent promouvoir un de leurs suivants, ou un disponible. */
 export function siegesSansChampion(c) {
-  const sieges = new Set(c.personnages.filter((p) => p.role === 'suivant' && p.etat === 'actif').map((p) => p.siege));
-  for (const p of c.personnages) if (p.role === 'champion' && (p.etat === 'actif' || p.etat === 'captif')) sieges.delete(p.siege);
-  return [...sieges].sort((a, b) => a - b);
+  const avec = new Set(c.personnages.filter((p) => p.role === 'champion' && (p.etat === 'actif' || p.etat === 'captif')).map((p) => p.siege));
+  return c.sieges.map((k) => k.numero).filter((n) => !avec.has(n)).sort((a, b) => a - b);
 }
 
 /**
@@ -256,12 +353,16 @@ export function siegesSansChampion(c) {
  * une classe de champion tirée au hasard (décision du 7 décembre, 19 h 19). Les cases de capacité
  * déjà passées sur sa nouvelle piste débloquent autant de capacités, au hasard. Rend un refus ou null.
  */
-export function promouvoir(t, d, regles, c, persoId) {
+export function promouvoir(t, d, regles, c, persoId, siege = null) {
   const p = c.personnages.find((k) => k.id === persoId);
   if (!p || p.role !== 'suivant' || p.etat !== 'actif') return 'seul un suivant présent peut être promu';
-  if (!siegesSansChampion(c).includes(p.siege)) return 'ce joueur a encore son champion';
+  // Un suivant d'un autre champion vivant ne se promeut pas ; un disponible, si, pour le siège donné.
+  const n = p.champion ? p.siege : Number(siege);
+  if (p.champion && c.personnages.some((k) => k.id === p.champion && (k.etat === 'actif' || k.etat === 'captif'))) return 'ce suivant a encore son champion';
+  if (!siegesSansChampion(c).includes(n)) return 'ce joueur a encore son champion';
   const classe = t.choisir(archetypesDeChampion(d, regles));
-  Object.assign(p, { role: 'champion', champion: null, classeChampion: classe.id, ancienMetier: p.metier, metier: classe.nom });
+  const joueur = c.sieges.find((k) => k.numero === n)?.joueur ?? p.joueur;
+  Object.assign(p, { role: 'champion', champion: null, siege: n, joueur, classeChampion: classe.id, ancienMetier: p.metier, metier: classe.nom });
   p.capacites = capacitesDeDepart(regles, classe.id, false).map(({ id, debloquee }) => ({ id, debloquee }));
   const passees = pisteDe(d, p).filter((k) => k.type === 'capacite' && k.xp <= p.xp).length;
   for (let i = 0; i < passees; i++) {
@@ -269,7 +370,7 @@ export function promouvoir(t, d, regles, c, persoId) {
     if (!verrouillees.length) break;
     t.choisir(verrouillees).debloquee = true;
   }
-  for (const k of c.personnages) if (k.siege === p.siege && k.role === 'suivant') k.champion = p.id;
+  for (const k of c.personnages) if (k.siege === p.siege && k.role === 'suivant' && k.champion) k.champion = p.id;
   return null;
 }
 

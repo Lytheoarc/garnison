@@ -103,6 +103,12 @@ export function evenementsDuRetour(t, d, c, numero, { froid = false } = {}) {
     if (e) liste.push(e);
   }
   if (froid) liste.push(instancier(t, d, c, d.evenements.ville.find((e) => e.id === d.evenements.froid), saison));
+  // Le retour se fait seul ; très rarement, il réserve un événement.
+  if (d.evenements.retour?.length && t.entre(1, 100) <= (d.evenements.chanceRetour ?? 0)) {
+    const ev = instancier(t, d, c, t.choisir(d.evenements.retour), saison);
+    ev.retour = true;
+    liste.unshift(ev);
+  }
   return liste;
 }
 
