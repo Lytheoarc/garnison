@@ -4,7 +4,7 @@
 // recrues et promouvoir un suivant (garnison), ou lire les tombes (cimetière). L'écran lit l'état et
 // envoie des actions ; les règles viennent du moteur (src/core/ville.js).
 
-import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion } from '../core/ville.js';
+import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
 import { PALETTE } from '../render/couleurs.js';
 import { htmlObjet } from './objets.js';
 import { echapper, info, infos, ICONE } from './forme.js';
@@ -98,7 +98,7 @@ function panneauQuartier(etat, donnees, quartier) {
       ${infos(e.actuel && info(ICONE.effet, echapper(b[`effet${e.actuel}`]), "Ce qu'il fait aujourd'hui"), e.effet && info(e.prochain === 1 ? '🔨' : ICONE.suite, `${e.prochain === 1 ? 'construit' : 'au niveau 2'} : ${echapper(e.effet)}`))}
       ${etatTexte ? `<p class="detail">${echapper(etatTexte)}</p>` : ''}${geste ? `<div class="gestes">${geste}</div>` : ''}</li>`;
   }).join('');
-  return `<section><h3>${echapper(quartier)}</h3><ul class="batiments">${lignes || '<li class="discret">Aucun bâtiment de la V1 ici.</li>'}</ul></section>${quartier === 'Conseil' ? panneauGuilde(etat, donnees) : ''}`;
+  return `<section><h3>${echapper(quartier)}</h3><ul class="batiments">${lignes || '<li class="discret">Aucun bâtiment de la V1 ici.</li>'}</ul></section>${quartier === 'Conseil' ? panneauGuilde(etat, donnees) : ''}${batimentsV1(donnees).some((b) => b.quartier === quartier && b.id === 'marche') ? panneauTroc(etat, donnees) : ''}${batimentsV1(donnees).some((b) => b.quartier === quartier && b.id === 'chapelle') ? panneauBenediction(etat, donnees) : ''}`;
 }
 
 const STATS = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'INI', 'ATT', 'SF'];
@@ -164,6 +164,36 @@ function panneauGarnison(etat, donnees) {
     <section><h3>À recruter · ${(c.garnison ?? []).length}</h3>
     <p class="discret">Une recrue engagée rejoint les disponibles ; un champion la prend ensuite dans son groupe.</p>
     ${recrues ? `<ul class="cartes-perso">${recrues}</ul>` : '<p class="discret">Personne ne se présente.</p>'}</section>`;
+}
+
+/** Le troc du Marché : une ressource contre une autre, au taux du Marché. */
+function panneauTroc(etat, donnees) {
+  const c = etat.campagne;
+  const taux = tauxDeTroc(donnees, c.ville);
+  if (!taux) return '';
+  const lot = donnees.economie.lotDeTroc ?? 100;
+  const options = (choisie) => Object.entries(donnees.economie.ressources).filter(([k]) => 'BPFV'.includes(k)).map(([k, n]) => `<option value="${k}"${k === choisie ? ' selected' : ''}>${n}</option>`).join('');
+  return `<section><h3>⚖️ Troc</h3>
+    <p class="discret">Le Marché échange ${taux[0] * lot} d'une ressource contre ${taux[1] * lot} d'une autre, autant de fois qu'il faut.</p>
+    <div class="gestes"><label>Donner <select id="troc-donne">${options('B')}</select></label> <label>contre <select id="troc-recoit">${options('V')}</select></label>
+      <button type="button" class="secondaire mini-texte" ${action({ type: 'troquer', fois: 1 })} data-avec="troc-donne" data-cle="donne" data-avec2="troc-recoit" data-cle2="recoit">Échanger ${taux[0] * lot} contre ${taux[1] * lot}</button></div></section>`;
+}
+
+/** La bénédiction de la Chapelle : +1 SF pour la prochaine mission ; au Temple, une relance de blessure grave. */
+function panneauBenediction(etat, donnees) {
+  const c = etat.campagne;
+  const prix = sommeCode(donnees, c.ville, 'benediction');
+  if (!prix) return '';
+  const temple = aCode(donnees, c.ville, 'benedictionRelance');
+  const gens = c.personnages.filter((p) => p.etat === 'actif' && p.siege != null).sort((a, b) => a.siege - b.siege);
+  const lignes = gens.map((p) => {
+    const deja = (p.temporaires ?? []).some((k) => k.benediction);
+    const bourse = c.bourses[p.siege] ?? 0;
+    return `<li><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> <strong>${echapper(p.nom)}</strong> <span class="discret">${echapper(p.metier)}</span> ${deja ? '<span class="discret">béni pour la prochaine mission</span>' : bouton({ type: 'benir', perso: p.id }, `Bénir · ${prix} écus`, { raison: bourse < prix ? `il manque ${prix - bourse} écus` : null })}</li>`;
+  }).join('');
+  return `<section><h3>🕯️ Bénédiction</h3>
+    <p class="discret">${Object.entries(donnees.economie.benediction.effets).map(([k, n]) => `${n > 0 ? '+' : ''}${n} ${k}`).join(', ')} pour la prochaine mission${temple ? ', et une relance de blessure grave (sauf la mort), le meilleur jet compte' : ''} ; son joueur paie en écus.</p>
+    <ul>${lignes}</ul></section>`;
 }
 
 /** La Guilde (Conseil) : changer la classe d'un personnage ou le rôle d'un champion, en écus. */

@@ -3,8 +3,6 @@
 // Depuis l'étape 4, une partie est un combat de mission (voir combat.js et mission.js).
 
 import { Tirage } from './des.js';
-import { surCarte } from './requetes.js';
-import { distance } from './hex.js';
 import { appliquerCombat, VERSION_ETAT } from './combat.js';
 import { creerMission } from './mission.js';
 import { entrerApresMission, appliquerApres } from './apres-mission.js';
@@ -35,18 +33,7 @@ export function appliquer(etat, action, donnees = null) {
   if (action.type === 'console' && ['ressources', 'ecus'].includes(action.commande)) return donsDEssai(etat, action);
   if (etat.mode === 'apres') return appliquerApres(etat, action, donnees);
   if (etat.mode === 'carte' || action.type === 'reprendre-trajet') return appliquerMonde(etat, action, donnees);
-  return objectifAtteint(appliquerCombat(etat, action), etat);
-}
-
-/** Objectif secondaire à atteindre : dès qu'un allié se tient sur la case marquée ou à côté, il est rempli. */
-function objectifAtteint(r, avant) {
-  const s = r.etat;
-  const o = s.objectif;
-  if (s === avant || !o || o.atteint) return r;
-  const qui = s.combattants.find((u) => u.camp === 'joueurs' && surCarte(u) && distance(u, o) <= 1);
-  if (!qui) return r;
-  s.objectif = { ...o, atteint: true, par: qui.id };
-  return { etat: s, evenements: [...r.evenements, { type: 'objectif-atteint', nom: o.nom, par: qui.nom }] };
+  return appliquerCombat(etat, action);
 }
 
 /** Console d'essai : des ressources pour la ville, ou des écus pour chaque joueur. */

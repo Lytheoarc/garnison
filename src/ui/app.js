@@ -389,7 +389,9 @@ function afficherBandeau(etat) {
   $('mission').textContent = etat.mode === 'carte'
     ? (etat.campagne.voyage ? `${etat.campagne.voyage.mission.nom} · en route · mission ${etat.campagne.numero}` : 'Carte du monde')
     : `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}${etat.mission.regle ? ` · ${etat.mission.regle.icone ?? ''} ${etat.mission.regle.nom}` : ''}${etat.mission.objectifSecondaire ? ` · 🎯 ${etat.mission.objectifSecondaire.nom}${etat.objectif?.atteint ? ' ✓' : ''}` : ''}`;
-  $('mission').title = [etat.mode !== 'carte' && etat.mission.regle ? `Règle spéciale : ${etat.mission.regle.nom}, ${etat.mission.regle.texte}` : '', etat.mode !== 'carte' && etat.mission.objectifSecondaire ? `Objectif secondaire (facultatif) : ${etat.mission.objectifSecondaire.texte}` : ''].filter(Boolean).join('\n');
+  // L'objectif principal en tête : il reste visible quand la ligne est coupée.
+  if (etat.mode !== 'carte' && etat.but) $('mission').textContent = `${texteBut(etat)} · ${$('mission').textContent}`;
+  $('mission').title = [etat.mode !== 'carte' && etat.but ? `Objectif : ${etat.but.texte}` : '', etat.mode !== 'carte' && etat.mission.regle ? `Règle spéciale : ${etat.mission.regle.nom}, ${etat.mission.regle.texte}` : '', etat.mode !== 'carte' && etat.mission.objectifSecondaire ? `Objectif secondaire (facultatif) : ${etat.mission.objectifSecondaire.texte}` : ''].filter(Boolean).join('\n');
   // Hors d'un combat en cours (après-mission, carte du monde), il n'y a pas de phase à passer.
   const aMoi = (etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'joueurs' && !etat.prets[MOI];
   const pret = $('pret');
@@ -752,11 +754,22 @@ function afficherMonde(etat) {
   ecran.scrollTop = haut;
 }
 
+/** L'objectif principal de la mission et où il en est. */
+function texteBut(etat) {
+  const b = etat.but;
+  const objets = etat.objets ?? [];
+  if (b.type === 'caisses') return `📦 caisses rentrées ${objets.filter((k) => k.etat === 'rentre').length}/${objets.length}`;
+  if (b.type === 'coffres') return `💰 coffres pillés ${objets.filter((k) => k.etat === 'pille').length}/${objets.length}`;
+  if (b.type === 'proie') return '🏹 abattre la bête cerclée de rouge';
+  if (b.type === 'tenir') return `🛡️ tenir jusqu'au round ${etat.mission.roundsMax ?? etat.regles.combat.roundsMax}`;
+  return '';
+}
+
 /** Le bouton de fin de combat : reprendre la route après un combat en route gagné, sinon l'après-mission. */
 function boutonFin(etat) {
   const i = etat.issue;
   if (!etat.campagne) return '<button type="button" id="rejouer">Nouvelle mission</button>';
-  if (etat.mission.petit && i.victoire && personneDebout(etat)) return '<button type="button" id="reprendre-trajet">Reprendre la route</button>';
+  if (etat.mission.duel || (etat.mission.petit && i.victoire && personneDebout(etat))) return '<button type="button" id="reprendre-trajet">Reprendre la route</button>';
   const texte = !etat.mission.petit ? 'Après la mission : blessures, expérience, butin' : `${i.victoire ? 'Plus personne debout' : 'Combat perdu'} : rentrer en ville (blessures, expérience, butin)`;
   return `<button type="button" id="vers-apres">${texte}</button>`;
 }
@@ -909,6 +922,7 @@ $('apres').addEventListener('click', (evenement) => {
   const a = JSON.parse(bouton.dataset.action);
   // Un bouton lié à une liste (Guilde) : la valeur choisie part avec l'action.
   if (bouton.dataset.avec) a[bouton.dataset.cle] = document.getElementById(bouton.dataset.avec)?.value ?? null;
+  if (bouton.dataset.avec2) a[bouton.dataset.cle2] = document.getElementById(bouton.dataset.avec2)?.value ?? null;
   if (a.type === 'terminer') ongletApres = null; // on passe au joueur suivant
   session.envoyer({ ...a, joueur: MOI });
 });

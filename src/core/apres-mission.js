@@ -20,8 +20,10 @@ import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
+import { sommeCode, aCode, troquer, benir, prixEnVille, qualiteEnVente, familiersEnVente } from './ville.js';
 import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
 import { objectifRempli } from './monde.js';
+import { partDeRecompense } from './objectifs.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
@@ -165,7 +167,11 @@ function appliquerEffets(x, effets, ctx) {
       ligne(ctx.notes, `${n} écus`);
     }
     if (e.ressource) {
-      for (const [k, v] of Object.entries(e.ressource)) {
+      // Le Puits réduit les pertes des incendies, maladies et crues (code pertes).
+      const reduction = e.pertes ? sommeCode(d, c.ville, 'pertes') : 0;
+      for (const [k, brut] of Object.entries(e.ressource)) {
+        const v = brut < 0 && reduction ? Math.round((brut * (100 + reduction)) / 1000) * 10 : brut;
+        if (v !== brut) ligne(ctx.notes, `le Puits limite la perte : ${v} au lieu de ${brut}`);
         const avant = c.stock[k] ?? 0;
         c.stock[k] = Math.max(0, avant + v);
         ligne(ctx.notes, `${v > 0 ? '+' : ''}${v} ${NOMS_RESSOURCES[k]}${avant + v < 0 ? ` (il n'y en avait que ${avant})` : ''}`);
@@ -330,8 +336,20 @@ function blessureGrave(x, p, { entre = null, sauf = [] } = {}) {
     if ((!entre || (v >= entre[0] && v <= entre[1])) && !sauf.includes(l.id)) break;
     v = x.t.d66();
   }
-  const l = ligneD66(x.d, v);
-  const res = { d66: v, id: l.id, nom: l.nom, texte: l.texte, notes: [] };
+  let l = ligneD66(x.d, v);
+  const notes = [];
+  // Bénédiction du Temple : un second jet, sauf sur la mort, et on garde le meilleur.
+  const benie = !entre && (p.temporaires ?? []).find((k) => k.relance);
+  if (benie && l.id !== 'mort') {
+    const v2 = x.t.d66();
+    benie.relance = false;
+    notes.push(`bénédiction du Temple : relance ${v2}${v2 > v ? ', gardée' : ', le premier jet reste'}`);
+    if (v2 > v) {
+      v = v2;
+      l = ligneD66(x.d, v);
+    }
+  }
+  const res = { d66: v, id: l.id, nom: l.nom, texte: l.texte, notes };
   appliquerEffets(x, l.effets, { perso: p, notes: res.notes, origine: l.nom, titre: `${p.nom} : ${l.nom}` });
   return res;
 }
@@ -492,6 +510,8 @@ function explorer(x) {
   // Automne : un lot de plus en mission de chasse.
   const automne = saisonDe(d, c.numero).def.lotsEnChasse ?? 0;
   if (automne && s.mission.typeId === 'chasse') a.exploration.lotsEnPlus += automne;
+  // La Cabane de chasseur : un lot de plus en mission de chasse.
+  if (s.mission.typeId === 'chasse') a.exploration.lotsEnPlus += sommeCode(d, c.ville, 'lotsChasse');
   // Mule : un lot de plus après une victoire.
   if (a.victoire) {
     for (const p of debout) {
@@ -532,6 +552,11 @@ export function entrerApresMission(etat, donnees) {
   const { s, d, c } = x;
   const victoire = Boolean(s.issue.victoire);
   const participants = s.combattants.filter((u) => u.camp === 'joueurs' && u.role !== 'invocation' && perso(x, u.id)).map((u) => u.id);
+  // Remèdes et antidotes utilisés pendant le combat : ils quittent l'équipement.
+  for (const u of s.combattants.filter((k) => k.camp === 'joueurs' && k.consommes?.length)) {
+    const q = perso(x, u.id);
+    for (const id of u.consommes) if (q?.equipement.includes(id)) q.equipement.splice(q.equipement.indexOf(id), 1);
+  }
   // Le trajet : ceux qui sont tombés en route tirent aussi leur blessure grave ; ennemis abattus,
   // expérience, écus et objets trouvés en route s'ajoutent à ceux de la mission.
   const voyage = c.voyage ?? null;
@@ -558,7 +583,10 @@ export function entrerApresMission(etat, donnees) {
   a.butin.ecus = (s.issue.butin ?? 0) + (s.issue.prime ?? 0) + (voyage?.butin ?? 0);
   for (const id of voyage?.objets ?? []) a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: 'trouvé en route', attribue: null });
   a.xpEnRoute = { ...(voyage?.xp ?? {}) };
-  a.ressourcesMission = victoire ? { ...(s.mission.recompense?.ressources ?? {}) } : {};
+  // La récompense en ressources : toute en cas de victoire ; sinon la part des caisses rentrées ou
+  // des coffres pillés ; double si le camp a été pillé assez tôt.
+  const part = partDeRecompense(s, victoire);
+  a.ressourcesMission = Object.fromEntries(Object.entries(s.mission.recompense?.ressources ?? {}).map(([k, n]) => [k, Math.round((n * part) / 10) * 10]).filter(([, n]) => n > 0));
   c.voyage = null;
 
   // Les blessures temporaires qui ont servi pendant cette mission s'usent d'une mission.
@@ -640,6 +668,11 @@ export function entrerApresMission(etat, donnees) {
       c.recrues = (c.recrues ?? 0) + c.recruesSaisonSuivante;
       a.nouvelles.push(`Les enfants nés au printemps ont grandi : ${c.recruesSaisonSuivante} recrue${c.recruesSaisonSuivante > 1 ? 's' : ''} de plus`);
       c.recruesSaisonSuivante = 0;
+    }
+    const reliques = sommeCode(d, c.ville, 'relique');
+    if (reliques) {
+      c.stock.R = (c.stock.R ?? 0) + reliques;
+      a.nouvelles.push(`Le Temple reçoit ${reliques} Relique${reliques > 1 ? 's' : ''} pour la saison`);
     }
     if (suivante.id === 'printemps') {
       const rouverts = rouvrirAuPrintemps(d, c);
@@ -808,6 +841,13 @@ export function appliquerApres(etat, action, donnees) {
     case 'attribuer': return attribuer(etat, action, donnees);
     case 'acheter': return acheter(etat, action, donnees);
     case 'vendre': return vendre(etat, action, donnees);
+    case 'acheter-familier': return acheterFamilier(etat, action, donnees);
+    case 'troquer': return enVille(etat, action, donnees, (x) => troquer(donnees, x.c, action.donne, action.recoit, action.fois), { type: 'troc', donne: action.donne, recoit: action.recoit });
+    case 'benir': {
+      const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+      if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton personnage");
+      return enVille(etat, action, donnees, (x) => benir(donnees, x.c, action.perso), { type: 'benediction', nom: p?.nom });
+    }
     case 'prendre': return prendre(etat, action, donnees);
     case 'promouvoir': {
       const p = etat.campagne.personnages.find((k) => k.id === action.perso);
@@ -1062,7 +1102,9 @@ function acheter(etat, action, donnees) {
   }
   const x = ouvrir(etat, donnees);
   const q = perso(x, p.id);
-  let prix = offre?.prix ?? o.prix;
+  const qualite = Boolean(action.qualite) && !offre;
+  if (qualite && !qualiteEnVente(donnees, etat.campagne, o)) return refus(etat, 'arme de qualité : il faut la Forge niveau 2');
+  let prix = offre?.prix ?? prixEnVille(donnees, etat.campagne, o, { qualite });
   const notes = [];
   // Marchandage : -2D6 écus sur un objet, une fois par après-mission.
   const marchandage = atoutsDe(q, tablesAtouts(donnees)).atouts.marchandage;
@@ -1075,11 +1117,31 @@ function acheter(etat, action, donnees) {
   if ((x.c.bourses[q.siege] ?? 0) < prix) return refus(etat, `pas assez d'écus : ${prix} pour ${x.c.bourses[q.siege] ?? 0}`);
   x.c.bourses[q.siege] -= prix;
   q.equipement.push(o.id);
+  if (qualite) q.qualite = [...(q.qualite ?? []), o.id];
   if (offre) x.a.marche.offres = x.a.marche.offres.filter((k) => k.id !== offre.id);
   x.a.echanges.push({ type: 'achat', perso: q.id, objet: o.id, prix });
-  x.ev.push({ type: 'achat', perso: q.id, objet: o.id, nom: o.nom, prix, notes });
+  x.ev.push({ type: 'achat', perso: q.id, objet: o.id, nom: qualite ? `${o.nom} de qualité` : o.nom, prix, notes });
   return fermer(x);
 }
+
+/** Acheter un familier vendu en ville (chien de chasse de la Cabane, niveau 2). */
+function acheterFamilier(etat, action, donnees) {
+  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
+  if (!vivant(p)) return refus(etat, 'personnage inconnu');
+  const ferme = marcheOuvert(etat, action, p);
+  if (ferme) return refus(etat, ferme);
+  const vente = familiersEnVente(donnees, etat.campagne).find((k) => k.id === action.familier);
+  if (!vente) return refus(etat, "ce familier n'est pas en vente");
+  if (p.familier) return refus(etat, `${p.nom} a déjà un familier`);
+  if ((etat.campagne.bourses[p.siege] ?? 0) < vente.prix) return refus(etat, `pas assez d'écus : ${vente.prix}`);
+  const x = ouvrir(etat, donnees);
+  const q = perso(x, p.id);
+  x.c.bourses[q.siege] -= vente.prix;
+  q.familier = vente.id;
+  x.ev.push({ type: 'achat', perso: q.id, objet: vente.id, nom: vente.nom, prix: vente.prix, notes: [] });
+  return fermer(x);
+}
+
 
 /** Prendre un objet laissé à la réserve de la ville, sans payer. */
 function prendre(etat, action, donnees) {
@@ -1149,6 +1211,7 @@ export function actionParDefaut(etat) {
   if (etat.mode === 'carte') return actionParDefautMonde(etat);
   if (etat.mode !== 'apres') {
     if (!etat.issue || !etat.campagne) return null;
+    if (etat.mission?.duel) return { type: 'reprendre-trajet' };
     return etat.mission?.petit && etat.issue.victoire && personneDebout(etat) ? { type: 'reprendre-trajet' } : { type: 'apres-mission' };
   }
   const a = etat.apres;

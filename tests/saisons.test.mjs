@@ -17,22 +17,19 @@ const faire = (etat, action) => {
 
 test('une saison de 3 missions : événements au retour, grand événement, chronique ; hiver, dégâts et réparation', () => {
   // Trois missions de suite, jusqu'à la ville de la troisième.
-  let e = creerPartie(donnees, { graine: 'saison-1', champions: 2, suivants: 1 });
-  const retours = [];
-  for (let n = 1; n <= 3; n++) {
-    if (n > 1) e = jusquAuCombat(faire(e, { type: 'mission-suivante' }), faire, actionParDefaut, jouerJusquALaFin);
+  // Un combat en route perdu ramène aussi le groupe en ville : on avance jusqu'à la ville d'après la 3e mission.
+  let e = faire(jouerJusquALaFin(creerPartie(donnees, { graine: 'saison-1', champions: 2, suivants: 1 })).etat, { type: 'apres-mission' });
+  while (e.apres.etape !== 'ville') e = faire(e, actionParDefaut(e));
+  while (e.campagne.numero < 3) {
+    e = jusquAuCombat(faire(e, { type: 'mission-suivante' }), faire, actionParDefaut, jouerJusquALaFin);
     e = faire(jouerJusquALaFin(e).etat, { type: 'apres-mission' });
-    retours.push(e.apres);
     while (e.apres.etape !== 'ville') e = faire(e, actionParDefaut(e));
   }
-  assert.ok(retours[2].evenements[0]?.grand, 'le retour de la 3e mission porte le grand événement');
-  assert.ok(!retours[0].evenements.some((k) => k.grand) && !retours[1].evenements.some((k) => k.grand));
-  assert.equal(retours[2].saison?.debut, 'Été, an 1');
-  assert.equal(saisonDe(donnees, e.campagne.numero + 1).id, 'ete');
   assert.ok(e.apres.choix.every((k) => k.resolu != null), 'les choix des événements sont faits au partage');
   const printemps = e.campagne.chronique.saisons.find((k) => k.titre === 'Printemps, an 1');
-  assert.ok(printemps.lignes.filter((l) => l.startsWith('Mission')).length === 3, 'la chronique garde les 3 missions');
-  assert.ok(printemps.lignes.some((l) => l.startsWith('Grand événement')));
+  assert.equal(printemps.lignes.filter((l) => l.startsWith('Mission')).length, 3, 'la chronique garde les 3 missions du printemps');
+  assert.equal(printemps.lignes.filter((l) => l.startsWith('Grand événement')).length, 1, 'un seul grand événement, au retour de la 3e mission');
+  assert.ok(e.campagne.chronique.saisons.some((k) => k.titre === 'Été, an 1'), "l'été commence");
 
   // L'hiver brûle 300 Bois par mission ; à 0, le froid entre en ville.
   const c = structuredClone(e.campagne);

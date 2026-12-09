@@ -8,7 +8,7 @@ import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
 import { info, ICONE } from './forme.js';
 import { htmlObjet, nomObjet } from './objets.js';
-import { catalogue, verrouMarchandise, siegesSansChampion } from '../core/ville.js';
+import { catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, qualiteEnVente, familiersEnVente } from '../core/ville.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
@@ -146,11 +146,15 @@ function sectionMarche(etat, donnees, siege) {
   const bouton = (modele, prix, texte = 'Acheter') => `<button type="button" class="secondaire mini-texte" data-achat="${echapper(JSON.stringify(modele))}" ${ferme || !vivants.length || prix > bourse ? 'disabled' : ''} title="${prix > bourse ? `Il manque ${prix - bourse} écus` : ''}">${texte}${prix ? ` · ${prix} écus` : ''}</button>`;
   const offres = a.marche.offres.map((o) => `<li>${htmlObjet(donnees, o.objet)} <span class="discret">(${echapper(o.origine)})</span> ${bouton({ type: 'acheter', offre: o.id }, o.prix)}</li>`).join('');
   const ligne = (o) => {
+    const prix = prixEnVille(donnees, c, o);
     const verrou = verrouMarchandise(donnees, c, o);
-    if (verrou) return `<li class="verrou">${htmlObjet(donnees, o.id)} · ${o.prix} écus <span class="detail">${echapper(verrou)}</span></li>`;
+    if (verrou) return `<li class="verrou">${htmlObjet(donnees, o.id)} · ${prix} écus <span class="detail">${echapper(verrou)}</span></li>`;
     const rarete = typeof o.rarete === 'number' ? ` <span class="rarete">${String(o.vendu_par).endsWith(':2') ? 'très rare' : 'rare'}</span>` : '';
-    return `<li>${htmlObjet(donnees, o.id)}${rarete} ${bouton({ type: 'acheter', objet: o.id }, o.prix)}</li>`;
+    // Forge niveau 2 : la même arme, de qualité (+1 pour toucher), au double du prix.
+    const qualite = qualiteEnVente(donnees, c, o) ? ` ${bouton({ type: 'acheter', objet: o.id, qualite: true }, prixEnVille(donnees, c, o, { qualite: true }), 'De qualité')}` : '';
+    return `<li>${htmlObjet(donnees, o.id)}${rarete}${prix < o.prix ? ' <span class="rarete">remise</span>' : ''} ${bouton({ type: 'acheter', objet: o.id }, prix)}${qualite}</li>`;
   };
+  const familiers = familiersEnVente(donnees, c).map((f) => `<li>${echapper(f.nom)} <span class="discret">(familier)</span> ${bouton({ type: 'acheter-familier', familier: f.id }, f.prix)}</li>`).join('');
   const tout = catalogue(donnees);
   const rayons = RAYONS.map(([titre, garde]) => `<div class="rayon"><h4>${titre}</h4><ul>${tout.filter(garde).map(ligne).join('')}</ul></div>`).join('');
   const reserve = c.reserve.map((id) => `<li>${htmlObjet(donnees, id)} ${bouton({ type: 'prendre', objet: id }, 0, 'Prendre')}</li>`).join('');
@@ -163,6 +167,7 @@ function sectionMarche(etat, donnees, siege) {
     <p><span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(siege)}"></span> Joueur ${siege} : <strong>${bourse}</strong> écus</span> · ${pour}</p>
     ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : ''}
     <div class="rayons">${rayons}</div>
+    ${familiers ? `<h4>Familiers en vente</h4><ul>${familiers}</ul>` : ''}
     ${reserve ? `<h4>Réserve de la ville <span class="discret">(gratuit)</span></h4><ul>${reserve}</ul>` : ''}
     <h4>Vendre (moitié prix)</h4><ul class="ventes">${ventes}</ul>
   </section>`;

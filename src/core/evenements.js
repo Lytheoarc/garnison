@@ -5,7 +5,7 @@
 // par l'interprète de l'après-mission, qui confie ici ceux qui touchent la ville.
 
 import { saisonDe, bandeRecurrente } from './saisons.js';
-import { batimentsEnBois, endommager } from './ville.js';
+import { batimentsEnBois, endommager, aCode, sommeCode } from './ville.js';
 import { offreSpeciale } from './monde.js';
 
 const NOMS = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
@@ -77,13 +77,29 @@ function tirerVille(t, d, c, saison) {
   const candidats = cfg.ville.filter((e) => !e.special && e.v1 !== 'non' && (e.saison === 'toutes' || e.saison === saison.id) && !recents.includes(e.id) && remplie(d, c, e.exige, saison));
   if (!candidats.length) return null;
   // L'hiver, les routes enneigées rendent les attaques deux fois moins fréquentes.
-  const ev = pondere(t, candidats, candidats.map((e) => (e.poids ?? 1) * (e.attaque ? saison.def.poidsAttaque ?? 1 : 1)));
+  const poids = (liste) => liste.map((e) => (e.poids ?? 1) * (e.attaque ? saison.def.poidsAttaque ?? 1 : 1));
+  let ev = pondere(t, candidats, poids(candidats));
+  let note = null;
+  // Hôtel de ville (niveau 2) : une fois par saison, un événement fâcheux est relancé.
+  if (ev.negatif && aCode(d, c.ville, 'relanceEvenement') && c.relanceSaison !== saison.index) {
+    const autres = candidats.filter((e) => e !== ev);
+    if (autres.length) {
+      c.relanceSaison = saison.index;
+      note = `l'Hôtel de ville détourne « ${ev.nom} » (relancé)`;
+      ev = pondere(t, autres, poids(autres));
+    }
+  }
   c.evenementsRecents = [...recents, ev.id].slice(-cfg.sansRepetition);
-  return instancier(t, d, c, ev, saison);
+  const inst = instancier(t, d, c, ev, saison);
+  if (note) inst.notes.push(note);
+  return inst;
 }
 
 function tirerGrand(t, d, c, saison) {
-  const candidats = d.evenements.grands.filter((e) => e.v1 !== 'non' && remplie(d, c, e.exige, saison));
+  const possibles = d.evenements.grands.filter((e) => e.v1 !== 'non' && remplie(d, c, e.exige, saison));
+  // Celui de la saison qui finit d'abord, sinon n'importe lequel qui convient.
+  const deSaison = possibles.filter((e) => (e.saison ?? 'toutes') === saison.id || e.saison === 'toutes');
+  const candidats = deSaison.length ? deSaison : possibles;
   if (!candidats.length) return null;
   return instancier(t, d, c, pondere(t, candidats, candidats.map((e) => e.poids ?? 1)), saison, true);
 }
@@ -178,7 +194,8 @@ export function effetDeVille(x, e, ctx) {
   if (e.pertePart) {
     const [k, v] = Object.entries(c.stock).filter(([r]) => r !== 'R').sort((a, b) => b[1] - a[1])[0] ?? [];
     if (k && v > 0) {
-      const perte = Math.round((v * e.pertePart) / 1000) * 10;
+      const reduction = e.pertes ? sommeCode(d, c.ville, 'pertes') : 0;
+      const perte = Math.round((v * e.pertePart * (100 + reduction)) / 100000) * 10;
       c.stock[k] -= perte;
       notes.push(`-${perte} ${NOMS[k]}`);
     }

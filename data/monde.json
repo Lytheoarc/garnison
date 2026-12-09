@@ -48,8 +48,14 @@
   },
   "types": {
     "recuperation": {
-      "nom": "Récupération", "icone": "📦",
-      "objectif": "ramener ce qui reste de valeur dans le lieu",
+      "nom": "Récupération",
+      "icone": "📦",
+      "objectif": "ramener les caisses dans votre zone de départ (un porteur perd 2 m)",
+      "but": {
+        "type": "caisses",
+        "nombre": [2, 3],
+        "malusMV": 2
+      },
       "bande": "brigands",
       "ressources": {
         "B": 1,
@@ -59,8 +65,12 @@
       }
     },
     "chasse": {
-      "nom": "Chasse", "icone": "🏹",
-      "objectif": "abattre les bêtes qui rôdent autour du lieu",
+      "nom": "Chasse",
+      "icone": "🏹",
+      "objectif": "abattre la bête marquée : blessée, elle fuit vers le bord le plus proche",
+      "but": {
+        "type": "proie"
+      },
       "bande": "betes-sauvages",
       "ressources": {
         "V": 2,
@@ -68,8 +78,12 @@
       }
     },
     "defense": {
-      "nom": "Défense", "icone": "🛡️",
-      "objectif": "tenir le lieu face aux pillards",
+      "nom": "Défense",
+      "icone": "🛡️",
+      "objectif": "tenir jusqu'au dernier round : l'ennemi arrive par deux bords",
+      "but": {
+        "type": "tenir"
+      },
       "bande": "brigands",
       "ressources": {
         "B": 1,
@@ -78,8 +92,15 @@
       }
     },
     "pillage": {
-      "nom": "Pillage", "icone": "🔥",
-      "objectif": "vider le repaire ennemi de son butin",
+      "nom": "Pillage",
+      "icone": "🔥",
+      "objectif": "piller les coffres du camp ennemi (butin doublé si tout est pillé avant le 5e round)",
+      "but": {
+        "type": "coffres",
+        "nombre": [3, 4],
+        "ecusParCoffre": 8,
+        "roundsPourDoubler": 4
+      },
       "bande": "brigands",
       "ecus": 2,
       "ressources": {
@@ -88,7 +109,7 @@
         "B": 0.5
       }
     },
-    "_aide": "Les 4 types de la V1. Pour l'instant, chaque mission garde l'objectif « vaincre l'ennemi » (décision du 7 décembre) ; le type change les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
+    "_aide": "Les 4 types de la V1 et leur objectif principal (9 décembre) : caisses à ramener (récupération), proie à abattre (chasse), lieu à tenir (défense, l'ennemi par deux bords), coffres à piller (pillage). Mettre l'ennemi en déroute gagne toujours la mission. Le type change aussi les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
   },
   "difficulte": {
     "_aideSaisons": "La menace monte de parSaisonPassee (5 %) par saison écoulée depuis le début de la campagne (proposition du 7 décembre, étape 11 bis).",
@@ -100,39 +121,81 @@
     },
     "valeurChampion": 1.5,
     "valeurSuivant": 1,
-    "facteurParAnneau": [
-      1,
-      1.25,
-      1.5,
-      1.8
-    ],
-    "ecusParAnneau": [
-      20,
-      30,
-      40,
-      55
-    ],
+    "facteurParAnneau": [1, 1.25, 1.5, 1.8],
+    "ecusParAnneau": [20, 30, 40, 55],
     "_aide": "Budget de menace d'une mission : la base de la mission 1, multipliée par le facteur de son anneau. La récompense en ressources est tirée dans la fourchette de l'anneau (economie.json, missions.recompenseParAnneau), répartie selon le type."
   },
   "defense": {
     "_aide": "Mission de défense de la ville (événements Attaque, Représailles, cavaliers du margrave) : pas de trajet, carte de travail empruntée à un lieu en attendant la carte de la ville et ses défenses (session des objectifs de mission). L'anneau de difficulté suit le niveau de la ville (offres.anneauMaxParNiveau).",
-    "carte": "village-pille",
+    "carte": "ville",
     "type": "defense"
   },
   "nations": [
-    { "id": "hohenbrand", "nom": "Hohenbrand", "peuple": "humains" },
-    { "id": "grisefonte", "nom": "Grisefonte", "peuple": "nains" },
-    { "id": "marais-lents", "nom": "Marais-Lents", "peuple": "hommes-lézards" }
+    {
+      "id": "hohenbrand",
+      "nom": "Hohenbrand",
+      "peuple": "humains"
+    },
+    {
+      "id": "grisefonte",
+      "nom": "Grisefonte",
+      "peuple": "nains"
+    },
+    {
+      "id": "marais-lents",
+      "nom": "Marais-Lents",
+      "peuple": "hommes-lézards"
+    }
   ],
   "reglesSpeciales": {
     "_aide": "Règles spéciales de mission (décision du 8 décembre : dès la V1). Une mission sur « chance » pour 100 en tire une, selon la saison de la mission. vue : on ne tire pas au-delà de ce nombre de mètres ; tir : modificateur pour toucher au tir ; mv : modificateur de MV pour tous les combattants. Les combats en route n'en ont pas.",
     "chance": 40,
     "liste": [
-      { "id": "nuit", "nom": "Combat de nuit", "icone": "🌙", "texte": "on ne voit qu'à 8 m : pas de tir au-delà", "vue": 8, "saisons": ["printemps", "ete", "automne", "hiver"], "poids": 3 },
-      { "id": "brouillard", "nom": "Brouillard", "icone": "🌫️", "texte": "on ne voit qu'à 12 m : pas de tir au-delà", "vue": 12, "saisons": ["printemps", "automne"], "poids": 2 },
-      { "id": "pluie", "nom": "Pluie battante", "icone": "🌧️", "texte": "-1 pour toucher au tir", "tir": -1, "saisons": ["printemps", "ete", "automne"], "poids": 2 },
-      { "id": "boue", "nom": "Terrain boueux", "icone": "🟫", "texte": "-1 MV pour tous les combattants", "mv": -1, "saisons": ["printemps", "automne"], "poids": 1 },
-      { "id": "sol-gele", "nom": "Sol gelé", "icone": "🧊", "texte": "-1 MV pour tous les combattants", "mv": -1, "saisons": ["hiver"], "poids": 3 }
+      {
+        "id": "nuit",
+        "nom": "Combat de nuit",
+        "icone": "🌙",
+        "texte": "on ne voit qu'à 8 m : pas de tir au-delà",
+        "vue": 8,
+        "saisons": ["printemps", "ete", "automne", "hiver"],
+        "poids": 3
+      },
+      {
+        "id": "brouillard",
+        "nom": "Brouillard",
+        "icone": "🌫️",
+        "texte": "on ne voit qu'à 12 m : pas de tir au-delà",
+        "vue": 12,
+        "saisons": ["printemps", "automne"],
+        "poids": 2
+      },
+      {
+        "id": "pluie",
+        "nom": "Pluie battante",
+        "icone": "🌧️",
+        "texte": "-1 pour toucher au tir",
+        "tir": -1,
+        "saisons": ["printemps", "ete", "automne"],
+        "poids": 2
+      },
+      {
+        "id": "boue",
+        "nom": "Terrain boueux",
+        "icone": "🟫",
+        "texte": "-1 MV pour tous les combattants",
+        "mv": -1,
+        "saisons": ["printemps", "automne"],
+        "poids": 1
+      },
+      {
+        "id": "sol-gele",
+        "nom": "Sol gelé",
+        "icone": "🧊",
+        "texte": "-1 MV pour tous les combattants",
+        "mv": -1,
+        "saisons": ["hiver"],
+        "poids": 3
+      }
     ]
   },
   "objectifsSecondaires": {
@@ -140,22 +203,90 @@
     "chance": 75,
     "xp": 1,
     "liste": [
-      { "id": "chef", "nom": "Abattre le chef", "texte": "mettre le chef ennemi hors de combat", "condition": "chef", "types": ["recuperation", "chasse", "defense", "pillage"], "recompense": [ { "ecus": 20 } ] },
-      { "id": "coup-de-main", "nom": "Coup de main", "texte": "gagner en 4 rounds au plus", "condition": "rounds", "rounds": 4, "types": ["pillage", "recuperation", "chasse"], "recompense": [ { "ressource": { "V": 200 } } ] },
-      { "id": "sans-perte", "nom": "Sans perte", "texte": "gagner sans personne hors de combat", "condition": "intacts", "types": ["defense", "recuperation", "chasse"], "recompense": [ { "ecus": 15 } ] },
-      { "id": "prisonnier", "nom": "Libérer un prisonnier", "texte": "atteindre le prisonnier, marqué sur la carte", "condition": "point", "types": ["recuperation", "pillage", "defense"], "recompense": [ { "recrue": 1 } ] },
-      { "id": "cache", "nom": "Fouiller une cache", "texte": "atteindre la cache, marquée sur la carte", "condition": "point", "types": ["pillage", "recuperation", "chasse"], "recompense": [ { "objet": "vieux-plan" } ] },
-      { "id": "taniere", "nom": "Trouver la tanière", "texte": "atteindre la tanière, marquée sur la carte", "condition": "point", "types": ["chasse"], "recompense": [ { "ressource": { "V": 300 } } ] }
+      {
+        "id": "chef",
+        "nom": "Abattre le chef",
+        "texte": "mettre le chef ennemi hors de combat",
+        "condition": "chef",
+        "types": ["recuperation", "chasse", "defense", "pillage"],
+        "recompense": [
+          {
+            "ecus": 20
+          }
+        ]
+      },
+      {
+        "id": "coup-de-main",
+        "nom": "Coup de main",
+        "texte": "gagner en 4 rounds au plus",
+        "condition": "rounds",
+        "rounds": 4,
+        "types": ["pillage", "recuperation", "chasse"],
+        "recompense": [
+          {
+            "ressource": {
+              "V": 200
+            }
+          }
+        ]
+      },
+      {
+        "id": "sans-perte",
+        "nom": "Sans perte",
+        "texte": "gagner sans personne hors de combat",
+        "condition": "intacts",
+        "types": ["defense", "recuperation", "chasse"],
+        "recompense": [
+          {
+            "ecus": 15
+          }
+        ]
+      },
+      {
+        "id": "prisonnier",
+        "nom": "Libérer un prisonnier",
+        "texte": "atteindre le prisonnier, marqué sur la carte",
+        "condition": "point",
+        "types": ["recuperation", "pillage", "defense"],
+        "recompense": [
+          {
+            "recrue": 1
+          }
+        ]
+      },
+      {
+        "id": "cache",
+        "nom": "Fouiller une cache",
+        "texte": "atteindre la cache, marquée sur la carte",
+        "condition": "point",
+        "types": ["pillage", "recuperation", "chasse"],
+        "recompense": [
+          {
+            "objet": "vieux-plan"
+          }
+        ]
+      },
+      {
+        "id": "taniere",
+        "nom": "Trouver la tanière",
+        "texte": "atteindre la tanière, marquée sur la carte",
+        "condition": "point",
+        "types": ["chasse"],
+        "recompense": [
+          {
+            "ressource": {
+              "V": 300
+            }
+          }
+        ]
+      }
     ]
   },
   "trajet": {
     "videMin": 20,
     "videMax": 50,
     "petiteMissionJusqua": 6,
-    "combatsPetiteMission": [
-      1,
-      2
-    ],
+    "combatsPetiteMission": [1, 2],
     "casesParCombat": 3,
     "deuxRoutesDes": 7,
     "ecartDesRoutes": 0.35,
@@ -163,18 +294,15 @@
       "exploration": 3,
       "decouverte": 2,
       "objet": 1,
-      "evenement": 3
+      "evenement": 3,
+      "duel": 1
     },
     "_aide": "Sur chaque trajet, 20 à 50 % des cases n'ont rien (tiré pour chaque mission). Une mission à 6 cases ou moins compte 1 ou 2 petits combats en route ; au-delà, un toutes les 4 cases. À partir de 7 cases, deux routes au choix. Les autres cases se partagent selon les poids. Le retour se fait seul."
   },
   "petitCombat": {
     "partDuBudget": 0.33,
     "roundsMax": 3,
-    "cote": 24,
-    "batiments": [
-      0,
-      1
-    ],
+    "batiments": [0, 1],
     "arbres": 0.05,
     "rochers": 0.03,
     "murets": 1,
@@ -184,6 +312,89 @@
       "marais": "betes-sauvages"
     },
     "bande": "brigands",
-    "_aide": "Combats en route : un tiers du budget de la mission, 3 rounds au plus, petite carte. Un personnage mis hors de combat en route ne combat plus de tout le trajet et tire sa blessure grave à l'après-mission."
+    "_aide": "Combats en route : un tiers du budget de la mission, 3 rounds au plus, petite carte. Un personnage mis hors de combat en route ne combat plus de tout le trajet et tire sa blessure grave à l'après-mission.",
+    "largeur": [18, 26],
+    "hauteur": [20, 24],
+    "distance": 12,
+    "elementsParTerrain": {
+      "foret": [
+        {
+          "bosquets": {
+            "nombre": [3, 5],
+            "rayon": [1, 2],
+            "densite": 0.6
+          }
+        }
+      ],
+      "marais": [
+        {
+          "flaques": {
+            "type": "eau",
+            "part": 0.22,
+            "rayon": [1, 2]
+          }
+        },
+        {
+          "bosquets": {
+            "type": "roseaux",
+            "nombre": [2, 3],
+            "rayon": [1, 1],
+            "densite": 0.5
+          }
+        }
+      ],
+      "montagne": [
+        {
+          "bosquets": {
+            "type": "rocher",
+            "nombre": [3, 5],
+            "rayon": [1, 2],
+            "densite": 0.5
+          }
+        }
+      ],
+      "colline": [
+        {
+          "rangees": {
+            "type": "muret",
+            "nombre": [2, 3],
+            "longueur": [3, 4]
+          }
+        }
+      ],
+      "lande": [
+        {
+          "bosquets": {
+            "type": "rocher",
+            "nombre": [2, 3],
+            "rayon": [0, 1],
+            "densite": 0.6
+          }
+        }
+      ],
+      "plaine": [
+        {
+          "bosquets": {
+            "nombre": [1, 2],
+            "rayon": [1, 1],
+            "densite": 0.5
+          }
+        }
+      ]
+    }
+  },
+  "duel": {
+    "_aide": "Duel sur le trajet (9 décembre) : le meneur d'une bande provoque le groupe ; un personnage choisi l'affronte seul, sur une petite arène. Gagné : écus et expérience pour lui. Perdu : il ne combat plus de ce trajet. Refusé : la menace de l'arrivée monte.",
+    "largeur": 13,
+    "hauteur": 13,
+    "distance": 6,
+    "batiments": [0, 0],
+    "murets": 1,
+    "arbres": 0.03,
+    "rochers": 0.03,
+    "roundsMax": 6,
+    "ecus": 15,
+    "xp": 2,
+    "refus": 1.1
   }
 }

@@ -32,7 +32,12 @@ const RAISONS = {
   'groupe-elimine': 'tout le groupe est hors de combat',
   deroute: 'déroute',
   repli: 'le groupe s\'est replié',
-  'dernier-round': 'fin du 10e round',
+  'dernier-round': 'fin du dernier round',
+  'caisses-rentrees': 'toutes les caisses sont rentrées',
+  'camp-pille': 'le camp ennemi est pillé',
+  'proie-abattue': 'la bête est abattue',
+  'proie-enfuie': 'la bête s\'est enfuie',
+  'lieu-tenu': 'le lieu a tenu jusqu\'au dernier round',
   console: 'console de l\'hôte',
 };
 

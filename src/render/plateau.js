@@ -8,6 +8,12 @@
 import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '../core/hex.js';
 import { joueursDuGroupe, assombrir, voile } from './couleurs.js';
 
+// Le fond des cases selon leur type (diversité des cartes, 9 décembre).
+const FONDS = {
+  mur: '#9a907c', rocher: '#6a6354', ruine: '#4a4134', eau: '#2f4f66', 'eau-profonde': '#1f3a52',
+  glace: '#8fa9b3', pont: '#6b5233', chemin: '#463d2d', palissade: '#2a261d',
+};
+
 const COULEURS = {
   sol: '#2a261d',
   bord: '#3b352a',
@@ -321,9 +327,12 @@ export class Plateau {
       const i = this.index(carte, c.q, c.r);
       const type = carte.types[i];
       const h = carte.h[i];
-      this.hexagone(c.q, c.r, h > 0 ? COULEURS.etage : (type === 'mur' ? COULEURS.mur : type === 'rocher' ? COULEURS.rocher : type === 'ruine' ? COULEURS.ruine : type.startsWith('eau') ? COULEURS.eau : COULEURS.sol), COULEURS.bord);
+      this.hexagone(c.q, c.r, h > 0 ? COULEURS.etage : FONDS[type] ?? COULEURS.sol, COULEURS.bord);
       if (h > 0) this.hexagone(c.q, c.r, null, '#857558', 1, 0.72);
       if (type === 'arbre') this.rond(c.q, c.r, 0.45, COULEURS.arbre);
+      if (type === 'roseaux') this.rond(c.q, c.r, 0.3, '#8c8f4e');
+      if (type === 'pont') this.trait(c.q, c.r, '#b08a58');
+      if (type === 'palissade') this.palissade(c.q, c.r);
       if (type === 'muret') this.trait(c.q, c.r, COULEURS.muret);
       if (type === 'ruine') this.gravats(c.q, c.r);
       if (carte.acces[cle(c.q, c.r)] === 'echelle') this.echelle(c.q, c.r);
@@ -371,11 +380,30 @@ export class Plateau {
     // Flèche de charge ou de tir
     if (vue.fleche) this.fleche(vue.fleche);
 
+    // Objectifs de mission : caisses à ramener, coffres à piller.
+    for (const k of etat.objets ?? []) {
+      if (k.etat === 'rentre' || k.etat === 'pille') continue;
+      this.symbole(k.q, k.r, k.genre === 'coffre' ? '💰' : '📦', k.etat === 'porte' ? 0.7 : 1.1);
+    }
+
     // Personnages
     const noms = etiquettes(etat);
     for (const u of etat.combattants) {
       if (u.etat === 'hors-de-combat' || u.etat === 'enfui') continue;
       this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
+    }
+    // La bête à abattre en mission de chasse : un cercle rouge.
+    for (const u of etat.combattants.filter((k) => k.proie && k.etat !== 'hors-de-combat' && k.etat !== 'enfui')) {
+      const p = this.pixel(u.q, u.r);
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.strokeStyle = '#e0644f';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, this.taille * 0.95, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Brouillard par-dessus le terrain et les personnages : on devine à peine ce qui s'y cache.
@@ -398,6 +426,18 @@ export class Plateau {
     const ligne = r;
     const colonne = q + (r - (r & 1)) / 2;
     return ligne * carte.largeur + colonne;
+  }
+
+  /** Un symbole (caisse, coffre) au centre d'une case. */
+  symbole(q, r, texte, echelle = 0.8) {
+    const p = this.pixel(q, r);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.font = `${Math.round(this.taille * echelle * 1.2)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texte, p.x, p.y + 1);
+    ctx.restore();
   }
 
   rond(q, r, rayon, couleur) {

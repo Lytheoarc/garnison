@@ -12,7 +12,7 @@ import { graine as graineDe, Tirage } from './des.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
-import { catalogue, affecter, liberer } from './ville.js';
+import { catalogue, affecter, liberer, sommeCode } from './ville.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
@@ -80,7 +80,8 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   const type = d.monde.types[typeId];
   const diff = d.monde.difficulte;
   const a = lieu.anneau;
-  const gen = d.generationCartes.lieux[lieu.type] ?? {};
+  // La carte du lieu : ses réglages et ses éléments (rivière, forêt, enceinte…), ou ceux de la ville.
+  const { nom: _n, element: _e, ...gen } = options.carte ?? d.generationCartes.lieux[lieu.type] ?? {};
   const fourchette = d.economie.missions.recompenseParAnneau[a] ?? { min: 400, max: 1000 };
   const total = Math.round(t.entre(fourchette.min, fourchette.max) / 50) * 50;
   const poids = type.ressources ?? {};
@@ -107,7 +108,8 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
     difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: options.siExpire ?? null,
     regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
     ennemis: { bande: options.bande ?? type.bande, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
-    carte: { batiments: gen.batiments, arbres: gen.arbres, rochers: gen.rochers, murets: gen.murets },
+    carte: { ...gen, deploiement: type.but?.type === 'tenir' ? 'defense' : gen.deploiement ?? 'face' },
+    but: type.but ? { ...type.but, texte: type.objectif } : null,
     recompense: { ecus: diff.ecusParAnneau[a - 1] * (type.ecus ?? 1), butinParEnnemi: 'D6', ressources },
   };
 }
@@ -117,7 +119,9 @@ export function completerOffres(t, d, c) {
   const cfg = d.monde.offres;
   c.offres = (c.offres ?? []).filter((o) => o.expire > c.numero);
   const monde = carteDuMonde(d);
-  const max = cfg.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1;
+  // La Tour de guet fait voir un ou deux anneaux plus loin.
+  const dernier = Math.max(...d.carteDuMonde.anneaux.map((a) => a.anneau));
+  const max = Math.min(dernier, (cfg.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1) + sommeCode(d, c.ville, 'guet'));
   const pris = new Set(c.offres.map((o) => o.lieuId));
   const ordinaires = () => c.offres.filter((o) => !o.speciale);
   for (let essai = 0; ordinaires().length < cfg.nombre && essai < 60; essai++) {
@@ -131,12 +135,35 @@ export function completerOffres(t, d, c) {
   }
 }
 
+/**
+ * La carte d'une défense de la ville, tirée de ce qui est bâti : des maisons selon le nombre de
+ * bâtiments, une rue, la palissade (couvert léger pour les défenseurs) et la tour de guet (un étage
+ * d'où tirer) si elles sont debout ; le groupe au centre, l'ennemi par deux bords.
+ */
+function carteDeLaVille(d, c) {
+  const b = c.ville?.batiments ?? {};
+  const debout = (id) => (b[id] ?? 0) > 0 && !c.ville?.endommages?.[id];
+  const n = Object.keys(b).filter(debout).length;
+  const { maisons, rue, enceinte, ...base } = d.generationCartes.lieux.ville ?? {};
+  // Plus la ville a de bâtiments debout, plus sa carte a de maisons ; la Palissade l'entoure d'une enceinte.
+  const plus = Math.floor(n / maisons.parBatiments);
+  return {
+    ...base, deploiement: 'defense', tour: debout('tour-de-guet'),
+    batiments: [Math.min(maisons.max[0], maisons.depart[0] + plus), Math.min(maisons.max[1], maisons.depart[1] + plus)],
+    elements: [{ rue }, ...(debout('palissade') ? [{ enceinte }] : [])],
+  };
+}
+
 /** Une mission venue d'un événement (défense de la ville, chasse) : en plus des missions ordinaires. */
 export function offreSpeciale(t, d, c, spec) {
   const monde = carteDuMonde(d);
   const max = d.monde.offres.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1;
   let lieu;
-  if (spec.lieu === 'ville') lieu = { ...monde.ville, type: d.monde.defense.carte, terrain: d.monde.carte.terrainParDefaut, anneau: max };
+  if (spec.lieu === 'ville') {
+    lieu = { ...monde.ville, type: d.monde.defense.carte, terrain: d.monde.carte.terrainParDefaut, anneau: max };
+    // La Tour de guet annonce l'attaque : une mission de plus pour s'y préparer.
+    spec = { ...spec, carte: carteDeLaVille(d, c), expireDans: (spec.expireDans ?? 1) + sommeCode(d, c.ville, 'annonce') };
+  }
   else {
     const pris = new Set((c.offres ?? []).map((o) => o.lieuId));
     const proches = monde.lieux.filter((l) => l.anneau === 1 && !pris.has(l.id));
@@ -338,6 +365,7 @@ export function appliquerMonde(etat, action, d) {
     case 'avancer': {
       if (!v || v.route == null) return refus(etat, 'choisissez une mission et une route');
       if (v.situation) return refus(etat, 'une décision attend le groupe');
+      if (v.duel) return refus(etat, 'un duel attend sa réponse');
       if (v.combatEnAttente) return refus(etat, 'un combat attend le groupe');
       const route = v.routes[v.route];
       if (v.position >= route.longueur) return refus(etat, 'le groupe est arrivé');
@@ -349,6 +377,11 @@ export function appliquerMonde(etat, action, d) {
       if (k.genre === 'combat') {
         w.combatEnAttente = { force: 1 };
         k.texte = 'Une bande barre la route : il faut se battre.';
+      } else if (k.genre === 'duel') {
+        // Le meneur d'une bande provoque le groupe : un personnage choisi l'affronte seul.
+        const bande = d.monde.petitCombat.bandeParTerrain[k.terrain] ?? d.monde.petitCombat.bande;
+        w.duel = { bande };
+        k.texte = `Le meneur d'une bande (${d.bandes[bande]?.nom ?? bande}) provoque le groupe en duel.`;
       } else if (k.genre === 'vide') k.texte = 'Rien sur cette case.';
       else {
         w.situation = tirerSituation(x, k.genre, k.terrain);
@@ -360,6 +393,19 @@ export function appliquerMonde(etat, action, d) {
       return fermer(x);
     }
     case 'repondre': return repondre(etat, action, d);
+    case 'duel': return duel(etat, action, d);
+    case 'refuser-duel': {
+      if (!v?.duel) return refus(etat, 'pas de duel en attente');
+      const x = ouvrir(etat, d);
+      const w = x.c.voyage;
+      w.duel = null;
+      w.modifBudget *= d.monde.duel.refus;
+      const k = w.routes[w.route].cases[w.position];
+      k.texte = `${k.texte} Le groupe refuse : la bande en parlera, l'ennemi de l'arrivée sera plus nombreux.`;
+      w.journal.push(k.texte);
+      x.ev.push({ type: 'rencontre', texte: 'Duel refusé : la menace de l\'arrivée monte' });
+      return fermer(x);
+    }
     // Avant le départ, chaque champion compose son groupe selon la mission choisie.
     case 'affecter':
     case 'liberer': {
@@ -413,6 +459,29 @@ function repondre(etat, action, d) {
   return fermer(x);
 }
 
+/** Le duel : le personnage choisi, seul, contre le meneur de la bande, sur une petite arène. */
+function duel(etat, action, d) {
+  const c = etat.campagne;
+  const v = c.voyage;
+  if (!v?.duel) return refus(etat, 'pas de duel en attente');
+  const p = partants(c).find((k) => k.id === action.perso);
+  if (!p) return refus(etat, 'ce personnage ne peut pas se battre');
+  const siege = c.sieges.find((k) => k.numero === p.siege);
+  if (action.joueur && siege && siege.joueur !== action.joueur) return refus(etat, "ce n'est pas ton personnage");
+  const cfg = d.monde.duel;
+  const campagne = structuredClone(c);
+  campagne.voyage.duel = null;
+  const definition = {
+    ...v.mission, id: `${v.mission.id}-duel-${v.position}`, nom: 'Duel', lieu: `${p.nom} contre le meneur`,
+    objectif: 'vaincre le meneur, seul contre seul', petit: true, duel: true, roundsMax: cfg.roundsMax, regle: null, objectifSecondaire: null, but: null,
+    ennemis: { ...v.mission.ennemis, bande: v.duel.bande },
+    carte: { largeur: cfg.largeur, hauteur: cfg.hauteur, distance: cfg.distance, batiments: cfg.batiments, arbres: cfg.arbres, rochers: cfg.rochers, murets: cfg.murets },
+    recompense: { ecus: 0, butinParEnnemi: 'D6' },
+  };
+  const suite = creerMission(d, { campagne, graine: `${c.graine}#${c.numero}-duel-${v.position}`, definition, seulement: [p.id] });
+  return { etat: suite, evenements: [{ type: 'nouvelle-mission', numero: c.numero, petit: true, duel: true }] };
+}
+
 /** Lance le combat qui attend : un petit combat en route, ou le combat de la mission à l'arrivée. */
 function combattre(etat, d) {
   const c = etat.campagne;
@@ -428,7 +497,8 @@ function combattre(etat, d) {
       ...v.mission, id: `${v.mission.id}-route-${v.position}`, nom: 'Combat en route', lieu: d.monde.carte.terrains[k.terrain] ?? k.terrain,
       objectif: 'repousser la bande qui barre la route', petit: true, roundsMax: cfg.roundsMax, regle: null, objectifSecondaire: null,
       ennemis: { ...v.mission.ennemis, bande: cfg.bandeParTerrain[k.terrain] ?? cfg.bande, budget: Math.round(v.mission.ennemis.budget * cfg.partDuBudget * v.combatEnAttente.force) },
-      carte: { cote: cfg.cote, batiments: cfg.batiments, arbres: cfg.arbres, rochers: cfg.rochers, murets: cfg.murets },
+      but: null, duel: false,
+      carte: { largeur: cfg.largeur, hauteur: cfg.hauteur, distance: cfg.distance, batiments: cfg.batiments, arbres: cfg.arbres, rochers: cfg.rochers, murets: cfg.murets, elements: cfg.elementsParTerrain?.[k.terrain] ?? [] },
       recompense: { ecus: 0, butinParEnnemi: 'D6' },
     };
     const suite = creerMission(d, { campagne, graine: `${c.graine}#${c.numero}-${v.position}`, definition });
@@ -446,8 +516,9 @@ export const personneDebout = (etat) => etat.combattants.some((u) => u.camp === 
 /** Après un petit combat gagné : les blessés ne combattent plus de ce trajet, la route reprend. */
 function reprendreTrajet(etat, d) {
   if (etat.mode !== 'combat' || !etat.issue || !etat.mission?.petit) return refus(etat, 'pas de combat en route à quitter');
-  if (!etat.issue.victoire) return refus(etat, 'combat perdu : le groupe rentre en ville');
-  if (!personneDebout(etat)) return refus(etat, 'plus personne debout : le groupe rentre en ville');
+  const enDuel = Boolean(etat.mission.duel);
+  if (!enDuel && !etat.issue.victoire) return refus(etat, 'combat perdu : le groupe rentre en ville');
+  if (!enDuel && !personneDebout(etat)) return refus(etat, 'plus personne debout : le groupe rentre en ville');
   const x = ouvrir(etat, d);
   const { s, c } = x;
   const v = c.voyage;
@@ -457,7 +528,15 @@ function reprendreTrajet(etat, d) {
   for (const [id, n] of Object.entries(s.tableau ?? {})) v.tableau[id] = (v.tableau[id] ?? 0) + n;
   v.butin += s.issue.butin ?? 0;
   const k = v.routes[v.route].cases[v.position];
-  k.texte = `Combat en route gagné : ${s.issue.pertes.ennemis} ennemi${s.issue.pertes.ennemis > 1 ? 's' : ''} hors de combat${tombes.length ? `, ${tombes.length} blessé${tombes.length > 1 ? 's' : ''} qui ne combattront plus de ce trajet` : ''}.`;
+  if (enDuel) {
+    // Le duelliste vainqueur gagne écus et expérience ; vaincu, il ne combat plus de ce trajet.
+    const lui = s.combattants.find((u) => u.camp === 'joueurs');
+    if (s.issue.victoire) {
+      v.butin += d.monde.duel.ecus;
+      v.xp[lui.id] = (v.xp[lui.id] ?? 0) + d.monde.duel.xp;
+    }
+    k.texte = s.issue.victoire ? `Duel gagné par ${lui.nom} : +${d.monde.duel.ecus} écus, +${d.monde.duel.xp} XP pour lui.` : `Duel perdu par ${lui.nom}${tombes.length ? ' : il ne combattra plus de ce trajet' : ''}.`;
+  } else k.texte = `Combat en route gagné : ${s.issue.pertes.ennemis} ennemi${s.issue.pertes.ennemis > 1 ? 's' : ''} hors de combat${tombes.length ? `, ${tombes.length} blessé${tombes.length > 1 ? 's' : ''} qui ne combattront plus de ce trajet` : ''}.`;
   v.journal.push(k.texte);
   if (k.genre === 'arrivee') v.pret = true;
   s.mode = 'carte';
@@ -472,6 +551,11 @@ export function actionParDefautMonde(etat) {
   if (!v) return c.offres?.length ? { type: 'choisir-mission', offre: c.offres[0].id } : null;
   if (v.route == null) return { type: 'choisir-route', route: 0 };
   if (v.situation) return { type: 'repondre', option: v.situation.choix.find((k) => !k.raison)?.i ?? 0 };
+  if (v.duel) {
+    const gens = partants(c);
+    const champion = gens.find((p) => p.role === 'champion') ?? gens[0];
+    return champion ? { type: 'duel', perso: champion.id } : { type: 'refuser-duel' };
+  }
   if (v.combatEnAttente || (v.pret && v.position >= v.routes[v.route].longueur)) return { type: 'combattre' };
   return { type: 'avancer' };
 }

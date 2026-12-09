@@ -1,6 +1,8 @@
 {
   "_aide": "Règles chiffrées du combat. Distances en mètres : 1 case = 1 m. Un seuil est le résultat de D6 à égaler ou dépasser.",
   "roundsMax": 10,
+  "armeDeQualite": { "bonusToucher": 1, "_aide": "Arme de qualité (Forge niveau 2) : seuil pour toucher au corps à corps abaissé d'autant." },
+  "herbesDeSoin": { "portee": 2, "_aide": "Herbes de soin : relèvent un allié À terre ou Sonné à cette distance (en mètres), une fois par mission." },
   "hauteurDesYeux": 1,
   "course": {
     "multiplicateur": 2,

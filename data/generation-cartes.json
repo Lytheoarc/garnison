@@ -1,32 +1,17 @@
 {
   "_aide": "Règles de génération des cartes de combat. 1 case hexagonale = 1 mètre. Les densités sont des parts de cases (0,1 = 10 %).",
-  "regles": [
-    "La taille dépend du nombre de joueurs : 24 m de côté à 2 ou 3, 32 m à 4, 40 m à 5 ou 6.",
-    "On pose d'abord l'élément propre au lieu (rivière, tour, paliers, etc.), puis les bâtiments, puis les petits obstacles.",
-    "Les deux camps se déploient à 16 m l'un de l'autre, dans des bandes de 3 m de profondeur ; le type de mission peut changer ce déploiement (embuscade, défense).",
-    "Un chemin praticable relie toujours les deux zones de déploiement.",
-    "Au plus 30 % de cases bloquent le passage.",
-    "L'objectif de la mission se place à mi-chemin, ou près de l'ennemi pour les missions de récupération et de sauvetage."
-  ],
+  "regles": ["La taille dépend du nombre de joueurs : 24 m de côté à 2 ou 3, 32 m à 4, 40 m à 5 ou 6.", "On pose d'abord l'élément propre au lieu (rivière, tour, paliers, etc.), puis les bâtiments, puis les petits obstacles.", "Les deux camps se déploient à 16 m l'un de l'autre, dans des bandes de 3 m de profondeur ; le type de mission peut changer ce déploiement (embuscade, défense).", "Un chemin praticable relie toujours les deux zones de déploiement.", "Au plus 30 % de cases bloquent le passage.", "L'objectif de la mission se place à mi-chemin, ou près de l'ennemi pour les missions de récupération et de sauvetage."],
   "taille": [
     {
-      "joueurs": [
-        2,
-        3
-      ],
+      "joueurs": [2, 3],
       "cote": 24
     },
     {
-      "joueurs": [
-        4
-      ],
+      "joueurs": [4],
       "cote": 32
     },
     {
-      "joueurs": [
-        5,
-        6
-      ],
+      "joueurs": [5, 6],
       "cote": 40
     }
   ],
@@ -101,272 +86,459 @@
       "couvert": "total",
       "bloqueVue": true,
       "passage": "bloqué"
+    },
+    "pont": {
+      "nom": "pont",
+      "couvert": "aucun",
+      "bloqueVue": false,
+      "passage": "libre"
+    },
+    "chemin": {
+      "nom": "chemin",
+      "couvert": "aucun",
+      "bloqueVue": false,
+      "passage": "libre"
+    },
+    "roseaux": {
+      "nom": "roseaux",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "libre"
     }
   },
   "lieux": {
     "pont": {
       "nom": "Pont",
       "element": "une rivière profonde traverse la carte, franchie par un pont de 3 m",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.06,
       "rochers": 0.02,
-      "murets": 2
+      "murets": 2,
+      "echelleLargeur": 1.1,
+      "elements": [
+        {
+          "riviere": {
+            "profonde": true,
+            "largeur": [2, 3],
+            "ponts": [1, 2],
+            "largeurPont": 3
+          }
+        }
+      ]
     },
     "gue": {
       "nom": "Gué",
       "element": "une bande d'eau peu profonde de 4 m au milieu",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.08,
       "rochers": 0.03,
-      "murets": 1
+      "murets": 1,
+      "elements": [
+        {
+          "riviere": {
+            "profonde": false,
+            "largeur": [3, 4],
+            "ponts": 0
+          }
+        }
+      ]
     },
     "bac-sur-la-riviere": {
       "nom": "Bac sur la rivière",
       "element": "rivière profonde et bac à câble : 3 personnages par round",
-      "batiments": [
-        1,
-        2
-      ],
+      "batiments": [1, 2],
       "arbres": 0.05,
       "rochers": 0.02,
-      "murets": 2
+      "murets": 2,
+      "elements": [
+        {
+          "riviere": {
+            "profonde": true,
+            "largeur": [3, 4],
+            "ponts": 1,
+            "largeurPont": 2
+          }
+        }
+      ]
     },
     "moulin-abandonne": {
       "nom": "Moulin abandonné",
       "element": "un moulin à étage au centre, la meule à l'intérieur",
-      "batiments": [
-        1,
-        2
-      ],
+      "batiments": [1, 2],
       "arbres": 0.04,
       "rochers": 0.02,
-      "murets": 4
+      "murets": 4,
+      "tour": true,
+      "elements": [
+        {
+          "riviere": {
+            "profonde": false,
+            "largeur": [1, 2],
+            "ponts": 1,
+            "largeurPont": 2
+          }
+        }
+      ]
     },
     "relais-de-poste": {
       "nom": "Relais de poste",
       "element": "auberge à étage, écurie, cour pavée",
-      "batiments": [
-        2,
-        3
-      ],
+      "batiments": [2, 3],
       "arbres": 0.02,
       "rochers": 0.01,
-      "murets": 3
+      "murets": 3,
+      "tour": true,
+      "elements": [
+        {
+          "rue": {
+            "largeur": 2
+          }
+        }
+      ]
     },
     "chapelle-en-ruine": {
       "nom": "Chapelle en ruine",
       "element": "nef en ruine (couvert léger), crypte accessible par un escalier",
-      "batiments": [
-        1,
-        1
-      ],
+      "batiments": [1, 2],
       "arbres": 0.05,
       "rochers": 0.03,
-      "murets": 4
+      "murets": 4,
+      "grandesMaisons": true,
+      "elements": [
+        {
+          "rangees": {
+            "type": "muret",
+            "nombre": [2, 3],
+            "longueur": [2, 3]
+          }
+        }
+      ]
     },
     "cimetiere": {
       "nom": "Cimetière",
       "element": "tombes basses en rangées (murets) et un mausolée",
-      "batiments": [
-        1,
-        1
-      ],
+      "batiments": [1, 1],
       "arbres": 0.05,
       "rochers": 0.02,
-      "murets": 10
+      "murets": 10,
+      "elements": [
+        {
+          "rangees": {
+            "type": "muret",
+            "nombre": [5, 7],
+            "longueur": [2, 3],
+            "ecart": [1, 2]
+          }
+        }
+      ]
     },
     "champ-de-bataille-oublie": {
       "nom": "Champ de bataille oublié",
       "element": "armes rouillées à ramasser ; des morts se relèvent au 3e round",
-      "batiments": [
-        0,
-        0
-      ],
+      "batiments": [0, 0],
       "arbres": 0.03,
-      "rochers": 0.08,
-      "murets": 3
+      "rochers": 0.05,
+      "murets": 4,
+      "echelleLargeur": 1.15,
+      "elements": [
+        {
+          "bosquets": {
+            "type": "ruine",
+            "nombre": [6, 9],
+            "rayon": [0, 1],
+            "densite": 0.7
+          }
+        }
+      ]
     },
     "col-de-montagne": {
       "nom": "Col de montagne",
       "element": "deux falaises (murs) laissent un passage de 8 m ; éboulis",
-      "batiments": [
-        0,
-        0
-      ],
+      "batiments": [0, 0],
       "arbres": 0.02,
-      "rochers": 0.12,
-      "murets": 0
+      "rochers": 0.07,
+      "murets": 0,
+      "echelleLargeur": 0.85,
+      "echelleProfondeur": 1.15,
+      "bloquantesMax": 0.5,
+      "elements": [
+        {
+          "falaises": {
+            "passage": 8
+          }
+        }
+      ]
     },
     "lisiere-de-foret": {
       "nom": "Lisière de forêt",
       "element": "la forêt couvre une moitié de la carte",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.3,
       "rochers": 0.03,
-      "murets": 0
+      "murets": 0,
+      "echelleLargeur": 1.15,
+      "elements": [
+        {
+          "foret": {
+            "part": 0.5,
+            "densite": 0.55
+          }
+        }
+      ]
     },
     "foret-petrifiee": {
       "nom": "Forêt pétrifiée",
       "element": "arbres de pierre qui bloquent la vue ; aucune fuite par les bords",
-      "batiments": [
-        0,
-        0
-      ],
-      "arbres": 0.2,
+      "batiments": [0, 0],
+      "arbres": 0.02,
       "rochers": 0.1,
-      "murets": 0
+      "murets": 0,
+      "bloquantesMax": 0.35,
+      "elements": [
+        {
+          "bosquets": {
+            "type": "rocher",
+            "nombre": [6, 9],
+            "rayon": [1, 2],
+            "densite": 0.45
+          }
+        }
+      ]
     },
     "domaine-de-chasse": {
       "nom": "Domaine de chasse",
       "element": "pavillon, chenils, gibier ; un familier rare peut s'y trouver",
-      "batiments": [
-        1,
-        2
-      ],
+      "batiments": [1, 2],
       "arbres": 0.18,
       "rochers": 0.02,
-      "murets": 2
+      "murets": 2,
+      "echelleLargeur": 1.1,
+      "elements": [
+        {
+          "bosquets": {
+            "nombre": [4, 6],
+            "rayon": [1, 2],
+            "densite": 0.6
+          }
+        }
+      ]
     },
     "marais": {
       "nom": "Marais",
       "element": "flaques d'eau peu profonde sur un quart de la carte, brouillard",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.08,
       "rochers": 0.02,
-      "murets": 0
+      "murets": 0,
+      "elements": [
+        {
+          "flaques": {
+            "type": "eau",
+            "part": 0.25,
+            "rayon": [1, 2]
+          }
+        },
+        {
+          "bosquets": {
+            "type": "roseaux",
+            "nombre": [3, 5],
+            "rayon": [1, 2],
+            "densite": 0.5
+          }
+        }
+      ]
     },
     "village-sur-pilotis": {
       "nom": "Village sur pilotis",
       "element": "eau profonde partout sauf les passerelles ; tomber à l'eau met À terre",
-      "batiments": [
-        3,
-        4
-      ],
+      "batiments": [3, 4],
       "arbres": 0.02,
       "rochers": 0,
-      "murets": 0
+      "murets": 0,
+      "bloquantesMax": 0.4,
+      "elements": [
+        {
+          "riviere": {
+            "profonde": true,
+            "largeur": [4, 6],
+            "ponts": [2, 3],
+            "largeurPont": 2
+          }
+        }
+      ]
     },
     "village-pille": {
       "nom": "Village pillé",
       "element": "maisons ouvertes, ruelles, feux",
-      "batiments": [
-        4,
-        6
-      ],
+      "batiments": [3, 5],
       "arbres": 0.04,
       "rochers": 0.02,
-      "murets": 4
+      "murets": 4,
+      "echelleLargeur": 1.1,
+      "elements": [
+        {
+          "rue": {
+            "largeur": 2
+          }
+        }
+      ]
     },
     "foire-aux-bestiaux": {
       "nom": "Foire aux bestiaux",
       "element": "enclos (murets), étals, bêtes qui s'échappent",
-      "batiments": [
-        1,
-        2
-      ],
+      "batiments": [1, 2],
       "arbres": 0.02,
       "rochers": 0.01,
-      "murets": 8
+      "murets": 8,
+      "elements": [
+        {
+          "rangees": {
+            "type": "muret",
+            "nombre": [3, 5],
+            "longueur": [4, 6],
+            "ecart": [3, 4]
+          }
+        }
+      ]
     },
     "vignoble-en-terrasses": {
       "nom": "Vignoble en terrasses",
       "element": "trois paliers de 1 m reliés par des escaliers, rangs de vigne",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.1,
       "rochers": 0.02,
-      "murets": 6
+      "murets": 6,
+      "echelleProfondeur": 1.1,
+      "elements": [
+        {
+          "rangees": {
+            "type": "arbre",
+            "nombre": [5, 7],
+            "longueur": [5, 8],
+            "ecart": [1, 2]
+          }
+        }
+      ]
     },
     "mine-effondree": {
       "nom": "Mine effondrée",
       "element": "galeries étroites entre des murs ; noir complet hors des torches",
-      "batiments": [
-        0,
-        0
-      ],
+      "batiments": [0, 0],
       "arbres": 0,
       "rochers": 0.15,
-      "murets": 0
+      "murets": 0,
+      "echelleLargeur": 0.9,
+      "bloquantesMax": 0.45,
+      "elements": [
+        {
+          "bosquets": {
+            "type": "mur",
+            "nombre": [8, 12],
+            "rayon": [1, 2],
+            "densite": 0.75
+          }
+        }
+      ]
     },
     "saline": {
       "nom": "Saline",
       "element": "bassins de sel aveuglants : -1 pour toucher au tir à plus de 12 m, de jour",
-      "batiments": [
-        1,
-        2
-      ],
+      "batiments": [1, 2],
       "arbres": 0,
       "rochers": 0.02,
-      "murets": 6
+      "murets": 6,
+      "echelleLargeur": 1.15,
+      "elements": [
+        {
+          "flaques": {
+            "type": "glace",
+            "part": 0.2,
+            "rayon": [1, 2]
+          }
+        }
+      ]
     },
     "aqueduc-en-ruine": {
       "nom": "Aqueduc en ruine",
       "element": "arches de 6 m de haut qu'on parcourt par le dessus",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.05,
       "rochers": 0.05,
-      "murets": 2
+      "murets": 2,
+      "elements": [
+        {
+          "aqueduc": {}
+        }
+      ]
     },
     "tour-en-ruine": {
       "nom": "Tour en ruine",
       "element": "une tour de trois étages au centre domine la carte",
-      "batiments": [
-        1,
-        1
-      ],
+      "batiments": [1, 1],
       "arbres": 0.04,
       "rochers": 0.05,
-      "murets": 3
+      "murets": 3,
+      "tour": true
     },
     "camp-de-brigands": {
       "nom": "Camp de brigands",
       "element": "palissade avec une porte, tentes, prisonniers possibles",
-      "batiments": [
-        0,
-        1
-      ],
+      "batiments": [0, 1],
       "arbres": 0.06,
       "rochers": 0.02,
-      "murets": 0
+      "murets": 0,
+      "elements": [
+        {
+          "enceinte": {
+            "type": "palissade",
+            "autour": "ennemis",
+            "portes": 2,
+            "largeur": 0.6
+          }
+        }
+      ]
     },
     "fort-abandonne": {
       "nom": "Fort abandonné",
       "element": "enceinte de murs, deux portes, canons possibles",
-      "batiments": [
-        2,
-        3
-      ],
+      "batiments": [2, 3],
       "arbres": 0.02,
       "rochers": 0.03,
-      "murets": 2
+      "murets": 2,
+      "echelleProfondeur": 1.1,
+      "elements": [
+        {
+          "enceinte": {
+            "type": "mur",
+            "autour": "ennemis",
+            "portes": 2,
+            "largeur": 0.7
+          }
+        }
+      ]
     },
     "grotte-de-glace": {
       "nom": "Grotte de glace",
       "element": "sol de glace sur un tiers de la carte ; en hiver seulement",
-      "batiments": [
-        0,
-        0
-      ],
+      "batiments": [0, 0],
       "arbres": 0,
-      "rochers": 0.12,
-      "murets": 0
-    }
+      "rochers": 0.06,
+      "murets": 0,
+      "elements": [
+        {
+          "flaques": {
+            "type": "glace",
+            "part": 0.33,
+            "rayon": [1, 2]
+          }
+        }
+      ]
+    },
+    "ville": {"nom": "La ville", "element": "la ville elle-même : maisons, rue, palissade et tour de guet si elles sont construites ; le groupe au centre, l'ennemi par deux bords", "batiments": [2, 4], "arbres": 0.02, "rochers": 0.01, "murets": 1, "deploiement": "defense", "maisons": {"depart": [1, 2], "parBatiments": 3, "max": [5, 6]}, "rue": {"largeur": 2}, "enceinte": {"type": "muret", "autour": "joueurs", "portes": 2, "largeur": 0.7, "marge": 2}, "_aide": "Carte de la ville défendue : « maisons » de départ, une de plus par tranche de « parBatiments » bâtiments debout, jusqu'à « max » ; « enceinte » si la Palissade est debout ; tour si la Tour de guet est debout."}
+  },
+  "_aideDiversite": "Diversité des cartes (9 décembre) : la taille suit le groupe, puis le lieu (echelleLargeur, echelleProfondeur) et la variation au hasard ; chaque lieu pose ses éléments dans l'ordre : riviere (profonde, largeur, ponts, largeurPont), foret (part, densite), bosquets (nombre, rayon, densite, type), flaques (part, rayon, type), falaises (passage), enceinte (type, autour : ennemis, joueurs ou centre, portes, largeur), rangees (type, nombre, longueur, ecart), aqueduc, rue. bloquantesMax relève la part de cases infranchissables (30 % d'ordinaire).",
+  "variation": {
+    "largeur": [0.85, 1.25],
+    "profondeur": [0.9, 1.12]
   }
 }

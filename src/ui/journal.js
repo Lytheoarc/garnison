@@ -171,6 +171,33 @@ export class Journal {
       case 'vente':
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
         return;
+      case 'caisse-prise':
+        this.ligne(`📦 ${echapper(e.nom)} prend une caisse (-2 m)`, 'j-discret');
+        return;
+      case 'caisse-rentree':
+        this.ligne(`📦 ${echapper(e.nom)} rentre une caisse dans la zone de départ`, 'j-fort');
+        return;
+      case 'caisse-lachee':
+        this.ligne(`📦 Caisse lâchée${e.nom ? ` par ${echapper(e.nom)}` : ''}`, 'j-discret');
+        return;
+      case 'coffre-pille':
+        this.ligne(`💰 ${echapper(e.nom)} pille un coffre (+${e.ecus} écus)`, 'j-fort');
+        return;
+      case 'pillage-double':
+        this.ligne('💰 Camp vidé avant le 5e round : le butin double', 'j-fort');
+        return;
+      case 'proie-fuit':
+        this.ligne(`🏹 ${echapper(e.nom)}, blessée, fuit vers le bord`, 'j-fort');
+        return;
+      case 'antidote':
+        this.ligne('🧪 Antidote : le poison est guéri', 'j-discret');
+        return;
+      case 'troc':
+        this.ligne(`${ICONES.apres} Troc au Marché`, 'j-discret');
+        return;
+      case 'benediction':
+        this.ligne(`${ICONES.apres} Bénédiction : ${echapper(e.nom ?? '')}`, 'j-discret');
+        return;
       case 'objectif-atteint':
         this.ligne(`🎯 Objectif secondaire rempli : ${echapper(e.nom)} (${echapper(e.par)})`, 'j-fort');
         return;
@@ -203,7 +230,7 @@ export class Journal {
         this.ligne(`${ICONES.fait} ${echapper(e.texte)}`, 'j-discret');
         return;
       case 'nouvelle-mission':
-        this.titre(e.petit ? `Combat en route (mission ${e.numero})` : `Mission ${e.numero} : ${etat.mission.nom}`, 'j-round');
+        this.titre(e.duel ? `Duel (mission ${e.numero})` : e.petit ? `Combat en route (mission ${e.numero})` : `Mission ${e.numero} : ${etat.mission.nom}`, 'j-round');
         for (const note of etat.notesDepart ?? []) this.ligne(`🩹 ${echapper(note)}`, 'j-discret');
         return;
       case 'capacite': {

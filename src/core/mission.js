@@ -115,6 +115,12 @@ export function composerBande(t, donnees, bande, budget) {
 
 const profilDe = (ligne) => Object.fromEntries(CARACTERISTIQUES.map((c) => [c, ligne[c]]));
 
+/** Le duel : le meneur de la bande, seul face au personnage choisi. */
+function duelliste(donnees, bande) {
+  const chef = donnees.ennemis.find((x) => x.id === bande.chef);
+  return { ennemis: [{ ...chef, rang: 'chef' }], depense: chef.menace };
+}
+
 /**
  * Une recrue : un archétype commun, +1 à une caractéristique tirée au hasard (sans dépasser
  * le maximum de son peuple), un prénom et un surnom, l'équipement de départ.
@@ -190,7 +196,18 @@ export function creerMission(donnees, options = {}) {
     : Math.max(1, Math.min(6, voulus ? voulus.length : Number(demande) || m.effectifConseille));
   const parChampion = Math.max(0, Math.min(2, Number(suivants) || 0));
 
-  const { carte, bandes } = genererCarte(t, { cote: coteDeCarte(donnees.generationCartes, nombre), ...m.carte }, regles);
+  // La carte : sa taille suit le groupe, le lieu (plus large, plus profond) et un peu de hasard ;
+  // une taille donnée (petits combats, duel) passe telle quelle.
+  const gen = donnees.generationCartes;
+  const mc = m.carte ?? {};
+  const base = coteDeCarte(gen, nombre);
+  const pourcent = (v) => (Array.isArray(v) ? t.entre(Math.round(v[0] * 100), Math.round(v[1] * 100)) / 100 : 1);
+  const fixe = (v) => (Array.isArray(v) ? t.entre(v[0], v[1]) : v);
+  const distanceCamps = mc.distance ?? regles.deploiement.distanceEntreCamps;
+  const hauteurMin = 2 * regles.deploiement.profondeur + distanceCamps + 1;
+  const largeur = mc.largeur != null ? fixe(mc.largeur) : Math.round(base * (mc.echelleLargeur ?? 1) * pourcent(gen.variation?.largeur));
+  const hauteur = mc.hauteur != null ? fixe(mc.hauteur) : Math.max(hauteurMin, Math.round(base * (mc.echelleProfondeur ?? 1) * pourcent(gen.variation?.profondeur)));
+  const { carte, bandes } = genererCarte(t, { ...mc, largeur, hauteur, distance: distanceCamps }, regles);
   const campagne = options.campagne ? structuredClone(options.campagne) : nouvelleCampagne();
   function nouvelleCampagne() {
   // Archétypes tirés sans doublon tant que possible : les champions d'abord parmi les classes à
@@ -218,17 +235,25 @@ export function creerMission(donnees, options = {}) {
   }
 
   // Le groupe : les personnages libres de la campagne, avec leur profil et leurs atouts de mission.
-  const groupe = partants(campagne);
+  const groupe = partants(campagne).filter((p) => !options.seulement || options.seulement.includes(p.id));
   const champions = groupe.filter((p) => p.role === 'champion').length;
 
   // La bande ennemie, payée sur un budget de menace qui suit la valeur du groupe.
   const bande = donnees.bandes[m.ennemis.bande];
   if (!bande) throw new Error(`bande inconnue : ${m.ennemis.bande}`);
   const budget = budgetDeMenace(m, { champions, suivants: groupe.length - champions });
-  const { ennemis, depense } = composerBande(t, donnees, bande, budget);
+  // Un duel : le meneur de la bande, seul.
+  const { ennemis, depense } = m.duel ? duelliste(donnees, bande) : composerBande(t, donnees, bande, budget);
 
-  const placesJoueurs = positionsDeploiement(carte, regles, [bandes.joueurs[0], bandes.joueurs[0] + 1, bandes.joueurs[1]], groupe.length);
-  const placesEnnemis = positionsDeploiement(carte, regles, [bandes.ennemis[1], bandes.ennemis[1] - 1, bandes.ennemis[0]], ennemis.length);
+  // Déploiement : face à face, ou en défense le groupe au centre et l'ennemi par deux bords.
+  const placesJoueurs = bandes.ennemis2
+    ? positionsDeploiement(carte, regles, [bandes.joueurs[0] + 1, bandes.joueurs[0], bandes.joueurs[1]], groupe.length)
+    : positionsDeploiement(carte, regles, [bandes.joueurs[0], bandes.joueurs[0] + 1, bandes.joueurs[1]], groupe.length);
+  const moitie = bandes.ennemis2 ? Math.ceil(ennemis.length / 2) : ennemis.length;
+  const placesEnnemis = [
+    ...positionsDeploiement(carte, regles, [bandes.ennemis[1], bandes.ennemis[1] - 1, bandes.ennemis[0]], moitie),
+    ...(bandes.ennemis2 ? positionsDeploiement(carte, regles, [bandes.ennemis2[0], bandes.ennemis2[0] + 1, bandes.ennemis2[1]], ennemis.length - moitie) : []),
+  ];
 
   const combattants = [];
   const notes = [];
@@ -246,7 +271,7 @@ export function creerMission(donnees, options = {}) {
       id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
       ...(p.role === 'suivant' ? { champion: p.champion } : {}),
       ...(p.capacites ? { capacites: p.capacites.map(({ id, debloquee }) => ({ id, debloquee, pret: 0, utilisee: false })) } : {}),
-      atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier, classe: p.classe,
+      atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier, classe: p.classe,
       ...placesJoueurs[n],
     });
     if (c.capacites) recalculerProfil(c, regles);
@@ -270,22 +295,48 @@ export function creerMission(donnees, options = {}) {
       if (u.base) u.base.MV = Math.max(1, u.base.MV + m.regle.mv);
     }
   }
-  // Objectif secondaire à atteindre : une case marquée, libre et praticable, du côté de l'ennemi.
+  // Cases libres et praticables pour poser un objectif : du côté de l'ennemi, ou dans son camp.
+  const prises = new Set(combattants.map((u) => cle(u.q, u.r)));
+  const dans = (r, [a, b]) => r >= a && r <= b;
+  const milieu = (b) => (b[0] + b[1]) / 2;
+  const praticable = (k) => {
+    const type = typeCase(carte, k.q, k.r);
+    return type && regles.cases[type]?.cout != null && !prises.has(cle(k.q, k.r)) && hauteurCase(carte, k.q, k.r) === 0;
+  };
+  const cotEnnemi = () => {
+    const libres = toutesLesCases(carte).filter((k) => praticable(k) && !dans(k.r, bandes.ennemis) && !dans(k.r, bandes.joueurs));
+    const cote = libres.filter((k) => Math.abs(k.r - milieu(bandes.ennemis)) < Math.abs(k.r - milieu(bandes.joueurs)));
+    return cote.length ? cote : libres;
+  };
+  const poserSur = (liste) => {
+    if (!liste.length) return null;
+    const k = t.choisir(liste);
+    prises.add(cle(k.q, k.r));
+    return k;
+  };
+  // Objectif secondaire à atteindre : une case marquée.
   let objectif = null;
   if (m.objectifSecondaire?.condition === 'point') {
-    const prises = new Set(combattants.map((u) => cle(u.q, u.r)));
-    const dans = (r, [a, b]) => r >= a && r <= b;
-    const libres = toutesLesCases(carte).filter((k) => {
-      const type = typeCase(carte, k.q, k.r);
-      return type && regles.cases[type]?.cout != null && !prises.has(cle(k.q, k.r)) && hauteurCase(carte, k.q, k.r) === 0 && !dans(k.r, bandes.ennemis) && !dans(k.r, bandes.joueurs);
-    });
-    const milieu = (bande) => (bande[0] + bande[1]) / 2;
-    const cote = libres.filter((k) => Math.abs(k.r - milieu(bandes.ennemis)) < Math.abs(k.r - milieu(bandes.joueurs)));
-    const choix = cote.length ? cote : libres;
-    if (choix.length) {
-      const k = t.choisir(choix);
-      objectif = { id: m.objectifSecondaire.id, nom: m.objectifSecondaire.nom, q: k.q, r: k.r, atteint: false };
+    const k = poserSur(cotEnnemi());
+    if (k) objectif = { id: m.objectifSecondaire.id, nom: m.objectifSecondaire.nom, q: k.q, r: k.r, atteint: false };
+  }
+  // Objectif principal du type de mission : caisses à ramener, coffres à piller dans le camp ennemi,
+  // proie à abattre (le meneur de la bande), lieu à tenir.
+  const but = m.but ? { ...m.but } : null;
+  const objets = [];
+  if (but?.type === 'caisses' || but?.type === 'coffres') {
+    const n = fixe(but.nombre ?? 3);
+    for (let i = 0; i < n; i++) {
+      const pres = but.type === 'coffres'
+        ? toutesLesCases(carte).filter((k) => praticable(k) && Math.abs(k.r - milieu(bandes.ennemis)) <= 3 && !objets.some((o) => Math.abs(o.q - k.q) + Math.abs(o.r - k.r) < 4))
+        : cotEnnemi().filter((k) => !objets.some((o) => Math.abs(o.q - k.q) + Math.abs(o.r - k.r) < 4));
+      const k = poserSur(pres);
+      if (k) objets.push({ id: `${but.type}${i + 1}`, genre: but.type === 'caisses' ? 'caisse' : 'coffre', q: k.q, r: k.r, etat: but.type === 'caisses' ? 'au-sol' : 'ferme', porteur: null });
     }
+  }
+  if (but?.type === 'proie') {
+    const chef = combattants.find((u) => u.camp === 'ennemis' && u.rang === 'chef') ?? combattants.find((u) => u.camp === 'ennemis');
+    if (chef) chef.proie = true;
   }
 
   const etat = {
@@ -300,9 +351,9 @@ export function creerMission(donnees, options = {}) {
       effectifConseille: m.effectifConseille, recompense: m.recompense,
       petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null,
       bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
-      regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null,
+      regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
     },
-    objectif,
+    objectif, but, objets, zoneDepart: bandes.joueurs,
     regles,
     carte,
     bandes,

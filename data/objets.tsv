@@ -5,8 +5,8 @@ porte-bonheur	Porte-bonheur	12	7	marche	une fois par mission, relance le jet qui
 cape-de-brume	Cape de brume	60	10	marche	sauvegarde spéciale de 6+ contre les tirs	esquive-tir:6	oui
 fleches-de-chasse	Flèches de chasse	20	8	cabane-de-chasseur	+1 FOR au tir à l'arc	force-arc:1	oui
 racine-amere	Racine amère	22	8	herboriste	une fois par mission, un résultat Sonné devient À terre	sonne-terre:1	oui
-herbes-de-soin	Herbes de soin	18	commune	herboriste	une fois par mission, relève un allié À terre à 2 m		non
-antidote	Fiole d'antidote	12	commune	herboriste	guérit un poison		non
+herbes-de-soin	Herbes de soin	18	commune	herboriste	une fois par mission, relève un allié À terre ou Sonné à 2 m, au début de son tour	remede	oui
+antidote	Fiole d'antidote	12	commune	herboriste	une fois par mission, guérit le poison de son porteur au début de son tour	antidote	oui
 lanterne	Lanterne	8	commune		voit les ennemis cachés 4 m plus loin		non
 filet-leste	Filet lesté	7	commune		lancé à 4 m : la cible est entravée jusqu'à son prochain tour		non
 tresse-d-ail	Tresse d'ail	2	commune		tient à distance les mangeurs de sang		non

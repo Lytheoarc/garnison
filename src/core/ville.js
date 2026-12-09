@@ -152,13 +152,19 @@ export function proposerRecrues(t, d, regles, c) {
   if (!c.premiersDisponibles) {
     c.premiersDisponibles = true;
     for (let i = 0; i < (d.economie.garnison.disponiblesAuDepart ?? 0); i++) {
-      const recrue = creerRecrue(t, d, t.choisir(d.archetypes), pris);
+      const recrue = creerRecrue(t, d, t.choisir(archetypesDeRecrue(d, c.ville)), pris);
       c.personnages.push(personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null }));
     }
   }
   while (c.garnison.length < voulues) {
-    const recrue = creerRecrue(t, d, t.choisir(d.archetypes), pris);
+    const recrue = creerRecrue(t, d, t.choisir(archetypesDeRecrue(d, c.ville)), pris);
     const p = personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null });
+    // Caserne niveau 2 : les recrues arrivent avec une progression (+1 à une caractéristique).
+    if (aCode(d, c.ville, 'recruesProgression')) {
+      const k = t.choisir(['MEL', 'TIR', 'FOR', 'ROB', 'INI', 'SF']);
+      p.profil[k] += 1;
+      p.progressionsOffertes = 1;
+    }
     if (marquees > 0) {
       const negatifs = d.traits.filter((k) => k.genre === 'negatif' && k.tirage === 'oui' && !p.traits.includes(k.id));
       if (negatifs.length) p.traits.push(t.choisir(negatifs).id);
@@ -306,6 +312,90 @@ export function verrouMarchandise(d, c, o) {
   return null;
 }
 
+// ---------- Effets des bâtiments (fin de la V1, 9 décembre) ----------
+
+/** Les règles des bâtiments en état : [{ code, args, batiment }]. */
+export function reglesDeVille(d, ville) {
+  const v = ville ?? villeDeDepart();
+  return actifs(v).flatMap((id) => lireRegles(d.batiments.find((b) => b.id === id)?.[`regles${v.batiments[id]}`]).map((r) => ({ ...r, batiment: id })));
+}
+
+/** La somme d'un code des bâtiments en état (guet, lotsChasse, pertes…) ; 1 par code sans nombre. */
+export const sommeCode = (d, ville, code) => reglesDeVille(d, ville).filter((r) => r.code === code).reduce((n, r) => n + (r.args.length ? Number(r.args.at(-1)) || 0 : 1), 0);
+
+/** Un code des bâtiments en état, avec son premier argument si on le donne. */
+export const aCode = (d, ville, code, arg = null) => reglesDeVille(d, ville).some((r) => r.code === code && (arg == null || r.args[0] === arg));
+
+/**
+ * Le prix d'un objet en ville : remises des bâtiments (« remise:armure-legere:25 » de la Tannerie,
+ * « remedes:50 » de l'Herboriste), double pour une arme de qualité de la Forge.
+ */
+export function prixEnVille(d, c, o, { qualite = false } = {}) {
+  let prix = o.prix ?? 0;
+  for (const r of reglesDeVille(d, c.ville)) {
+    if (r.code === 'remise' && r.args[0] === o.id) prix = Math.round((prix * (100 - Number(r.args[1]))) / 100);
+    if (r.code === 'remedes' && String(o.vendu_par ?? '').startsWith('herboriste')) prix = Math.round((prix * (100 - Number(r.args[0]))) / 100);
+  }
+  return Math.max(1, qualite ? prix * (d.economie.armeDeQualite?.prixFois ?? 2) : prix);
+}
+
+/** Une arme de mêlée peut-elle se vendre « de qualité » (+1 pour toucher) : Forge niveau 2. */
+export const qualiteEnVente = (d, c, o) => o.genre === 'arme' && o.type === 'mêlée' && aCode(d, c.ville, 'qualite');
+
+/** Le troc du Marché : [donne, reçoit] par centaine, ou null sans Marché. */
+export function tauxDeTroc(d, ville) {
+  const r = reglesDeVille(d, ville).filter((k) => k.code === 'troc').sort((a, b) => Number(b.args[1]) / Number(b.args[0]) - Number(a.args[1]) / Number(a.args[0]))[0];
+  return r ? [Number(r.args[0]), Number(r.args[1])] : null;
+}
+
+/** Troquer au Marché : donner `fois` × taux[0] lots d'une ressource pour fois × taux[1] lots d'une autre (lot : économie). */
+export function troquer(d, c, donne, recoit, fois = 1) {
+  const taux = tauxDeTroc(d, c.ville);
+  if (!taux) return 'il faut un Marché';
+  const ressources = ['B', 'P', 'F', 'V'];
+  if (!ressources.includes(donne) || !ressources.includes(recoit) || donne === recoit) return 'troc impossible';
+  const n = Math.max(1, Math.floor(Number(fois) || 1));
+  const lot = d.economie.lotDeTroc ?? 100;
+  const part = taux[0] * lot * n;
+  if ((c.stock[donne] ?? 0) < part) return `il faut ${part} ${donne} au stock`;
+  c.stock[donne] -= part;
+  c.stock[recoit] = (c.stock[recoit] ?? 0) + taux[1] * lot * n;
+  return null;
+}
+
+/**
+ * Bénédiction de la Chapelle avant une mission : +1 SF pour la prochaine mission, payée en écus ;
+ * au Temple (niveau 2), elle permet aussi de relancer une blessure grave (sauf la mort).
+ */
+export function benir(d, c, persoId) {
+  const p = c.personnages.find((k) => k.id === persoId && k.etat === 'actif');
+  const prix = sommeCode(d, c.ville, 'benediction');
+  if (!prix) return 'il faut une Chapelle en état';
+  if (!p) return 'personnage absent';
+  if (p.siege == null) return "un suivant disponible se bénit une fois qu'un champion l'a pris";
+  if ((p.temporaires ?? []).some((k) => k.benediction)) return 'déjà béni pour la prochaine mission';
+  if ((c.bourses[p.siege] ?? 0) < prix) return `il faut ${prix} écus`;
+  c.bourses[p.siege] -= prix;
+  const temple = aCode(d, c.ville, 'benedictionRelance');
+  const b = d.economie.benediction;
+  const effets = Object.entries(b.effets).map(([k, n]) => `${n > 0 ? '+' : ''}${n} ${k}`).join(', ');
+  p.temporaires = [...(p.temporaires ?? []), { effets: { ...b.effets }, missions: b.missions, benediction: true, relance: temple, texte: `${effets} (bénédiction${temple ? ', relance une blessure grave' : ''})` }];
+  return null;
+}
+
+/** Les familiers vendus par les bâtiments (code vente:id:prix, Cabane de chasseur niveau 2). */
+export function familiersEnVente(d, c) {
+  return reglesDeVille(d, c.ville).filter((r) => r.code === 'vente' && d.familiers.some((f) => f.id === r.args[0]))
+    .map((r) => ({ id: r.args[0], prix: Number(r.args[1]) || 30, nom: d.familiers.find((f) => f.id === r.args[0]).nom }));
+}
+
+/** Les archétypes des recrues : les communs, plus les rares que des bâtiments ouvrent (Forge, Chapelle, Tour de guet). */
+export function archetypesDeRecrue(d, ville) {
+  const ouverts = new Set(reglesDeVille(d, ville).filter((r) => r.code === 'archetype').map((r) => r.args[0]));
+  const liste = d.archetypes.filter((a) => a.rarete === 'commun' || ouverts.has(a.id));
+  return liste.length ? liste : d.archetypes;
+}
+
 /** Objets rares de plus essayés au marché grâce aux bâtiments (code rares:N du Marché). */
 export function raresEnPlus(d, ville) {
   let n = 0;
@@ -327,7 +417,7 @@ export function coutRecrue(d, c, recrue) {
     const b = d.batiments.find((k) => k.id === id);
     for (const r of lireRegles(b?.[`regles${c.ville.batiments[id]}`])) if (r.code === 'recrutement') reduction = Math.min(reduction, Number(r.args[0]));
   }
-  return Math.round((v.base + (rare ? v.rare : 0) + v.parProgression * (recrue.progressions ?? 0)) * (100 + reduction) / 100);
+  return Math.round((v.base + (rare ? v.rare : 0) + v.parProgression * ((recrue.progressions ?? 0) + (recrue.progressionsOffertes ?? 0))) * (100 + reduction) / 100);
 }
 
 /** Pourquoi cette recrue ne peut pas être engagée (pour ce champion, s'il y en a un), ou null. */
@@ -391,6 +481,10 @@ export function productionParBatiment(d, c, numero) {
     return { id, nom: b?.nom ?? id, niveau: ville.batiments[id], production, base };
   }).filter((k) => Object.keys(k.production).length);
   for (const e of effets.filter((k) => k.production)) liste.push({ id: 'evenement', nom: e.origine ?? 'événement', niveau: 1, production: { ...e.production }, base: {} });
+  // Un bâtiment qui en améliore un autre (Puits niveau 2 : Ferme +100 Vivres).
+  for (const r of reglesDeVille(d, ville).filter((k) => k.code === 'ajout' && actifs(ville).includes(k.args[0]))) {
+    liste.push({ id: `${r.batiment}-${r.args[0]}`, nom: `${d.batiments.find((b) => b.id === r.batiment)?.nom ?? r.batiment} (${d.batiments.find((b) => b.id === r.args[0])?.nom ?? r.args[0]})`, niveau: 2, production: { [r.args[1]]: Number(r.args[2]) }, base: {} });
+  }
   return liste;
 }
 

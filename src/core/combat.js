@@ -21,6 +21,7 @@ import * as K from './capacites.js';
 import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, retirerEffetsEchus, recalculerProfil, modsDe } from './effets.js';
 import { decider, choisirCibleMelee } from './ia.js';
 import { atout, aAtout } from './atouts.js';
+import { suivreObjectifs, issueObjectifAuDernierRound } from './objectifs.js';
 
 export const VERSION_ETAT = 4;
 export const PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
@@ -1086,6 +1087,18 @@ function recuperer(x, u) {
       return;
     }
   }
+  // Herbes de soin : un allié à 2 m (ou lui-même) relève un personnage À terre ou Sonné, une fois par mission.
+  if (u.etat === 'sonne' || u.etat === 'a-terre') {
+    const soigneur = s.combattants.find((a) => a.camp === u.camp && Q.surCarte(a) && (a === u || a.etat === 'debout') && distance(a, u) <= (C(s).herbesDeSoin?.portee ?? 2) && a.equipement?.includes('herbes-de-soin') && !(a.consommes ?? []).includes('herbes-de-soin'));
+    if (soigneur) {
+      soigneur.consommes = [...(soigneur.consommes ?? []), 'herbes-de-soin'];
+      const avant = u.etat;
+      u.etat = 'debout';
+      u.pv = Math.max(u.pv, 1);
+      ev.push({ type: 'etat', id: u.id, avant, apres: 'debout', source: 'herbes-de-soin', par: soigneur.id });
+      return;
+    }
+  }
   if (u.etat === 'sonne') {
     u.etat = 'a-terre';
     ev.push({ type: 'etat', id: u.id, avant: 'sonne', apres: 'a-terre' });
@@ -1098,7 +1111,7 @@ function recuperer(x, u) {
     u.tour.releve = true;
     ev.push({ type: 'etat', id: u.id, avant: 'a-terre', apres: 'debout' });
   }
-  if (u.fuite && u.etat === 'debout') {
+  if (u.fuite && u.etat === 'debout' && !u.proie) {
     if (testSangFroid(x, u, Q.sangFroid(s, u), 'ralliement')) {
       u.fuite = false;
       u.tour.inactif = true;
@@ -1109,6 +1122,12 @@ function recuperer(x, u) {
 /** Saignement et poison : au début de son tour, une touche sans armure par altération. */
 function saigner(x, u) {
   if (!u) return;
+  // Fiole d'antidote : le porteur se guérit du poison, une fois par mission.
+  if (effetsDe(u).some((f) => f.type === 'poison') && u.equipement?.includes('antidote') && !(u.consommes ?? []).includes('antidote')) {
+    for (const e of effetsDe(u).filter((f) => f.type === 'poison')) retirerEffet(u, e, x.s.regles);
+    u.consommes = [...(u.consommes ?? []), 'antidote'];
+    x.ev.push({ type: 'antidote', id: u.id });
+  }
   for (const e of effetsDe(u).filter((f) => f.type === 'saigne' || f.type === 'poison')) {
     x.auteur = e.par ?? null;
     if (!Q.surCarte(u)) {
@@ -1618,12 +1637,20 @@ const COUPS_SPECIAUX = {
 function verifierFin(x) {
   const { s } = x;
   if (s.issue) return;
+  // Objectifs de la mission (caisses, coffres, proie, case de l'objectif secondaire).
+  const parObjectif = suivreObjectifs(s, x.ev);
+  if (parObjectif) {
+    finir(x, parObjectif);
+    return;
+  }
   if (!Q.presents(s, 'ennemis').length) finir(x, { vainqueur: 'joueurs', raison: 'ennemis-elimines' });
   else if (!Q.presents(s, 'joueurs').filter(Q.compte).length) finir(x, { vainqueur: 'ennemis', raison: 'groupe-elimine' });
 }
 
 /** Après le dernier round : victoire si l'ennemi a perdu plus de combattants que le groupe. */
 function issueAuDernierRound(s) {
+  const tenu = issueObjectifAuDernierRound(s);
+  if (tenu) return tenu;
   return { vainqueur: Q.pertes(s, 'ennemis') > Q.pertes(s, 'joueurs') ? 'joueurs' : 'ennemis', raison: 'dernier-round' };
 }
 

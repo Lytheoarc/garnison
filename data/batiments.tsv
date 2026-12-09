@@ -1,22 +1,22 @@
 id	nom	quartier	palier	cout1	cout2	prod1	prod2	regles1	regles2	effet1	effet2	v1
 cantine	Cantine	Fermes	camp	400 B, 200 P	800 B, 300 P			recrutement:-25	recrutement:-50	recruter coûte 25 % de vivres en moins	recruter coûte 50 % de vivres en moins	oui
-puits	Puits	Fermes	camp	400 P	800 P					pertes dues aux incendies et maladies -50 % ; requis pour le village	pertes -75 % ; Ferme +100 V	oui
+puits	Puits	Fermes	camp	400 P	800 P			pertes:-50	pertes:-75 ; ajout:ferme:V:100	pertes dues aux incendies et maladies -50 % ; requis pour le village	pertes -75 % ; Ferme +100 V	oui
 boulangerie	Boulangerie	Fermes	camp	500 B, 300 P	900 B, 500 P	200 V	400 V			+200 V par mission	+400 V	oui
 moulin	Moulin	Fermes	camp	600 B, 400 P	1200 B, 800 P			bonus:ferme+boulangerie:25	bonus:ferme+boulangerie:50	Ferme et Boulangerie +25 % ; demande une meule	Ferme et Boulangerie +50 %	non
-cabane-de-chasseur	Cabane de chasseur	Fermes	camp	300 B	700 B	150 V	300 V			+150 V ; un lot de plus en mission de chasse	+300 V ; chiens de chasse en vente	oui
+cabane-de-chasseur	Cabane de chasseur	Fermes	camp	300 B	700 B	150 V	300 V	lotsChasse:1	lotsChasse:1 ; vente:chien-de-chasse:30	+150 V ; un lot de plus en mission de chasse	+300 V ; chiens de chasse en vente	oui
 bucheron	Bûcheron	Chantiers	camp	400 B	800 B	200 B	400 B			+200 B par mission	+400 B	oui
 carriere	Carrière	Chantiers	camp	500 B	900 B, 300 P	200 P	400 P			+200 P par mission	+400 P	oui
 marche	Marché	Marché	camp	500 B, 200 P	1000 B, 500 P			troc:2:1 ; rares:2	troc:3:2 ; rares:4	objets rares en vente ; troc de ressources à 2 pour 1	objets très rares en vente ; troc à 3 pour 2	oui
-herboriste	Herboriste	Sanctuaire	camp	300 B	600 B					remèdes à emporter en mission, 15 écus pièce : relever un personnage À terre ou guérir un poison	remèdes à moitié prix, antidote	oui
-palissade	Palissade	Remparts	camp	800 B	1200 B					couvert léger ; milice +1 en défense automatique	pieux : les assaillants qui chargent perdent leur bonus	oui
+herboriste	Herboriste	Sanctuaire	camp	300 B	600 B				remedes:50	remèdes à emporter en mission, 15 écus pièce : relever un personnage À terre ou guérir un poison	remèdes à moitié prix, antidote	oui
+palissade	Palissade	Remparts	camp	800 B	1200 B			defense:1	defense:1 ; pieux	couvert léger ; milice +1 en défense automatique	pieux : les assaillants qui chargent perdent leur bonus	oui
 ferme	Ferme	Fermes	hameau	600 B, 200 P	1000 B, 400 P	300 V	500 V			+300 V par mission	+500 V	oui
 boucherie	Boucherie	Fermes	hameau	400 B, 200 P	800 B, 300 P	200 V	350 V	hiver:100	hiver:100	+200 V par mission ; le double en hiver (salaisons)	+350 V ; le double en hiver	non
-forge	Forge	Artisans	hameau	500 B, 300 P, 100 F	900 B, 600 P, 300 F					armes de mêlée en vente	armes de qualité : +1 pour toucher, prix doublé ; Nain prospecteur possible	oui
-tannerie	Tannerie	Artisans	hameau	400 B	800 B					armure légère et casque en vente	armures légères -25 %	oui
-caserne	Caserne	Militaire	hameau	600 B, 400 P	1200 B, 800 P			garnison:16	garnison:20	garnison portée à 16 places	20 places ; recrues proposées avec 1 progression	oui
-chapelle	Chapelle	Sanctuaire	hameau	600 P	1500 P, 2 R					bénédiction avant mission : +1 SF pour 10 écus	Temple : +1 R par saison ; bénédiction qui relance une blessure grave sauf la mort ; Frère d'armes possible	oui
-hotel-de-ville	Hôtel de ville	Conseil	hameau	1000 P, 500 B	2000 P, 500 F					requis pour le bourg	une fois par saison, relance l'événement de ville tiré	oui
-tour-de-guet	Tour de guet	Remparts	hameau	400 B	800 P					carte visible un anneau plus loin ; attaques annoncées une mission à l'avance	deux anneaux ; Rôdeur elfe possible	oui
+forge	Forge	Artisans	hameau	500 B, 300 P, 100 F	900 B, 600 P, 300 F				qualite ; archetype:nain-prospecteur	armes de mêlée en vente	armes de qualité : +1 pour toucher, prix doublé ; Nain prospecteur possible	oui
+tannerie	Tannerie	Artisans	hameau	400 B	800 B				remise:armure-legere:25	armure légère et casque en vente	armures légères -25 %	oui
+caserne	Caserne	Militaire	hameau	600 B, 400 P	1200 B, 800 P			garnison:16	garnison:20 ; recruesProgression	garnison portée à 16 places	20 places ; recrues proposées avec 1 progression	oui
+chapelle	Chapelle	Sanctuaire	hameau	600 P	1500 P, 2 R			benediction:10	benediction:10 ; benedictionRelance ; relique:1 ; archetype:frere-d-armes	bénédiction avant mission : +1 SF pour 10 écus	Temple : +1 R par saison ; bénédiction qui relance une blessure grave sauf la mort ; Frère d'armes possible	oui
+hotel-de-ville	Hôtel de ville	Conseil	hameau	1000 P, 500 B	2000 P, 500 F				relanceEvenement	requis pour le bourg	une fois par saison, relance l'événement de ville tiré	oui
+tour-de-guet	Tour de guet	Remparts	hameau	400 B	800 P			guet:1 ; annonce:1	guet:2 ; annonce:1 ; archetype:rodeur-elfe	carte visible un anneau plus loin ; attaques annoncées une mission à l'avance	deux anneaux ; Rôdeur elfe possible	oui
 mine	Mine	Chantiers	village	600 B, 400 P	1200 B, 800 P	150 F	300 F			+150 F par mission ; région minière ou alliance naine	+300 F	non
 atelier-d-arcs	Atelier d'arcs	Artisans	village	400 B	800 B					arcs, arbalètes et frondes en vente	flèches de chasse : +1 aux jets de blessure à l'arc	non
 camp-d-entrainement	Camp d'entraînement	Militaire	village	500 B	1000 B, 400 P					1 XP pour 20 écus, une fois par mission et par personnage	1 XP pour 10 écus	non

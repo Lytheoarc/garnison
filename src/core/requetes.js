@@ -473,7 +473,9 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
     const bonus = bonusContre(u, cible).reduce((s, b) => s + b.valeur, 0);
     // Charge irrésistible et Hardi : +1 MÊL au round où il charge ; Combattant de fosse dans les ruines.
     const mel = u.profil.MEL + (u.tour?.charge && premierRound ? atout(u, 'charge-mel') : 0) + (atout(u, 'ruines') && dansLesRuines(etat, u) ? atout(u, 'ruines') : 0);
-    toucher = R.borner(R.seuilToucherMelee(regle, mel, cible.profil.MEL) - bonus);
+    // Arme de qualité de la Forge : +1 pour toucher.
+    const qualite = (u.qualite ?? []).includes(arme.id) ? regle.armeDeQualite?.bonusToucher ?? 1 : 0;
+    toucher = R.borner(R.seuilToucherMelee(regle, mel, cible.profil.MEL) - bonus - qualite);
   }
   let force = R.forceArme(arme, u.profil.FOR);
   if (arme.codes['force-premier-round'] && !premierRound && !aAtout(u, 'fleau-toujours')) force = u.profil.FOR;

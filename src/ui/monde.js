@@ -4,6 +4,7 @@
 // du moteur (src/core/monde.js).
 
 import { carteDuMonde } from '../core/monde.js';
+import { partants } from '../core/campagne.js';
 import { centre, coins } from '../core/hex.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { info, infos, ICONE } from './forme.js';
@@ -13,7 +14,7 @@ const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 const RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
 const TEINTES = { plaine: '#3d4a2c', foret: '#25402a', colline: '#51472f', marais: '#2c403e', montagne: '#4b4b52', lande: '#4a3d3b' };
-const ICONES = { vide: '·', exploration: '🔍', decouverte: '🌿', objet: '🎒', evenement: '❗', combat: '⚔️', arrivee: '🏁', depart: '' };
+const ICONES = { duel: '🤺', vide: '·', exploration: '🔍', decouverte: '🌿', objet: '🎒', evenement: '❗', combat: '⚔️', arrivee: '🏁', depart: '' };
 const TAILLE = 9;
 const LARGEUR_VUE = 480; // largeur affichée de la carte, à peu près, en pixels
 
@@ -117,6 +118,11 @@ function panneauTrajet(etat, donnees) {
   let geste;
   if (v.situation) {
     geste = `<div class="choix-a-faire"><p><strong>${echapper(v.situation.texte)}</strong></p><div class="options">${v.situation.choix.map((k) => `<button type="button" class="secondaire option" ${k.raison ? 'disabled' : action({ type: 'repondre', option: k.i })} title="${echapper(k.raison ?? '')}">${echapper(k.texte)}${k.test ? ` <span class="discret">(test de ${k.test})</span>` : ''}${k.raison ? ` <span class="detail">${echapper(k.raison)}</span>` : ''}</button>`).join('')}</div></div>`;
+  } else if (v.duel) {
+    const cfg = donnees.monde.duel;
+    geste = `<div class="choix-a-faire"><p><strong>🤺 Duel</strong></p>${infos(info('⚔️', 'Qui affronte seul le meneur de la bande ?'), info('🏆', `gagné : ${cfg.ecus} écus et ${cfg.xp} XP`), info('💀', 'perdu : il ne combat plus de ce trajet'))}
+      <div class="options">${partants(c).map((p) => `<button type="button" class="secondaire option" ${action({ type: 'duel', perso: p.id })}>${echapper(p.nom)} <span class="discret">${echapper(p.metier)} · MÊL ${p.profil.MEL} · FOR ${p.profil.FOR} · PV ${p.profil.PV}</span></button>`).join('')}
+      <button type="button" class="secondaire option" ${action({ type: 'refuser-duel' })}>Refuser <span class="discret">(menace de l'arrivée +${Math.round((cfg.refus - 1) * 100)} %)</span></button></div></div>`;
   } else if (v.combatEnAttente) geste = `<button type="button" ${action({ type: 'combattre' })}>Combattre</button>`;
   else if (v.position >= route.longueur && v.pret) geste = `<button type="button" ${action({ type: 'combattre' })}>Livrer le combat de la mission</button>`;
   else geste = `<button type="button" ${action({ type: 'avancer' })}>Avancer d'une case</button>`;

@@ -12,133 +12,965 @@
     "defenses": ["palissade", "tour-de-guet", "caserne", "murailles", "tours-d-archers", "porte-fortifiee"]
   },
   "ville": [
-    { "id": "crue", "nom": "Crue", "saison": "printemps", "texte": "La rivière sort de son lit et monte vers les réserves.",
+    {
+      "id": "crue",
+      "nom": "Crue",
+      "saison": "printemps",
+      "texte": "La rivière sort de son lit et monte vers les réserves.",
       "choix": [
-        { "libelle": "Sauver les réserves : quelqu'un s'épuise dans l'eau glacée (trait négatif)", "effets": [ { "trait": "negatif" } ] },
-        { "libelle": "Laisser l'eau emporter 400 Vivres", "effets": [ { "ressource": { "V": -400 } } ] }
-      ] },
-    { "id": "naissances", "nom": "Naissances", "saison": "printemps", "texte": "Plusieurs enfants naissent au camp ; leurs aînés parlent déjà de prendre les armes.",
-      "effets": [ { "recrueSaisonSuivante": 1 } ] },
-    { "id": "bois-flotte", "nom": "Bois flotté", "saison": "printemps", "texte": "La crue charrie des troncs entiers jusqu'au gué.",
-      "effets": [ { "ressource": { "B": 300 } } ] },
-    { "id": "mariage", "nom": "Mariage", "saison": "printemps", "texte": "Un mariage rassemble tout le camp autour d'une même table.",
-      "effets": [ { "recrue": 1 }, { "temporaire": { "SF": 1 }, "missions": 1, "qui": "groupe" } ] },
-    { "id": "ruche-sauvage", "nom": "Ruche sauvage", "saison": "printemps", "texte": "Un essaim s'installe dans un vieux chêne près des remparts.",
-      "effets": [ { "ressource": { "V": 200 } }, { "si": { "batiment": "herboriste" }, "effets": [ { "objet": "herbes-de-soin", "nombre": 2 } ] } ] },
-    { "id": "foire", "nom": "Foire", "saison": "ete", "texte": "Une foire attire des marchands venus de loin.",
-      "effets": [ { "pourLaSaison": { "rarete": 2 }, "texte": "objets rares plus faciles à trouver au marché (+2)" } ] },
-    { "id": "incendie", "nom": "Incendie", "saison": "ete", "exige": { "batimentEnBois": true }, "texte": "Le feu prend dans {batiment}.",
+        {
+          "libelle": "Sauver les réserves : quelqu'un s'épuise dans l'eau glacée (trait négatif)",
+          "effets": [
+            {
+              "trait": "negatif"
+            }
+          ]
+        },
+        {
+          "libelle": "Laisser l'eau emporter 400 Vivres",
+          "effets": [
+            {
+              "ressource": {
+                "V": -400
+              },
+              "pertes": true
+            }
+          ]
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "naissances",
+      "nom": "Naissances",
+      "saison": "printemps",
+      "texte": "Plusieurs enfants naissent au camp ; leurs aînés parlent déjà de prendre les armes.",
+      "effets": [
+        {
+          "recrueSaisonSuivante": 1
+        }
+      ]
+    },
+    {
+      "id": "bois-flotte",
+      "nom": "Bois flotté",
+      "saison": "printemps",
+      "texte": "La crue charrie des troncs entiers jusqu'au gué.",
+      "effets": [
+        {
+          "ressource": {
+            "B": 300
+          }
+        }
+      ]
+    },
+    {
+      "id": "mariage",
+      "nom": "Mariage",
+      "saison": "printemps",
+      "texte": "Un mariage rassemble tout le camp autour d'une même table.",
+      "effets": [
+        {
+          "recrue": 1
+        },
+        {
+          "temporaire": {
+            "SF": 1
+          },
+          "missions": 1,
+          "qui": "groupe"
+        }
+      ]
+    },
+    {
+      "id": "ruche-sauvage",
+      "nom": "Ruche sauvage",
+      "saison": "printemps",
+      "texte": "Un essaim s'installe dans un vieux chêne près des remparts.",
+      "effets": [
+        {
+          "ressource": {
+            "V": 200
+          }
+        },
+        {
+          "si": {
+            "batiment": "herboriste"
+          },
+          "effets": [
+            {
+              "objet": "herbes-de-soin",
+              "nombre": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "foire",
+      "nom": "Foire",
+      "saison": "ete",
+      "texte": "Une foire attire des marchands venus de loin.",
+      "effets": [
+        {
+          "pourLaSaison": {
+            "rarete": 2
+          },
+          "texte": "objets rares plus faciles à trouver au marché (+2)"
+        }
+      ]
+    },
+    {
+      "id": "incendie",
+      "nom": "Incendie",
+      "saison": "ete",
+      "exige": {
+        "batimentEnBois": true
+      },
+      "texte": "Le feu prend dans {batiment}.",
       "choix": [
-        { "libelle": "Sauver {batiment} : 300 Bois tout de suite", "requiert": { "stock": { "B": 300 } }, "effets": [ { "ressource": { "B": -300 } } ] },
-        { "libelle": "Le laisser brûler : fermé jusqu'à sa réparation", "effets": [ { "endommager": "{batimentId}" } ] }
-      ] },
-    { "id": "secheresse", "nom": "Sécheresse", "saison": "ete", "exige": { "sansBatiment": "puits" }, "texte": "Pas une goutte de pluie depuis des semaines, et pas de puits pour tenir.",
-      "effets": [ { "ressource": { "V": -300 } } ] },
-    { "id": "fete-des-moissons", "nom": "Fête des moissons", "saison": "ete", "exige": { "batiment": "ferme" }, "texte": "La Ferme rentre une moisson comme on n'en avait jamais vu.",
-      "effets": [ { "pourLaSaison": { "production": { "V": 100 } }, "texte": "Fête des moissons : +100 Vivres à chaque retour" } ] },
-    { "id": "filon", "nom": "Filon", "saison": "ete", "exige": { "batiment": "carriere" }, "texte": "Les carriers tombent sur un filon.",
+        {
+          "libelle": "Sauver {batiment} : 300 Bois tout de suite",
+          "requiert": {
+            "stock": {
+              "B": 300
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "B": -300
+              },
+              "pertes": true
+            }
+          ]
+        },
+        {
+          "libelle": "Le laisser brûler : fermé jusqu'à sa réparation",
+          "effets": [
+            {
+              "endommager": "{batimentId}"
+            }
+          ]
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "secheresse",
+      "nom": "Sécheresse",
+      "saison": "ete",
+      "exige": {
+        "sansBatiment": "puits"
+      },
+      "texte": "Pas une goutte de pluie depuis des semaines, et pas de puits pour tenir.",
+      "effets": [
+        {
+          "ressource": {
+            "V": -300
+          },
+          "pertes": true
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "fete-des-moissons",
+      "nom": "Fête des moissons",
+      "saison": "ete",
+      "exige": {
+        "batiment": "ferme"
+      },
+      "texte": "La Ferme rentre une moisson comme on n'en avait jamais vu.",
+      "effets": [
+        {
+          "pourLaSaison": {
+            "production": {
+              "V": 100
+            }
+          },
+          "texte": "Fête des moissons : +100 Vivres à chaque retour"
+        }
+      ]
+    },
+    {
+      "id": "filon",
+      "nom": "Filon",
+      "saison": "ete",
+      "exige": {
+        "batiment": "carriere"
+      },
+      "texte": "Les carriers tombent sur un filon.",
       "choix": [
-        { "libelle": "Extraire la pierre : +300 Pierre", "effets": [ { "ressource": { "P": 300 } } ] },
-        { "libelle": "Suivre la veine de fer : +200 Fer", "effets": [ { "ressource": { "F": 200 } } ] }
-      ] },
-    { "id": "benediction-des-champs", "nom": "Bénédiction des champs", "saison": "ete", "exige": { "batiment": "chapelle" }, "texte": "Le prêtre de la Chapelle bénit les champs et les fours.",
-      "effets": [ { "pourLaSaison": { "productionBatiments": { "ferme": 25, "boulangerie": 25 } }, "texte": "Bénédiction : Ferme et Boulangerie +25 %" } ] },
-    { "id": "maladie", "nom": "Maladie", "saison": "automne", "texte": "Une fièvre court d'une tente à l'autre.",
+        {
+          "libelle": "Extraire la pierre : +300 Pierre",
+          "effets": [
+            {
+              "ressource": {
+                "P": 300
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Suivre la veine de fer : +200 Fer",
+          "effets": [
+            {
+              "ressource": {
+                "F": 200
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "benediction-des-champs",
+      "nom": "Bénédiction des champs",
+      "saison": "ete",
+      "exige": {
+        "batiment": "chapelle"
+      },
+      "texte": "Le prêtre de la Chapelle bénit les champs et les fours.",
+      "effets": [
+        {
+          "pourLaSaison": {
+            "productionBatiments": {
+              "ferme": 25,
+              "boulangerie": 25
+            }
+          },
+          "texte": "Bénédiction : Ferme et Boulangerie +25 %"
+        }
+      ]
+    },
+    {
+      "id": "maladie",
+      "nom": "Maladie",
+      "saison": "automne",
+      "texte": "Une fièvre court d'une tente à l'autre.",
       "choix": [
-        { "libelle": "Quarantaine : 300 Vivres perdus", "effets": [ { "ressource": { "V": -300 } } ] },
-        { "libelle": "Laisser courir : deux personnages en gardent des traces (trait négatif)", "effets": [ { "trait": "negatif" }, { "trait": "negatif" } ] }
-      ] },
-    { "id": "vendanges", "nom": "Vendanges", "saison": "automne", "texte": "Les vignes sauvages donnent bien ; la fête efface une vieille rancune.",
-      "effets": [ { "ressource": { "V": 300 } }, { "retirerTrait": "negatif" } ] },
-    { "id": "collecteur-du-margrave", "nom": "Collecteur du margrave", "saison": "automne", "texte": "Un collecteur de Hohenbrand réclame l'impôt de la frontière.",
+        {
+          "libelle": "Quarantaine : 300 Vivres perdus",
+          "effets": [
+            {
+              "ressource": {
+                "V": -300
+              },
+              "pertes": true
+            }
+          ]
+        },
+        {
+          "libelle": "Laisser courir : deux personnages en gardent des traces (trait négatif)",
+          "effets": [
+            {
+              "trait": "negatif"
+            },
+            {
+              "trait": "negatif"
+            }
+          ]
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "vendanges",
+      "nom": "Vendanges",
+      "saison": "automne",
+      "texte": "Les vignes sauvages donnent bien ; la fête efface une vieille rancune.",
+      "effets": [
+        {
+          "ressource": {
+            "V": 300
+          }
+        },
+        {
+          "retirerTrait": "negatif"
+        }
+      ]
+    },
+    {
+      "id": "collecteur-du-margrave",
+      "nom": "Collecteur du margrave",
+      "saison": "automne",
+      "texte": "Un collecteur de Hohenbrand réclame l'impôt de la frontière.",
       "choix": [
-        { "libelle": "Payer 400 ressources (+1 avec Hohenbrand)", "requiert": { "total": 400 }, "effets": [ { "payer": 400 }, { "relation": { "nation": "hohenbrand", "valeur": 1 } } ] },
-        { "libelle": "Le renvoyer les mains vides (-1 avec Hohenbrand)", "effets": [ { "relation": { "nation": "hohenbrand", "valeur": -1 } } ] }
-      ] },
-    { "id": "chasse-du-margrave", "nom": "Chasse du margrave", "saison": "automne", "texte": "Un seigneur de Hohenbrand chasse sur les terres de la ville.",
+        {
+          "libelle": "Payer 400 ressources (+1 avec Hohenbrand)",
+          "requiert": {
+            "total": 400
+          },
+          "effets": [
+            {
+              "payer": 400
+            },
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": 1
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Le renvoyer les mains vides (-1 avec Hohenbrand)",
+          "effets": [
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": -1
+              }
+            }
+          ]
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "chasse-du-margrave",
+      "nom": "Chasse du margrave",
+      "saison": "automne",
+      "texte": "Un seigneur de Hohenbrand chasse sur les terres de la ville.",
       "choix": [
-        { "libelle": "L'accompagner (+1 avec Hohenbrand, une mission de chasse apparaît)", "effets": [ { "relation": { "nation": "hohenbrand", "valeur": 1 } }, { "offre": { "type": "chasse", "lieu": "proche", "expireDans": 2 } } ] },
-        { "libelle": "Le laisser passer", "effets": [] }
-      ] },
-    { "id": "grand-froid", "nom": "Grand froid", "saison": "hiver", "texte": "Le gel mord plus fort que les autres hivers.",
-      "effets": [ { "pourLaSaison": { "boisHiver": 2 }, "texte": "Grand froid : l'hiver brûle deux fois plus de Bois" } ] },
-    { "id": "loups-affames", "nom": "Loups affamés", "saison": "hiver", "attaque": true, "texte": "Des loups affamés rôdent autour des réserves.",
-      "effets": [ { "offre": { "type": "chasse", "lieu": "proche", "expireDans": 1, "nom": "Loups affamés", "siExpire": [ { "ressource": { "V": -200 } } ] } } ] },
-    { "id": "veillee", "nom": "Veillée", "saison": "hiver", "texte": "Une longue veillée au coin du feu délie les langues et les nœuds.",
-      "effets": [ { "retirerTrait": "negatif" } ] },
-    { "id": "le-froid", "nom": "Le froid", "saison": "hiver", "special": true, "texte": "Plus une bûche dans les réserves : le froid entre dans {ville}.",
+        {
+          "libelle": "L'accompagner (+1 avec Hohenbrand, une mission de chasse apparaît)",
+          "effets": [
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": 1
+              }
+            },
+            {
+              "offre": {
+                "type": "chasse",
+                "lieu": "proche",
+                "expireDans": 2
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Le laisser passer",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "grand-froid",
+      "nom": "Grand froid",
+      "saison": "hiver",
+      "texte": "Le gel mord plus fort que les autres hivers.",
+      "effets": [
+        {
+          "pourLaSaison": {
+            "boisHiver": 2
+          },
+          "texte": "Grand froid : l'hiver brûle deux fois plus de Bois"
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "loups-affames",
+      "nom": "Loups affamés",
+      "saison": "hiver",
+      "attaque": true,
+      "texte": "Des loups affamés rôdent autour des réserves.",
+      "effets": [
+        {
+          "offre": {
+            "type": "chasse",
+            "lieu": "proche",
+            "expireDans": 1,
+            "nom": "Loups affamés",
+            "siExpire": [
+              {
+                "ressource": {
+                  "V": -200
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "veillee",
+      "nom": "Veillée",
+      "saison": "hiver",
+      "texte": "Une longue veillée au coin du feu délie les langues et les nœuds.",
+      "effets": [
+        {
+          "retirerTrait": "negatif"
+        }
+      ]
+    },
+    {
+      "id": "le-froid",
+      "nom": "Le froid",
+      "saison": "hiver",
+      "special": true,
+      "texte": "Plus une bûche dans les réserves : le froid entre dans {ville}.",
       "choix": [
-        { "libelle": "2 recrues quittent la garnison", "effets": [ { "desertion": 2 } ] },
-        { "libelle": "Un bâtiment ferme jusqu'au printemps", "effets": [ { "endommager": "hasard", "jusqua": "printemps" } ] },
-        { "libelle": "Chaque personnage du groupe gagne « Engelures »", "effets": [ { "traitPrecis": "engelures", "qui": "groupe" } ] }
-      ] },
-    { "id": "refugies", "nom": "Réfugiés", "saison": "toutes", "texte": "Des familles chassées de leurs fermes demandent asile.",
+        {
+          "libelle": "2 recrues quittent la garnison",
+          "effets": [
+            {
+              "desertion": 2
+            }
+          ]
+        },
+        {
+          "libelle": "Un bâtiment ferme jusqu'au printemps",
+          "effets": [
+            {
+              "endommager": "hasard",
+              "jusqua": "printemps"
+            }
+          ]
+        },
+        {
+          "libelle": "Chaque personnage du groupe gagne « Engelures »",
+          "effets": [
+            {
+              "traitPrecis": "engelures",
+              "qui": "groupe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refugies",
+      "nom": "Réfugiés",
+      "saison": "toutes",
+      "texte": "Des familles chassées de leurs fermes demandent asile.",
       "choix": [
-        { "libelle": "Les accueillir : +2 recrues, -300 Vivres", "requiert": { "stock": { "V": 300 } }, "effets": [ { "recrue": 2 }, { "ressource": { "V": -300 } } ] },
-        { "libelle": "Les renvoyer : quelqu'un le vit mal (trait négatif)", "effets": [ { "trait": "negatif" } ] }
-      ] },
-    { "id": "desertion", "nom": "Désertion", "saison": "toutes", "texte": "Une recrue de la garnison disparaît dans la nuit.",
-      "effets": [ { "desertion": 1 } ] },
-    { "id": "caravane", "nom": "Caravane", "saison": "toutes", "texte": "Une caravane fait halte au gué.",
+        {
+          "libelle": "Les accueillir : +2 recrues, -300 Vivres",
+          "requiert": {
+            "stock": {
+              "V": 300
+            }
+          },
+          "effets": [
+            {
+              "recrue": 2
+            },
+            {
+              "ressource": {
+                "V": -300
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Les renvoyer : quelqu'un le vit mal (trait négatif)",
+          "effets": [
+            {
+              "trait": "negatif"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "desertion",
+      "nom": "Désertion",
+      "saison": "toutes",
+      "texte": "Une recrue de la garnison disparaît dans la nuit.",
+      "effets": [
+        {
+          "desertion": 1
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "caravane",
+      "nom": "Caravane",
+      "saison": "toutes",
+      "texte": "Une caravane fait halte au gué.",
       "choix": [
-        { "libelle": "Des gens de la caravane restent : 2 recrues de plus", "effets": [ { "recrue": 2 } ] },
-        { "libelle": "Un marchand déballe un objet rare au marché", "effets": [ { "marchand": true, "prix": 1 } ] }
-      ] },
-    { "id": "emissaire", "nom": "Émissaire", "saison": "toutes", "texte": "{nation} : un émissaire propose un marché.",
+        {
+          "libelle": "Des gens de la caravane restent : 2 recrues de plus",
+          "effets": [
+            {
+              "recrue": 2
+            }
+          ]
+        },
+        {
+          "libelle": "Un marchand déballe un objet rare au marché",
+          "effets": [
+            {
+              "marchand": true,
+              "prix": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "emissaire",
+      "nom": "Émissaire",
+      "saison": "toutes",
+      "texte": "{nation} : un émissaire propose un marché.",
       "choix": [
-        { "libelle": "Accepter : 300 Vivres contre 200 Fer (+1 avec {nation})", "requiert": { "stock": { "V": 300 } }, "effets": [ { "ressource": { "V": -300, "F": 200 } }, { "relation": { "nation": "{nationId}", "valeur": 1 } } ] },
-        { "libelle": "Refuser (-1 avec {nation})", "effets": [ { "relation": { "nation": "{nationId}", "valeur": -1 } } ] }
-      ] },
-    { "id": "attaque", "nom": "Attaque", "saison": "toutes", "attaque": true, "texte": "Une bande approche de {ville} : une mission de défense apparaît sur la carte. Sans le groupe, la milice défendra seule.",
-      "effets": [ { "offre": { "type": "defense", "lieu": "ville", "expireDans": 1, "siExpire": [ { "milice": true } ] } } ] },
-    { "id": "recolte-de-reliques", "nom": "Récolte de Reliques", "saison": "toutes", "texte": "Un pèlerin propose une Relique contre de quoi manger.",
+        {
+          "libelle": "Accepter : 300 Vivres contre 200 Fer (+1 avec {nation})",
+          "requiert": {
+            "stock": {
+              "V": 300
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -300,
+                "F": 200
+              }
+            },
+            {
+              "relation": {
+                "nation": "{nationId}",
+                "valeur": 1
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Refuser (-1 avec {nation})",
+          "effets": [
+            {
+              "relation": {
+                "nation": "{nationId}",
+                "valeur": -1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "attaque",
+      "nom": "Attaque",
+      "saison": "toutes",
+      "attaque": true,
+      "texte": "Une bande approche de {ville} : une mission de défense apparaît sur la carte. Sans le groupe, la milice défendra seule.",
+      "effets": [
+        {
+          "offre": {
+            "type": "defense",
+            "lieu": "ville",
+            "expireDans": 1,
+            "siExpire": [
+              {
+                "milice": true
+              }
+            ]
+          }
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "recolte-de-reliques",
+      "nom": "Récolte de Reliques",
+      "saison": "toutes",
+      "texte": "Un pèlerin propose une Relique contre de quoi manger.",
       "choix": [
-        { "libelle": "Échanger 300 Vivres contre une Relique", "requiert": { "stock": { "V": 300 } }, "effets": [ { "ressource": { "V": -300, "R": 1 } } ] },
-        { "libelle": "Le renvoyer", "effets": [] }
-      ] },
-    { "id": "colporteur", "nom": "Colporteur", "saison": "toutes", "texte": "Un colporteur déballe un objet rare, sans marchander sur sa rareté.",
-      "effets": [ { "marchand": true, "prix": 1 } ] },
-    { "id": "veteran-de-passage", "nom": "Vétéran de passage", "saison": "toutes", "texte": "Un ancien soldat entraîne le groupe quelques jours.",
-      "effets": [ { "xpVille": 1, "qui": "groupe" } ] },
-    { "id": "chien-perdu", "nom": "Chien perdu", "saison": "toutes", "texte": "Une bête perdue s'attache au camp.",
-      "effets": [ { "familier": "commun" } ] },
-    { "id": "repenti", "nom": "Repenti", "saison": "toutes", "texte": "Un brigand repenti demande à rejoindre la garnison.",
+        {
+          "libelle": "Échanger 300 Vivres contre une Relique",
+          "requiert": {
+            "stock": {
+              "V": 300
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -300,
+                "R": 1
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Le renvoyer",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "colporteur",
+      "nom": "Colporteur",
+      "saison": "toutes",
+      "texte": "Un colporteur déballe un objet rare, sans marchander sur sa rareté.",
+      "effets": [
+        {
+          "marchand": true,
+          "prix": 1
+        }
+      ]
+    },
+    {
+      "id": "veteran-de-passage",
+      "nom": "Vétéran de passage",
+      "saison": "toutes",
+      "texte": "Un ancien soldat entraîne le groupe quelques jours.",
+      "effets": [
+        {
+          "xpVille": 1,
+          "qui": "groupe"
+        }
+      ]
+    },
+    {
+      "id": "chien-perdu",
+      "nom": "Chien perdu",
+      "saison": "toutes",
+      "texte": "Une bête perdue s'attache au camp.",
+      "effets": [
+        {
+          "familier": "commun"
+        }
+      ]
+    },
+    {
+      "id": "repenti",
+      "nom": "Repenti",
+      "saison": "toutes",
+      "texte": "Un brigand repenti demande à rejoindre la garnison.",
       "choix": [
-        { "libelle": "L'accueillir : une recrue de plus, avec un trait négatif", "effets": [ { "recrueMarquee": 1 } ] },
-        { "libelle": "Le chasser", "effets": [] }
-      ] },
-    { "id": "lettre-d-un-allie", "nom": "Lettre d'un allié", "saison": "toutes", "exige": { "relationAmie": true }, "texte": "{nation}, en bons termes avec la ville, envoie de l'aide.",
+        {
+          "libelle": "L'accueillir : une recrue de plus, avec un trait négatif",
+          "effets": [
+            {
+              "recrueMarquee": 1
+            }
+          ]
+        },
+        {
+          "libelle": "Le chasser",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "lettre-d-un-allie",
+      "nom": "Lettre d'un allié",
+      "saison": "toutes",
+      "exige": {
+        "relationAmie": true
+      },
+      "texte": "{nation}, en bons termes avec la ville, envoie de l'aide.",
       "choix": [
-        { "libelle": "+300 Bois", "effets": [ { "ressource": { "B": 300 } } ] },
-        { "libelle": "+300 Pierre", "effets": [ { "ressource": { "P": 300 } } ] },
-        { "libelle": "+300 Fer", "effets": [ { "ressource": { "F": 300 } } ] },
-        { "libelle": "+300 Vivres", "effets": [ { "ressource": { "V": 300 } } ] }
-      ] }
+        {
+          "libelle": "+300 Bois",
+          "effets": [
+            {
+              "ressource": {
+                "B": 300
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "+300 Pierre",
+          "effets": [
+            {
+              "ressource": {
+                "P": 300
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "+300 Fer",
+          "effets": [
+            {
+              "ressource": {
+                "F": 300
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "+300 Vivres",
+          "effets": [
+            {
+              "ressource": {
+                "V": 300
+              }
+            }
+          ]
+        }
+      ]
+    }
   ],
   "retour": [
-    { "id": "embuscade-au-gue", "nom": "Embuscade au gué", "texte": "Des pillards guettent le groupe au gué, sur le chemin du retour.",
+    {
+      "id": "embuscade-au-gue",
+      "nom": "Embuscade au gué",
+      "texte": "Des pillards guettent le groupe au gué, sur le chemin du retour.",
       "choix": [
-        { "libelle": "Forcer le passage : un blessé léger (-1 MV pour la prochaine mission)", "effets": [ { "temporaire": { "MV": -1 }, "missions": 1, "qui": "hasard" } ] },
-        { "libelle": "Faire un long détour : 100 Vivres mangés en route", "effets": [ { "ressource": { "V": -100 } } ] }
-      ] },
-    { "id": "orphelin", "nom": "Orphelin", "texte": "Un enfant perdu suit le groupe jusqu'aux portes de la ville.", "effets": [ { "recrue": 1 } ] },
-    { "id": "eboulis", "nom": "Éboulis", "texte": "Un éboulis a mis au jour une vieille cache le long du chemin.", "effets": [ { "objet": "vieux-plan" } ] },
-    { "id": "pelerins", "nom": "Pèlerins", "texte": "Des pèlerins partagent le feu du groupe et ses histoires.", "effets": [ { "xpVille": 1, "qui": "groupe" } ] },
-    { "id": "pont-emporte", "nom": "Pont emporté", "texte": "Le pont est emporté : le groupe rentre par les collines, et le détour coûte cher.", "effets": [ { "ressource": { "V": -100 } } ] },
-    { "id": "marchand-ambulant", "nom": "Marchand ambulant", "texte": "Un marchand ambulant fait route avec le groupe jusqu'au marché.", "effets": [ { "marchand": true, "prix": 1 } ] }
+        {
+          "libelle": "Forcer le passage : un blessé léger (-1 MV pour la prochaine mission)",
+          "effets": [
+            {
+              "temporaire": {
+                "MV": -1
+              },
+              "missions": 1,
+              "qui": "hasard"
+            }
+          ]
+        },
+        {
+          "libelle": "Faire un long détour : 100 Vivres mangés en route",
+          "effets": [
+            {
+              "ressource": {
+                "V": -100
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orphelin",
+      "nom": "Orphelin",
+      "texte": "Un enfant perdu suit le groupe jusqu'aux portes de la ville.",
+      "effets": [
+        {
+          "recrue": 1
+        }
+      ]
+    },
+    {
+      "id": "eboulis",
+      "nom": "Éboulis",
+      "texte": "Un éboulis a mis au jour une vieille cache le long du chemin.",
+      "effets": [
+        {
+          "objet": "vieux-plan"
+        }
+      ]
+    },
+    {
+      "id": "pelerins",
+      "nom": "Pèlerins",
+      "texte": "Des pèlerins partagent le feu du groupe et ses histoires.",
+      "effets": [
+        {
+          "xpVille": 1,
+          "qui": "groupe"
+        }
+      ]
+    },
+    {
+      "id": "pont-emporte",
+      "nom": "Pont emporté",
+      "texte": "Le pont est emporté : le groupe rentre par les collines, et le détour coûte cher.",
+      "effets": [
+        {
+          "ressource": {
+            "V": -100
+          }
+        }
+      ]
+    },
+    {
+      "id": "marchand-ambulant",
+      "nom": "Marchand ambulant",
+      "texte": "Un marchand ambulant fait route avec le groupe jusqu'au marché.",
+      "effets": [
+        {
+          "marchand": true,
+          "prix": 1
+        }
+      ]
+    }
   ],
   "grands": [
-    { "id": "represailles", "nom": "Représailles", "genre": "attaque à repousser", "exige": { "bandeRecurrente": 2 }, "poids": 3,
+    {
+      "id": "grande-crue",
+      "nom": "La grande crue",
+      "genre": "catastrophe naturelle",
+      "saison": "printemps",
+      "poids": 2,
+      "texte": "La fonte des neiges gonfle la rivière : elle emporte un bâtiment et noie une partie des réserves.",
+      "effets": [
+        {
+          "endommager": "hasard"
+        },
+        {
+          "pertePart": 20,
+          "pertes": true
+        }
+      ]
+    },
+    {
+      "id": "represailles",
+      "nom": "Représailles",
+      "genre": "attaque à repousser",
+      "exige": {
+        "bandeRecurrente": 1
+      },
+      "poids": 3,
       "texte": "Ceux que le groupe a combattus toute la saison ({bande}) n'ont pas oublié : ils marchent sur {ville} avec tout ce qu'ils ont. Sans le groupe, la milice défendra seule, avec 2 de moins.",
-      "effets": [ { "offre": { "type": "defense", "lieu": "ville", "expireDans": 1, "budget": 1.5, "bande": "{bandeId}", "nom": "Représailles", "siExpire": [ { "milice": true, "malus": 2 } ] } } ] },
-    { "id": "tribut", "nom": "Le tribut de Hohenbrand", "genre": "crise politique", "poids": 2,
+      "effets": [
+        {
+          "offre": {
+            "type": "defense",
+            "lieu": "ville",
+            "expireDans": 1,
+            "budget": 1.5,
+            "bande": "{bandeId}",
+            "nom": "Représailles",
+            "siExpire": [
+              {
+                "milice": true,
+                "malus": 2
+              }
+            ]
+          }
+        }
+      ],
+      "saison": "ete"
+    },
+    {
+      "id": "tribut",
+      "nom": "Le tribut de Hohenbrand",
+      "genre": "crise politique",
+      "poids": 2,
       "texte": "Le margrave de Hohenbrand déclare la frontière à lui et exige 600 ressources pour la saison qui vient.",
       "choix": [
-        { "libelle": "Payer 600 ressources (+1 avec Hohenbrand)", "requiert": { "total": 600 }, "effets": [ { "payer": 600 }, { "relation": { "nation": "hohenbrand", "valeur": 1 } } ] },
-        { "libelle": "Refuser (-2 avec Hohenbrand) : ses cavaliers viendront", "effets": [ { "relation": { "nation": "hohenbrand", "valeur": -2 } }, { "offre": { "type": "defense", "lieu": "ville", "expireDans": 1, "bande": "brigands", "nom": "Les cavaliers du margrave", "siExpire": [ { "milice": true } ] } } ] }
-      ] },
-    { "id": "tempete", "nom": "La grande tempête", "genre": "catastrophe naturelle", "poids": 2,
+        {
+          "libelle": "Payer 600 ressources (+1 avec Hohenbrand)",
+          "requiert": {
+            "total": 600
+          },
+          "effets": [
+            {
+              "payer": 600
+            },
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": 1
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Refuser (-2 avec Hohenbrand) : ses cavaliers viendront",
+          "effets": [
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": -2
+              }
+            },
+            {
+              "offre": {
+                "type": "defense",
+                "lieu": "ville",
+                "expireDans": 1,
+                "bande": "brigands",
+                "nom": "Les cavaliers du margrave",
+                "siExpire": [
+                  {
+                    "milice": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "saison": "automne"
+    },
+    {
+      "id": "tempete",
+      "nom": "La grande tempête",
+      "genre": "catastrophe naturelle",
+      "poids": 2,
       "texte": "Une tempête s'abat sur {ville} : un toit s'envole et une partie des réserves pourrit.",
-      "effets": [ { "endommager": "hasard" }, { "pertePart": 25 } ] }
-  ]
+      "effets": [
+        {
+          "endommager": "hasard"
+        },
+        {
+          "pertePart": 25
+        }
+      ],
+      "saison": "automne"
+    },
+    {
+      "id": "disette",
+      "nom": "La disette",
+      "genre": "crise",
+      "saison": "hiver",
+      "poids": 2,
+      "texte": "Les réserves ne tiendront pas jusqu'au printemps.",
+      "choix": [
+        {
+          "libelle": "Rationner : -1 SF pour chacun du groupe à la prochaine mission",
+          "effets": [
+            {
+              "temporaire": {
+                "SF": -1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "Ouvrir les réserves : -400 Vivres",
+          "requiert": {
+            "stock": {
+              "V": 400
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -400
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Envoyer une chasse : une mission apparaît, à prendre tout de suite (sinon -300 Vivres)",
+          "effets": [
+            {
+              "offre": {
+                "type": "chasse",
+                "lieu": "proche",
+                "expireDans": 1,
+                "nom": "Chasse de la disette",
+                "siExpire": [
+                  {
+                    "ressource": {
+                      "V": -300
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "_aidePuits": "« pertes » sur un effet : le Puits en réduit les pertes de ressources (-50 %, -75 % au niveau 2). « negatif » : l'Hôtel de ville (niveau 2) relance un tel événement une fois par saison.",
+  "_aideGrands": "Un grand événement par saison au moins (contenu de la V1) : la grande crue au printemps, les représailles en été, le tribut de Hohenbrand ou la grande tempête en automne, la disette en hiver. Celui de la saison qui finit est tiré en premier ; sinon n'importe lequel qui convient."
 }

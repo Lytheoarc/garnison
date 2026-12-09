@@ -16,7 +16,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`classes.tsv`](classes.tsv) | les 15 classes : micro-bonus, bâtiment qui l'ouvre (`d-office`, ou `chapelle:2` pour un niveau 2), palier |
 | [`economie.json`](economie.json) | départ, entretien, Bois brûlé en hiver, chantiers, seuils des niveaux, fourchettes de récompense, exploration, saisons |
 | [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux et les routes en jours ; image : [`carte-du-monde.svg`](carte-du-monde.svg) |
-| [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux |
+| [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux (et de la ville défendue) : taille (`echelleLargeur`, `echelleProfondeur`, `variation`), éléments (`elements` : rivière et ponts, forêt, bosquets, flaques, falaises, enceinte, rangées, aqueduc, rue), types de cases (pont, chemin, roseaux) |
 | [`combat.json`](combat.json) | règles chiffrées du combat : rounds, course, charge, seuils de toucher, de blesser et d'armure, coup critique, jet de blessure, déroute, fuite, chute, bonus des recrues |
 | [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (bande ennemie, budget de menace, carte, récompense) |
 | [`noms.json`](noms.json) | prénoms et surnoms des recrues |
@@ -27,7 +27,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`traits.tsv`](traits.tsv) | traits positifs et négatifs : effet, codes, `tirage` « oui » s'ils peuvent être tirés |
 | [`monde.json`](monde.json) | carte du monde et trajet (étape 11) : cases par lieue, terrains, missions proposées, types de mission de la V1, difficulté et récompense par anneau, trajet (cases vides, petits combats, deux routes), petits combats |
 | Garnison et Guilde (8 décembre) | `economie.json`, bloc garnison : recrues à recruter (`recruesProposees`), suivants disponibles offerts au départ (`disponiblesAuDepart`), places (`placesAuCamp`, la Caserne en ajoute) ; bloc guilde : prix en écus d'un changement de classe et de rôle. `monde.json` : `reglesSpeciales` (vue, tir, mv, par saison) et `objectifsSecondaires` (chef, rounds, intacts, point, par type de mission). `evenements.json` : `retour` et `chanceRetour`, les événements très rares du chemin du retour |
-| [`evenements.json`](evenements.json) | événements de ville (30, par saison, avec leurs choix), grands événements de fin de saison (3, proposition), milice ; clés d'effets de la ville en plus de celles de l'après-mission : recrueSaisonSuivante, recrueMarquee, desertion, endommager (+ jusqua), pourLaSaison (rarete, production, productionBatiments, boisHiver), offre (type, lieu proche ou ville, expireDans, budget, bande, siExpire), relation, payer, pertePart, milice, retirerTrait, traitPrecis, xpVille, si (condition) et qui : groupe |
+| [`evenements.json`](evenements.json) | événements de ville (30, par saison, avec leurs choix), grands événements de fin de saison (5 : au moins un par saison, clé `saison`), `negatif` (relancé par l'Hôtel de ville niveau 2), `pertes` (réduites par le Puits), milice ; clés d'effets de la ville en plus de celles de l'après-mission : recrueSaisonSuivante, recrueMarquee, desertion, endommager (+ jusqua), pourLaSaison (rarete, production, productionBatiments, boisHiver), offre (type, lieu proche ou ville, expireDans, budget, bande, siExpire), relation, payer, pertePart, milice, retirerTrait, traitPrecis, xpVille, si (condition) et qui : groupe |
 | [`rencontres.json`](rencontres.json) | briques du générateur de rencontres : situations par genre et par terrain, choix (avec classe, objet ou compétence demandés, tests), effets, suites liées à la chronique |
 | [`objets.tsv`](objets.tsv) | objets divers du marché (corde et grappin, porte-bonheur, cape de brume…) : prix, rareté, bâtiment qui les vend, effet, codes ; `v1` « non » : visibles au marché mais pas encore actifs |
 | [`familiers.tsv`](familiers.tsv) | les 21 familiers : rareté, où on les trouve, codes, `v1` « oui » si leur effet est déjà actif |
@@ -91,6 +91,13 @@ Mission 1, depuis le 6 décembre au soir : 112 points pour 4 personnages (85 ava
 | 6 | 7 | 90 % | 3,4 | 1,40 |
 
 Avec l'ancienne composition, la même simulation donnait 70, 93, 88, 96 et 95 % de victoire. Les plus longs combats vont jusqu'à 8 à 10 rounds, selon les tirages.
+
+## Fin de la V1 (9 décembre)
+
+- **Objectif principal de chaque type de mission** : `monde.json`, `types.<type>.but` (caisses à ramener et leur malus de mouvement, coffres et écus par coffre, bête à abattre, défense à tenir). Les règles sont dans `src/core/objectifs.js`.
+- **Duel sur le trajet** : `monde.json`, bloc `duel` (arène, rounds, écus et XP du vainqueur, `refus` : multiplicateur de menace si le groupe refuse) et `trajet.poids.duel`.
+- **Petits combats et duels** : tailles fixes ou fourchettes (`petitCombat.largeur`, `hauteur`, `elementsParTerrain`).
+- **Effets des bâtiments de la V1** : colonnes `regles1` et `regles2` de `batiments.tsv`. Codes lus : `guet` (anneaux de plus sur la carte), `annonce` (attaque annoncée plus tôt), `relanceEvenement`, `pertes` (pourcentage), `ajout` (production d'un autre bâtiment), `lotsChasse`, `vente` (familier en vente), `remise`, `remedes`, `qualite` (armes de qualité), `troc` (taux, lot dans `economie.json`, `lotDeTroc`), `benediction` (prix), `benedictionRelance`, `relique`, `archetype` (recrues rares), `recruesProgression`. Le code `pieux` de la Palissade n'est pas encore lu.
 
 ## Rythme de la ville
 
