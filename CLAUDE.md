@@ -20,7 +20,7 @@ Le GDD (document de conception, Claude Doc « Projet Garnison ») est la seule r
 
 1. **Moteur pur** : l'état de partie est un objet sérialisable. `appliquer(etat, action)` rend un nouvel état et une liste d'événements, sans modifier l'état reçu. Aucune règle dans l'interface.
 2. **Dés à graine** : le générateur de hasard vit dans l'état. Même graine, mêmes dés : une partie se sauvegarde et se rejoue à l'identique.
-3. **Tout passe par une session** : l'interface parle au moteur par `SessionLocale` ; la session réseau (PeerJS, étape 7) la remplacera sans rien changer d'autre.
+3. **Tout passe par une session** : l'interface parle au moteur par une session : `SessionLocale` en local, `SessionHote` ou `SessionClient` en ligne (étape 7). Elles ont la même interface (`etat`, `envoyer`, `remplacer`, `ecouter`) ; seul l'hôte applique les règles, un client affiche l'état reçu.
 4. **L'hôte valide** les actions dans leur ordre d'arrivée.
 5. **Pas d'étape de compilation** : modules JavaScript publiés tels quels sur GitHub Pages, aucune dépendance npm.
 6. **Rangement** : `src/core/` (règles, état, IA, dés), `src/net/` (sessions), `src/render/` (dessin 2D), `src/ui/` (panneaux, menus, console).

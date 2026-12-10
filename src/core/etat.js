@@ -8,6 +8,7 @@ import { creerMission } from './mission.js';
 import { entrerApresMission, appliquerApres } from './apres-mission.js';
 import { appliquerMonde } from './monde.js';
 import { ajouterHeros } from './ville.js';
+import { attribuerSieges } from './sieges.js';
 
 export { VERSION_ETAT };
 
@@ -28,6 +29,7 @@ function refus(etat, raison) {
 export function appliquer(etat, action, donnees = null) {
   if (!action || typeof action.type !== 'string') return refus(etat, 'action illisible');
   if (action.type === 'lancer') return lancerDes(etat, action);
+  if (action.type === 'sieges') return attribuerSieges(etat, action);
   if (action.type === 'apres-mission') return entrerApresMission(etat, donnees);
   if (action.type === 'console' && action.commande === 'heros') return herosDEssai(etat, action, donnees);
   if (action.type === 'console' && ['ressources', 'ecus'].includes(action.commande)) return donsDEssai(etat, action);

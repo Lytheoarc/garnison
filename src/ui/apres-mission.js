@@ -221,39 +221,48 @@ function sectionRetour(etat) {
   return `<section><h3>Au retour de la mission</h3>${lignes.join('')}</section>`;
 }
 
-/** L'écran entier. `onglet` : le joueur dont on montre l'onglet (en essai, tous sont ouverts). */
-export function htmlApres(etat, donnees, { onglet = null, quartier = null } = {}) {
+/**
+ * L'écran entier. `onglet` : le siège dont on montre l'onglet. `moi` : en partie à plusieurs, les
+ * sièges du joueur, seuls à s'ouvrir (en local, null : tous sont ouverts). `noms` : siège → nom du joueur.
+ */
+export function htmlApres(etat, donnees, { onglet = null, quartier = null, moi = null, noms = null } = {}) {
   const a = etat.apres;
   const sieges = a.sieges ?? [];
+  const nom = (n) => echapper(noms?.[n] ?? `Joueur ${n}`);
   const etapes = ETAPES.map(([id, nom]) => `<span class="etape ${a.etape === id ? 'active' : ''}">${nom}</span>`).join(' › ');
   let bouton;
   let corps;
   /** Barre d'onglets et bouton « Terminer » de l'onglet ouvert (onglets des joueurs et marché). */
   const ongletsDe = () => {
-    const courant = sieges.includes(onglet) ? onglet : sieges.find((n) => !a.termines[n]) ?? sieges[0];
+    // En partie à plusieurs, chacun n'ouvre que ses onglets ; les autres montrent seulement où ils en sont.
+    const ouverts = sieges.filter((n) => !moi || moi.includes(n));
+    const courant = ouverts.includes(onglet) ? onglet : ouverts.find((n) => !a.termines[n]) ?? ouverts[0] ?? null;
     const reste = a.choix.filter((c) => c.resolu == null && c.perso && siegeDe(etat, c.perso) === courant).length;
-    const tete = a.termines[courant]
-      ? `<button type="button" disabled>Joueur ${courant} a terminé</button>`
-      : `<button type="button" ${reste ? 'disabled' : action({ type: 'terminer', siege: courant })}>${reste ? `Encore ${reste} choix à faire` : `Terminer l'onglet du joueur ${courant}`}</button>`;
+    const tete = courant == null
+      ? '<button type="button" disabled>Pas de siège : prends-en un dans le salon</button>'
+      : a.termines[courant]
+        ? `<button type="button" disabled>${nom(courant)} a terminé</button>`
+        : `<button type="button" ${reste ? 'disabled' : action({ type: 'terminer', siege: courant })}>${reste ? `Encore ${reste} choix à faire` : `Terminer l'onglet de ${nom(courant)}`}</button>`;
     const attente = sieges.filter((n) => !a.termines[n]);
-    const barre = `<nav class="onglets" aria-label="Onglets des joueurs">${sieges.map((n) => `<button type="button" class="onglet ${n === courant ? 'actif' : ''}" data-onglet="${n}" style="--joueur-couleur: ${couleurSiege(n)}"><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n}${a.termines[n] ? ' ✔' : ''}</button>`).join('')}</nav>
-      <p class="discret">Phase de test : tous les onglets sont ouverts. En partie à plusieurs, chaque joueur ne verra que le sien. En attente : ${attente.map((n) => `Joueur ${n}`).join(', ') || 'personne'}.</p>`;
+    const ferme = (n) => !ouverts.includes(n);
+    const barre = `<nav class="onglets" aria-label="Onglets des joueurs">${sieges.map((n) => `<button type="button" class="onglet ${n === courant ? 'actif' : ''}" data-onglet="${n}" ${ferme(n) ? `disabled title="Onglet de ${nom(n)}"` : ''} style="--joueur-couleur: ${couleurSiege(n)}"><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${nom(n)}${a.termines[n] ? ' ✔' : ''}</button>`).join('')}</nav>
+      <p class="discret">${moi ? 'Chacun termine son onglet.' : 'Partie locale : tous les onglets sont ouverts.'} En attente : ${attente.map(nom).join(', ') || 'personne'}.</p>`;
     return { courant, tete, barre, finis: !attente.length };
   };
   if (a.etape === 'joueurs') {
     const { courant, tete, barre } = ongletsDe();
     bouton = tete;
-    corps = `${barre}${blocPromotion(etat, courant)}${sectionBlessures(etat, donnees, courant)}${sectionExperience(etat, donnees, courant)}${autresChoix(etat, courant)}`;
+    corps = courant == null ? barre : `${barre}${blocPromotion(etat, courant)}${sectionBlessures(etat, donnees, courant)}${sectionExperience(etat, donnees, courant)}${autresChoix(etat, courant)}`;
   } else if (a.etape === 'marche') {
     const { courant, tete, barre, finis } = ongletsDe();
     bouton = finis ? `<button type="button" ${action({ type: 'etape-suivante' })}>Aller en ville</button>` : tete;
-    corps = `${barre}${sectionMarche(etat, donnees, courant)}`;
+    corps = courant == null ? barre : `${barre}${sectionMarche(etat, donnees, courant)}`;
   } else if (a.etape === 'ville') {
     bouton = `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>`;
     corps = htmlVille(etat, donnees, quartier ?? (siegesSansChampion(etat.campagne).length ? 'Garnison' : null));
   } else if (a.etape === 'recap') {
     bouton = `<button type="button" ${action({ type: 'etape-suivante' })}>Passer au partage des ressources</button>`;
-    const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n}</h3>
+    const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${nom(n)}</h3>
       ${sectionBlessures(etat, donnees, n, 'h4')}${sectionExperience(etat, donnees, n, 'h4')}${lignesEchanges(etat, donnees, n)}</section>`).join('');
     const ensemble = [...a.familiers, ...a.moments, ...etat.campagne.enAttente.filter((e) => e.mission === a.numero).map((e) => `noté pour la suite : ${e.texte}`)].map((l) => `<li>${echapper(l)}</li>`).join('');
     corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionRetour(etat)}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}`;

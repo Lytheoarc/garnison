@@ -648,3 +648,33 @@ ul.cartes-perso { list-style: none; padding: 0; display: grid; grid-template-col
 .profil-court { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--texte); opacity: 0.85; }
 .barre-vide { align-self: center; color: var(--discret, #9a927f); font-size: 0.85rem; padding: 0.6rem 0.2rem; }
 
+
+/* ---------- Salon : jouer à plusieurs (étape 7) ---------- */
+.salon { width: 27rem; max-height: calc(100vh - 5rem); overflow-y: auto; }
+.salon h3 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--accent); }
+.salon h4 { margin: 0.9rem 0 0.3rem; font-size: 0.9rem; }
+.salon p { margin: 0.3rem 0; }
+.salon-colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 0.6rem; }
+.salon-colonnes input { margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.salon-occupe { color: var(--accent); }
+.salon-erreur { color: var(--erreur); font-size: 0.9rem; }
+.salon-message { color: var(--vert); font-size: 0.9rem; }
+.salon-joueurs { list-style: none; margin: 0; padding: 0; }
+.salon-joueurs li { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; }
+.point-liaison { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--discret); }
+.salon-joueurs .present .point-liaison { background: var(--vert); }
+.salon-joueurs .absent { color: var(--discret); }
+.salon-sieges { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.salon-sieges td { padding: 0.3rem 0.3rem; border-top: 1px solid var(--bord); vertical-align: middle; }
+.salon-sieges td:last-child { text-align: right; }
+.salon-sieges select { font: inherit; font-size: 0.85rem; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); padding: 0.15rem; max-width: 10rem; }
+.code-salon { font-family: ui-monospace, monospace; letter-spacing: 0.15em; color: var(--texte); }
+.lien-salon { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--texte); user-select: all; word-break: break-all; }
+.bouton-fichier { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); cursor: pointer; font-size: 1rem; }
+.salon label.bouton-fichier { display: inline-block; margin-top: 0; color: var(--accent); }
+.salon input[type="file"] { display: none; }
+button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
+.a-toi { color: var(--vert); font-weight: 600; }
+.salon-fin { margin-top: 0.9rem; justify-content: flex-end; }
+.bouton-salon[data-liaison="ok"] { border-color: var(--vert); color: var(--vert); }
+.bouton-salon[data-liaison="perdue"] { border-color: var(--erreur); color: var(--erreur); }

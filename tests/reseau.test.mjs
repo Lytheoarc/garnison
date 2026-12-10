@@ -1,0 +1,192 @@
+// Étape 7 · Réseau : quatre essais automatiques, sans réseau (transport en mémoire).
+// L'hôte et trois clients jouent une mission entière ; chaque client doit finir avec l'état de
+// l'hôte, malgré un message perdu, une déconnexion et un retour en cours de partie.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { creerPartie, appliquer } from '../src/core/etat.js';
+import { creerMission } from '../src/core/mission.js';
+import { prochaineActionDuGroupe } from '../src/core/autojeu.js';
+import { deciderCoup } from '../src/core/ia.js';
+import { tourVide } from '../src/core/combat.js';
+import { voisins } from '../src/core/hex.js';
+import { offreSpeciale } from '../src/core/monde.js';
+import { Tirage } from '../src/core/des.js';
+import { ReseauMemoire } from '../src/net/transport-memoire.js';
+import { SessionHote } from '../src/net/session-hote.js';
+import { SessionClient } from '../src/net/session-client.js';
+import { tirerCode, normaliserCode, decouper, Recolleur, ALPHABET, TAILLE_MORCEAU } from '../src/net/protocole.js';
+import { donnees, unite, combatDEssai, trouver } from './outils-combat.mjs';
+
+const version = { jeu: 4, donnees: 'essai' };
+
+/** Horloge qu'on avance à la main : pas de battement, délais déclenchés quand on le décide. */
+function horlogeManuelle() {
+  let maintenant = 0;
+  let file = [];
+  return {
+    plusTard(f, ms) {
+      const r = { f, quand: maintenant + ms };
+      file.push(r);
+      return () => { file = file.filter((k) => k !== r); };
+    },
+    regulierement: () => () => {},
+    avancer(ms) {
+      maintenant += ms;
+      const dus = file.filter((k) => k.quand <= maintenant).sort((a, b) => a.quand - b.quand);
+      file = file.filter((k) => k.quand > maintenant);
+      for (const k of dus) k.f();
+    },
+  };
+}
+
+const json = (x) => JSON.parse(JSON.stringify(x));
+
+async function salonAQuatre(graine) {
+  const reseau = new ReseauMemoire();
+  const horloge = horlogeManuelle();
+  const hote = new SessionHote(creerPartie(donnees, { graine, champions: 4, suivants: 1 }), donnees, { transport: reseau, version, horloge });
+  const code = await hote.ouvrir({ pseudo: 'Ana' });
+  const clients = ['Bea', 'Cid', 'Dan'].map((pseudo) => new SessionClient({ transport: reseau, code, pseudo, version, horloge }));
+  for (const c of clients) await c.connecter();
+  clients.forEach((c, i) => c.prendreSiege(i + 2));
+  await reseau.calme();
+  return { reseau, horloge, hote, clients, code };
+}
+
+test('protocole : codes de salon lisibles, longs messages en morceaux recollés', () => {
+  const codes = Array.from({ length: 200 }, () => tirerCode());
+  assert.ok(codes.every((c) => c.length === 5 && [...c].every((k) => ALPHABET.includes(k))));
+  assert.ok(!/[0O1IL]/.test(ALPHABET), 'ni 0, O, 1, I ni L');
+  assert.equal(normaliserCode(' ab-cd e'), 'ABCDE');
+  assert.equal(normaliserCode('https://lytheoarc.github.io/garnison/?salon=K7XQ2'), 'K7XQ2');
+  assert.equal(normaliserCode('AB0DE'), null);
+  const gros = { t: 'maj', v: 1, etat: { texte: 'é'.repeat(TAILLE_MORCEAU * 3 + 17) } };
+  const morceaux = decouper(gros, 1);
+  assert.equal(morceaux.length, 4);
+  const r = new Recolleur();
+  const recus = morceaux.map((m) => r.recevoir(m));
+  assert.deepEqual(recus.at(-1), gros);
+  assert.ok(recus.slice(0, -1).every((m) => m === null));
+  assert.equal(r.recevoir('{pas du json'), null);
+});
+
+test('une mission entière à quatre : message perdu, déconnexion et retour, tous finissent avec l\'état de l\'hôte', async () => {
+  const { reseau, horloge, hote, clients } = await salonAQuatre('reseau-quatre');
+  assert.deepEqual(hote.infosSalon().sieges, { 1: 'j1', 2: 'j2', 3: 'j3', 4: 'j4' });
+  assert.deepEqual(hote.etat.joueurs.map((j) => j.nom), ['Ana', 'Bea', 'Cid', 'Dan']);
+  const session = (j) => (j === 'j1' ? hote : clients.find((c) => c.joueur === j));
+  const [bea, cid] = clients;
+  let resyncs = 0;
+  const avant = bea.connexion.envoyer.bind(bea.connexion);
+  bea.connexion.envoyer = (m) => { if (m.t === 'resync') resyncs++; avant(m); };
+  let coupe = false;
+  let revenu = false;
+
+  for (let i = 0; i < 4000 && !hote.etat.issue; i++) {
+    const s = hote.etat;
+    // Incident 1 : une mise à jour vers Bea se perd en route.
+    if (i === 15) {
+      let perdue = false;
+      hote.joueurs.get('j2').connexion.perte = (m) => !perdue && m.t === 'maj' && (perdue = true);
+    }
+    // Incident 2 : Cid perd la liaison, puis revient avec son jeton quelques tours plus tard.
+    if (i === 30 && !coupe) {
+      cid.connexion.fermer();
+      coupe = true;
+      await reseau.calme();
+      assert.equal(hote.estPresent('j3'), false);
+      assert.ok(hote.infosSalon().libres.includes(3), 'le siège d\'un absent peut être repris');
+    }
+    if (coupe && !revenu && i === 90) {
+      horloge.avancer(3000);
+      await reseau.calme();
+      assert.equal(cid.statut, 'connecte');
+      assert.equal(cid.joueur, 'j3', 'même joueur grâce au jeton');
+      assert.equal(hote.etat.campagne.sieges.find((k) => k.numero === 3).joueur, 'j3', 'il retrouve son siège');
+      revenu = true;
+    }
+    if (s.attente === 'auto') hote.envoyer({ type: 'avancer' });
+    else if (s.attente === 'choix') {
+      const qui = session(s.choix.joueur);
+      if (!hote.estPresent(s.choix.joueur)) horloge.avancer(10000);
+      else qui.envoyer({ type: 'choisir', ...deciderCoup(s, s.combattants.find((u) => u.id === s.choix.id), s.choix) });
+    } else if (s.attente === 'joueurs') {
+      const action = prochaineActionDuGroupe(s);
+      // Un absent compte comme prêt : il ne doit jamais bloquer la phase.
+      assert.ok(hote.estPresent(action.joueur), `un absent bloque la phase : ${action.joueur}`);
+      const rev = hote.rev;
+      session(action.joueur).envoyer(action);
+      await reseau.calme();
+      if (hote.rev === rev) session(action.joueur).envoyer({ type: 'pret' });
+    }
+    await reseau.calme();
+  }
+  await reseau.calme();
+  assert.ok(hote.etat.issue, 'le combat va au bout');
+  assert.ok(coupe && revenu, 'déconnexion et retour joués');
+  assert.ok(resyncs >= 1, 'le client qui a raté une mise à jour a redemandé l\'état');
+  for (const c of clients) assert.deepEqual(c.etat, json(hote.etat), `${c.pseudo} a l'état de l'hôte`);
+  hote.fermer();
+});
+
+test('l\'hôte décide : pas d\'action pour un autre, pas de déroulement ni de console chez un client, versions comparées', async () => {
+  const { reseau, hote, clients, code } = await salonAQuatre('reseau-securite');
+  const [bea, cid] = clients;
+  const refus = [];
+  bea.ecouter((_, ev) => refus.push(...ev.filter((e) => e.type === 'refus').map((e) => e.raison)));
+  const rev = hote.rev;
+  // Bea se fait passer pour l'hôte et déplace son champion : le joueur vient de la connexion.
+  const duSiege1 = hote.etat.combattants.find((u) => u.siege === 1);
+  const type = { charges: 'charger', mouvement: 'deplacer', tir: 'tirer' }[hote.etat.phase];
+  bea.envoyer({ type, joueur: 'j1', id: duSiege1.id, cible: 'e1', q: duSiege1.q, r: duSiege1.r - 1 });
+  bea.envoyer({ type: 'avancer' });
+  bea.envoyer({ type: 'console', commande: 'victoire' });
+  bea.envoyer({ type: 'sieges', attribution: { 1: 'j2' } });
+  cid.prendreSiege(2);
+  await reseau.calme();
+  assert.equal(hote.rev, rev, 'rien n\'a changé');
+  assert.equal(refus.length, 4);
+  assert.match(refus[0], /mené par un autre joueur/);
+  assert.equal(hote.etat.campagne.sieges.find((k) => k.numero === 2).joueur, 'j2', 'un siège tenu ne se prend pas');
+  // Un client d'une autre version est refusé à l'entrée.
+  const vieux = new SessionClient({ transport: reseau, code, pseudo: 'Eve', version: { jeu: 3, donnees: 'essai' } });
+  await assert.rejects(vieux.connecter(), /version différente/);
+  // L'hôte peut donner un siège à qui il veut ; le moteur suit.
+  hote.attribuer({ 2: 'j3' });
+  await reseau.calme();
+  assert.equal(cid.etat.combattants.find((u) => u.siege === 2).joueur, 'j3');
+  hote.fermer();
+});
+
+test('sièges dans le moteur : la campagne garde les joueurs d\'une mission à l\'autre ; pieux de la Palissade', () => {
+  let etat = creerPartie(donnees, { graine: 'sieges-moteur', champions: 3, suivants: 1 });
+  const r = appliquer(etat, { type: 'sieges', attribution: { 2: 'j2', 3: 'j3' }, joueurs: [{ id: 'j1', nom: 'Ana' }, { id: 'j2', nom: 'Bea' }, { id: 'j3', nom: 'Cid<b>' }] });
+  etat = r.etat;
+  assert.deepEqual(etat.joueurs, [{ id: 'j1', nom: 'Ana' }, { id: 'j2', nom: 'Bea' }, { id: 'j3', nom: 'Cidb' }]);
+  assert.ok(etat.combattants.filter((u) => u.siege === 2).every((u) => u.joueur === 'j2'), 'champion et suivant du siège 2');
+  assert.ok(etat.campagne.personnages.filter((p) => p.siege === 3).every((p) => p.joueur === 'j3'));
+  assert.deepEqual(Object.keys(etat.prets).sort(), ['j1', 'j2', 'j3']);
+  // La mission suivante reprend les joueurs de la campagne.
+  const suite = creerMission(donnees, { campagne: etat.campagne, graine: 'suite' });
+  assert.deepEqual(suite.joueurs.map((j) => j.id), ['j1', 'j2', 'j3']);
+  assert.equal(suite.joueurs[1].nom, 'Bea');
+
+  // Pieux : une défense de la ville avec la Palissade au niveau 2.
+  const c = structuredClone(etat.campagne);
+  c.ville.batiments.palissade = 2;
+  const offre = offreSpeciale(new Tirage(7), donnees, c, { type: 'defense', lieu: 'ville' });
+  assert.equal(offre.pieux, true);
+  assert.equal(creerMission(donnees, { campagne: c, graine: 'defense', definition: offre }).mission.pieux, true);
+  // L'assaillant qui charge ne frappe plus d'abord.
+  const p = unite('joueurs', donnees.archetypes[0].id, 6, 6, { profil: { INI: 5 } });
+  const voisin = voisins(p.q, p.r)[0];
+  const e = unite('ennemis', donnees.ennemis[0].id, 0, 0, { q: voisin.q, r: voisin.r, profil: { INI: 2 }, tour: { ...tourVide(), charge: true, engage: true, cibleCharge: 'p1' } });
+  const ordre = (pieux) => {
+    const base = combatDEssai([p, e], { phase: 'tir' });
+    const s = { ...base, mission: { ...base.mission, pieux } };
+    return appliquer(s, { type: 'pret', joueur: 'j1' }).evenements.find((k) => k.type === 'ordre');
+  };
+  assert.deepEqual(ordre(false).ids, ['e1', 'p1'], 'sans pieux, le chargeur frappe d\'abord');
+  assert.deepEqual(ordre(true).ids, ['p1', 'e1'], 'avec les pieux, l\'Initiative décide');
+  assert.ok(trouver(combatDEssai([p, e]), 'e1'));
+});

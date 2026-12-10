@@ -105,7 +105,7 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
     nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
-    difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: options.siExpire ?? null,
+    difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: options.siExpire ?? null, pieux: Boolean(options.pieux),
     regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
     ennemis: { bande: options.bande ?? type.bande, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { ...gen, deploiement: type.but?.type === 'tenir' ? 'defense' : gen.deploiement ?? 'face' },
@@ -162,7 +162,7 @@ export function offreSpeciale(t, d, c, spec) {
   if (spec.lieu === 'ville') {
     lieu = { ...monde.ville, type: d.monde.defense.carte, terrain: d.monde.carte.terrainParDefaut, anneau: max };
     // La Tour de guet annonce l'attaque : une mission de plus pour s'y préparer.
-    spec = { ...spec, carte: carteDeLaVille(d, c), expireDans: (spec.expireDans ?? 1) + sommeCode(d, c.ville, 'annonce') };
+    spec = { ...spec, carte: carteDeLaVille(d, c), pieux: sommeCode(d, c.ville, 'pieux') > 0, expireDans: (spec.expireDans ?? 1) + sommeCode(d, c.ville, 'annonce') };
   }
   else {
     const pris = new Set((c.offres ?? []).map((o) => o.lieuId));

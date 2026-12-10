@@ -11,12 +11,18 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 | --- | --- |
 | `index.html`, `style.css` | la page du jeu |
 | `src/core/` | les règles : état de partie, dés à graine, grille hexagonale, données, carte de combat, combat, IA |
-| `src/net/` | les sessions : boucle locale, puis réseau pair à pair |
+| `src/net/` | les sessions : boucle locale, hôte et client en pair à pair (PeerJS), protocole, transports |
 | `src/render/` | le dessin 2D |
 | `src/ui/` | les panneaux, menus et la console de développement |
 | `data/` | tous les chiffres du jeu, en tableaux modifiables sans toucher au code |
 | `tools/` | outils hors jeu : simulation du rythme de la ville, simulation des combats, dessin de la carte du monde |
 | `tests/` | tests automatiques des règles et des données |
+
+## Jouer à plusieurs
+
+Un joueur héberge : bouton « Jouer à plusieurs », puis « Créer un salon ». Il donne le code de 5 caractères (ou le lien) à ses amis, qui rejoignent depuis le même bouton. Chacun prend un siège, c'est-à-dire un champion et ses suivants ; les sièges libres restent à l'hôte. L'hôte calcule toute la partie dans son navigateur : s'il ferme son onglet, la partie s'arrête jusqu'à ce qu'il recharge la page, et ses amis reviennent seuls. On se parle sur Discord.
+
+La liaison passe par le serveur public de PeerJS, gratuit mais sans garantie ; certains réseaux d'entreprise bloquent le pair à pair. La campagne s'exporte en fichier texte depuis le panneau du salon : n'importe qui peut héberger la fois suivante en le chargeant.
 
 ## Modifier les chiffres
 

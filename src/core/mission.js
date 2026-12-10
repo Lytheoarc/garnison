@@ -11,6 +11,7 @@ import { preparerCapacites, capacitesDeDepart } from './capacites.js';
 import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
 import { saisonDe } from './saisons.js';
+import { joueursDesPersonnages } from './sieges.js';
 
 /** « deux-mains ; tirs:2:9 » → { 'deux-mains': [], tirs: ['2', '9'] }. */
 export function lireCodes(texte) {
@@ -352,13 +353,16 @@ export function creerMission(donnees, options = {}) {
       petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null,
       bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
       regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
+      // Palissade niveau 2 en défense de la ville : les assaillants qui chargent perdent leur bonus.
+      pieux: Boolean(m.pieux),
     },
     objectif, but, objets, zoneDepart: bandes.joueurs,
     regles,
     carte,
     bandes,
     terrain: { murs: [], brouillard: [], pieges: [] },
-    joueurs: joueurs.map((j) => ({ id: j.id, nom: j.nom })),
+    // Les joueurs du combat : ceux qui mènent un des partants (les sièges du salon, étape 7).
+    joueurs: joueursDesPersonnages(groupe, campagne, joueurs.map((j) => ({ id: j.id, nom: j.nom }))),
     combattants,
     round: 1,
     camp: 'joueurs',

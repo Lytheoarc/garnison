@@ -699,7 +699,9 @@ function ordreDesCoups(x) {
     const lance = armes.some((a) => a.codes.premier);
     // Dogue : celui qui charge son maître perd le droit de frapper d'abord.
     const dogue = u.tour.charge && aAtout(Q.combattant(s, u.tour.cibleCharge), 'anti-charge');
-    if (u.tour.engage && ((u.tour.charge && !dogue) || lance)) return 0;
+    // Pieux de la Palissade (niveau 2), en défense de la ville : l'assaillant qui charge perd ce droit.
+    const pieux = u.tour.charge && u.camp === 'ennemis' && s.mission?.pieux;
+    if (u.tour.engage && ((u.tour.charge && !dogue && !pieux) || lance)) return 0;
     return 1;
   };
   const groupes = new Map();
