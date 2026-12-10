@@ -4,6 +4,7 @@
 // action en JSON (data-action) ; app.js les écoute une seule fois sur le conteneur.
 
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
+import { nomDuSiege } from '../core/sieges.js';
 import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
 import { info, ICONE } from './forme.js';
@@ -164,7 +165,7 @@ function sectionMarche(etat, donnees, siege) {
     return `<li>${nomPerso(etat, p.id)} : ${objets.map((id) => `<button type="button" class="secondaire mini-texte" ${ferme ? 'disabled' : action({ type: 'vendre', perso: p.id, objet: id })} title="${echapper(nomObjet(donnees, id))}">${echapper(nomObjet(donnees, id))} (${Math.floor(prixObjet(donnees, id) * donnees.apresMission.marche.venteAuPrixDe)})</button>`).join(' ')}</li>`;
   }).join('');
   return `<section><h3>Marché <span class="discret">(pour ses personnages, avec sa bourse ; survolez un objet pour voir ce qu'il fait)</span></h3>
-    <p><span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(siege)}"></span> Joueur ${siege} : <strong>${bourse}</strong> écus</span> · ${pour}</p>
+    <p><span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(siege)}"></span> ${echapper(nomDuSiege(etat, siege))} : <strong>${bourse}</strong> écus</span> · ${pour}</p>
     ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : ''}
     <div class="rayons">${rayons}</div>
     ${familiers ? `<h4>Familiers en vente</h4><ul>${familiers}</ul>` : ''}
@@ -228,7 +229,7 @@ function sectionRetour(etat) {
 export function htmlApres(etat, donnees, { onglet = null, quartier = null, moi = null, noms = null } = {}) {
   const a = etat.apres;
   const sieges = a.sieges ?? [];
-  const nom = (n) => echapper(noms?.[n] ?? `Joueur ${n}`);
+  const nom = (n) => echapper(noms?.[n] ?? nomDuSiege(etat, n));
   const etapes = ETAPES.map(([id, nom]) => `<span class="etape ${a.etape === id ? 'active' : ''}">${nom}</span>`).join(' › ');
   let bouton;
   let corps;

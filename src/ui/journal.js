@@ -6,6 +6,7 @@ import { NOMS_PHASES } from '../core/combat.js';
 import { texteMods } from '../core/effets.js';
 import { CAMPS, resumeIssue } from './textes.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
+import { nomDuSiege } from '../core/sieges.js';
 
 const ICONES = {
   marche: '🥾', course: '🏃', charge: '⚡', desengagement: '↩️', escalade: '🧗', saut: '⤵️', chute: '🪨',
@@ -153,8 +154,17 @@ export class Journal {
       case 'ville-niveau':
         this.ligne(`${ICONES.apres} La ville gagne un niveau : ${echapper(e.niveau)}`, 'j-fort');
         return;
+      case 'garnison':
+        this.ligne(`🛡️ ${echapper(nomDuSiege(etat, e.siege))} prend ${echapper(e.nom)} à la garnison : son champion, ${echapper(e.metier)}`, 'j-fort');
+        return;
+      case 'renfort-annonce':
+        this.ligne(`🛡️ ${echapper(e.nom)} arrive : il entre par la zone de départ au prochain tour des joueurs`, 'j-discret');
+        return;
+      case 'renfort':
+        this.ligne(`🛡️ ${n(e.id)} entre en renfort par la zone de départ`, 'j-fort');
+        return;
       case 'apres-termine':
-        this.ligne(`${ICONES.fait} Joueur ${e.siege} a terminé son onglet`, 'j-discret');
+        this.ligne(`${ICONES.fait} ${echapper(nomDuSiege(etat, e.siege))} a terminé son onglet`, 'j-discret');
         return;
       case 'choix-fait':
         this.ligne(`${ICONES.fait} ${e.perso ? `${n(e.perso)} : ` : ''}${echapper(e.libelle)}${e.notes?.length ? ` <span class="j-petit">(${echapper(e.notes.join(' ; '))})</span>` : ''}`, 'j-discret');

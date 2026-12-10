@@ -678,3 +678,12 @@ button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
 .salon-fin { margin-top: 0.9rem; justify-content: flex-end; }
 .bouton-salon[data-liaison="ok"] { border-color: var(--vert); color: var(--vert); }
 .bouton-salon[data-liaison="perdue"] { border-color: var(--erreur); color: var(--erreur); }
+
+/* Pastilles « prêt » du bandeau, une par joueur, à plusieurs */
+.bandeau-prets { display: inline-flex; gap: 0.25rem; align-self: center; }
+.bandeau-prets[hidden] { display: none; }
+.pastille-pret { display: inline-grid; place-items: center; width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 2px solid var(--couleur); color: var(--couleur); font-size: 0.7rem; font-weight: 700; }
+.pastille-pret.fait { background: var(--couleur); color: var(--fond); }
+.pastille-pret.absent { opacity: 0.35; border-style: dashed; }
+.salon-garnison { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+.salon-garnison li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.25rem 0; border-top: 1px solid var(--bord); }

@@ -14,7 +14,9 @@ import { Tirage } from '../src/core/des.js';
 import { ReseauMemoire } from '../src/net/transport-memoire.js';
 import { SessionHote } from '../src/net/session-hote.js';
 import { SessionClient } from '../src/net/session-client.js';
-import { tirerCode, normaliserCode, decouper, Recolleur, ALPHABET, TAILLE_MORCEAU } from '../src/net/protocole.js';
+import {
+  tirerCode, normaliserCode, decouper, Recolleur, ALPHABET, TAILLE_MORCEAU, difference, appliquerDifference, verifierMessage,
+} from '../src/net/protocole.js';
 import { donnees, unite, combatDEssai, trouver } from './outils-combat.mjs';
 
 const version = { jeu: 4, donnees: 'essai' };
@@ -68,6 +70,15 @@ test('protocole : codes de salon lisibles, longs messages en morceaux recollés'
   assert.deepEqual(recus.at(-1), gros);
   assert.ok(recus.slice(0, -1).every((m) => m === null));
   assert.equal(r.recevoir('{pas du json'), null);
+  // Différence d'états : l'aller-retour redonne l'état exact, sans toucher à l'ancien.
+  const a = { n: 1, l: [1, 2, 3, { x: 1 }], o: { garde: 1, part: 2 }, liste: [1, 2, 3] };
+  const b = { n: 2, l: [1, 5, 3, { x: 1, y: [2] }, 'nouveau'], o: { garde: 1 }, liste: [1], neuf: null };
+  const gele = JSON.stringify(a);
+  const patch = difference(a, b);
+  assert.deepEqual(appliquerDifference(a, patch), b);
+  assert.equal(JSON.stringify(a), gele, 'l\'état reçu reste intact');
+  assert.equal(appliquerDifference(a, patch).o.garde, 1);
+  assert.ok(verifierMessage({ t: 'maj', v: 1, rev: 3, patch: [{ c: ['__proto__', 'x'], v: 1 }] }, 'hote'), 'chemin piégé refusé');
 });
 
 test('une mission entière à quatre : message perdu, déconnexion et retour, tous finissent avec l\'état de l\'hôte', async () => {
@@ -81,6 +92,10 @@ test('une mission entière à quatre : message perdu, déconnexion et retour, to
   bea.connexion.envoyer = (m) => { if (m.t === 'resync') resyncs++; avant(m); };
   let coupe = false;
   let revenu = false;
+  // Taille des mises à jour envoyées : la différence plutôt que l'état entier.
+  const tailles = [];
+  const diffuser = hote.diffuser.bind(hote);
+  hote.diffuser = (m) => { if (m.t === 'maj') tailles.push({ patch: Boolean(m.patch), taille: JSON.stringify(m).length }); diffuser(m); };
 
   for (let i = 0; i < 4000 && !hote.etat.issue; i++) {
     const s = hote.etat;
@@ -126,6 +141,10 @@ test('une mission entière à quatre : message perdu, déconnexion et retour, to
   assert.ok(coupe && revenu, 'déconnexion et retour joués');
   assert.ok(resyncs >= 1, 'le client qui a raté une mise à jour a redemandé l\'état');
   for (const c of clients) assert.deepEqual(c.etat, json(hote.etat), `${c.pseudo} a l'état de l'hôte`);
+  const moyenne = tailles.reduce((t, k) => t + k.taille, 0) / tailles.length;
+  const entier = JSON.stringify(hote.corps()).length;
+  assert.ok(tailles.filter((k) => k.patch).length > tailles.length * 0.8, 'presque toutes les mises à jour sont des différences');
+  assert.ok(moyenne < entier / 4, `mise à jour moyenne ${Math.round(moyenne)} caractères pour un état de ${entier}`);
   hote.fermer();
 });
 

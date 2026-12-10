@@ -13,6 +13,7 @@ import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
 import { catalogue, affecter, liberer, sommeCode } from './ville.js';
+import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
@@ -96,11 +97,14 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   // Règle spéciale (selon la saison) et objectif secondaire (selon le type), décision du 8 décembre.
   const rs = d.monde.reglesSpeciales;
   const possibles = rs.liste.filter((k) => k.saisons.includes(saisonDe(d, c.numero + 1).id));
-  const regle = possibles.length && t.entre(1, 100) <= rs.chance ? t.choisir(possibles.flatMap((k) => Array(k.poids ?? 1).fill(k))) : null;
+  // Une mission d'événement peut imposer sa règle (le raid de nuit des Marais-Lents).
+  const regle = options.regle ? rs.liste.find((k) => k.id === options.regle) ?? null
+    : possibles.length && t.entre(1, 100) <= rs.chance ? t.choisir(possibles.flatMap((k) => Array(k.poids ?? 1).fill(k))) : null;
   const os = d.monde.objectifsSecondaires;
   const objectifs = os.liste.filter((k) => k.types.includes(typeId));
   const objectifSecondaire = objectifs.length && t.entre(1, 100) <= os.chance ? t.choisir(objectifs) : null;
-  const budget = diff.budgetDeBase * diff.facteurParAnneau[a - 1] * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons);
+  // Les chemins piégés d'une nation hostile rendent ses lieux plus dangereux.
+  const budget = diff.budgetDeBase * diff.facteurParAnneau[a - 1] * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons) * menaceDuLieu(d, c, lieu.id);
   return {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
@@ -124,10 +128,13 @@ export function completerOffres(t, d, c) {
   const max = Math.min(dernier, (cfg.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1) + sommeCode(d, c.ville, 'guet'));
   const pris = new Set(c.offres.map((o) => o.lieuId));
   const ordinaires = () => c.offres.filter((o) => !o.speciale);
-  for (let essai = 0; ordinaires().length < cfg.nombre && essai < 60; essai++) {
+  // Le Relais des éclaireurs : une mission de plus. Une nation hostile ferme les routes de ses lieux.
+  const nombre = cfg.nombre + sommeCode(d, c.ville, 'missions');
+  const fermes = lieuxFermes(d, c);
+  for (let essai = 0; ordinaires().length < nombre && essai < 60; essai++) {
     // Toujours au moins une mission proche.
     const anneau = ordinaires().some((o) => o.anneau === 1) ? t.entre(1, max) : 1;
-    const lieux = monde.lieux.filter((l) => l.anneau === anneau && !pris.has(l.id));
+    const lieux = monde.lieux.filter((l) => l.anneau === anneau && !pris.has(l.id) && !fermes.has(l.id));
     if (!lieux.length) continue;
     const lieu = t.choisir(lieux);
     pris.add(lieu.id);
@@ -144,13 +151,14 @@ function carteDeLaVille(d, c) {
   const b = c.ville?.batiments ?? {};
   const debout = (id) => (b[id] ?? 0) > 0 && !c.ville?.endommages?.[id];
   const n = Object.keys(b).filter(debout).length;
-  const { maisons, rue, enceinte, ...base } = d.generationCartes.lieux.ville ?? {};
+  const { maisons, rue, enceinte, murailles, ...base } = d.generationCartes.lieux.ville ?? {};
   // Plus la ville a de bâtiments debout, plus sa carte a de maisons ; la Palissade l'entoure d'une enceinte.
   const plus = Math.floor(n / maisons.parBatiments);
   return {
     ...base, deploiement: 'defense', tour: debout('tour-de-guet'),
     batiments: [Math.min(maisons.max[0], maisons.depart[0] + plus), Math.min(maisons.max[1], maisons.depart[1] + plus)],
-    elements: [{ rue }, ...(debout('palissade') ? [{ enceinte }] : [])],
+    // Les Murailles de pierre remplacent la palissade : des murs qu'on ne passe que par les portes.
+    elements: [{ rue }, ...(debout('murailles') && murailles ? [{ enceinte: murailles }] : debout('palissade') ? [{ enceinte }] : [])],
   };
 }
 
@@ -216,7 +224,9 @@ function preparerRoute(x, cases, dist) {
   const monde = carteDuMonde(d);
   const route = cases.map((h) => ({ q: h.q, r: h.r, terrain: monde.cases.get(cle(h.q, h.r))?.terrain ?? 'plaine', genre: null, faite: false, texte: null }));
   const milieu = route.slice(1, -1);
-  const combats = Math.min(milieu.length, dist <= cfg.petiteMissionJusqua ? t.entre(cfg.combatsPetiteMission[0], cfg.combatsPetiteMission[1]) : Math.max(1, Math.round(milieu.length / cfg.casesParCombat)));
+  const tires = dist <= cfg.petiteMissionJusqua ? t.entre(cfg.combatsPetiteMission[0], cfg.combatsPetiteMission[1]) : Math.max(1, Math.round(milieu.length / cfg.casesParCombat));
+  // Les guides d'une nation amie (Marais-Lents) évitent un combat en route.
+  const combats = Math.max(0, Math.min(milieu.length, tires + sommeNations(d, x.c, 'combatsEnRoute')));
   const ordre = milieu.map((_, i) => i);
   for (let i = ordre.length - 1; i > 0; i--) {
     const j = t.entre(0, i);

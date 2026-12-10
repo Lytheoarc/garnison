@@ -1,7 +1,7 @@
 // Session de l'hôte (étape 7) : même interface que SessionLocale (etat, envoyer, remplacer, ecouter),
 // plus le salon. L'hôte tient l'état de référence, applique les actions de tous dans leur ordre
-// d'arrivée, et diffuse à chaque client l'état complet après chaque action acceptée (sans la carte
-// ni les règles quand elles n'ont pas changé). Le joueur d'une action est celui de la connexion,
+// d'arrivée, et diffuse à chaque client ce qui a changé après chaque action acceptée (la différence
+// avec l'état précédent ; la carte et les règles seulement quand elles changent). Le joueur d'une action est celui de la connexion,
 // jamais celui écrit dans le message. Seul l'hôte fait avancer le déroulement automatique.
 
 import { appliquer } from '../core/etat.js';
@@ -9,7 +9,7 @@ import { deciderCoup } from '../core/ia.js';
 import { nettoyerNom } from '../core/sieges.js';
 import {
   VERSION_PROTOCOLE as v, reserveeALHote, PING_MS, SILENCE_MAX_MS, DELAI_CHOIX_ABSENT_MS,
-  verifierMessage, tirerCode, tirerJeton,
+  verifierMessage, tirerCode, tirerJeton, difference, SIGNAL_MIN_MS,
 } from './protocole.js';
 import { plusTard, regulierement } from './horloge.js';
 
@@ -38,6 +38,7 @@ export class SessionHote {
     this.peutAvancer = true;
     this.ecouteurs = new Set();
     this.ecouteursSalon = new Set();
+    this.ecouteursSignaux = new Set();
     this.rev = 0;
     this.code = null;
     this.salon = null;
@@ -47,6 +48,8 @@ export class SessionHote {
     this.siegesDeLHote = new Set();
     this.prochain = 2;
     this.envoyes = { carte: null, regles: null };
+    // L'état tel que les clients l'ont, sans carte ni règles : la prochaine mise à jour n'envoie que la différence.
+    this.reference = null;
     this.attenteChoix = null;
     this.enGestion = false;
     if (reprise) {
@@ -132,6 +135,27 @@ export class SessionHote {
   ecouterSalon(fonction) {
     this.ecouteursSalon.add(fonction);
     return () => this.ecouteursSalon.delete(fonction);
+  }
+
+  // ---------- Signaler une case ----------
+
+  signaler(q, r) {
+    this.signal(HOTE, q, r);
+  }
+
+  ecouterSignaux(fonction) {
+    this.ecouteursSignaux.add(fonction);
+    return () => this.ecouteursSignaux.delete(fonction);
+  }
+
+  /** Une case signalée par un joueur : tout le monde la voit, l'hôte compris. Pas dans l'état de partie. */
+  signal(joueur, q, r) {
+    const j = this.joueurs.get(joueur);
+    const maintenant = Date.now();
+    if (!j || maintenant - (j.dernierSignal ?? 0) < SIGNAL_MIN_MS) return;
+    j.dernierSignal = maintenant;
+    this.diffuser({ t: 'signal', v, joueur, q, r });
+    for (const f of this.ecouteursSignaux) f({ joueur, q, r });
   }
 
   estPresent(id) {
@@ -249,6 +273,7 @@ export class SessionHote {
       case 'resync': visite.connexion.envoyer(this.messageEtat('resync')); break;
       case 'prendre-siege': this.prendreSiege(j.id, m.siege); break;
       case 'rendre-siege': this.rendreSiege(j.id, m.siege); break;
+      case 'signal': this.signal(j.id, m.q, m.r); break;
       default:
     }
   }
@@ -340,24 +365,47 @@ export class SessionHote {
     }
     this.etat = etat;
     this.rev += 1;
-    this.diffuser({ t: 'maj', v, rev: this.rev, etat: this.pourEnvoi(), evenements, auteur, n });
+    this.diffuser({ t: 'maj', v, rev: this.rev, ...this.pourEnvoi(), evenements, auteur, n });
+    // Un siège ouvert depuis la garnison : celui que l'hôte prend pour lui n'est pas libre.
+    for (const e of evenements) if (e.type === 'garnison' && e.joueur === HOTE) this.siegesDeLHote.add(e.siege);
+    if (evenements.some((e) => e.type === 'garnison')) {
+      this.diffuserSalon();
+      this.sauver();
+    }
     this.prevenir(evenements);
     this.gererAbsents();
     return evenements;
   }
 
-  /** L'état sans la carte ni les règles quand les clients les ont déjà. */
+  /**
+   * Le contenu d'une mise à jour : la différence avec l'état que les clients ont déjà (`patch`), ou
+   * l'état entier quand la différence ne serait pas plus courte. La carte et les règles ne partent
+   * que quand elles ont changé.
+   */
   pourEnvoi() {
-    const { carte, regles, ...reste } = this.etat;
-    const message = reste;
+    const { carte, regles } = this.etat;
+    const corps = this.corps();
+    const avant = this.reference;
+    this.reference = corps;
+    const message = {};
+    const patch = avant ? difference(avant, corps) : null;
+    if (patch && JSON.stringify(patch).length < JSON.stringify(corps).length / 2) message.patch = patch;
+    else message.etat = corps;
     if (carte !== this.envoyes.carte) message.carte = carte;
     if (regles !== this.envoyes.regles) message.regles = regles;
-    this.marquerEnvoye();
+    this.envoyes = { carte, regles };
     return message;
+  }
+
+  /** L'état sans carte ni règles, en JSON pur : ce que les clients en gardent. */
+  corps() {
+    const { carte, regles, ...reste } = this.etat;
+    return JSON.parse(JSON.stringify(reste));
   }
 
   marquerEnvoye() {
     this.envoyes = { carte: this.etat.carte, regles: this.etat.regles };
+    this.reference = this.corps();
   }
 
   messageEtat(raison) {

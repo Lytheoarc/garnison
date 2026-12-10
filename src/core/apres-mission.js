@@ -25,6 +25,7 @@ import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engage
 import { objectifRempli } from './monde.js';
 import { partDeRecompense } from './objectifs.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
+import { ambassadeDeFinDeSaison } from './nations.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
 const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
@@ -649,6 +650,14 @@ export function entrerApresMission(etat, donnees) {
     noter(d, c, c.numero, `Objectif secondaire, ${os.nom} : ${reussi ? 'rempli' : 'manqué'}`);
   }
   a.evenements = evenementsDuRetour(x.t, d, c, c.numero, { froid: a.ville.froid });
+  // Fin de saison : l'Ambassade rapproche la ville des nations les plus fâchées.
+  const saisonFinie = saisonDe(d, c.numero);
+  if (saisonFinie.rang === saisonFinie.parSaison) {
+    for (const texte of ambassadeDeFinDeSaison(d, c)) {
+      a.nouvelles.push(texte);
+      noter(d, c, c.numero, texte);
+    }
+  }
   for (const ev of a.evenements) {
     if (ev.choix) {
       ev.choixId = creerChoix(x, {

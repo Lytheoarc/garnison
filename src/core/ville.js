@@ -8,6 +8,7 @@ import { creerRecrue, archetypesDeChampion } from './mission.js';
 import { personnageDe, pisteDe } from './campagne.js';
 import { capacitesDeDepart } from './capacites.js';
 import { saisonDe, effetsDeSaison } from './saisons.js';
+import { archetypesDesNations, sommeNations, effetNations, productionDesNations, prixDesNations } from './nations.js';
 
 export const villeDeDepart = () => ({ batiments: {}, chantiers: [], niveau: 'camp' });
 
@@ -59,6 +60,7 @@ export function etatBatiment(d, c, id) {
   if (endommage) res.raison = endommage === 'printemps' ? "fermé par le froid jusqu'au printemps" : "endommagé : à réparer avant de l'améliorer";
   else if (chantier) res.raison = 'en chantier, fini au retour de la mission';
   else if (!prochain) res.raison = 'au niveau 2';
+  else if (prochain === 2 && lireRegles(b.regles2).some((r) => r.code === 'apres-v1')) res.raison = 'niveau 2 après la V1';
   else if (rangDe(d, ville.niveau) < requis) res.raison = `${prochain === 1 ? 'se construit' : 'niveau 2'} à partir du niveau ${nomNiveau(d, d.economie.niveaux[requis].id)}`;
   else if (manque.length) res.raison = `il manque ${texteRessources(Object.fromEntries(manque.map(([k, v]) => [k, v - (c.stock[k] ?? 0)])))}`;
   else res.possible = true;
@@ -97,6 +99,8 @@ export function retourEnVille(d, c) {
   for (const b of productionParBatiment(d, c, c.numero)) {
     for (const [k, v] of Object.entries(b.production)) production[k] = (production[k] ?? 0) + v;
   }
+  // Les nations amies envoient aussi leur part (Grisefonte : du Fer).
+  for (const [k, v] of Object.entries(productionDesNations(d, c))) production[k] = (production[k] ?? 0) + v;
   for (const [k, v] of Object.entries(production)) c.stock[k] = (c.stock[k] ?? 0) + v;
   // L'hiver, il faut se chauffer : le Bois brûlé part tout seul du stock ; à 0, le froid entre en ville.
   const brule = boisBrule(d, c, c.numero);
@@ -142,7 +146,8 @@ export function annulerChantier(d, c, id) {
 /** Complète les recrues proposées en ville (economie.json, garnison.recruesProposees, plus celles des événements). */
 export function proposerRecrues(t, d, regles, c) {
   c.garnison ??= [];
-  const voulues = d.economie.garnison.recruesProposees + (c.recrues ?? 0);
+  // Une nation amie (Hohenbrand) envoie une recrue de plus.
+  const voulues = d.economie.garnison.recruesProposees + (c.recrues ?? 0) + sommeNations(d, c, 'recrues');
   c.recrues = 0;
   // Le repenti : une recrue de plus, qui arrive avec un trait négatif.
   let marquees = c.recruesMarquees ?? 0;
@@ -152,15 +157,15 @@ export function proposerRecrues(t, d, regles, c) {
   if (!c.premiersDisponibles) {
     c.premiersDisponibles = true;
     for (let i = 0; i < (d.economie.garnison.disponiblesAuDepart ?? 0); i++) {
-      const recrue = creerRecrue(t, d, t.choisir(archetypesDeRecrue(d, c.ville)), pris);
+      const recrue = creerRecrue(t, d, t.choisir(archetypesDeRecrue(d, c.ville, c)), pris);
       c.personnages.push(personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null }));
     }
   }
   while (c.garnison.length < voulues) {
-    const recrue = creerRecrue(t, d, t.choisir(archetypesDeRecrue(d, c.ville)), pris);
+    const recrue = creerRecrue(t, d, t.choisir(archetypesDeRecrue(d, c.ville, c)), pris);
     const p = personnageDe(t, d, regles, recrue, { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null });
-    // Caserne niveau 2 : les recrues arrivent avec une progression (+1 à une caractéristique).
-    if (aCode(d, c.ville, 'recruesProgression')) {
+    // Caserne niveau 2, ou Hohenbrand allié : les recrues arrivent avec une progression (+1 à une caractéristique).
+    if (aCode(d, c.ville, 'recruesProgression') || effetNations(d, c, 'recruesProgression')) {
       const k = t.choisir(['MEL', 'TIR', 'FOR', 'ROB', 'INI', 'SF']);
       p.profil[k] += 1;
       p.progressionsOffertes = 1;
@@ -336,6 +341,7 @@ export function prixEnVille(d, c, o, { qualite = false } = {}) {
     if (r.code === 'remise' && r.args[0] === o.id) prix = Math.round((prix * (100 - Number(r.args[1]))) / 100);
     if (r.code === 'remedes' && String(o.vendu_par ?? '').startsWith('herboriste')) prix = Math.round((prix * (100 - Number(r.args[0]))) / 100);
   }
+  prix = prixDesNations(d, c, o, prix);
   return Math.max(1, qualite ? prix * (d.economie.armeDeQualite?.prixFois ?? 2) : prix);
 }
 
@@ -390,8 +396,9 @@ export function familiersEnVente(d, c) {
 }
 
 /** Les archétypes des recrues : les communs, plus les rares que des bâtiments ouvrent (Forge, Chapelle, Tour de guet). */
-export function archetypesDeRecrue(d, ville) {
-  const ouverts = new Set(reglesDeVille(d, ville).filter((r) => r.code === 'archetype').map((r) => r.args[0]));
+export function archetypesDeRecrue(d, ville, c = null) {
+  // Ouverts par les bâtiments, ou envoyés par une nation amie (Nain prospecteur, Guerrier homme-lézard).
+  const ouverts = new Set([...reglesDeVille(d, ville).filter((r) => r.code === 'archetype').map((r) => r.args[0]), ...archetypesDesNations(d, c)]);
   const liste = d.archetypes.filter((a) => a.rarete === 'commun' || ouverts.has(a.id));
   return liste.length ? liste : d.archetypes;
 }

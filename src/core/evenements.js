@@ -31,6 +31,8 @@ export function remplie(d, c, exige, saison = null) {
   if (exige.sansBatiment && enEtat(c, exige.sansBatiment)) return false;
   if (exige.batimentEnBois && !batimentsEnBois(d, c.ville).length) return false;
   if (exige.relationAmie && !nationsAmies(d, c).length) return false;
+  // Une nation à -2 ou moins attaque la ville (data/monde.json, relations.hostile).
+  if (exige.relationHostile && (c.relations?.[exige.relationHostile] ?? 0) > d.monde.relations.hostile) return false;
   if (exige.bandeRecurrente && (bandeRecurrente(d, c, saison ?? saisonDe(d, c.numero))?.fois ?? 0) < exige.bandeRecurrente) return false;
   return true;
 }

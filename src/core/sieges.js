@@ -18,6 +18,17 @@ export function nomDuJoueur(etat, id) {
 }
 
 /**
+ * Le nom à afficher pour un siège : celui de son joueur quand plusieurs joueurs se partagent les
+ * sièges (partie en ligne), sinon « Joueur n » (en local, une personne mène tout le groupe).
+ */
+export function nomDuSiege(etat, n) {
+  const sieges = etat?.campagne?.sieges ?? [];
+  const joueur = sieges.find((k) => k.numero === Number(n))?.joueur;
+  const plusieurs = new Set(sieges.map((k) => k.joueur)).size > 1;
+  return plusieurs && joueur ? nomDuJoueur(etat, joueur) : `Joueur ${n}`;
+}
+
+/**
  * Les joueurs qui mènent au moins un des personnages donnés, dans l'ordre des sièges, avec leur nom.
  * Sert à composer `etat.joueurs` d'un combat : un joueur sans personnage n'y figure pas, pour ne
  * bloquer ni le « Prêt » ni le repli.

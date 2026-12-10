@@ -151,6 +151,32 @@ function combattantDe(base, champs) {
   };
 }
 
+/**
+ * Le combattant d'un personnage de campagne, pour une mission : son profil de mission (traits,
+ * blessures, saison), des copies de ses listes, et sa place. `campagne` : null hors campagne.
+ * Sert au déploiement, et aux renforts qui arrivent en cours de mission.
+ */
+export function combattantDeCampagne(t, donnees, regles, campagne, p, place, notes = []) {
+  const { profil, atouts, notes: siennes } = profilDeMission(t, donnees, p);
+  notes.push(...siennes);
+  // L'été, la chaleur pèse sous une armure lourde.
+  const ete = campagne ? saisonDe(donnees, campagne.numero).def.armureLourde : null;
+  if (ete && p.equipement.some((id) => String(donnees.armures.find((k) => k.id === id)?.codes ?? '').split(/\s*;\s*/).includes('lourde'))) {
+    for (const [k, v] of Object.entries(ete)) profil[k] = Math.max(1, profil[k] + v);
+    notes.push(`${p.nom} : chaleur de l'été sous l'armure lourde, ${Object.entries(ete).map(([k, v]) => `${v} ${k}`).join(', ')}`);
+  }
+  // Des copies : le combattant ne partage aucun tableau avec son personnage de campagne.
+  const c = combattantDe({ nom: p.nom, surnom: p.surnom, archetype: p.archetype, metier: p.metier, profil, bonus: p.bonus, equipement: [...p.equipement] }, {
+    id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
+    ...(p.role === 'suivant' ? { champion: p.champion } : {}),
+    ...(p.capacites ? { capacites: p.capacites.map(({ id, debloquee }) => ({ id, debloquee, pret: 0, utilisee: false })) } : {}),
+    atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier, classe: p.classe,
+    ...place,
+  });
+  if (c.capacites) recalculerProfil(c, regles);
+  return c;
+}
+
 /** Archétypes qui ont des capacités de champion, dans l'ordre du tableau des archétypes. */
 export function archetypesDeChampion(donnees, regles) {
   const avec = new Set(Object.values(regles.capacites).map((c) => c.archetype));
@@ -259,24 +285,7 @@ export function creerMission(donnees, options = {}) {
   const combattants = [];
   const notes = [];
   groupe.forEach((p, n) => {
-    const { profil, atouts, notes: siennes } = profilDeMission(t, donnees, p);
-    notes.push(...siennes);
-    // L'été, la chaleur pèse sous une armure lourde.
-    const ete = options.campagne ? saisonDe(donnees, campagne.numero).def.armureLourde : null;
-    if (ete && p.equipement.some((id) => String(donnees.armures.find((k) => k.id === id)?.codes ?? '').split(/\s*;\s*/).includes('lourde'))) {
-      for (const [k, v] of Object.entries(ete)) profil[k] = Math.max(1, profil[k] + v);
-      notes.push(`${p.nom} : chaleur de l'été sous l'armure lourde, ${Object.entries(ete).map(([k, v]) => `${v} ${k}`).join(', ')}`);
-    }
-    // Des copies : le combattant ne partage aucun tableau avec son personnage de campagne.
-    const c = combattantDe({ nom: p.nom, surnom: p.surnom, archetype: p.archetype, metier: p.metier, profil, bonus: p.bonus, equipement: [...p.equipement] }, {
-      id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
-      ...(p.role === 'suivant' ? { champion: p.champion } : {}),
-      ...(p.capacites ? { capacites: p.capacites.map(({ id, debloquee }) => ({ id, debloquee, pret: 0, utilisee: false })) } : {}),
-      atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier, classe: p.classe,
-      ...placesJoueurs[n],
-    });
-    if (c.capacites) recalculerProfil(c, regles);
-    combattants.push(c);
+    combattants.push(combattantDeCampagne(t, donnees, regles, options.campagne ? campagne : null, p, placesJoueurs[n], notes));
   });
   const compte = (id) => ennemis.filter((e) => e.id === id).length;
   const numeros = {};

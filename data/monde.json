@@ -147,6 +147,53 @@
       "peuple": "hommes-lézards"
     }
   ],
+  "relations": {
+    "_aide": "Après la V1 (proposition du 10 décembre, à valider). Une nation à « amie » ou plus apporte ses effets « amie » ; à « hostile » ou moins, ses effets « hostile ». recrues : recrues proposées en plus ; recruesProgression : les recrues arrivent avec une progression ; archetype : archétype rare parmi les recrues ; production : ressources à chaque retour ; prixArmes : armes et armures plus chères, en % ; remedes : remèdes de l'Herboriste moins chers, en % ; combatsEnRoute : combats en plus (négatif : en moins) sur chaque trajet ; lieuxFermes : lieux qu'on ne propose plus ; menace : menace multipliée dans ces lieux. Les attaques des nations hostiles sont des événements de ville (evenements.json, exige.relationHostile).",
+    "amie": 2,
+    "hostile": -2,
+    "nations": {
+      "hohenbrand": {
+        "amie": {
+          "texte": "recrues aguerries : une recrue de plus à chaque retour, et toutes arrivent avec une progression",
+          "recrues": 1,
+          "recruesProgression": true
+        },
+        "hostile": {
+          "texte": "ses cavaliers attaquent la ville ; routes de la Foire de Hohenmarkt et du Relais de la Pie fermées",
+          "lieuxFermes": ["foire-de-hohenmarkt", "relais-de-la-pie"]
+        }
+      },
+      "grisefonte": {
+        "amie": {
+          "texte": "+100 Fer à chaque retour ; le Nain prospecteur parmi les recrues",
+          "production": {
+            "F": 100
+          },
+          "archetype": "nain-prospecteur"
+        },
+        "hostile": {
+          "texte": "routes de montagne fermées (Col de Grisefonte, Mine de Schwarzgrube) ; armes et armures au double du prix",
+          "lieuxFermes": ["col-de-grisefonte", "mine-de-schwarzgrube"],
+          "prixArmes": 100
+        }
+      },
+      "marais-lents": {
+        "amie": {
+          "texte": "des guides : un combat de moins sur chaque trajet ; des herbes : remèdes à -25 % ; le Guerrier homme-lézard parmi les recrues",
+          "combatsEnRoute": -1,
+          "remedes": 25,
+          "archetype": "guerrier-homme-lezard"
+        },
+        "hostile": {
+          "texte": "raids de nuit sur la ville ; chemins piégés : +25 % de menace au Marais des Lents et aux Pilotis de Sumpfhaus",
+          "menace": {
+            "lieux": ["marais-des-lents", "pilotis-de-sumpfhaus"],
+            "fois": 1.25
+          }
+        }
+      }
+    }
+  },
   "reglesSpeciales": {
     "_aide": "Règles spéciales de mission (décision du 8 décembre : dès la V1). Une mission sur « chance » pour 100 en tire une, selon la saison de la mission. vue : on ne tire pas au-delà de ce nombre de mètres ; tir : modificateur pour toucher au tir ; mv : modificateur de MV pour tous les combattants. Les combats en route n'en ont pas.",
     "chance": 40,

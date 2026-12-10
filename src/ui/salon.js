@@ -4,6 +4,7 @@
 
 import { PALETTE } from '../render/couleurs.js';
 import { normaliserCode } from '../net/protocole.js';
+import { personnagesAPrendre } from '../core/renforts.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"]/g, (k) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[k]));
 const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
@@ -145,6 +146,7 @@ export class EcranSalon {
       <h4>Sièges</h4>
       <p class="discret">Un siège est un champion et ses suivants. Chacun prend le sien ; les sièges libres restent à toi. Un absent compte comme prêt, et au corps à corps l'IA choisit sa cible après 10 secondes.</p>
       ${this.htmlSieges(s, infos, choix)}
+      ${this.htmlGarnison(s)}
       ${this.etat()}
       ${this.htmlSauvegarde(true)}
       <div class="boutons salon-fin"><button type="button" class="danger" data-salon="quitter">Fermer le salon</button></div>`;
@@ -171,8 +173,28 @@ export class EcranSalon {
       <h4>Sièges</h4>
       ${miens ? '' : '<p class="salon-message">Prends un siège pour jouer : un champion et ses suivants.</p>'}
       ${s.etat ? this.htmlSieges(s, infos, geste) : ''}
+      ${miens ? '' : this.htmlGarnison(s)}
       ${this.etat()}
       <div class="boutons salon-fin"><button type="button" class="danger" data-salon="quitter">Quitter le salon</button></div>`;
+  }
+
+  /**
+   * La garnison : les suivants disponibles qu'un joueur sans siège peut prendre comme champion, sur
+   * un nouveau siège. En pleine mission, il entre par la zone de départ au prochain tour des joueurs.
+   */
+  htmlGarnison(s) {
+    const etat = s.etat;
+    if (!etat?.campagne) return '';
+    const attendus = (etat.renforts ?? []).filter((u) => u.joueur === s.joueur);
+    const arrivee = attendus.length ? `<p class="salon-message">${attendus.map((u) => echapper(u.nom)).join(', ')} entre par la zone de départ au prochain tour des joueurs.</p>` : '';
+    const liste = personnagesAPrendre(etat);
+    if (!liste.length) return arrivee;
+    const plein = etat.campagne.sieges.length >= this.api.siegesMax();
+    const enMission = (etat.mode ?? 'combat') === 'combat';
+    return `<h4>Garnison</h4>
+      <p class="discret">Pas de siège libre ? Prends un suivant qui attend à la garnison : il devient ton champion, sur un nouveau siège, avec une classe de champion tirée au hasard.${enMission ? ' En pleine mission, il entre par la zone de départ au prochain tour des joueurs.' : ''}</p>
+      ${arrivee}
+      <ul class="salon-garnison">${liste.map((p) => `<li><span><strong>${echapper(p.nom)}</strong> <span class="discret">${echapper(p.metier)}</span></span> <button type="button" class="petit" data-salon="garnison" data-perso="${echapper(p.id)}" ${plein ? `disabled title="${this.api.siegesMax()} sièges au plus"` : ''}>Prendre comme champion</button></li>`).join('')}</ul>`;
   }
 
   htmlSauvegarde(hote) {
@@ -232,6 +254,7 @@ export class EcranSalon {
       case 'quitter': this.api.quitter(); this.afficher(true); break;
       case 'prendre': s.prendreSiege?.(Number(b.dataset.numero)); break;
       case 'rendre': s.rendreSiege?.(Number(b.dataset.numero)); break;
+      case 'garnison': s.envoyer({ type: 'garnison', joueur: s.joueur ?? 'j1', perso: b.dataset.perso }); break;
       case 'exporter': this.api.exporter(); break;
       case 'copier':
         navigator.clipboard?.writeText(this.api.lienDuSalon(s.code)).then(

@@ -30,11 +30,11 @@ atelier-de-charrettes	Atelier de charrettes	Artisans	bourg	800 B, 200 F	1500 B, 
 arene	Arène	Militaire	bourg	800 B, 400 P	1500 P					combat d'entraînement entre missions : +1 XP au vainqueur ; requise pour la cité	paris : +3D6 écus ; recrue aguerrie possible	non
 comptoir-commercial	Comptoir commercial	Marché	bourg	800 B, 400 P	1500 B, 800 P					objets des nations amies	+1 relation par saison avec un partenaire	non
 ecole	École	Conseil	bourg	700 P	1500 P					compétences de Savoir pour tous les archétypes	recrues +1 XP ; Apprenti sorcier possible	non
-ambassade	Ambassade	Conseil	bourg	800 P	1600 P					+1 relation par saison avec une nation	+1 relation par saison avec deux nations	non
+ambassade	Ambassade	Conseil	bourg	800 P	1600 P			relations:1	relations:2	à chaque fin de saison, +1 relation avec la nation la plus fâchée (l'Émissaire après la V1)	à chaque fin de saison, +1 relation avec les deux nations les plus fâchées	oui
 monument	Monument	Conseil	bourg	1500 P	3000 P				compte:2	+1 SF en défense ; marque un grand événement dans la chronique	compte pour 2 bâtiments dans le niveau de la ville	non
-murailles	Murailles de pierre	Remparts	bourg	1500 P	3000 P					couvert lourd ; passage par les portes ; requises pour la ville	chemin de ronde en hauteur	non
+murailles	Murailles de pierre	Remparts	bourg	1500 P	3000 P				apres-v1	en défense, des murs remplacent la palissade : on ne passe que par les portes ; requises pour la ville	chemin de ronde en hauteur (après la V1)	oui
 tours-d-archers	Tours d'archers	Remparts	ville	800 P, 300 B	1600 P					2 archers de la milice	3 archers, portée +6 m	non
 porte-fortifiee	Porte fortifiée	Remparts	ville	800 P, 200 F	1600 P, 500 F					point de passage obligé	herse : les assaillants y perdent un round	non
-relais-des-eclaireurs	Relais des éclaireurs	Remparts	ville	500 B	1000 B					une 4e mission proposée	détails de chaque mission révélés	non
+relais-des-eclaireurs	Relais des éclaireurs	Remparts	ville	500 B	1000 B			missions:1	details	une 4e mission proposée sur la carte du monde	détails de chaque mission révélés : menace de la bande ennemie et routes fermées	oui
 poudrerie	Poudrerie	Artisans	ville	1000 P, 500 F	2000 P, 1000 F					armes à poudre en vente, poudre -25 % (après la V1)	répare les canons des remparts	non
 batterie-de-canons	Batterie de canons	Remparts	ville	1000 P	2000 P, 1000 F					canons rapportés en mission : un tir puissant par round (après la V1)	deux tirs par round	non

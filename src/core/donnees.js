@@ -2,7 +2,7 @@
 // Le même code sert au navigateur, aux tests et aux outils.
 
 export const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'classes', 'capacites', 'creatures', 'competences', 'traits', 'familiers', 'objets'];
-export const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements'];
+export const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'sons'];
 export const CARACTERISTIQUES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
 
 const ENTIER = /^-?\d+$/;

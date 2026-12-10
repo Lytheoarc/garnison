@@ -9,6 +9,8 @@ import { centre, coins } from '../core/hex.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { info, infos, ICONE } from './forme.js';
 import { htmlComposition } from './ville.js';
+import { aCode } from '../core/ville.js';
+import { lieuxFermes } from '../core/nations.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
@@ -84,20 +86,32 @@ export function lignesSpeciales(mission, donnees) {
   return `${r ? `<p class="special">${info(r.icone ?? ICONE.regle, `<strong>${echapper(r.nom)}</strong> : ${echapper(r.texte)}`, 'Règle spéciale de la mission')}</p>` : ''}${o ? `<p class="special">${info(ICONE.objectif, `<strong>${echapper(o.nom)}</strong> : ${echapper(o.texte)} · ${echapper(texteEffets(donnees, o.recompense))}, +${donnees.monde.objectifsSecondaires.xp} XP chacun`, 'Objectif secondaire, facultatif')}</p>` : ''}`;
 }
 
-function carteOffre(o, i, donnees) {
+/** Relais des éclaireurs niveau 2 : la menace de la bande, en points, pour le groupe de référence. */
+function ligneDetails(o, donnees) {
+  const ref = o.ennemis.reference ?? donnees.monde.difficulte.reference;
+  return infos(info(ICONE.ennemis, `menace ${o.ennemis.budget} points, pour ${ref.champions} champions et ${ref.suivants} suivants`, 'Relais des éclaireurs : la force de la bande ennemie. La mission 1 en compte environ ' + donnees.monde.difficulte.budgetDeBase + '.'));
+}
+
+function carteOffre(o, i, donnees, details = false) {
   const type = donnees.monde.types[o.typeId];
   return `<div class="offre-mission">
     <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
     <p class="but">${echapper(o.objectif)}</p>
     ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, `${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · anneau ${o.anneau}`, 'Bande ennemie et anneau de difficulté (1 à 4)'))}
     ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
+    ${details ? ligneDetails(o, donnees) : ''}
     ${lignesSpeciales(o, donnees)}
     <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
 }
 
 function panneauOffres(etat, donnees) {
-  const cartes = (etat.campagne.offres ?? []).map((o, i) => carteOffre(o, i, donnees)).join('');
-  return `<section><h3>Missions proposées</h3>${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}
+  const c = etat.campagne;
+  const details = aCode(donnees, c.ville, 'details');
+  const cartes = (c.offres ?? []).map((o, i) => carteOffre(o, i, donnees, details)).join('');
+  // Les routes qu'une nation hostile ferme, dites par le Relais des éclaireurs niveau 2.
+  const fermes = details ? [...lieuxFermes(donnees, c)].map((id) => carteDuMonde(donnees).lieux.find((l) => l.id === id)?.nom ?? id) : [];
+  const avis = details && fermes.length ? `<p class="discret">Routes fermées par une nation hostile : ${fermes.map(echapper).join(', ')}.</p>` : '';
+  return `<section><h3>Missions proposées</h3>${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}${avis}
     <p class="discret">Le trajet se fait case par case : explorations, découvertes, objets, rencontres et petits combats en route. Le retour se fait seul.</p></section>
     ${htmlComposition(etat, donnees)}`;
 }

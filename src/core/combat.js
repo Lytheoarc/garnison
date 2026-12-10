@@ -22,6 +22,7 @@ import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, retirer
 import { decider, choisirCibleMelee } from './ia.js';
 import { atout, aAtout } from './atouts.js';
 import { suivreObjectifs, issueObjectifAuDernierRound } from './objectifs.js';
+import { nomDuJoueur } from './sieges.js';
 
 export const VERSION_ETAT = 4;
 export const PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
@@ -279,6 +280,7 @@ function debutPhase(x) {
   s.choix = null;
   s.attente = 'auto';
   const camp = s.camp;
+  if (s.phase === 'recuperation' && camp === 'joueurs') entrerRenforts(x);
   const miens = Q.presents(s, camp);
   if (s.phase === 'recuperation') {
     for (const u of s.combattants) {
@@ -311,6 +313,32 @@ function debutPhase(x) {
     s.file = ordreDesCoups(x);
     if (s.file.length) s.file.push({ type: 'seuls' });
   }
+}
+
+/**
+ * Les renforts pris dans la garnison en cours de mission (renforts.js) entrent par la zone de
+ * départ au début du tour des joueurs, sur des cases libres ; leur joueur rejoint le « Prêt ».
+ */
+function entrerRenforts(x) {
+  const { s, ev } = x;
+  if (!s.renforts?.length) return;
+  const [debut, fin] = s.zoneDepart ?? s.bandes.joueurs;
+  const lignes = [];
+  for (let r = Math.min(debut, fin); r <= Math.max(debut, fin); r++) lignes.push(r);
+  const occupees = new Set(s.combattants.filter((u) => Q.surCarte(u)).map((u) => cle(u.q, u.r)));
+  const libres = carte.positionsDeploiement(s.carte, s.regles, lignes, 999).filter((k) => !occupees.has(cle(k.q, k.r)));
+  const restent = [];
+  for (const u of s.renforts) {
+    const k = libres.shift();
+    if (!k) {
+      restent.push(u);
+      continue;
+    }
+    s.combattants.push({ ...u, q: k.q, r: k.r });
+    if (!s.joueurs.some((j) => j.id === u.joueur)) s.joueurs.push({ id: u.joueur, nom: nomDuJoueur(s, u.joueur) });
+    ev.push({ type: 'renfort', id: u.id, nom: u.nom, q: k.q, r: k.r });
+  }
+  s.renforts = restent;
 }
 
 /** Au début du tour d'un camp : les effets et le terrain posés pour finir à ce moment disparaissent. */

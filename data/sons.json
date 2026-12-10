@@ -1,0 +1,89 @@
+{
+  "_aide": "Sons du jeu (après la V1, 10 décembre) : de petits effets synthétisés par le navigateur, sans fichier son. « volume » de 0 à 1 ; « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « filtre » (passe-bas, en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js).",
+  "volume": 0.35,
+  "ecart": 0.09,
+  "max": 4,
+  "sons": {
+    "coup": [
+      { "type": "bruit", "duree": 0.07, "gain": 0.6, "filtre": 1200 },
+      { "type": "square", "f": [140, 60], "duree": 0.08, "gain": 0.25, "filtre": 900 }
+    ],
+    "tir": [
+      { "type": "bruit", "duree": 0.12, "gain": 0.35, "filtre": 3000 },
+      { "type": "triangle", "f": [900, 300], "duree": 0.12, "gain": 0.25 }
+    ],
+    "hors-de-combat": [
+      { "type": "sawtooth", "f": [220, 55], "duree": 0.35, "gain": 0.3, "filtre": 800 }
+    ],
+    "tour-joueurs": [
+      { "type": "sine", "f": [523, 523], "duree": 0.12, "gain": 0.3 },
+      { "type": "sine", "f": [659, 659], "debut": 0.1, "duree": 0.2, "gain": 0.3 }
+    ],
+    "tour-ennemis": [
+      { "type": "sine", "f": [392, 392], "duree": 0.12, "gain": 0.3 },
+      { "type": "sine", "f": [311, 311], "debut": 0.1, "duree": 0.22, "gain": 0.3 }
+    ],
+    "pret": [
+      { "type": "triangle", "f": [880, 880], "duree": 0.06, "gain": 0.2 }
+    ],
+    "signal": [
+      { "type": "sine", "f": [1320, 1320], "duree": 0.09, "gain": 0.25 },
+      { "type": "sine", "f": [1320, 1320], "debut": 0.15, "duree": 0.09, "gain": 0.25 }
+    ],
+    "renfort": [
+      { "type": "square", "f": [392, 392], "duree": 0.1, "gain": 0.12, "filtre": 2000 },
+      { "type": "square", "f": [523, 523], "debut": 0.1, "duree": 0.1, "gain": 0.12, "filtre": 2000 },
+      { "type": "square", "f": [659, 659], "debut": 0.2, "duree": 0.25, "gain": 0.12, "filtre": 2000 }
+    ],
+    "arrivee": [
+      { "type": "triangle", "f": [587, 587], "duree": 0.1, "gain": 0.2 },
+      { "type": "triangle", "f": [880, 880], "debut": 0.09, "duree": 0.18, "gain": 0.2 }
+    ],
+    "victoire": [
+      { "type": "triangle", "f": [523, 523], "duree": 0.12, "gain": 0.25 },
+      { "type": "triangle", "f": [659, 659], "debut": 0.12, "duree": 0.12, "gain": 0.25 },
+      { "type": "triangle", "f": [784, 784], "debut": 0.24, "duree": 0.12, "gain": 0.25 },
+      { "type": "triangle", "f": [1047, 1047], "debut": 0.36, "duree": 0.4, "gain": 0.25 }
+    ],
+    "defaite": [
+      { "type": "triangle", "f": [392, 392], "duree": 0.18, "gain": 0.25 },
+      { "type": "triangle", "f": [330, 330], "debut": 0.18, "duree": 0.18, "gain": 0.25 },
+      { "type": "triangle", "f": [262, 262], "debut": 0.36, "duree": 0.18, "gain": 0.25 },
+      { "type": "triangle", "f": [196, 180], "debut": 0.54, "duree": 0.5, "gain": 0.25 }
+    ],
+    "des": [
+      { "type": "bruit", "duree": 0.03, "gain": 0.4, "filtre": 4000 },
+      { "type": "bruit", "debut": 0.06, "duree": 0.03, "gain": 0.35, "filtre": 4000 },
+      { "type": "bruit", "debut": 0.11, "duree": 0.04, "gain": 0.3, "filtre": 4000 }
+    ],
+    "pieces": [
+      { "type": "sine", "f": [1568, 1568], "duree": 0.05, "gain": 0.2 },
+      { "type": "sine", "f": [2093, 2093], "debut": 0.05, "duree": 0.14, "gain": 0.2 }
+    ],
+    "chantier": [
+      { "type": "bruit", "duree": 0.05, "gain": 0.5, "filtre": 600 },
+      { "type": "bruit", "debut": 0.18, "duree": 0.05, "gain": 0.5, "filtre": 600 }
+    ],
+    "cloche": [
+      { "type": "sine", "f": [660, 660], "duree": 0.7, "gain": 0.22 },
+      { "type": "sine", "f": [990, 990], "duree": 0.5, "gain": 0.08 }
+    ]
+  },
+  "evenements": {
+    "coup": "coup",
+    "riposte": "coup",
+    "tir": "tir",
+    "hors-de-combat": "hors-de-combat",
+    "signal": "signal",
+    "renfort": "renfort",
+    "garnison": "renfort",
+    "jet": "des",
+    "test": "des",
+    "achat": "pieces",
+    "vente": "pieces",
+    "troc": "pieces",
+    "chantier": "chantier",
+    "reparation": "chantier",
+    "evenement-ville": "cloche"
+  }
+}

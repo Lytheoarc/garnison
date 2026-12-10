@@ -4,7 +4,7 @@
 // une coupure, le client revient tout seul avec son jeton et retrouve sa place.
 
 import {
-  VERSION_PROTOCOLE as v, PING_MS, SILENCE_MAX_MS, verifierMessage,
+  VERSION_PROTOCOLE as v, PING_MS, SILENCE_MAX_MS, verifierMessage, appliquerDifference,
 } from './protocole.js';
 import { plusTard, regulierement } from './horloge.js';
 
@@ -36,6 +36,7 @@ export class SessionClient {
     this.ecouteurs = new Set();
     this.ecouteursSalon = new Set();
     this.ecouteursStatut = new Set();
+    this.ecouteursSignaux = new Set();
   }
 
   // ---------- Interface commune avec SessionLocale ----------
@@ -81,6 +82,16 @@ export class SessionClient {
     this.statut = statut;
     this.raison = raison;
     for (const f of this.ecouteursStatut) f(statut, raison);
+  }
+
+  /** Signale une case : l'hôte la renvoie à tous, nous compris. */
+  signaler(q, r) {
+    this.connexion?.envoyer({ t: 'signal', v, q, r });
+  }
+
+  ecouterSignaux(fonction) {
+    this.ecouteursSignaux.add(fonction);
+    return () => this.ecouteursSignaux.delete(fonction);
   }
 
   prendreSiege(numero) {
@@ -158,7 +169,9 @@ export class SessionClient {
           connexion.envoyer({ t: 'resync', v, rev: this.rev });
           break;
         }
-        this.etat = { ...m.etat, carte: m.etat.carte ?? this.etat.carte, regles: m.etat.regles ?? this.etat.regles };
+        // La différence s'applique à l'état connu (sans toucher à la carte ni aux règles) ; ou l'état entier.
+        this.etat = m.patch ? appliquerDifference(this.etat, m.patch) : { ...m.etat };
+        this.etat = { ...this.etat, carte: m.carte ?? m.etat?.carte ?? this.etat.carte, regles: m.regles ?? m.etat?.regles ?? this.etat.regles };
         this.rev = m.rev;
         this.prevenir(m.evenements ?? []);
         break;
@@ -178,6 +191,9 @@ export class SessionClient {
         break;
       case 'ping':
         connexion.envoyer({ t: 'pong', v, heure: m.heure ?? null });
+        break;
+      case 'signal':
+        for (const f of this.ecouteursSignaux) f({ joueur: m.joueur, q: m.q, r: m.r });
         break;
       default:
     }

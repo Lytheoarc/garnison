@@ -666,7 +666,8 @@
       "nom": "Lettre d'un allié",
       "saison": "toutes",
       "exige": {
-        "relationAmie": true
+        "relationAmie": true,
+        "sansBatiment": "ambassade"
       },
       "texte": "{nation}, en bons termes avec la ville, envoie de l'aide.",
       "choix": [
@@ -711,6 +712,116 @@
           ]
         }
       ]
+    },
+    {
+      "id": "lettre-d-un-allie-ambassade",
+      "nom": "Lettre d'un allié",
+      "saison": "toutes",
+      "exige": {
+        "relationAmie": true,
+        "batiment": "ambassade"
+      },
+      "texte": "{nation}, en bons termes avec la ville et reçue à l'Ambassade, envoie de l'aide.",
+      "choix": [
+        {
+          "libelle": "+500 Bois",
+          "effets": [
+            {
+              "ressource": {
+                "B": 500
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "+500 Pierre",
+          "effets": [
+            {
+              "ressource": {
+                "P": 500
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "+500 Fer",
+          "effets": [
+            {
+              "ressource": {
+                "F": 500
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "+500 Vivres",
+          "effets": [
+            {
+              "ressource": {
+                "V": 500
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cavaliers-de-hohenbrand",
+      "nom": "Cavaliers de Hohenbrand",
+      "saison": "toutes",
+      "attaque": true,
+      "poids": 3,
+      "exige": {
+        "relationHostile": "hohenbrand"
+      },
+      "texte": "En guerre avec {ville}, le margrave envoie ses cavaliers : une mission de défense apparaît sur la carte. Sans le groupe, la milice défendra seule.",
+      "effets": [
+        {
+          "offre": {
+            "type": "defense",
+            "lieu": "ville",
+            "expireDans": 1,
+            "bande": "brigands",
+            "nom": "Cavaliers de Hohenbrand",
+            "budget": 1.25,
+            "siExpire": [
+              {
+                "milice": true
+              }
+            ]
+          }
+        }
+      ],
+      "negatif": true
+    },
+    {
+      "id": "raid-des-marais",
+      "nom": "Raid des Marais-Lents",
+      "saison": "toutes",
+      "attaque": true,
+      "poids": 3,
+      "exige": {
+        "relationHostile": "marais-lents"
+      },
+      "texte": "En guerre avec {ville}, les Marais-Lents frappent de nuit : une mission de défense apparaît sur la carte, de nuit. Sans le groupe, la milice défendra seule.",
+      "effets": [
+        {
+          "offre": {
+            "type": "defense",
+            "lieu": "ville",
+            "expireDans": 1,
+            "bande": "brigands",
+            "nom": "Raid des Marais-Lents",
+            "regle": "nuit",
+            "siExpire": [
+              {
+                "milice": true
+              }
+            ]
+          }
+        }
+      ],
+      "negatif": true
     }
   ],
   "retour": [

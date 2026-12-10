@@ -100,6 +100,8 @@ export class Plateau {
     this.taille = 14;
     this.origine = { x: 0, y: 0 };
     this.animations = [];
+    // Cases signalées par les joueurs : à part des animations, elles ne retardent pas la partie.
+    this.signaux = [];
     this.source = null;
     this.boucle = null;
   }
@@ -284,11 +286,40 @@ export class Plateau {
     const image = () => {
       const maintenant = performance.now();
       this.animations = this.animations.filter((a) => a.debut + a.duree > maintenant);
+      this.signaux = this.signaux.filter((a) => a.debut + a.duree > maintenant);
       const { etat, vue } = this.source();
       this.dessiner(etat, vue);
-      this.boucle = this.animations.length ? requestAnimationFrame(image) : null;
+      this.boucle = this.animations.length || this.signaux.length ? requestAnimationFrame(image) : null;
     };
     this.boucle = requestAnimationFrame(image);
+  }
+
+  /** Une case signalée par un joueur : trois anneaux à sa couleur, et son nom, pendant 3 secondes. */
+  signaler(q, r, couleur, nom) {
+    this.signaux = this.signaux.filter((a) => a.nom !== nom);
+    this.signaux.push({ q, r, couleur, nom, debut: performance.now(), duree: 3000 });
+    this.lancerBoucle();
+  }
+
+  dessinerSignal(a, maintenant) {
+    const { x, y } = this.pixel(a.q, a.r);
+    const k = (maintenant - a.debut) / a.duree;
+    const ctx = this.ctx;
+    for (let i = 0; i < 3; i++) {
+      const t = ((maintenant - a.debut) / 900 + i / 3) % 1;
+      ctx.globalAlpha = (1 - t) * (1 - k * 0.5);
+      this.anneau(x, y, this.taille * (0.35 + t * 1.1), a.couleur, 3);
+    }
+    ctx.globalAlpha = 1 - k * k;
+    this.hexagone(a.q, a.r, null, a.couleur, 3);
+    ctx.font = `600 ${Math.max(11, this.taille * 0.42)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeText(a.nom, x, y - this.taille * 1.1);
+    ctx.fillStyle = a.couleur;
+    ctx.fillText(a.nom, x, y - this.taille * 1.1);
+    ctx.globalAlpha = 1;
   }
 
   /** Position affichée d'un personnage : le long de son chemin tant qu'il glisse. */
@@ -420,6 +451,7 @@ export class Plateau {
       else if (a.type === 'fantome' && k < 1) this.rond(a.q, a.r, 0.6, a.couleur ?? (a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi));
       else if (a.type === 'texte') this.texteFlottant(a, k);
     }
+    for (const a of this.signaux) this.dessinerSignal(a, maintenant);
   }
 
   index(carte, q, r) {

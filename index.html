@@ -17,12 +17,14 @@
       <span id="bandeau-camp" class="bandeau-camp">Chargement</span>
       <span id="bandeau-phase" class="bandeau-phase"></span>
       <span id="bandeau-round" class="bandeau-round"></span>
+      <span id="bandeau-prets" class="bandeau-prets" aria-label="Joueurs prêts" hidden></span>
     </div>
     <div class="actions">
       <button id="pret" type="button" disabled>Prêt</button>
       <button id="repli" type="button" class="secondaire">Se replier</button>
       <button id="nouvelle" type="button" class="secondaire">Nouvelle mission</button>
       <button id="bouton-console" type="button" class="secondaire">Console</button>
+      <button id="bouton-son" type="button" class="secondaire bouton-son" aria-pressed="true" title="Couper le son">🔊</button>
       <button id="bouton-salon" type="button" class="secondaire bouton-salon">Jouer à plusieurs</button>
     </div>
     <div id="salon" class="menu-nouvelle salon" aria-label="Jouer à plusieurs" hidden></div>
@@ -80,6 +82,7 @@
         <summary>Aide</summary>
         <p>Chaque tour : récupération, charges, mouvement, tir, corps à corps. « Prêt » passe à la phase suivante ; il devient vert quand il ne reste rien à faire.</p>
         <p>Charges : survolez un ennemi entouré de vert pour voir la flèche et vos chances, cliquez-le pour charger. Personne n'est obligé de charger ; sans charge possible, la phase passe d'elle-même.</p>
+        <p>À plusieurs : Alt + clic, ou la touche S sur la case survolée, la signale aux autres joueurs. Les pastilles du bandeau disent qui est prêt.</p>
         <p>Mouvement : cases dorées en marchant, orangées en courant (pas de tir ensuite). Un personnage au contact peut se désengager (cases violettes) : chaque ennemi au contact lui porte d'abord un coup d'opportunité.</p>
         <p>Tir : survolez une cible pour voir la portée, le couvert et vos chances, cliquez-la pour tirer.</p>
         <p>Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible, et un champion peut y placer une capacité de corps à corps.</p>
@@ -87,7 +90,7 @@
         <p>Survol d'une case : son terrain. Double clic sur un personnage : sa fiche complète.</p>
         <p>Clic droit ou Échap : désélectionner. Touche ² : console.</p>
       </details>
-      <p class="discret version">V1 · jeu à plusieurs en ligne (salon à code), cartes variées, objectifs de mission, duel, effets des bâtiments</p>
+      <p class="discret version">V1 · jeu à plusieurs en ligne (salon à code), cartes variées, objectifs de mission, duel, effets des bâtiments · après la V1 : renforts en cours de mission, nations voisines, sons</p>
     </aside>
   </main>
 

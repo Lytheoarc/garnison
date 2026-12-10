@@ -22,7 +22,9 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 
 Un joueur héberge : bouton « Jouer à plusieurs », puis « Créer un salon ». Il donne le code de 5 caractères (ou le lien) à ses amis, qui rejoignent depuis le même bouton. Chacun prend un siège, c'est-à-dire un champion et ses suivants ; les sièges libres restent à l'hôte. L'hôte calcule toute la partie dans son navigateur : s'il ferme son onglet, la partie s'arrête jusqu'à ce qu'il recharge la page, et ses amis reviennent seuls. On se parle sur Discord.
 
-La liaison passe par le serveur public de PeerJS, gratuit mais sans garantie ; certains réseaux d'entreprise bloquent le pair à pair. La campagne s'exporte en fichier texte depuis le panneau du salon : n'importe qui peut héberger la fois suivante en le chargeant.
+Un ami qui arrive sans personnage peut aussi en prendre un dans la garnison : un suivant disponible devient le champion d'un nouveau siège. En pleine mission, il entre par la zone de départ au tour suivant des joueurs. Pendant un combat, Alt + clic (ou la touche S) signale une case aux autres ; les pastilles du bandeau disent qui est prêt.
+
+La liaison passe par le serveur public de PeerJS, gratuit mais sans garantie ; certains réseaux d'entreprise bloquent le pair à pair. Pour essayer à plusieurs sur un seul ordinateur, sans réseau, ajoute `?transport=onglets` à l'adresse du jeu dans deux onglets du même navigateur. La campagne s'exporte en fichier texte depuis le panneau du salon : n'importe qui peut héberger la fois suivante en le chargeant.
 
 ## Modifier les chiffres
 
@@ -41,6 +43,10 @@ node tools/simulation-combat.mjs
 ```
 
 Pour rejouer un combat précis, ajoute sa graine à l'adresse du jeu : `?graine=essai&personnages=4`.
+
+Le test `tests/navigateur.test.mjs` ouvre le jeu dans deux onglets d'un Chrome sans fenêtre (salon, siège, « Prêt », signal). Il est ignoré si Chrome ou Chromium manque ; la variable `CHROME` donne un autre chemin.
+
+Les sons sont fabriqués par le navigateur, sans fichier : leurs réglages sont dans `data/sons.json`, et le bouton 🔊 du bandeau les coupe.
 
 ## Mise en ligne
 

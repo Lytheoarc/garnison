@@ -3,6 +3,7 @@
 // console. Aucune règle ici : tout passe par la session et les lectures de requetes.js et capacites.js.
 
 import { chargerDonnees } from '../core/donnees.js';
+import { Sons } from '../render/sons.js';
 import { creerPartie, exporter, importer, appliquer, VERSION_ETAT } from '../core/etat.js';
 import { joueurPeutAgir } from '../core/combat.js';
 import * as Q from '../core/requetes.js';
@@ -15,12 +16,13 @@ import { SessionLocale } from '../net/session-locale.js';
 import { SessionHote } from '../net/session-hote.js';
 import { SessionClient } from '../net/session-client.js';
 import { transportPeerJS } from '../net/transport-peerjs.js';
+import { transportOnglets } from '../net/transport-onglets.js';
 import { empreinte, normaliserCode } from '../net/protocole.js';
 import { plusTard } from '../net/horloge.js';
-import { nomDuJoueur } from '../core/sieges.js';
+import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 import { EcranSalon } from './salon.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
-import { joueursDuGroupe } from '../render/couleurs.js';
+import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
 import { htmlMonde } from './monde.js';
 import { personneDebout } from '../core/monde.js';
@@ -52,6 +54,30 @@ try {
 } catch (erreur) {
   $('journal').innerHTML = `<li class="erreur">Données illisibles : ${erreur.message}</li>`;
   throw erreur;
+}
+
+// ---------- Sons ----------
+// Le navigateur n'ouvre le son qu'après un geste : le premier clic ou la première touche le débloque.
+const sons = new Sons(donnees.sons ?? { sons: {}, evenements: {} });
+function afficherBoutonSon() {
+  const b = $('bouton-son');
+  b.textContent = sons.coupe ? '🔇' : '🔊';
+  b.title = sons.coupe ? 'Rendre le son' : 'Couper le son';
+  b.setAttribute('aria-pressed', String(!sons.coupe));
+}
+afficherBoutonSon();
+$('bouton-son').addEventListener('click', () => {
+  sons.basculer();
+  afficherBoutonSon();
+});
+for (const geste of ['pointerdown', 'keydown']) document.addEventListener(geste, () => sons.debloquer(), { capture: true });
+
+// Un joueur qui arrive dans le salon : un petit air.
+let connectes = null;
+function sonDArrivee(infos) {
+  const ids = new Set((infos?.joueurs ?? []).filter((j) => j.connecte).map((j) => j.id));
+  if (connectes && [...ids].some((id) => !connectes.has(id))) sons.jouer('arrivee');
+  connectes = ids;
 }
 
 // ---------- Sauvegarde automatique dans le navigateur ----------
@@ -119,6 +145,17 @@ const ARCHETYPES = archetypesDeChampion(donnees, preparerRegles(donnees));
 // Version du jeu et des données : un client doit avoir les mêmes que l'hôte.
 const VERSION = { jeu: VERSION_ETAT, donnees: empreinte(JSON.stringify(donnees)) };
 const codeDeLAdresse = normaliserCode(parametres.get('salon'));
+// Jeu à plusieurs entre onglets du même navigateur, sans réseau (?transport=onglets) : essais et tests de bout en bout.
+const ENTRE_ONGLETS = parametres.get('transport') === 'onglets';
+const transport = ENTRE_ONGLETS ? transportOnglets : transportPeerJS;
+/** L'adresse de la page, avec le code du salon et le transport entre onglets s'il le faut. */
+function adresse(code = null) {
+  const p = new URLSearchParams();
+  if (code) p.set('salon', code);
+  if (ENTRE_ONGLETS) p.set('transport', 'onglets');
+  const q = p.toString();
+  return `${location.pathname}${q ? `?${q}` : ''}`;
+}
 const salonSauve = codeDeLAdresse ? null : lireSalonSauve();
 
 // La session : locale au départ ; elle devient celle de l'hôte ou d'un client quand on joue à plusieurs.
@@ -409,6 +446,37 @@ function afficherInfobulle() {
 }
 
 // ---------- Panneaux ----------
+/** Le joueur est-il relié ? L'hôte le sait ; un client le lit dans le salon ; en local, toujours. */
+function present(id) {
+  if (session.role === 'hote') return session.estPresent(id);
+  if (session.role === 'client') return session.salon?.joueurs?.find((j) => j.id === id)?.connecte ?? true;
+  return true;
+}
+
+/**
+ * À plusieurs, une pastille par joueur dans le bandeau : qui est prêt pendant le tour des joueurs,
+ * qui a fini son onglet à l'après-mission. Un absent compte comme prêt ; sa pastille est pâle.
+ */
+function afficherPrets(etat) {
+  const zone = $('bandeau-prets');
+  const sieges = etat.campagne?.sieges ?? [];
+  const couleur = (id) => PALETTE[((sieges.find((k) => k.joueur === id)?.numero ?? 1) - 1) % PALETTE.length];
+  let liste = [];
+  if ((etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'joueurs' && (etat.joueurs ?? []).length > 1) {
+    liste = etat.joueurs.map((j) => ({ nom: j.nom, fait: Boolean(etat.prets?.[j.id]), absent: !present(j.id), couleur: couleur(j.id) }));
+  } else if (etat.mode === 'apres' && etat.apres.etape === 'joueurs' && new Set(sieges.map((k) => k.joueur)).size > 1) {
+    liste = etat.apres.sieges.map((n) => {
+      const id = sieges.find((k) => k.numero === n)?.joueur;
+      return { nom: nomDuSiege(etat, n), fait: Boolean(etat.apres.termines[n]), absent: !present(id), couleur: PALETTE[(n - 1) % PALETTE.length] };
+    });
+  }
+  zone.hidden = !liste.length;
+  zone.innerHTML = liste.map((k) => {
+    const etatTexte = k.absent ? 'absent, compte comme prêt' : k.fait ? 'prêt' : 'pas encore prêt';
+    return `<span class="pastille-pret${k.fait ? ' fait' : ''}${k.absent ? ' absent' : ''}" style="--couleur: ${k.couleur}" title="${echapper(k.nom)} : ${etatTexte}">${echapper(k.nom.slice(0, 1).toUpperCase())}</span>`;
+  }).join('');
+}
+
 function afficherBandeau(etat) {
   if (etat.mode === 'carte') {
     const v = etat.campagne.voyage;
@@ -428,6 +496,7 @@ function afficherBandeau(etat) {
   }
   $('bandeau-round').textContent = etat.mode === 'carte' ? `Mission ${etat.campagne.numero + (etat.campagne.voyage ? 0 : 1)}` : etat.mode === 'apres' ? `Mission ${etat.apres.numero}` : `Round ${etat.round} sur ${etat.mission.roundsMax ?? etat.regles.combat.roundsMax}`;
   $('bandeau').dataset.camp = etat.issue ? 'fin' : etat.camp;
+  afficherPrets(etat);
   $('mission').textContent = etat.mode === 'carte'
     ? (etat.campagne.voyage ? `${etat.campagne.voyage.mission.nom} · en route · mission ${etat.campagne.numero}` : 'Carte du monde')
     : `${etat.mission.nom} · ${etat.mission.lieu}${etat.campagne ? ` · mission ${etat.campagne.numero}` : ''}${etat.mission.regle ? ` · ${etat.mission.regle.icone ?? ''} ${etat.mission.regle.nom}` : ''}${etat.mission.objectifSecondaire ? ` · 🎯 ${etat.mission.objectifSecondaire.nom}${etat.objectif?.atteint ? ' ✓' : ''}` : ''}`;
@@ -957,11 +1026,10 @@ function afficherApres(etat) {
     return;
   }
   const haut = ecran.scrollTop;
-  // En ligne, chacun n'ouvre que les onglets de ses sièges ; les noms des joueurs remplacent les numéros.
+  // En ligne, chacun n'ouvre que les onglets de ses sièges.
   const sieges = etat.campagne?.sieges ?? [];
   const moi = enLigne() ? sieges.filter((k) => k.joueur === MOI).map((k) => k.numero) : null;
-  const noms = enLigne() ? Object.fromEntries(sieges.map((k) => [k.numero, nomDuJoueur(etat, k.joueur)])) : null;
-  ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille, moi, noms });
+  ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille, moi });
   ecran.hidden = false;
   ecran.scrollTop = haut;
 }
@@ -1063,6 +1131,7 @@ function surMiseAJour(etat, evenements) {
   }
   for (const e of evenements) if (e.type === 'ordre') ui.ordre = e.ids;
   journal.ajouter(evenements, etat);
+  if (!nouvelle) sons.pourEvenements(evenements);
   for (const e of evenements) {
     if (e.type === 'refus') consoleDev.ecrire(`Refusé : ${e.raison}`, 'erreur');
     if (e.type === 'jet') consoleDev.ecrire(`${e.expression} = ${e.total} (${e.des.join(', ')})`);
@@ -1075,6 +1144,16 @@ function surMiseAJour(etat, evenements) {
   if (enLigne()) ecranSalon.afficher();
 }
 let desabonner = session.ecouter(surMiseAJour);
+
+/** Une case signalée : un anneau à la couleur du joueur sur le plateau, avec son nom. */
+function surSignal({ joueur, q, r }) {
+  const etat = session.etat;
+  if (!etat?.carte || (etat.mode ?? 'combat') !== 'combat') return;
+  const siege = etat.campagne?.sieges?.find((k) => k.joueur === joueur)?.numero ?? 1;
+  plateau.signaler(q, r, PALETTE[(siege - 1) % PALETTE.length], nomDuJoueur(etat, joueur));
+  sons.jouer('signal');
+}
+let desabonnerSignaux = session.ecouterSignaux?.(surSignal) ?? (() => {});
 
 // ---------- Commandes à la souris ----------
 function caseSouris(evenement) {
@@ -1109,6 +1188,11 @@ function cliquerEnCiblage(c, u) {
 $('plateau').addEventListener('click', (evenement) => {
   if (evenement.detail > 1) return; // second clic d'un double clic
   const c = caseSouris(evenement);
+  // Alt + clic : signaler la case aux autres joueurs.
+  if (evenement.altKey) {
+    if (c) session.signaler?.(c.q, c.r);
+    return;
+  }
   const etat = session.etat;
   if (!c || etat.issue) return;
   const u = combattantSur(etat, c);
@@ -1263,6 +1347,10 @@ document.addEventListener('keydown', (e) => {
     $('menu-nouvelle').hidden = true;
     ecranSalon.basculer(false);
     rafraichir();
+  } else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && ui.souris) {
+    // S : signaler la case sous la souris.
+    const c = plateau.caseSous(ui.souris.x, ui.souris.y, session.etat.carte);
+    if (c) session.signaler?.(c.q, c.r);
   } else if (/^[1-6]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
     // Touches 1 à 6 : les capacités du champion affiché dans la barre.
     const u = championActif(session.etat);
@@ -1280,12 +1368,13 @@ window.addEventListener('resize', () => {
 const lireStockage = (stockage, cle) => { try { return stockage.getItem(cle); } catch { return null; } };
 const ecrireStockage = (stockage, cle, valeur) => { try { stockage.setItem(cle, valeur); } catch { /* stockage indisponible */ } };
 const cleJeton = (code) => `garnison-jeton-${code}`;
-const lienDuSalon = (code) => `${location.origin}${location.pathname}?salon=${code}`;
+const lienDuSalon = (code) => `${location.origin}${adresse(code)}`;
 let desabonnerReseau = [];
 
 /** Remplace la session de la page (locale, hôte ou client) sans rien changer d'autre à l'interface. */
 function brancher(nouvelle, raison = 'resync') {
   desabonner();
+  desabonnerSignaux();
   for (const f of desabonnerReseau) f();
   desabonnerReseau = [];
   session = nouvelle;
@@ -1293,7 +1382,9 @@ function brancher(nouvelle, raison = 'resync') {
   consoleDev.session = nouvelle;
   ui.auto = false;
   desabonner = session.ecouter(surMiseAJour);
-  if (session.ecouterSalon) desabonnerReseau.push(session.ecouterSalon(() => ecranSalon.afficher()));
+  desabonnerSignaux = session.ecouterSignaux?.(surSignal) ?? (() => {});
+  connectes = null;
+  if (session.ecouterSalon) desabonnerReseau.push(session.ecouterSalon((infos) => { ecranSalon.afficher(); afficherPrets(session.etat); sonDArrivee(infos); }));
   if (session.ecouterStatut) desabonnerReseau.push(session.ecouterStatut(() => ecranSalon.afficher()));
   precedent = session.etat;
   surMiseAJour(session.etat, [{ type: raison }]);
@@ -1303,10 +1394,10 @@ function brancher(nouvelle, raison = 'resync') {
 /** Héberge la partie en cours : elle devient celle du salon. */
 async function creerSalon(pseudo, reprise = null) {
   ecrireStockage(localStorage, CLE_PSEUDO, pseudo);
-  const hote = new SessionHote(session.etat, donnees, { transport: transportPeerJS, version: VERSION, reprise, sauverSalon: ecrireSalonSauve });
+  const hote = new SessionHote(session.etat, donnees, { transport, version: VERSION, reprise, sauverSalon: ecrireSalonSauve });
   await hote.ouvrir({ code: reprise?.code ?? null, pseudo });
   brancher(hote);
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', adresse());
 }
 
 /** Rejoint le salon d'un ami. La partie locale reste sauvegardée, intacte, pour plus tard. */
@@ -1314,7 +1405,7 @@ async function rejoindreSalon(code, pseudo) {
   ecrireStockage(localStorage, CLE_PSEUDO, pseudo);
   if (session.role === 'hote') session.fermer();
   const client = new SessionClient({
-    transport: transportPeerJS, code, pseudo, jeton: lireStockage(sessionStorage, cleJeton(code)), version: VERSION, donnees,
+    transport, code, pseudo, jeton: lireStockage(sessionStorage, cleJeton(code)), version: VERSION, donnees,
   });
   try {
     await client.connecter();
@@ -1324,7 +1415,7 @@ async function rejoindreSalon(code, pseudo) {
   }
   // Le jeton reste dans cet onglet : un rechargement retrouve la même place.
   ecrireStockage(sessionStorage, cleJeton(code), client.jeton);
-  history.replaceState(null, '', `${location.pathname}?salon=${code}`);
+  history.replaceState(null, '', adresse(code));
   brancher(client, 'chargement');
 }
 
@@ -1336,7 +1427,7 @@ function quitterSalon() {
   } else if (session.role === 'client') {
     session.quitter();
     try { sessionStorage.removeItem(cleJeton(session.code)); } catch { /* rien */ }
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', adresse());
     brancher(new SessionLocale(aMoiSeul(chargerSauvegarde() ?? nouvellePartie()), donnees), 'chargement');
   }
 }
@@ -1367,6 +1458,7 @@ const ecranSalon = new EcranSalon({ panneau: $('salon'), bouton: $('bouton-salon
   lienDuSalon,
   pseudo: () => lireStockage(localStorage, CLE_PSEUDO) ?? '',
   codePropose: () => codeDeLAdresse,
+  siegesMax: () => donnees.economie.garnison.siegesMax ?? 6,
 });
 
 // ---------- Lancement ----------
@@ -1401,5 +1493,5 @@ if (codeDeLAdresse) {
 
 // Accès pour les tests de bout en bout et le débogage.
 window.garnison = {
-  get session() { return session; }, donnees, nouvellePartie, plateau, joueurPeutAgir, ui, brancher,
+  get session() { return session; }, donnees, nouvellePartie, plateau, joueurPeutAgir, ui, brancher, creerSalon, rejoindreSalon, quitterSalon,
 };

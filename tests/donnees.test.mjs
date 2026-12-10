@@ -57,7 +57,7 @@ test('armes et armures : prix entiers, portée pour les armes de tir', () => {
 
 test('bâtiments : palier connu, coûts par 50 et au plus 3 000 par ressource (Reliques à l\'unité)', () => {
   const paliers = new Set(donnees.economie.niveaux.map((n) => n.id));
-  const codes = new Set(['entretien', 'recrutement', 'rares', 'guilde', 'bonus', 'troc', 'compte', 'garnison', 'hiver', 'anneau', 'pertes', 'ajout', 'lotsChasse', 'vente', 'remedes', 'defense', 'pieux', 'qualite', 'archetype', 'remise', 'benediction', 'benedictionRelance', 'relique', 'relanceEvenement', 'guet', 'annonce', 'recruesProgression']);
+  const codes = new Set(['entretien', 'recrutement', 'rares', 'guilde', 'bonus', 'troc', 'compte', 'garnison', 'hiver', 'anneau', 'pertes', 'ajout', 'lotsChasse', 'vente', 'remedes', 'defense', 'pieux', 'qualite', 'archetype', 'remise', 'benediction', 'benedictionRelance', 'relique', 'relanceEvenement', 'guet', 'annonce', 'recruesProgression', 'missions', 'details', 'relations', 'apres-v1']);
   const ressources = new Set(Object.keys(donnees.economie.ressources));
   for (const b of donnees.batiments) {
     assert.ok(paliers.has(b.palier), `${b.id} : palier inconnu « ${b.palier} »`);

@@ -10,6 +10,7 @@ export class SessionLocale {
     this.etat = etat;
     this.donnees = donnees;
     this.ecouteurs = new Set();
+    this.ecouteursSignaux = new Set();
   }
 
   /** Envoie une action. Rend les événements produits. */
@@ -33,5 +34,15 @@ export class SessionLocale {
 
   prevenir(evenements) {
     for (const f of this.ecouteurs) f(this.etat, evenements);
+  }
+
+  /** Signale une case aux autres joueurs (en local, on la voit seul). */
+  signaler(q, r) {
+    for (const f of this.ecouteursSignaux) f({ joueur: 'j1', q, r });
+  }
+
+  ecouterSignaux(fonction) {
+    this.ecouteursSignaux.add(fonction);
+    return () => this.ecouteursSignaux.delete(fonction);
   }
 }

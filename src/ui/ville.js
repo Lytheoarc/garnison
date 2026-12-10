@@ -6,6 +6,8 @@
 
 import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
 import { PALETTE } from '../render/couleurs.js';
+import { nomDuSiege } from '../core/sieges.js';
+import { effetsDesNations } from '../core/nations.js';
 import { htmlObjet } from './objets.js';
 import { echapper, info, infos, ICONE } from './forme.js';
 
@@ -155,7 +157,7 @@ function panneauGarnison(etat, donnees) {
   const promotions = siegesSansChampion(c).map((n) => {
     const candidats = [...c.personnages.filter((p) => p.siege === n && p.role === 'suivant' && p.etat === 'actif'), ...disponibles(c)];
     const gestes = candidats.map((p) => bouton({ type: 'promouvoir', perso: p.id, siege: n }, `Promouvoir ${echapper(p.nom)}`)).join(' ');
-    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> Joueur ${n} n'a plus de champion : ${gestes || 'personne à promouvoir, recrutez d\'abord.'} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
+    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${echapper(nomDuSiege(etat, n))} n'a plus de champion : ${gestes || 'personne à promouvoir, recrutez d\'abord.'} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
   }).join('');
   return `<section><h3>Garnison</h3>
     ${infos(info(ICONE.places, `${vivants.length} personnages pour ${places} places`, 'La Caserne ajoute des places'), info(ICONE.vivres, 'recruter coûte des Vivres, plus pour une recrue forte'))}
@@ -242,8 +244,11 @@ function panneauChronique(etat, donnees) {
     const v = c.relations?.[n.id] ?? 0;
     return `${echapper(n.nom)} ${v > 0 ? '+' : ''}${v}`;
   }).join(' · ');
+  // Les nations amies (+2) ou hostiles (-2) : ce qu'elles apportent ou envoient.
+  const effets = effetsDesNations(donnees, c).map((e) => `<li>${e.humeur === 'amie' ? '🤝' : '⚔️'} <strong>${echapper(e.nom)}</strong>, ${e.humeur === 'amie' ? 'amie' : 'hostile'} : ${echapper(e.texte)}</li>`).join('');
   const saisons = [...(c.chronique?.saisons ?? [])].reverse().map((k) => `<li><strong>${echapper(k.titre)}</strong><ul>${k.lignes.map((l) => `<li>${echapper(l)}</li>`).join('')}</ul></li>`).join('');
-  return `<section><h3>Chronique</h3><p class="discret">Relations (de -3, guerre, à +3, alliance) : ${relations}</p>
+  return `<section><h3>Chronique</h3><p class="discret">Relations (de -3, guerre, à +3, alliance ; amie à +${donnees.monde.relations.amie}, hostile à ${donnees.monde.relations.hostile}) : ${relations}</p>
+    ${effets ? `<ul class="effets-nations">${effets}</ul>` : ''}
     ${saisons ? `<ul class="chronique">${saisons}</ul>` : '<p class="discret">Rien d\'écrit pour l\'instant.</p>'}</section>`;
 }
 
