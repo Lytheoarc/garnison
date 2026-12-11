@@ -3,6 +3,9 @@
 // pour que le moteur reste pur. Un seuil est le résultat de D6 à égaler ou dépasser ;
 // null veut dire « impossible ».
 
+/** Une action refusée : l'état ne change pas, un seul événement dit pourquoi. */
+export const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
+
 /** Chance de réussir un jet de D6 à un seuil donné. */
 export function chance(seuil) {
   if (seuil == null || seuil > 6) return 0;

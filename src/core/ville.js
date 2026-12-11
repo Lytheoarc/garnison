@@ -10,14 +10,15 @@ import { capacitesDeDepart } from './capacites.js';
 import { saisonDe, effetsDeSaison } from './saisons.js';
 import { archetypesDesNations, sommeNations, effetNations, productionDesNations, prixDesNations } from './nations.js';
 
-export const villeDeDepart = () => ({ batiments: {}, chantiers: [], niveau: 'camp' });
+const villeDeDepart = () => ({ batiments: {}, chantiers: [], niveau: 'camp' });
 
 /** Les bâtiments de la V1, dans l'ordre des données. */
 export const batimentsV1 = (d) => d.batiments.filter((b) => b.v1 === 'oui');
 const rangDe = (d, id) => d.economie.niveaux.findIndex((n) => n.id === id);
 export const nomNiveau = (d, id) => d.economie.niveaux.find((n) => n.id === id)?.nom ?? id;
-const RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
-export const texteRessources = (q) => Object.entries(q).map(([k, v]) => `${v} ${RESSOURCES[k] ?? k}`).join(', ');
+/** Le nom de chaque ressource, par sa lettre. */
+export const NOMS_RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
+export const texteRessources = (q) => Object.entries(q).map(([k, v]) => `${v} ${NOMS_RESSOURCES[k] ?? k}`).join(', ');
 
 /** Les bâtiments construits (niveau 1 ou 2). */
 const construits = (ville) => Object.keys(ville.batiments).filter((id) => ville.batiments[id] > 0);
@@ -241,7 +242,7 @@ export function prixGuilde(d, c, p, quoi) {
 export const rolesDeChampion = (d, regles) => archetypesDeChampion(d, regles);
 
 /** Pourquoi ce changement est impossible à la Guilde, ou null. `quoi` : classe ou role. */
-export function pourquoiPasGuilde(d, regles, c, p, quoi, valeur) {
+function pourquoiPasGuilde(d, regles, c, p, quoi, valeur) {
   if (!niveauGuilde(c)) return 'il faut une Guilde en état';
   if (!p || p.etat !== 'actif') return 'personnage absent';
   if (!p.siege) return "un suivant disponible change à la Guilde une fois qu'un champion l'a pris";
@@ -301,7 +302,7 @@ export const marchandise = (d, id) => catalogue(d).find((o) => o.id === id) ?? n
 
 const MASCULINS = new Set(['Marché', 'Bûcheron', 'Puits', 'Moulin', 'Comptoir commercial', "Camp d'entraînement", 'Monument', 'Relais des éclaireurs', 'Hôtel de ville', 'Temple', 'Cimetière']);
 /** « la Forge », « le Marché », « l'Herboriste ». */
-export const avecArticle = (nom) => (/^[AEÉÈIOUHÂÊÎÔÛ]/.test(nom) ? `l'${nom}` : MASCULINS.has(nom) ? `le ${nom}` : `la ${nom}`);
+const avecArticle = (nom) => (/^[AEÉÈIOUHÂÊÎÔÛ]/.test(nom) ? `l'${nom}` : MASCULINS.has(nom) ? `le ${nom}` : `la ${nom}`);
 
 /** Pourquoi une marchandise n'est pas en vente : bâtiment qui manque, ou effet pas encore actif ; null sinon. */
 export function verrouMarchandise(d, c, o) {
@@ -320,7 +321,7 @@ export function verrouMarchandise(d, c, o) {
 // ---------- Effets des bâtiments (fin de la V1, 9 décembre) ----------
 
 /** Les règles des bâtiments en état : [{ code, args, batiment }]. */
-export function reglesDeVille(d, ville) {
+function reglesDeVille(d, ville) {
   const v = ville ?? villeDeDepart();
   return actifs(v).flatMap((id) => lireRegles(d.batiments.find((b) => b.id === id)?.[`regles${v.batiments[id]}`]).map((r) => ({ ...r, batiment: id })));
 }
@@ -522,7 +523,7 @@ export function endommager(t, d, c, cible, jusqua = 'reparation') {
 }
 
 /** La réparation coûte la moitié du prix du niveau actuel, arrondie à 10. */
-export function coutReparation(d, c, id) {
+function coutReparation(d, c, id) {
   const b = d.batiments.find((k) => k.id === id);
   const cout = lireQuantites(b?.[`cout${c.ville.batiments[id] ?? 1}`]);
   return Object.fromEntries(Object.entries(cout).map(([k, v]) => [k, Math.ceil(v / 20) * 10]));

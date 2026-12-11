@@ -1,11 +1,12 @@
 // Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet
 // divers, familier). Sert au marché, aux fiches du groupe, au butin et à la réserve.
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { echapper } from './forme.js';
+
 const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
 /** Ce que fait un objet, en une ou deux lignes. */
-export function descriptionObjet(donnees, id) {
+function descriptionObjet(donnees, id) {
   const arme = donnees.armes.find((a) => a.id === id);
   if (arme) {
     const force = /^\d+$/.test(String(arme.force)) ? `Force ${arme.force}` : `Force ${String(arme.force).replace('utilisateur', 'du porteur')}`;

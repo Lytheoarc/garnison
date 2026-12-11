@@ -8,8 +8,8 @@ import { GLYPHES } from '../render/icones.js';
 import { echapper } from './forme.js';
 import { C, r1, forme, boite, trait, plein, rond, ovale, SANS, FIN, MOYEN, glyphe, lueur, ombre, porte, fenetre, lanterne, tente, feuDeCamp, silhouette, sapin, dessinBatisse, largeurBatisse, hauteurBatisse, chaumiere, quartierGeneral } from './ville-batisses.js';
 
-export const LARGEUR = 1280;
-export const HAUTEUR = 720;
+const LARGEUR = 1280;
+const HAUTEUR = 720;
 
 /** Où se pose chaque bâtiment : [x, y du pied, échelle]. Plus on est près, plus c'est grand. */
 const PLACES = {

@@ -12,7 +12,7 @@ const DELAI_CONNEXION_MS = 15000;
 let chargement = null;
 
 /** Charge PeerJS une fois. Rend la classe Peer. */
-export function chargerPeerJS() {
+function chargerPeerJS() {
   if (globalThis.Peer) return Promise.resolve(globalThis.Peer);
   chargement ??= new Promise((ok, ko) => {
     const script = document.createElement('script');

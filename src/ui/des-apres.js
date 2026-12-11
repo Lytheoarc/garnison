@@ -5,6 +5,8 @@
 // par mission), hors de l'état de partie : c'est un choix d'affichage, propre à chaque écran.
 // Le style est dans styles/des.css.
 
+import { echapper } from './forme.js';
+
 /** Durée du roulement, et temps entre deux faces qui défilent (millisecondes). */
 const DUREE_ROULEMENT = 520;
 const PAS_ROULEMENT = 70;
@@ -22,7 +24,6 @@ const branches = new WeakSet();
 let dernierRendu = null;
 let secours = false;
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** À chaque affichage : une autre mission (ou une autre partie) repart de zéro. */
 export function ouvrirMissionDesDes(signature) {
@@ -37,8 +38,6 @@ export function ouvrirMissionDesDes(signature) {
 export function signatureApres(apres) {
   return [apres.numero, (apres.participants ?? []).join(','), (apres.blessures ?? []).map((b) => b.d66).join(','), (apres.recompense?.des ?? []).join('')].join('|');
 }
-
-export const estRevele = (cle) => memoire.reveles.has(cle);
 
 function reveler(cles) {
   const instant = Date.now();
@@ -99,7 +98,7 @@ function marques(face) {
 }
 
 /** Un dé d'os dessiné : `face` de 1 à 6, ou 0 pour un dé face cachée. */
-export function svgDe(face = 0) {
+function svgDe(face = 0) {
   return `<svg class="de-os${POINTS[face] ? '' : ' cache'}" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" focusable="false"><rect class="de-corps" x="2.5" y="2.5" width="35" height="35" rx="7" fill="#e3d6b4" stroke="#8d7a55" stroke-width="1.5"/><g class="de-marques">${marques(face)}</g></svg>`;
 }
 

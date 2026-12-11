@@ -6,15 +6,13 @@
 // (src/core/ville.js), le tracé de src/ui/ville-dessin.js.
 
 import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
-import { PALETTE } from '../render/couleurs.js';
+import { couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
 import { effetsDesNations } from '../core/nations.js';
 import { htmlObjet } from './objets.js';
-import { echapper, info, infos, ICONE } from './forme.js';
+import { action, echapper, info, infos, ICONE } from './forme.js';
 import { dessinVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-dessin.js';
 
-const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
-const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
 // Les zones de la ville, dans l'ordre du plan : les quartiers, la place, la chronique, le cimetière.
 const PLAN = [

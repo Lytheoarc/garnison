@@ -3,6 +3,9 @@
 
 export const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** L'attribut d'un bouton qui envoie une action : l'action en JSON, échappée. */
+export const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
+
 /** Les icônes partagées par les écrans. */
 export const ICONE = {
   lieu: '📍', distance: '🧭', ennemis: '⚔️', recompense: '💰', delai: '⏳', regle: '✦', objectif: '🎯',

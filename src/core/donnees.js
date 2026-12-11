@@ -1,9 +1,11 @@
 // Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/.
 // Le même code sert au navigateur, aux tests et aux outils.
 
-export const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'classes', 'capacites', 'creatures', 'competences', 'traits', 'familiers', 'objets'];
-export const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'sons', 'apparence', 'skins'];
+const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'classes', 'capacites', 'creatures', 'competences', 'traits', 'familiers', 'objets'];
+const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'sons', 'apparence', 'skins'];
 export const CARACTERISTIQUES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
+/** Les mêmes, telles qu'on les écrit à l'écran. */
+export const NOMS_CARAC = { ...Object.fromEntries(CARACTERISTIQUES.map((c) => [c, c])), MEL: 'MÊL' };
 
 const ENTIER = /^-?\d+$/;
 
@@ -11,7 +13,7 @@ const ENTIER = /^-?\d+$/;
  * Lit un tableau séparé par des tabulations. La première ligne donne les colonnes.
  * Les cellules qui sont des nombres entiers deviennent des nombres.
  */
-export function lireTsv(texte) {
+function lireTsv(texte) {
   const lignes = texte.replace(/\r/g, '').split('\n').filter((l) => l.trim() !== '');
   if (lignes.length === 0) return [];
   const colonnes = lignes[0].split('\t').map((c) => c.trim());
@@ -56,7 +58,7 @@ export function lireRegles(texte) {
 }
 
 /** « carte-du-monde » → « carteDuMonde ». */
-export function nomDeCle(nom) {
+function nomDeCle(nom) {
   return nom.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 }
 

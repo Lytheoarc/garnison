@@ -52,6 +52,8 @@ Le banc d'essai des cartes, `node tools/banc-cartes.mjs [nombre] [lieu]`, génè
 
 Le test `tests/navigateur.test.mjs` ouvre le jeu dans deux onglets d'un Chrome sans fenêtre (salon, siège, « Prêt », signal). Il est ignoré si Chrome ou Chromium manque ; la variable `CHROME` donne un autre chemin.
 
+L'entretien du code, `npm run entretien`, fait en une seconde le bilan de ce qui traîne : code mort, copies d'un fichier à l'autre, styles orphelins, réglages de `data/` que le code ne lit pas, gros fichiers. `CARTE-DU-CODE.md` dit où changer quoi et le rôle de chaque fichier ; `npm run carte-du-code` la remet à jour, et un test refuse une carte périmée.
+
 Les sons sont fabriqués par le navigateur, sans fichier : leurs réglages sont dans `data/sons.json`, et le bouton 🔊 du bandeau les coupe.
 
 ## Mise en ligne

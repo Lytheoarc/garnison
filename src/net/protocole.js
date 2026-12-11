@@ -6,14 +6,14 @@
 export const VERSION_PROTOCOLE = 1;
 
 /** Taille maximale d'un message reçu, en caractères. Un état de campagne pèse quelques dizaines de Ko. */
-export const TAILLE_MAX = 3_000_000;
+const TAILLE_MAX = 3_000_000;
 
 /** Morceaux d'un long message : assez petits pour tous les navigateurs, même avec des accents. */
 export const TAILLE_MORCEAU = 15_000;
 
 /** Codes de salon : 5 caractères, sans 0, O, 1, I ni L, faciles à dicter sur Discord. */
 export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-export const LONGUEUR_CODE = 5;
+const LONGUEUR_CODE = 5;
 export const PREFIXE_PAIR = 'garnison-';
 
 /** Battement : un ping toutes les 5 s ; sans nouvelles depuis 15 s, la connexion est tenue pour coupée. */
@@ -28,14 +28,14 @@ export const DELAI_CHOIX_ABSENT_MS = 10000;
  * (« le groupe choisit à l'oral, l'hôte valide dans le jeu »). « avancer » fait avancer le combat :
  * il est à l'hôte aussi, sauf sur la carte du monde, où il fait avancer le groupe d'une case.
  */
-export const ACTIONS_DE_L_HOTE = new Set(['console', 'lancer', 'sieges', 'choisir-mission']);
+const ACTIONS_DE_L_HOTE = new Set(['console', 'lancer', 'sieges', 'choisir-mission']);
 
 /** Cette action est-elle réservée à l'hôte, dans cet état ? */
 export const reserveeALHote = (etat, action) => ACTIONS_DE_L_HOTE.has(action.type) || (action.type === 'avancer' && etat.mode !== 'carte');
 
 /** Messages attendus dans chaque sens. */
-export const DU_CLIENT = new Set(['bonjour', 'action', 'resync', 'prendre-siege', 'rendre-siege', 'signal', 'ping', 'pong']);
-export const DE_L_HOTE = new Set(['bienvenue', 'refus-connexion', 'maj', 'etat', 'refus', 'sieges', 'signal', 'ping', 'pong']);
+const DU_CLIENT = new Set(['bonjour', 'action', 'resync', 'prendre-siege', 'rendre-siege', 'signal', 'ping', 'pong']);
+const DE_L_HOTE = new Set(['bienvenue', 'refus-connexion', 'maj', 'etat', 'refus', 'sieges', 'signal', 'ping', 'pong']);
 
 /** Un joueur ne signale pas plus d'une case par demi-seconde. */
 export const SIGNAL_MIN_MS = 500;

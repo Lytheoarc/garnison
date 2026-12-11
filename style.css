@@ -1,3 +1,6 @@
+/* Styles communs de la page : couleurs, polices, les trois colonnes du combat, fiches, journal,
+   barres et écrans. Chaque grand écran a aussi sa feuille dans styles/ (ville, monde, dés). */
+
 :root {
   --fond: #16140f;
   --panneau: #221f18;
@@ -269,7 +272,6 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 .profil { font-variant-numeric: tabular-nums; font-size: 0.78rem; margin: 0.15rem 0; }
 .profil span { margin-right: 0.15rem; white-space: nowrap; }
 .profil .bonus { color: var(--accent); font-weight: 700; }
-.etat-a-terre, .etat-sonne, .etat-hors-de-combat { color: var(--erreur); }
 
 /* Infobulle des chances */
 .infobulle {
@@ -517,7 +519,6 @@ button.choisi { background: var(--accent); color: var(--fond); }
 .choix-a-faire .options { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .choix-a-faire .option { text-align: left; font-size: 0.82rem; }
 .choix-fait { margin: 0.2rem 0; font-size: 0.85rem; }
-.de-explo { display: inline-block; min-width: 1.4em; margin-right: 0.2rem; padding: 0 0.25em; border: 1px solid var(--bord); border-radius: 3px; text-align: center; font-weight: 700; }
 .lot { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.9rem; }
 button.mini { min-width: 1.6rem; padding: 0 0.35rem; font-size: 0.85rem; line-height: 1.3; }
 button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
@@ -825,7 +826,7 @@ body { font-size: 1.04rem; }
   text-transform: none;
   line-height: 1;
 }
-.bandeau-camp, .ecran-apres h2, .ecran-fin h2, .menu-nouvelle h2, .titre-ecran {
+.bandeau-camp, .ecran-apres h2, .ecran-fin h2, .menu-nouvelle h2 {
   font-family: var(--gothique);
   font-weight: 600;
   letter-spacing: 0.03em;

@@ -6,11 +6,6 @@ export const DIRECTIONS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
 
 export const cle = (q, r) => `${q},${r}`;
 
-export function depuisCle(texte) {
-  const [q, r] = texte.split(',').map(Number);
-  return { q, r };
-}
-
 export function versAxial(colonne, ligne) {
   return { q: colonne - (ligne - (ligne & 1)) / 2, r: ligne };
 }
@@ -93,7 +88,7 @@ export function depuisPixel(x, y, taille) {
   return arrondir(q, r);
 }
 
-export function arrondir(qf, rf) {
+function arrondir(qf, rf) {
   const sf = -qf - rf;
   let q = Math.round(qf);
   let r = Math.round(rf);

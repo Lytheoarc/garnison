@@ -44,9 +44,6 @@ export function joueursDesPersonnages(personnages, campagne = null, defaut = [{ 
   return vus.size ? [...vus.values()] : defaut.map((j) => ({ ...j }));
 }
 
-function refus(etat, raison) {
-  return { etat, evenements: [{ type: 'refus', raison }] };
-}
 
 /**
  * Action de l'hôte : { type: 'sieges', attribution: { numéro de siège: id du joueur }, joueurs: [{ id, nom }] }.

@@ -5,6 +5,7 @@
 import { NOMS_PHASES } from '../core/combat.js';
 import { texteMods } from '../core/effets.js';
 import { CAMPS, resumeIssue } from './textes.js';
+import { echapper } from './forme.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
 
@@ -25,7 +26,6 @@ const MODES = { grappin: '🪝', ombre: '💨', galerie: '⛏️', clignement: '
 
 const ETATS_COURTS = { 'a-terre': `${ICONES.aTerre} À terre`, sonne: `${ICONES.sonne} Sonné`, 'hors-de-combat': `${ICONES.horsDeCombat} Hors de combat` };
 
-const echapper = (texte) => String(texte).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** Un dé : vert s'il atteint son seuil, rouge sinon, neutre s'il ne juge rien (jet de blessure, butin). */
 export const de = (valeur, ok) => `<span class="de${ok === true ? ' ok' : ok === false ? ' ko' : ''}">${valeur}</span>`;

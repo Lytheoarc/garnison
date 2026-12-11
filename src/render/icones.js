@@ -239,18 +239,10 @@ export function svgIcone(nom, classe = 'icone') {
   return `<svg class="${classe}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="${GLYPHES[nom]}"/></svg>`;
 }
 
-/** Remplace, dans un texte HTML déjà sûr, chaque emoji connu par son icône. */
-export function iconiserTexte(html) {
-  return String(html).replace(MOTIF, (signe) => {
-    const nom = glypheDe(signe);
-    return nom ? svgIcone(nom) : signe;
-  });
-}
-
 const HORS_CHAMP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'svg', 'path', 'TITLE']);
 
 /** Remplace les emojis des textes d'un morceau de page par leurs icônes. */
-export function iconiser(racine) {
+function iconiser(racine) {
   if (racine.nodeType === 3) return iconiserNoeud(racine);
   if (racine.nodeType !== 1 || HORS_CHAMP.has(racine.nodeName)) return;
   const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, {

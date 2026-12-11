@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Tests des règles et des données
         run: node --test
+      - name: Bilan d'entretien (pour information)
+        run: node tools/entretien.mjs
 
   mise-en-ligne:
     needs: tests

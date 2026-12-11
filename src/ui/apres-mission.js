@@ -5,23 +5,17 @@
 // Les jets déjà tirés par le moteur se montrent comme des dés à lancer, un à un (des-apres.js) :
 // ce qui dépend d'un jet (résultat, choix) ne s'affiche qu'une fois ce jet lancé.
 
-import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
+import { joueursDuGroupe, couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
+import { siegeDe } from '../core/apres-mission.js';
 import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
-import { info, ICONE } from './forme.js';
+import { action, echapper, info, ICONE } from './forme.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { creerFile, htmlJet, htmlToutLancer, classeResultat, ouvrirMissionDesDes, signatureApres, retenirRendu } from './des-apres.js';
-import { catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, qualiteEnVente, familiersEnVente } from '../core/ville.js';
+import { NOMS_RESSOURCES, catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, qualiteEnVente, familiersEnVente } from '../core/ville.js';
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
-const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
-const RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
 const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché'], ['ville', 'Ville']];
-
-/** Couleur d'un siège de joueur. */
-const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
 function nomPerso(etat, id) {
   const p = etat.campagne.personnages.find((k) => k.id === id) ?? etat.campagne.cimetiere.find((k) => k.id === id);
@@ -39,7 +33,6 @@ const suiteCachee = (n) => (n ? `<p class="discret jet-suite">Encore ${n} à dé
 const boutonJets = (n) => `<button type="button" disabled>Encore ${n} jet${n > 1 ? 's' : ''} à lancer</button>`;
 
 /** Le siège d'un personnage, vivant ou mort pendant la mission. */
-const siegeDe = (etat, id) => (etat.campagne.personnages.find((p) => p.id === id) ?? etat.campagne.cimetiere.find((p) => p.id === id))?.siege ?? null;
 /** Filtre : tout le groupe (siege null) ou un seul joueur. */
 const duSiege = (etat, siege) => (id) => siege == null || siegeDe(etat, id) === Number(siege);
 
@@ -159,7 +152,7 @@ function sectionExploration(etat, donnees, file) {
   const jet = htmlJet({ cle, etat: etatJet, faces: ex.des.map((e) => e.de), type: 'Fouille', pour: 'fouille des lieux' });
   if (etatJet !== 'revele') return `<section><h3>Exploration</h3><p class="ligne-jet">${jet}</p></section>`;
   const valeur = donnees.economie.exploration.valeurDuLot;
-  const gains = Object.entries(ex.repartition ?? {}).filter(([, n]) => n).map(([k, n]) => `${n * valeur} ${RESSOURCES[k]}`).join(', ');
+  const gains = Object.entries(ex.repartition ?? {}).filter(([, n]) => n).map(([k, n]) => `${n * valeur} ${NOMS_RESSOURCES[k]}`).join(', ');
   const lieu = ex.lieu ? `<p class="${classeResultat(cle)}">Le groupe découvre : <strong>${echapper(ex.lieu.nom)}</strong> <span class="discret">(${echapper(ex.lieu.texte)})</span>${ex.lieu.notes.length ? `<br><span class="detail">${echapper(ex.lieu.notes.join(' ; '))}</span>` : ''}</p>` : '';
   const choix = a.etape === 'partage' ? a.choix.filter((c) => !c.perso && (c.type === 'objet' || (c.type === 'effets' && c.origine === ex.lieu?.nom))) : [];
   return `<section><h3>Exploration</h3>
@@ -270,7 +263,7 @@ function autresChoix(etat, siege) {
 }
 
 /** Un joueur dont le champion est mort promeut un de ses suivants (aussi possible en ville). */
-export function blocPromotion(etat, siege) {
+function blocPromotion(etat, siege) {
   const c = etat.campagne;
   if (!siegesSansChampion(c).includes(Number(siege))) return '';
   const suivants = c.personnages.filter((p) => p.siege === Number(siege) && p.role === 'suivant' && p.etat === 'actif');

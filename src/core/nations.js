@@ -6,7 +6,7 @@
 import { sommeCode } from './ville.js';
 
 /** La relation d'une nation : de -3 (guerre) à +3 (alliance). */
-export const relationDe = (c, id) => c?.relations?.[id] ?? 0;
+const relationDe = (c, id) => c?.relations?.[id] ?? 0;
 
 /** Amie, hostile ou neutre, d'après les seuils des données. */
 export function humeur(d, c, id) {

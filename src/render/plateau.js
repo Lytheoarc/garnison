@@ -16,7 +16,7 @@ import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '..
 import { typeCase, hauteurCase } from '../core/carte.js';
 import { joueursDuGroupe, assombrir, voile, melanger, eclaircir } from './couleurs.js';
 import { tracerIcone, enTete } from './icones.js';
-import { peindreFigure, cleDeFigure, TOILE } from './figures.js';
+import { peindreFigure, cleDeFigure, TOILE, hacherTexte } from './figures.js';
 
 // Le fond des cases selon leur type (diversité des cartes, 9 décembre).
 const FONDS = {
@@ -81,11 +81,6 @@ function hacher(q, r, sel = 0) {
 }
 
 /** Un nombre entier stable tiré d'un texte (archétype, métier) : la même figure garde la même tête. */
-function hacherTexte(texte = '') {
-  let h = 2166136261;
-  for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 
 /** Petit tirage à graine pour le décor (silhouettes du fond) : ne touche jamais aux dés de la partie. */
 function tirageDecor(graine) {

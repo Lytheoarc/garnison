@@ -2,7 +2,7 @@
 // la barre de capacités des champions, le journal de combat, la fiche des personnages et la
 // console. Aucune règle ici : tout passe par la session et les lectures de requetes.js et capacites.js.
 
-import { chargerDonnees } from '../core/donnees.js';
+import { chargerDonnees, CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
 import { Sons } from '../render/sons.js';
 import { creerPartie, exporter, importer, appliquer, VERSION_ETAT } from '../core/etat.js';
 import { joueurPeutAgir } from '../core/combat.js';
@@ -26,9 +26,10 @@ import { chargerThree } from '../render/trois.js';
 import { Scene3D } from '../render/scene3d.js';
 import { observerIcones } from '../render/icones.js';
 import { peindreFigure, peindrePortrait, cleDeFigure, TOILE } from '../render/figures.js';
-import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
+import { joueursDuGroupe, couleurSiege } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
 import { brancherDes } from './des-apres.js';
+import { echapper } from './forme.js';
 import { htmlMonde } from './monde.js';
 import { personneDebout } from '../core/monde.js';
 import { htmlObjet } from './objets.js';
@@ -502,14 +503,14 @@ function present(id) {
 function afficherPrets(etat) {
   const zone = $('bandeau-prets');
   const sieges = etat.campagne?.sieges ?? [];
-  const couleur = (id) => PALETTE[((sieges.find((k) => k.joueur === id)?.numero ?? 1) - 1) % PALETTE.length];
+  const couleur = (id) => couleurSiege(sieges.find((k) => k.joueur === id)?.numero ?? 1);
   let liste = [];
   if ((etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'joueurs' && (etat.joueurs ?? []).length > 1) {
     liste = etat.joueurs.map((j) => ({ nom: j.nom, fait: Boolean(etat.prets?.[j.id]), absent: !present(j.id), couleur: couleur(j.id) }));
   } else if (etat.mode === 'apres' && etat.apres.etape === 'joueurs' && new Set(sieges.map((k) => k.joueur)).size > 1) {
     liste = etat.apres.sieges.map((n) => {
       const id = sieges.find((k) => k.numero === n)?.joueur;
-      return { nom: nomDuSiege(etat, n), fait: Boolean(etat.apres.termines[n]), absent: !present(id), couleur: PALETTE[(n - 1) % PALETTE.length] };
+      return { nom: nomDuSiege(etat, n), fait: Boolean(etat.apres.termines[n]), absent: !present(id), couleur: couleurSiege(n) };
     });
   }
   zone.hidden = !liste.length;
@@ -559,8 +560,6 @@ function afficherBandeau(etat) {
   $('nouvelle').title = session.role === 'client' ? 'Seul l\'hôte lance une nouvelle mission' : '';
 }
 
-const LETTRES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
-const NOMS_CARAC = { MEL: 'MÊL' };
 
 /** Petite rangée des capacités d'un champion dans sa fiche du groupe. */
 /** « Joueur 2 · suivant de Bertold », dans la couleur du joueur. */
@@ -629,7 +628,7 @@ function fiche(etat, u, etiquette) {
     if (u.tour.tire) marques.push('a tiré');
   }
   const attaques = Q.nombreAttaques(etat, u);
-  const profil = LETTRES.map((c) => {
+  const profil = CARACTERISTIQUES.map((c) => {
     if (c === 'ATT' && attaques > u.profil.ATT) {
       return `<span class="bonus" title="Deux armes et une main libre : +1 attaque">ATT ${u.profil.ATT}+${attaques - u.profil.ATT}</span>`;
     }
@@ -685,7 +684,7 @@ function fichesDuVoyage(etat) {
     li.innerHTML = `
       <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div></div>
       <div class="discret"><span class="joueur-de" style="--joueur-couleur: ${j?.couleur}">● ${j?.nom ?? 'Groupe'}</span> · ${u.role === 'champion' ? 'champion' : `suivant de ${chef?.nom ?? '?'}`} · ${u.metier} · ${u.etat === 'hors-de-combat' ? 'Blessé en route' : 'En route'}</div>
-      <div class="profil">${LETTRES.map((k) => `<span>${NOMS_CARAC[k] ?? k} ${u.profil[k]}</span>`).join(' ')}</div>
+      <div class="profil">${CARACTERISTIQUES.map((k) => `<span>${NOMS_CARAC[k] ?? k} ${u.profil[k]}</span>`).join(' ')}</div>
       <div class="discret">${u.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</div>`;
     dessinerPortrait(li.querySelector('.portrait'), u);
     return li;
@@ -1056,7 +1055,6 @@ function afficherFicheOuverte() {
 // ---------- Rafraîchissement ----------
 /** La barre des ressources de la ville, en haut à droite : au survol, ce que produisent les bâtiments (+) et ce qu'ont coûté les chantiers en cours (-). */
 const RESSOURCES = [['B', 'Bois', '🪵'], ['P', 'Pierre', '🪨'], ['F', 'Fer', '⛓️'], ['V', 'Vivres', '🌾'], ['R', 'Reliques', '✨']];
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"]/g, (k) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[k]));
 
 function afficherRessources(etat) {
   const barre = $('ressources');
@@ -1259,7 +1257,7 @@ function surSignal({ joueur, q, r }) {
   const etat = session.etat;
   if (!etat?.carte || (etat.mode ?? 'combat') !== 'combat') return;
   const siege = etat.campagne?.sieges?.find((k) => k.joueur === joueur)?.numero ?? 1;
-  plateau.signaler(q, r, PALETTE[(siege - 1) % PALETTE.length], nomDuJoueur(etat, joueur));
+  plateau.signaler(q, r, couleurSiege(siege), nomDuJoueur(etat, joueur));
   sons.jouer('signal');
 }
 let desabonnerSignaux = session.ecouterSignaux?.(surSignal) ?? (() => {});

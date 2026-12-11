@@ -9,6 +9,7 @@
 // data/monde.json et data/rencontres.json.
 
 import { graine as graineDe, Tirage } from './des.js';
+import { refus } from './regles.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
@@ -16,7 +17,6 @@ import { catalogue, affecter, liberer, sommeCode } from './ville.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 
-const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
 
 function ouvrir(etat, d) {
   const { carte, regles, ...reste } = etat;

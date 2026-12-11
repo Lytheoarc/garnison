@@ -49,7 +49,7 @@ export const nb = (def, code, defaut = 0) => Number(def?.codes?.[code]?.[0] ?? d
 export const liste = (def, code) => def?.codes?.[code] ?? [];
 
 /** Capacités d'un archétype : celles du départ d'abord, puis les autres, dans l'ordre du tableau. */
-export function capacitesDe(regles, archetype) {
+function capacitesDe(regles, archetype) {
   const toutes = Object.values(regles.capacites ?? {}).filter((c) => c.archetype === archetype);
   return [...toutes.filter((c) => c.depart), ...toutes.filter((c) => !c.depart)];
 }
@@ -119,7 +119,6 @@ export function ennemisDansZone(etat, u, def, c) {
   return Q.presents(etat, Q.campAdverse(u.camp))
     .filter((e) => !e.leurre && distance(e, c) <= rayon(def) && !(a(def, 'arme') && Q.auContact(etat, e)));
 }
-export const ennemisDeVolee = ennemisDansZone;
 
 /** Tous ceux, amis compris, dans la zone d'une capacité centrée sur une case. */
 export const presentsDansZone = (etat, def, c) => etat.combattants.filter((x) => Q.surCarte(x) && !x.leurre && distance(x, c) <= rayon(def));
@@ -320,7 +319,8 @@ export function capacitesDuCoup(etat, u) {
     && disponibilite(etat, u, c.id, { moment: false }).ok).map((c) => c.id);
 }
 
-const ORDRE_PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
+/** Les phases d'un tour, dans l'ordre. */
+export const ORDRE_PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
 
 /**
  * Ce qui reste à faire à un allié pendant le tour de son camp, action par action :

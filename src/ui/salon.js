@@ -2,15 +2,14 @@
 // (un champion et ses suivants), et sauvegarder la campagne en texte. Le panneau s'ouvre sous le
 // bouton du salon, en haut à droite. Aucune règle ici : l'hôte valide tout.
 
-import { PALETTE } from '../render/couleurs.js';
+import { couleurSiege } from '../render/couleurs.js';
+import { echapper } from './forme.js';
 import { normaliserCode } from '../net/protocole.js';
 import { personnagesAPrendre } from '../core/renforts.js';
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"]/g, (k) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[k]));
-const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
 /** Les sièges de la partie, pour l'affichage : champion, suivants, joueur qui le tient. */
-export function lignesDeSieges(etat) {
+function lignesDeSieges(etat) {
   const c = etat?.campagne;
   if (!c) return [];
   return (c.sieges ?? []).map((k) => {

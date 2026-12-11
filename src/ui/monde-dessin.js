@@ -6,7 +6,7 @@
 import { GLYPHES } from '../render/icones.js';
 
 /** Un nombre court pour un tracé. */
-const n = (v) => String(Math.round(v * 10) / 10);
+export const n = (v) => String(Math.round(v * 10) / 10);
 
 /** Un nombre entre 0 et 1, toujours le même pour la même case (q, r) et le même rang k. */
 export function alea(q, r, k = 0) {
@@ -297,8 +297,6 @@ const LIEUX = {
   defaut: [['m', 'M-3.500 6v-9h7v9z'], ['t', 'M-4.700 -3l4.700-5.500 4.700 5.500z'], ['o', 'M-1 6V2.500h2V6z']],
 };
 
-/** Les genres de lieu qui ont leur dessin (les autres prennent le dessin par défaut). */
-export const LIEUX_DESSINES = Object.keys(LIEUX).filter((k) => k !== 'defaut' && k !== 'bourg');
 
 const groupe = (traces, x, y, e, classe) => `<g class="${classe}" transform="translate(${n(x)} ${n(y)}) scale(${e.toFixed(3)})">${traces.map(([k, d]) => `<path class="l-${k}" d="${d}"/>`).join('')}</g>`;
 

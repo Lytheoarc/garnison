@@ -5,13 +5,11 @@
 // début du tour suivant des joueurs (combat.js, entrerRenforts).
 
 import { Tirage } from './des.js';
+import { refus } from './regles.js';
 import { combattantDeCampagne } from './mission.js';
 import { disponibles, promouvoir } from './ville.js';
 import { nomDuJoueur } from './sieges.js';
 
-function refus(etat, raison) {
-  return { etat, evenements: [{ type: 'refus', raison }] };
-}
 
 /** Les personnages qu'un joueur peut prendre dans la garnison : les suivants disponibles. */
 export const personnagesAPrendre = (etat) => (etat?.campagne ? disponibles(etat.campagne) : []);

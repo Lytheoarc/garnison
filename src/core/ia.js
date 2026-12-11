@@ -11,7 +11,7 @@ import { effet, aEffet } from './effets.js';
 /** Distance à laquelle un adversaire peut charger : 2 × MV. */
 const menace = (etat, e) => Q.porteeDeCharge(etat, e);
 
-export const styleDe = (u) => u.comportement ?? 'joueur';
+const styleDe = (u) => u.comportement ?? 'joueur';
 
 /** Décision d'un personnage pour une passe : 'charges', 'mouvements' ou 'tir'. */
 export function decider(etat, id, passe) {

@@ -5,12 +5,12 @@
 import * as Q from '../core/requetes.js';
 import * as K from '../core/capacites.js';
 import { forceArme, seuilSauvegarde } from '../core/regles.js';
-import { CARACTERISTIQUES } from '../core/donnees.js';
+import { CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
 import { ETATS, etatCapacite, texteEffet, texteLimite, RANGS } from './textes.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { htmlPiste, prochainesCases } from './piste.js';
+import { echapper } from './forme.js';
 
-const NOMS_CARAC = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
 const TITRES_CARAC = {
   MV: 'Mouvement', MEL: 'Mêlée', TIR: 'Tir', FOR: 'Force', ROB: 'Robustesse', PV: 'Points de vie', INI: 'Initiative', ATT: 'Attaques', SF: 'Sang-froid',
 };
@@ -22,7 +22,6 @@ const COMPORTEMENTS = {
   gardien: "gardien : reste près de l'objectif",
 };
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const maj = (texte) => (texte ? texte[0].toUpperCase() + texte.slice(1) : '');
 
 function tableauProfil(u, max) {

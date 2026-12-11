@@ -9,7 +9,7 @@ const INTEGRITE_THREE = 'sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKI
 let chargement = null;
 
 /** Vrai si le navigateur sait dessiner en WebGL 2 (three.js en a besoin). */
-export function webglDisponible() {
+function webglDisponible() {
   try {
     return !!document.createElement('canvas').getContext('webgl2');
   } catch {

@@ -95,7 +95,7 @@ export function fenetre(x, y, l = 7, h = 9, allumee = true) {
   return (allumee ? lueur(x, y, l * 1.7) : '') + boite(x - l / 2, y - h / 2, l, h, allumee ? C.feu[0] : C.nuit, MOYEN) + trait(`M${r1(x)} ${r1(y - h / 2)}V${r1(y + h / 2)}M${r1(x - l / 2)} ${r1(y)}H${r1(x + l / 2)}`, FIN);
 }
 const cheminee = (x, y, l = 7, h = 12, c = C.pierre) => boite(x - l / 2, y - h, l, h, c[1]) + boite(x - l / 2 - 1.5, y - h - 2.5, l + 3, 3, c[0], MOYEN);
-export const fumee = (x, y) => trait(`M${r1(x)} ${r1(y)}c-5 -6 5 -10 0 -17c-4 -6 4 -9 1 -15`, ' class="fumee" stroke="#6b6a63" stroke-width="2.6" opacity="0.5"');
+const fumee = (x, y) => trait(`M${r1(x)} ${r1(y)}c-5 -6 5 -10 0 -17c-4 -6 4 -9 1 -15`, ' class="fumee" stroke="#6b6a63" stroke-width="2.6" opacity="0.5"');
 /** Une enseigne pendue à sa potence, avec une icône du jeu. `sens` : 1 vers la droite, -1 vers la gauche. */
 function enseigne(x, y, nom, sens = 1) {
   const cx = x + sens * 9;
@@ -104,7 +104,7 @@ function enseigne(x, y, nom, sens = 1) {
 /** Une lanterne sur son poteau. */
 export const lanterne = (x, y, h = 22) => trait(`M${r1(x)} ${r1(y)}V${r1(y - h)}h5v3`, MOYEN) + lueur(x + 5, y - h + 6, 17) + boite(x + 2.5, y - h + 3, 5, 6, C.feu[0], MOYEN);
 /** Un mât et sa flamme à deux pointes. */
-export const banniere = (x, y, h, c = C.sang, l = 15) => trait(`M${r1(x)} ${r1(y)}V${r1(y - h)}`, MOYEN) + forme([[x, y - h], [x + l, y - h + 1.5], [x + l - 4, y - h + 5], [x + l, y - h + 9], [x, y - h + 9]], c[0], MOYEN);
+const banniere = (x, y, h, c = C.sang, l = 15) => trait(`M${r1(x)} ${r1(y)}V${r1(y - h)}`, MOYEN) + forme([[x, y - h], [x + l, y - h + 1.5], [x + l - 4, y - h + 5], [x + l, y - h + 9], [x, y - h + 9]], c[0], MOYEN);
 /** Un étendard pendu le long d'un mur. */
 const etendard = (x, y, l = 7, h = 16, c = C.sang) => forme([[x - l / 2, y], [x + l / 2, y], [x + l / 2, y + h], [x, y + h - 4], [x - l / 2, y + h]], c[0], MOYEN);
 const tonneau = (x, y) => plein(`M${r1(x - 4)} ${r1(y)}q-1.5 -5.500 0 -11h8q1.500 5.500 0 11z`, C.bois[0], MOYEN) + trait(`M${r1(x - 4.800)} ${r1(y - 3.500)}h9.600M${r1(x - 4.800)} ${r1(y - 7.500)}h9.600`, FIN);

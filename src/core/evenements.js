@@ -5,10 +5,9 @@
 // par l'interprète de l'après-mission, qui confie ici ceux qui touchent la ville.
 
 import { saisonDe, bandeRecurrente } from './saisons.js';
-import { batimentsEnBois, endommager, aCode, sommeCode } from './ville.js';
+import { batimentsEnBois, endommager, aCode, sommeCode, NOMS_RESSOURCES } from './ville.js';
 import { offreSpeciale } from './monde.js';
 
-const NOMS = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
 
 /** Tirage pondéré (poids décimaux permis). */
 function pondere(t, liste, poids) {
@@ -199,7 +198,7 @@ export function effetDeVille(x, e, ctx) {
       const reduction = e.pertes ? sommeCode(d, c.ville, 'pertes') : 0;
       const perte = Math.round((v * e.pertePart * (100 + reduction)) / 100000) * 10;
       c.stock[k] -= perte;
-      notes.push(`-${perte} ${NOMS[k]}`);
+      notes.push(`-${perte} ${NOMS_RESSOURCES[k]}`);
     }
   }
   if (e.milice) milice(x, e, notes);

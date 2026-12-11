@@ -16,6 +16,7 @@ import { Tirage } from './des.js';
 import { cle, distance, DIRECTIONS, ligne } from './hex.js';
 import * as carte from './carte.js';
 import * as R from './regles.js';
+import { refus } from './regles.js';
 import * as Q from './requetes.js';
 import * as K from './capacites.js';
 import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, retirerEffetsEchus, recalculerProfil, modsDe } from './effets.js';
@@ -25,7 +26,6 @@ import { suivreObjectifs, issueObjectifAuDernierRound } from './objectifs.js';
 import { nomDuJoueur } from './sieges.js';
 
 export const VERSION_ETAT = 4;
-export const PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
 export const NOMS_PHASES = { recuperation: 'Récupération', charges: 'Charges', mouvement: 'Mouvement', tir: 'Tir', 'corps-a-corps': 'Corps à corps' };
 const GRAVITE = { debout: 0, 'a-terre': 1, sonne: 2, 'hors-de-combat': 3 };
 
@@ -36,9 +36,6 @@ export const tourVide = () => ({
 
 // ---------- Outils internes ----------
 
-function refus(etat, raison) {
-  return { etat, evenements: [{ type: 'refus', raison }] };
-}
 
 /** Copie de travail : tout est cloné sauf la carte et les règles, qui ne changent jamais en combat. */
 function ouvrir(etat) {
@@ -255,8 +252,8 @@ function enchainer(x) {
 function phaseSuivante(x) {
   const { s, ev } = x;
   s.prets = {};
-  const i = PHASES.indexOf(s.phase);
-  if (i < PHASES.length - 1) s.phase = PHASES[i + 1];
+  const i = K.ORDRE_PHASES.indexOf(s.phase);
+  if (i < K.ORDRE_PHASES.length - 1) s.phase = K.ORDRE_PHASES[i + 1];
   else {
     if (s.camp === 'joueurs') s.camp = 'ennemis';
     else {

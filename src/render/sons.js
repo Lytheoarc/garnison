@@ -15,7 +15,7 @@ const CLE = 'garnison-son';
 const PASSES = { bas: 'lowpass', bande: 'bandpass', haut: 'highpass' };
 
 /** Le son d'un événement, ou null : les cas qui dépendent du contenu de l'événement, puis la table. */
-export function sonDeLEvenement(reglages, e) {
+function sonDeLEvenement(reglages, e) {
   if (e.type === 'phase') return e.phase === 'recuperation' ? (e.camp === 'joueurs' ? 'tour-joueurs' : 'tour-ennemis') : null;
   if (e.type === 'pret') return e.pret ? 'pret' : null;
   if (e.type === 'fin') return e.issue?.victoire ? 'victoire' : 'defaite';
@@ -40,7 +40,7 @@ const tirer = (liste, hasard = Math.random) => liste[Math.min(liste.length - 1, 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
 /** La fréquence d'un degré de la gamme (0 : la fondamentale ; 7 : son octave dans une gamme de sept notes). */
-export function frequenceDuDegre(musique, degre, octave = 0) {
+function frequenceDuDegre(musique, degre, octave = 0) {
   const gamme = musique.gamme;
   const rang = ((degre % gamme.length) + gamme.length) % gamme.length;
   return musique.fondamentale * 2 ** (octave + Math.floor(degre / gamme.length) + gamme[rang] / 12);
@@ -51,7 +51,7 @@ export function frequenceDuDegre(musique, degre, octave = 0) {
  * des durées tirées au hasard, quelques silences, puis une note longue sur un degré de repos.
  * Rend { notes: [{ degre, debut, duree }] (en temps), duree (temps, respiration comprise), degre }.
  */
-export function phraseMusicale(musique, depart = 0, hasard = Math.random) {
+function phraseMusicale(musique, depart = 0, hasard = Math.random) {
   const m = musique.melodie;
   const [bas, haut] = m.etendue;
   const nombre = Math.round(entre(m.phrase, hasard));

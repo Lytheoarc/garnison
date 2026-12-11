@@ -8,21 +8,17 @@ import { anneauVisible, carteDuMonde } from '../core/monde.js';
 import { partants } from '../core/campagne.js';
 import { centre, cle, coins, distance } from '../core/hex.js';
 import { htmlObjet, nomObjet } from './objets.js';
-import { info, infos, ICONE } from './forme.js';
+import { action, echapper, info, infos, ICONE } from './forme.js';
 import { htmlComposition } from './ville.js';
-import { aCode, sommeCode } from '../core/ville.js';
+import { aCode, sommeCode, NOMS_RESSOURCES } from '../core/ville.js';
 import { lieuxFermes } from '../core/nations.js';
 import { glypheDe } from '../render/icones.js';
-import { alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
+import { n as f, alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
 
-const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
-const RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
 const ICONES = { duel: '🤺', vide: '·', exploration: '🔍', decouverte: '🌿', objet: '🎒', evenement: '❗', combat: '⚔️', arrivee: '🏁', depart: '' };
 const COTES = ['à gauche', 'à droite'];
 const TAILLE = 9;
 const LARGEUR_VUE = 480; // largeur affichée de la carte, à peu près, en pixels
-const f = (v) => String(Math.round(v * 10) / 10);
 
 /**
  * Jusqu'où le groupe connaît la carte, en cases depuis la ville : les anneaux que le niveau de la
@@ -222,13 +218,13 @@ function plan(etat, donnees) {
     <g class="habillage">${roseDesVents(pourRose.x, pourRose.y, R)}${regle}${cadre(x0, y0, large, haut, u)}${banderole}</g></svg>`;
 }
 
-const texteRecompense = (o) => [`${o.recompense.ecus} écus`, ...Object.entries(o.recompense.ressources ?? {}).map(([k, n]) => `${n} ${RESSOURCES[k]}`)].join(', ');
+const texteRecompense = (o) => [`${o.recompense.ecus} écus`, ...Object.entries(o.recompense.ressources ?? {}).map(([k, n]) => `${n} ${NOMS_RESSOURCES[k]}`)].join(', ');
 
 /** Les effets d'une récompense d'objectif secondaire, en clair. */
 function texteEffets(donnees, effets) {
   return (effets ?? []).map((e) => {
     if (e.ecus) return `${e.ecus} écus`;
-    if (e.ressource) return Object.entries(e.ressource).map(([k, n]) => `${n} ${RESSOURCES[k]}`).join(', ');
+    if (e.ressource) return Object.entries(e.ressource).map(([k, n]) => `${n} ${NOMS_RESSOURCES[k]}`).join(', ');
     if (e.recrue) return `${e.recrue} recrue${e.recrue > 1 ? 's' : ''}`;
     if (e.objet) return nomObjet(donnees, e.objet);
     return '';
@@ -236,7 +232,7 @@ function texteEffets(donnees, effets) {
 }
 
 /** La règle spéciale et l'objectif secondaire d'une mission, une ligne chacun. */
-export function lignesSpeciales(mission, donnees) {
+function lignesSpeciales(mission, donnees) {
   const r = mission.regle;
   const o = mission.objectifSecondaire;
   return `${r ? `<p class="special">${info(r.icone ?? ICONE.regle, `<strong>${echapper(r.nom)}</strong> : ${echapper(r.texte)}`, 'Règle spéciale de la mission')}</p>` : ''}${o ? `<p class="special">${info(ICONE.objectif, `<strong>${echapper(o.nom)}</strong> : ${echapper(o.texte)} · ${echapper(texteEffets(donnees, o.recompense))}, +${donnees.monde.objectifsSecondaires.xp} XP chacun`, 'Objectif secondaire, facultatif')}</p>` : ''}`;

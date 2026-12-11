@@ -3,7 +3,10 @@
 // seulement : aucune règle ne lit ces couleurs.
 
 /** Six couleurs de joueur, lisibles sur le terrain sombre et loin du rouge des ennemis. */
-export const PALETTE = ['#5b8fd6', '#62b360', '#d8a23e', '#e086b8', '#3cbcc0', '#d9d2c3'];
+const PALETTE = ['#5b8fd6', '#62b360', '#d8a23e', '#e086b8', '#3cbcc0', '#d9d2c3'];
+
+/** Couleur d'un siège de joueur (1 à 6). */
+export const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
 const NOIR = [22, 20, 15];
 
@@ -68,7 +71,7 @@ export function joueursDuGroupe(etat) {
   // Le siège de campagne quand il existe (il ne bouge pas si un champion meurt), sinon l'ordre des champions.
   const siege = (n, u) => {
     const joueur = plusieurs ? etat.joueurs?.find((j) => j.id === u.joueur) : null;
-    return { couleur: PALETTE[(n - 1) % PALETTE.length], nom: joueur?.nom ?? `Joueur ${n}`, numero: n, champion: u.role === 'champion' ? u.id : null };
+    return { couleur: couleurSiege(n), nom: joueur?.nom ?? `Joueur ${n}`, numero: n, champion: u.role === 'champion' ? u.id : null };
   };
   champions.forEach((c, i) => resultat.set(c.id, siege(c.siege ?? i + 1, c)));
   for (const u of etat.combattants) {
@@ -79,5 +82,3 @@ export function joueursDuGroupe(etat) {
   return resultat;
 }
 
-/** Couleur d'un personnage : celle de son joueur, ou le rouge des ennemis. */
-export const couleurDe = (etat, u) => (u.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur ?? PALETTE[0] : '#c0563f');

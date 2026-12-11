@@ -3,6 +3,7 @@
 // Depuis l'étape 4, une partie est un combat de mission (voir combat.js et mission.js).
 
 import { Tirage } from './des.js';
+import { refus } from './regles.js';
 import { appliquerCombat, VERSION_ETAT } from './combat.js';
 import { creerMission } from './mission.js';
 import { entrerApresMission, appliquerApres } from './apres-mission.js';
@@ -18,9 +19,6 @@ export function creerPartie(donnees, options = {}) {
   return creerMission(donnees, options);
 }
 
-function refus(etat, raison) {
-  return { etat, evenements: [{ type: 'refus', raison }] };
-}
 
 /**
  * Applique une action. Rend { etat, evenements } ; une action refusée laisse l'état intact.

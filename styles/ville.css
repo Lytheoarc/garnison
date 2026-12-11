@@ -1,5 +1,4 @@
-/* Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre. Ces règles
-   l'emportent sur l'ancien bloc « .plan-ville » de style.css (sélecteurs plus précis). Les teintes
+/* Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre. Les teintes
    du dessin sont dans le tracé ; ici, le cadre, les étiquettes, le survol et les signaux. */
 
 svg.plan-ville.dessin {

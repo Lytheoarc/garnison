@@ -14,12 +14,12 @@ import {
 import { plusTard, regulierement } from './horloge.js';
 
 export const HOTE = 'j1';
-export const MAX_JOUEURS = 6;
+const MAX_JOUEURS = 6;
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /** Les sièges de la partie : { numéro: id du joueur }. */
-export const siegesDe = (etat) => Object.fromEntries((etat?.campagne?.sieges ?? []).map((k) => [k.numero, k.joueur]));
+const siegesDe = (etat) => Object.fromEntries((etat?.campagne?.sieges ?? []).map((k) => [k.numero, k.joueur]));
 
 export class SessionHote {
   /**

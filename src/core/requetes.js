@@ -7,7 +7,7 @@ import * as R from './regles.js';
 import { effet, aEffet, aCapacite } from './effets.js';
 import { atout, aAtout } from './atouts.js';
 
-export const PRESENTS = new Set(['debout', 'a-terre', 'sonne']);
+const PRESENTS = new Set(['debout', 'a-terre', 'sonne']);
 export const surCarte = (u) => PRESENTS.has(u.etat);
 export const campAdverse = (camp) => (camp === 'joueurs' ? 'ennemis' : 'joueurs');
 export const combattant = (etat, id) => etat.combattants.find((c) => c.id === id);
@@ -61,7 +61,7 @@ export function surcouts(etat, u) {
 }
 
 /** Camouflé : on ne peut ni le viser ni le charger de loin, tant qu'il n'est pas au contact. */
-export const estCamoufle = (etat, u) => aEffet(u, 'camoufle') && !auContact(etat, u);
+const estCamoufle = (etat, u) => aEffet(u, 'camoufle') && !auContact(etat, u);
 const camoufleLoin = (etat, u, cible) => estCamoufle(etat, cible) && distance(u, cible) > (effet(cible, 'camoufle').valeur ?? 6);
 
 /** Piège posé sur une case, ou null. */
@@ -124,7 +124,7 @@ export function sangFroid(etat, u) {
 }
 
 /** Dans les ruines ou dans un bâtiment (une ruine, ou un étage) : Combattant de fosse. */
-export function dansLesRuines(etat, u) {
+function dansLesRuines(etat, u) {
   return carte.typeCase(carteDe(etat), u.q, u.r) === 'ruine' || carte.hauteurCase(etat.carte, u.q, u.r) > 0;
 }
 
@@ -190,11 +190,11 @@ export function parade(etat, u) {
   return { peut, relance: epee && rondache, max, restantes: Math.max(0, max - (u.parades ?? 0)) };
 }
 
-export const modSauvegarde = (arme) => Number(arme.codes.sauvegarde?.[0] ?? 0);
+const modSauvegarde = (arme) => Number(arme.codes.sauvegarde?.[0] ?? 0);
 
 // ---------- Déplacements ----------
 
-export function budgets(etat, u) {
+function budgets(etat, u) {
   const regle = C(etat);
   const marche = u.tour.demi ? Math.floor(u.profil.MV / 2) : u.profil.MV;
   // Vif comme le loup : il court même près d'un ennemi.
@@ -265,7 +265,7 @@ export const peutCharger = (etat, u) => pourquoiPasDeCharge(etat, u) === null;
  * Meilleur chemin de charge vers un ennemi, dans la limite de `budget` mètres, ou null.
  * `sauteur` : Saut du loup, chaque pas coûte 1 m sans test.
  */
-export function cheminDeCharge(etat, u, e, budget, { sauteur = false } = {}) {
+function cheminDeCharge(etat, u, e, budget, { sauteur = false } = {}) {
   const contact = new Set(voisins(e.q, e.r).map((v) => cle(v.q, v.r)));
   const interdites = casesAuContact(etat, campAdverse(u.camp));
   for (const k of contact) interdites.delete(k);
@@ -360,7 +360,7 @@ const ARCS = new Set(['arc-court', 'arc', 'arc-long']);
  * Modificateurs pour toucher d'une attaque de u contre cible : marque, malus du tireur ou du
  * frappeur (Lumière aveuglante, Poivre), effroi, Curée ; au tir, Petit et vif.
  */
-export function bonusContre(u, cible, { tir = false } = {}) {
+function bonusContre(u, cible, { tir = false } = {}) {
   const bonus = [];
   if (aEffet(cible, 'marque')) bonus.push({ raison: 'cible marquée', valeur: 1 });
   const malus = effet(u, 'malus-toucher');
@@ -383,7 +383,7 @@ export function seuilsContre(etat, force, arme, cible, { sansArmure = false, ble
   };
 }
 
-export const peutTirer = (etat, u) => pourquoiPasDeTir(etat, u) === null;
+const peutTirer = (etat, u) => pourquoiPasDeTir(etat, u) === null;
 
 /**
  * Tout ce qu'il faut savoir avant de tirer sur une cible, ou { impossible } avec la raison.

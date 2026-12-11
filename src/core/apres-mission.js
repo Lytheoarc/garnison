@@ -13,14 +13,15 @@
 // n'agit que dans son onglet ; en essai, tous les sièges sont au même joueur (retour du 7 décembre).
 
 import { Tirage } from './des.js';
-import { CARACTERISTIQUES } from './donnees.js';
+import { refus } from './regles.js';
+import { CARACTERISTIQUES, NOMS_CARAC } from './donnees.js';
 import * as Q from './requetes.js';
 import { tablesAtouts, atoutsDe } from './atouts.js';
 import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
-import { sommeCode, aCode, troquer, benir, prixEnVille, qualiteEnVente, familiersEnVente } from './ville.js';
+import { NOMS_RESSOURCES, sommeCode, aCode, troquer, benir, prixEnVille, qualiteEnVente, familiersEnVente } from './ville.js';
 import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
 import { objectifRempli } from './monde.js';
 import { partDeRecompense } from './objectifs.js';
@@ -28,9 +29,6 @@ import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './eve
 import { ambassadeDeFinDeSaison } from './nations.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
-const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
-const NOMS_STATS = { MV: 'MV', MEL: 'MÊL', TIR: 'TIR', FOR: 'FOR', ROB: 'ROB', PV: 'PV', INI: 'INI', ATT: 'ATT', SF: 'SF' };
-const NOMS_RESSOURCES = { B: 'Bois', P: 'Pierre', F: 'Fer', V: 'Vivres', R: 'Reliques' };
 
 /** Copie de travail : tout est cloné sauf la carte et les règles. */
 function ouvrir(etat, donnees) {
@@ -51,7 +49,8 @@ const lancer = (x, expr) => (typeof expr === 'number' ? expr : x.t.lancer(String
 const vivant = (p) => p && (p.etat === 'actif' || p.etat === 'captif');
 const libre = (p) => p && p.etat === 'actif';
 /** Le siège d'un personnage, vivant ou tombé pendant cette mission. */
-const siegeDe = (etat, id) => (etat.campagne.personnages.find((p) => p.id === id) ?? etat.campagne.cimetiere.find((p) => p.id === id))?.siege ?? null;
+/** Le siège du joueur d'un personnage, vivant ou mort. */
+export const siegeDe = (etat, id) => (etat.campagne.personnages.find((p) => p.id === id) ?? etat.campagne.cimetiere.find((p) => p.id === id))?.siege ?? null;
 /** Vrai si l'action vient d'un autre joueur que celui du siège (une action sans joueur vient de l'hôte). */
 function horsDeSonOnglet(etat, action, siege) {
   const s = etat.campagne.sieges.find((k) => k.numero === Number(siege));
@@ -123,7 +122,7 @@ function appliquerEffets(x, effets, ctx) {
     }
     if (e.temporaire) {
       const missions = lancer(x, e.missions ?? 1);
-      const texte = Object.entries(e.temporaire).map(([k, v]) => (CARACTERISTIQUES.includes(k) ? `${v > 0 ? '+' : ''}${v} ${NOMS_STATS[k]}` : 'ne peut pas courir')).join(', ');
+      const texte = Object.entries(e.temporaire).map(([k, v]) => (CARACTERISTIQUES.includes(k) ? `${v > 0 ? '+' : ''}${v} ${NOMS_CARAC[k]}` : 'ne peut pas courir')).join(', ');
       p.temporaires.push({ effets: e.temporaire, missions, texte: `${texte} (encore ${missions} mission${missions > 1 ? 's' : ''})` });
       ligne(ctx.notes, `${texte} pendant ${missions} mission${missions > 1 ? 's' : ''}`);
     }
@@ -297,7 +296,7 @@ function tester(x, e, ctx) {
   const valeur = p.profil[e.test];
   const total = e.test === 'SF' ? x.t.d6() + x.t.d6() : x.t.d6();
   const reussi = total <= valeur;
-  ligne(ctx.notes, `${p.nom} teste ${NOMS_STATS[e.test]} ${valeur} : ${total}, ${reussi ? 'réussi' : 'raté'}`);
+  ligne(ctx.notes, `${p.nom} teste ${NOMS_CARAC[e.test]} ${valeur} : ${total}, ${reussi ? 'réussi' : 'raté'}`);
   appliquerEffets(x, reussi ? e.reussi : e.rate, { ...ctx, perso: p });
 }
 
@@ -378,7 +377,7 @@ const sousLeMax = (x, p, stat) => {
 
 function plusUn(x, p, stat, rec) {
   p.profil[stat] += 1;
-  rec.texte += `${rec.texte ? ' ; ' : ''}+1 ${NOMS_STATS[stat]}`;
+  rec.texte += `${rec.texte ? ' ; ' : ''}+1 ${NOMS_CARAC[stat]}`;
 }
 
 function statLibre(x, p, rec, raison) {
@@ -388,7 +387,7 @@ function statLibre(x, p, rec, raison) {
     return;
   }
   rec.texte += `${rec.texte ? ' ; ' : ''}${raison} : +1 à une caractéristique au choix`;
-  creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 à une caractéristique au choix`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_STATS[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_STATS[c]}` })), progression: rec.numero });
+  creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 à une caractéristique au choix`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` })), progression: rec.numero });
 }
 
 function offrirCompetence(x, p, rec) {
@@ -428,16 +427,16 @@ function progresser(x, p, palier) {
     rec.texte = `D6 : ${d6}`;
     if (sousLeMax(x, p, prefere)) plusUn(x, p, prefere, rec);
     else if (sousLeMax(x, p, autre)) {
-      rec.texte += ` ; ${NOMS_STATS[prefere]} au maximum`;
+      rec.texte += ` ; ${NOMS_CARAC[prefere]} au maximum`;
       plusUn(x, p, autre, rec);
-    } else statLibre(x, p, rec, `${NOMS_STATS[prefere]} et ${NOMS_STATS[autre]} au maximum`);
+    } else statLibre(x, p, rec, `${NOMS_CARAC[prefere]} et ${NOMS_CARAC[autre]} au maximum`);
   } else {
     const options = l.options.filter((c) => sousLeMax(x, p, c));
     if (options.length === 2) {
-      rec.texte = `+1 ${l.options.map((c) => NOMS_STATS[c]).join(' ou ')}, au choix`;
-      creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 ${l.options.map((c) => NOMS_STATS[c]).join(' ou ')}`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_STATS[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_STATS[c]}` })) });
+      rec.texte = `+1 ${l.options.map((c) => NOMS_CARAC[c]).join(' ou ')}, au choix`;
+      creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 ${l.options.map((c) => NOMS_CARAC[c]).join(' ou ')}`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` })) });
     } else if (options.length === 1) plusUn(x, p, options[0], rec);
-    else statLibre(x, p, rec, `${l.options.map((c) => NOMS_STATS[c]).join(' et ')} au maximum`);
+    else statLibre(x, p, rec, `${l.options.map((c) => NOMS_CARAC[c]).join(' et ')} au maximum`);
   }
 }
 
@@ -462,7 +461,7 @@ function debloquer(x, p, kase) {
 // ---------- Exploration ----------
 
 /** La plus longue série de dés identiques (la plus haute à égalité) : { nombre, valeur } ou null. */
-export function meilleureSerie(des) {
+function meilleureSerie(des) {
   const compte = new Map();
   for (const v of des) compte.set(v, (compte.get(v) ?? 0) + 1);
   let best = null;
@@ -909,7 +908,7 @@ function resoudre(etat, action, donnees) {
         if (!autre.options.length) {
           autre.type = 'stat';
           autre.titre = `${p.nom} : +1 à une caractéristique au choix`;
-          autre.options = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c)).map((c) => ({ valeur: c, libelle: `+1 ${NOMS_STATS[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_STATS[c]}` }));
+          autre.options = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c)).map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` }));
         }
       }
       break;

@@ -1,0 +1,159 @@
+# Carte du code
+
+À lire avant d'ouvrir un fichier : elle dit où chercher, pour ne lire que ce qui sert.
+
+- Le rôle de chaque fichier et ce qu'il exporte : plus bas, partie générée.
+- Le sommaire d'un fichier, avec le numéro de ligne de chaque fonction : `node tools/entretien.mjs src/core/combat.js`. On lit ensuite seulement la plage utile.
+- Les données (chiffres, tableaux, textes) : `data/README.md`.
+- Le bilan de ce qui traîne (code mort, copies, CSS orphelin, réglages non lus, gros fichiers) : `npm run entretien`.
+- Après avoir ajouté, retiré ou renommé un fichier ou un export : `npm run carte-du-code`. Le test `tests/entretien.test.mjs` refuse une carte périmée.
+
+## Où changer quoi
+
+| Pour changer | Règles (moteur) | Écran, dessin | Données |
+|---|---|---|---|
+| Un jet de dés, un seuil | `src/core/regles.js` | `src/ui/textes.js` (chances affichées) | `combat.json` |
+| Le déroulé du combat (tours, phases, charge, tir, mêlée) | `src/core/combat.js`, lectures dans `src/core/requetes.js` | `src/ui/app.js` (barre, choix de cible), `src/ui/journal.js` | `combat.json` |
+| Une capacité, un effet à durée | `src/core/capacites.js`, `src/core/effets.js` | `src/ui/fiche.js`, `src/ui/textes.js` | `capacites.tsv`, `classes.tsv` |
+| Un ennemi, une bande, l'IA | `src/core/ia.js`, `src/core/mission.js` | `src/render/figures.js` (dessin) | `ennemis.tsv`, `bandes.json`, `skins.json` |
+| Une mission, une carte de combat, un objectif | `src/core/mission.js`, `src/core/carte.js`, `src/core/objectifs.js` | `src/render/scene3d.js`, `src/render/plateau.js` | `missions.json`, `generation-cartes.json` (vérifier avec `node tools/banc-cartes.mjs`) |
+| L'après-mission (blessures, expérience, exploration, marché) | `src/core/apres-mission.js`, `src/core/atouts.js`, `src/core/campagne.js` | `src/ui/apres-mission.js`, `src/ui/des-apres.js`, `src/ui/piste.js` | `apres-mission.json`, `blessures-graves.json`, `exploration.json`, `competences.tsv` |
+| La ville, la garnison, les recrues | `src/core/ville.js`, `src/core/nations.js` | `src/ui/ville.js`, `src/ui/ville-dessin.js`, `src/ui/ville-batisses.js` | `batiments.tsv`, `economie.json` |
+| La carte du monde, le trajet, les rencontres | `src/core/monde.js` | `src/ui/monde.js`, `src/ui/monde-dessin.js` | `monde.json`, `carte-du-monde.json`, `rencontres.json` |
+| Saisons, événements de ville, chronique | `src/core/saisons.js`, `src/core/evenements.js` | `src/ui/app.js` (barre des ressources) | `economie.json`, `evenements.json` |
+| Le jeu à plusieurs | `src/core/sieges.js`, `src/core/renforts.js`, `src/net/` | `src/ui/salon.js` | |
+| La sauvegarde | `exporter`, `importer` dans `src/core/etat.js` | `chargerSauvegarde`, `sauvegarder` dans `src/ui/app.js` | |
+| L'image du combat (3D, lumière, décors, météo) | | `src/render/scene3d.js`, `src/render/trois.js` | `apparence.json` |
+| Animations, textes flottants, sons des coups | | `src/render/plateau.js` | `apparence.json`, `sons.json` |
+| Les personnages dessinés, les portraits | | `src/render/figures.js` (contrôle : `planche.html`) | `skins.json` |
+| Icônes, couleurs des joueurs | | `src/render/icones.js`, `src/render/couleurs.js` | |
+| Sons et musique | | `src/render/sons.js` | `sons.json` |
+| La page : écrans, boutons, rafraîchissement | | `src/ui/app.js`, `index.html` | |
+| L'allure (polices, couleurs, mise en page) | | `style.css`, `styles/` | |
+| Textes et mise en forme communs | | `src/ui/textes.js`, `src/ui/forme.js` (échappement, pastilles, data-action) | |
+| Commandes de développement (`auto`, `victoire`) | | `src/ui/console.js` | |
+
+Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'interface ne contient aucune règle et parle au moteur par une session (`src/net`).
+
+<!-- Tout ce qui suit est écrit par `npm run carte-du-code` : ne pas le retoucher à la main. -->
+
+## Fichiers
+
+### Racine
+
+- `index.html` · la page du jeu
+- `package.json` · scripts npm (tests, simulation, entretien, carte du code)
+- `planche.html` · planche de contrôle : tous les personnages dessinés, pour les vérifier d’un coup d’œil
+- `style.css` · Styles communs de la page : couleurs, polices, les trois colonnes du combat, fiches, journal, barres et écrans · **gros**
+
+### src/core : règles, état, IA, dés : le moteur pur, sans accès à la page
+
+- `apres-mission.js` · Après-mission : blessures graves, expérience, progression, exploration, récompenses et revers, partage du butin et marché, puis la mission suivante · **gros**
+- `arene.js` · Jeté dans l'arène (blessure grave) : un duel joué par le moteur de combat, le personnage mené par l'IA du groupe contre le champion de l'arène, sur…
+- `atouts.js` · Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et sa classe changent, en combat comme après la mission
+- `autojeu.js` · Jeu automatique du groupe : l'IA joue les personnages des joueurs avec le style « joueur »
+- `campagne.js` · Campagne : ce qui dure d'une mission à l'autre
+- `capacites.js` · Capacités des champions
+- `carte.js` · Carte de combat : cases typées avec une hauteur, génération des cartes de mission, coûts de déplacement, ligne de vue et couvert
+- `combat.js` · Moteur du combat : tours des deux camps, phases, déplacements, charges, tir, corps à corps, blessures, moral, capacités des champions et fin du combat · **gros**
+- `des.js` · Dés à graine
+- `donnees.js` · Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/
+- `effets.js` · Effets à durée posés par les capacités : bonus et malus de caractéristiques, marque, défi, garde, riposte, entrave, saignement
+- `etat.js` · État de partie
+- `evenements.js` · Événements de ville et grand événement de fin de saison
+- `hex.js` · Grille hexagonale à pointe en haut
+- `ia.js` · Comportements de l'IA
+- `mission.js` · Mise en place d'une mission de combat : règles recopiées dans l'état, carte, groupe (un champion par siège de joueur et ses suivants), bande ennemie…
+- `monde.js` · Carte du monde et trajet
+- `nations.js` · Nations voisines : ce qu'apporte une nation amie (relation +2 ou plus) et ce qu'envoie une nation hostile (-2 ou moins)
+- `objectifs.js` · Objectifs de mission
+- `regles.js` · Seuils de dés et chances du combat
+- `renforts.js` · Choix à la connexion et arrivée en cours de mission
+- `requetes.js` · Lectures de l'état de combat, partagées par le moteur, l'IA et l'interface
+- `saisons.js` · Saisons et chronique
+- `sieges.js` · Sièges de joueurs : chaque siège est un champion et ses suivants
+- `ville.js` · Ville et garnison : bâtiments à deux niveaux, chantiers payés sur le stock de la ville et finis au retour de la mission suivante, production à chaque…
+
+### src/net : sessions et transports : jeu local, hôte, client
+
+- `horloge.js` · Minuteries qui tiennent quand l'onglet passe en arrière-plan
+- `protocole.js` · Protocole du jeu à plusieurs : messages JSON entre l'hôte et chaque client, en étoile
+- `session-client.js` · Session d'un client : même interface que SessionLocale pour l'interface (etat, envoyer, ecouter)
+- `session-hote.js` · Session de l'hôte : même interface que SessionLocale (etat, envoyer, remplacer, ecouter), plus le salon
+- `session-locale.js` · Boucle locale : l'interface envoie ses actions à la session, qui les applique dans l'ordre d'arrivée et prévient les écouteurs
+- `transport-memoire.js` · Transport sans réseau, pour les tests automatiques : même interface que transport-peerjs.js
+- `transport-onglets.js` · Transport entre onglets d'un même navigateur (BroadcastChannel), sans réseau ni serveur : pour l'essai automatique à deux onglets…
+- `transport-peerjs.js` · Transport réseau : PeerJS relie les navigateurs en pair à pair (WebRTC), avec le serveur public de mise en relation de PeerJS
+
+### src/render : dessin du combat (three.js et surcouche 2D), personnages, icônes, couleurs, sons
+
+- `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (terrier, mannequin) partagent la même, pour voir d'un coup d'œil à qui…
+- `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
+- `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
+- `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**
+- `scene3d.js` · Scène three.js du combat : le terrain en volume (cases hexagonales, étages, murs de pierre, maisons à colombages, palissades, rochers, arbres), les… · **gros**
+- `sons.js` · Sons du jeu : de petits effets synthétisés avec WebAudio, sans aucun fichier son
+- `trois.js` · Chargement de three.js : la bibliothèque 3D (version 0.170.0, licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte…
+
+### src/ui : écrans, panneaux et textes de la page
+
+- `app.js` · Point d'entrée de la page : charge les données, relie la session, le plateau, les panneaux, la barre de capacités des champions, le journal de… · **gros**
+- `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
+- `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
+- `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
+- `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
+- `forme.js` · Mise en forme commune des textes courts : un titre, puis une information par pastille, chacune précédée de son icône, pour lire d'un coup d'œil
+- `journal.js` · Journal de combat : rounds, tours et phases en titres
+- `monde-dessin.js` · Les dessins de la carte du monde : une carte ancienne à l'encre sur parchemin sombre
+- `monde.js` · Écran de la carte du monde : une carte illustrée, à l'encre sur parchemin sombre (terrains dessinés case par case, lieux, le bourg au centre), les…
+- `objets.js` · Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet divers, familier)
+- `piste.js` · La piste d'expérience dessinée comme sur une feuille de bande : une case par point d'expérience, cochée jusqu'à l'expérience du personnage
+- `salon.js` · Écran du salon : créer un salon ou en rejoindre un, voir qui est là, prendre un siège (un champion et ses suivants), et sauvegarder la campagne en…
+- `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
+- `ville-batisses.js` · Les bâtisses de la ville, dessinées à l'encre : aplats sourds, ombre franche à gauche (la lune est à droite), fenêtres et lanternes chaudes
+- `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
+- `ville.js` · Écran de la ville, dernier temps de l'après-mission
+
+### styles : feuilles de style par écran (style.css, à la racine, garde le commun)
+
+- `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
+- `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
+- `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
+
+### tools : outils à lancer avec node : simulations, bancs d’essai, entretien
+
+- `banc-cartes.mjs` · Banc d'essai des cartes de combat : génère des centaines de cartes par lieu avec le générateur du jeu (src/core/carte.js, réglages de…
+- `dessiner-carte.mjs` · Dessine la carte du monde (data/carte-du-monde.json) en image SVG, pour la relire
+- `entretien.mjs` · Entretien du code : une carte du code qui suit le code (CARTE-DU-CODE.md) et un bilan de ce qui traîne (code mort, doublons, CSS orphelin, réglages…
+- `simulation-combat.mjs` · Simulation des combats d'une mission joués par l'IA des deux côtés
+- `simulation-rythme.mjs` · Simulation du rythme de la ville
+
+### tests : tests de node --test
+
+- `apparence.test.mjs` · Direction artistique : la vue inclinée du combat vise juste, et ses réglages couvrent tous les types de cases
+- `apres-mission.test.mjs` · Après-mission et campagne : cinq essais au plus, tous types confondus
+- `apres-v1.test.mjs` · Après la V1 : choisir son personnage dans la garnison, arrivée en cours de mission, Relais des éclaireurs, Ambassade, Murailles et effets des…
+- `capacites.test.mjs` · Capacités des champions, version 2 (seize classes) : dix essais seulement pendant la construction, pour les bogues et l'équilibre
+- `carte.test.mjs` · Cartes de combat : génération, coûts de passage, hauteur, ligne de vue et couvert
+- `combat-coups.test.mjs` · Étape 5 · Combat, coups : tir, corps à corps par charge puis Initiative, parade, blessures, états, moral, déroute et fin du combat
+- `combat-deplacements.test.mjs` · Étape 4 · Combat, déplacements : tours des deux camps, « Prêt », marche, course, charge, ligne de vue, hauteur et chutes
+- `combat-ennemis.test.mjs` · Étape 6 · Combat, ennemis : comportements de l'IA, tour ennemi automatique, mission 1 complète
+- `depot.test.mjs` · Garde-fous du dépôt : règle de propriété et structure minimale
+- `des.test.mjs` · Dés à graine : reproductibles, dans les bornes, expressions comprises
+- `donnees.test.mjs` · Cohérence des données de data/ : chaque tableau se lit et se tient avec les autres
+- `entretien.test.mjs` · Entretien du code : la carte du code suit le code, et rien de mort ne traîne
+- `etat.test.mjs` · État de partie : création, actions refusées, dés dans l'état, sauvegarde et boucle locale
+- `figures.test.mjs` · Direction artistique : chaque personnage, chaque ennemi et chaque créature a son skin et se dessine avec son équipement
+- `fin-v1.test.mjs` · Fin de la V1 : cartes variées, objectifs de mission, duel, effets des bâtiments
+- `hex.test.mjs` · Grille hexagonale : distances, voisins, conversions, portée
+- `monde.test.mjs` · Carte du monde et trajet : 5 essais au plus pour l'étape, tous types confondus
+- `navigateur.test.mjs` · Essai automatique à deux onglets : un vrai navigateur sans fenêtre (Chrome ou Chromium) ouvre le jeu deux fois, relié par le transport entre onglets…
+- `outils-combat.mjs` · Outils partagés par les tests du combat : données, cartes d'essai, combats posés à la main, dés imposés
+- `regles.test.mjs` · Tables du combat : seuils de dés et chances affichées au joueur
+- `reseau.test.mjs` · Étape 7 · Réseau : quatre essais automatiques, sans réseau (transport en mémoire)
+- `saisons.test.mjs` · Saisons, événements de ville et chronique : un seul essai automatique
+- `ville.test.mjs` · Ville et garnison : la validation (la ville gagne un niveau), puis la promotion d'un suivant et le prix des recrues en vivres
+
+### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
+
+`apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `classes.tsv`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `skins.json`, `sons.json`, `traits.tsv`

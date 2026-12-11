@@ -55,8 +55,6 @@ export function retirerEffetsEchus(u, camp, round, regles) {
   return echus;
 }
 
-/** Fin d'un effet posé au round `round`, pendant le tour de `camp`, pour `duree` rounds. */
-export const finDans = (camp, round, duree) => ({ camp, round: round + Math.max(1, duree) });
 
 /** Texte des modificateurs : « +1 MV, +1 INI ». */
 export function texteMods(mods = {}) {

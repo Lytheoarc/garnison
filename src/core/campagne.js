@@ -11,7 +11,7 @@ import { tablesAtouts, atoutsDe } from './atouts.js';
 export const traitsDuGenre = (donnees, genre) => donnees.traits.filter((t) => t.genre === genre && t.tirage === 'oui');
 
 /** Tire `combien` traits d'un genre, sans doublon avec ceux qu'il a déjà. */
-export function tirerTraits(t, donnees, genre, combien, deja = []) {
+function tirerTraits(t, donnees, genre, combien, deja = []) {
   const pris = [];
   for (let i = 0; i < combien; i++) {
     const libres = traitsDuGenre(donnees, genre).filter((x) => !deja.includes(x.id) && !pris.includes(x.id));

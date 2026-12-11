@@ -14,7 +14,7 @@ import { saisonDe } from './saisons.js';
 import { joueursDesPersonnages } from './sieges.js';
 
 /** « deux-mains ; tirs:2:9 » → { 'deux-mains': [], tirs: ['2', '9'] }. */
-export function lireCodes(texte) {
+function lireCodes(texte) {
   return Object.fromEntries(lireRegles(texte).map(({ code, args }) => [code, args]));
 }
 
@@ -48,7 +48,7 @@ export function coteDeCarte(generation, nombre) {
 }
 
 /** Valeur d'un groupe pour le budget de menace : un champion, qui a ses capacités, compte plus qu'un suivant. */
-export function valeurDuGroupe(mission, { champions, suivants }) {
+function valeurDuGroupe(mission, { champions, suivants }) {
   return champions * mission.ennemis.valeurChampion + suivants * mission.ennemis.valeurSuivant;
 }
 
