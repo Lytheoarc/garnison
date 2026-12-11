@@ -230,7 +230,7 @@ function sectionMarche(etat, donnees, siege) {
     const qualite = qualiteEnVente(donnees, c, o) ? ` ${bouton({ type: 'acheter', objet: o.id, qualite: true }, prixEnVille(donnees, c, o, { qualite: true }), 'De qualité')}` : '';
     return `<li>${htmlObjet(donnees, o.id)}${rarete}${prix < o.prix ? ' <span class="rarete">remise</span>' : ''} ${bouton({ type: 'acheter', objet: o.id }, prix)}${qualite}</li>`;
   };
-  const familiers = familiersEnVente(donnees, c).map((f) => `<li>${echapper(f.nom)} <span class="discret">(familier)</span> ${bouton({ type: 'acheter-familier', familier: f.id }, f.prix)}</li>`).join('');
+  const familiers = familiersEnVente(donnees, c).map((f) => `<li>${htmlObjet(donnees, f.id)} <span class="discret">(familier)</span> ${bouton({ type: 'acheter-familier', familier: f.id }, f.prix)}</li>`).join('');
   const tout = catalogue(donnees);
   const rayons = RAYONS.map(([titre, garde]) => `<div class="rayon"><h4>${titre}</h4><ul>${tout.filter(garde).map(ligne).join('')}</ul></div>`).join('');
   const ventes = vivants.map((p) => {

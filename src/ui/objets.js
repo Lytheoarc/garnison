@@ -1,7 +1,9 @@
 // Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet
-// divers, familier). Sert au marché, aux fiches du groupe, au butin et à la réserve.
+// divers, familier), précédé de son icône dessinée (colonne `icone` des données). Sert au marché, à
+// l'inventaire, aux fiches du groupe, au butin et à la réserve.
 
 import { echapper } from './forme.js';
+import { GLYPHES, svgIcone } from '../render/icones.js';
 
 const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
@@ -25,10 +27,17 @@ function descriptionObjet(donnees, id) {
   return '';
 }
 
+/** La ligne de données d'un objet : arme, armure, objet divers ou familier. */
+const ligneObjet = (donnees, id) => donnees.armes.find((a) => a.id === id) ?? donnees.armures.find((a) => a.id === id)
+  ?? (donnees.objets ?? []).find((o) => o.id === id) ?? donnees.familiers.find((f) => f.id === id);
+
 export function nomObjet(donnees, id) {
-  return donnees.armes.find((a) => a.id === id)?.nom ?? donnees.armures.find((a) => a.id === id)?.nom
-    ?? (donnees.objets ?? []).find((o) => o.id === id)?.nom ?? donnees.familiers.find((f) => f.id === id)?.nom ?? id;
+  return ligneObjet(donnees, id)?.nom ?? id;
 }
 
-/** Le nom en gras, avec ce que fait l'objet au survol. */
-export const htmlObjet = (donnees, id) => `<b class="objet" title="${echapper(descriptionObjet(donnees, id))}">${echapper(nomObjet(donnees, id))}</b>`;
+/** L'icône, puis le nom en gras, avec ce que fait l'objet au survol. */
+export function htmlObjet(donnees, id) {
+  const icone = ligneObjet(donnees, id)?.icone;
+  const dessin = GLYPHES[icone] ? svgIcone(icone, 'icone icone-objet') : '';
+  return `<b class="objet" title="${echapper(descriptionObjet(donnees, id))}">${dessin}${echapper(nomObjet(donnees, id))}</b>`;
+}

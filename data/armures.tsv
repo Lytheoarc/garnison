@@ -1,7 +1,7 @@
-id	nom	prix	rarete	sauvegarde	bonus	regles	codes	v1	vendu_par
-casque	Casque	10	commune		0	sur 4+, un résultat Sonné devient À terre	casque	oui	
-armure-legere	Armure légère	20	commune	6	0			oui	
-armure-lourde	Armure lourde	50	commune	5	0	avec un bouclier, -1 MV ; en été, -1 MV (chaleur)	lourde	oui	
-bouclier	Bouclier	5	commune		1	améliore la sauvegarde d'un cran ; seul, sauvegarde 6+	bouclier	oui	
-rondache	Rondache	5	commune		0	parade ; avec une épée, relance une parade ratée	parade ; rondache	oui	
-maille-de-fer-roc	Maille de fer-roc	140	11	4	0	forgée par les nains : aucune gêne, même avec un bouclier		oui	marche:2
+id	nom	prix	rarete	sauvegarde	bonus	regles	codes	v1	vendu_par	icone
+casque	Casque	10	commune		0	sur 4+, un résultat Sonné devient À terre	casque	oui		casque
+armure-legere	Armure légère	20	commune	6	0			oui		cuir
+armure-lourde	Armure lourde	50	commune	5	0	avec un bouclier, -1 MV ; en été, -1 MV (chaleur)	lourde	oui		cuirasse
+bouclier	Bouclier	5	commune		1	améliore la sauvegarde d'un cran ; seul, sauvegarde 6+	bouclier	oui		bouclier
+rondache	Rondache	5	commune		0	parade ; avec une épée, relance une parade ratée	parade ; rondache	oui		rondache
+maille-de-fer-roc	Maille de fer-roc	140	11	4	0	forgée par les nains : aucune gêne, même avec un bouclier		oui	marche:2	maille

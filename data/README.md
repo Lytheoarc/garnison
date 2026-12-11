@@ -39,6 +39,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 
 - **Caractéristiques** : MV mouvement, MEL mêlée, TIR tir, FOR force, ROB robustesse, PV points de vie, INI initiative, ATT attaques, SF sang-froid.
 - **Coûts et productions** : « 400 B, 200 V » se lit 400 Bois et 200 Vivres. B Bois, P Pierre, F Fer, V Vivres, R Reliques.
+- **icone** (armes, armures, objets, familiers) : le nom de l'icône dessinée montrée devant le nom de l'objet, au marché, dans l'inventaire et sur les fiches. Les noms possibles sont ceux de `src/render/icones.js` (la planche `planche.html` les montre tous) ; un test refuse un nom inconnu.
 - **regles1 / regles2** (bâtiments) : codes lus par le jeu et la simulation. `entretien:-25` (entretien -25 %), `bonus:ferme+boulangerie:25` (+25 % à ces bâtiments), `hiver:100` (production doublée en hiver), `anneau:1` (missions d'un anneau plus loin), `troc:2:1`, `compte:2`, `garnison:10`.
 - **codes** (armes et armures) : règles lues par le combat. `sauvegarde:-1` (l'armure de la cible perd un cran), `assommant` (un 2 au jet de blessure donne Sonné), `parade`, `premier` (frappe d'abord au premier round), `dernier`, `deux-mains`, `force-premier-round`, `tirs:2:9` (deux tirs à 9 m ou moins), `sans-malus`, `lente` (pas de tir après un déplacement), `casque`, `bouclier`, `rondache`.
 - **v1** : « oui » si l'élément fait partie du contenu minimum de la V1.

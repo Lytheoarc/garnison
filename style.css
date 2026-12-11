@@ -846,6 +846,7 @@ body { font-size: 1.04rem; }
 .ressource .icone, .saison .icone { color: var(--accent); }
 #journal .icone { color: var(--discret); width: 0.95em; height: 0.95em; }
 .icone-capacite .icone { width: 1.4em; height: 1.4em; color: var(--accent); }
+.objet .icone-objet { margin-right: 0.25em; color: var(--accent); }
 .info-icone .icone { color: var(--accent); }
 
 /* Portraits des personnages (dessinés par src/render/figures.js). */

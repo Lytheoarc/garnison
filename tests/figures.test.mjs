@@ -1,6 +1,6 @@
 // Direction artistique (étape 12) : chaque personnage, chaque ennemi et chaque créature a son
 // skin et se dessine avec son équipement ; un skin a trente variations de couleurs ; chaque emoji
-// des données et de l'interface a son icône dessinée.
+// des données et de l'interface a son icône dessinée, comme chaque objet (V2).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,4 +49,8 @@ test('chaque emoji des données et du code a son icône dessinée', () => {
   assert.deepEqual([...sans], []);
   for (const nom of SIGNES.values()) assert.ok(GLYPHES[nom], `le glyphe ${nom} manque`);
   for (const [nom, trace] of Object.entries(GLYPHES)) assert.match(trace, /^M[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+z$/, `tracé de ${nom}`);
+  // Chaque arme, armure, objet et familier nomme son icône dessinée (colonne icone, V2).
+  for (const ligne of [...donnees.armes, ...donnees.armures, ...donnees.objets, ...donnees.familiers]) {
+    assert.ok(GLYPHES[ligne.icone], `${ligne.id} : icône « ${ligne.icone} » inconnue`);
+  }
 });

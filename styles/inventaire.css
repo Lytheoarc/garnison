@@ -32,6 +32,7 @@
   border: 1px solid #5a4a36;
 }
 .tuile-objet .objet { font-weight: normal; }
+.tuile-objet .icone-objet { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
 .tuile-objet.choisi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 10px rgba(201, 162, 90, 0.35); }
 /* Une arme naturelle (morsure) : elle fait partie du corps, elle ne bouge pas. */
 .tuile-objet.fixe { display: inline-block; cursor: default; opacity: 0.7; border-style: dashed; }
