@@ -146,6 +146,8 @@ export class Plateau {
     // skins : data/skins.json ; avec eux, la vue inclinée montre les personnages dessinés.
     this.skins = skins;
     this.images = new Map();
+    // La saison de la campagne et la règle spéciale de la mission, pour le décor de la scène 3D.
+    this.ambiance = { saison: null, regle: null };
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.taille = 14;
@@ -327,9 +329,11 @@ export class Plateau {
       const u = etat.combattants.find((c) => c.id === id) ?? avant?.combattants.find((c) => c.id === id);
       return u ? { q: u.q, r: u.r } : null;
     };
+    // Les mots qui comptent (une blessure, une chute) s'écrivent en grand.
+    const FORTS = new Set(['-1 PV', 'À terre', 'Sonné', 'Hors de combat', 'Renversé', 'Chute']);
     const texte = (id, mot, couleur, decalage = 0) => {
       const p = position(id);
-      if (p) this.animations.push({ type: 'texte', ...p, mot, couleur, debut: maintenant + t + decalage, duree: 900 });
+      if (p) this.animations.push({ type: 'texte', ...p, mot, couleur, debut: maintenant + t + decalage, duree: FORTS.has(mot) ? 1200 : 900, fort: FORTS.has(mot) });
     };
     for (const e of evenements) {
       switch (e.type) {
@@ -374,7 +378,7 @@ export class Plateau {
           break;
         }
         case 'explosion': {
-          this.animations.push({ type: 'impact', q: e.q, r: e.r, debut: maintenant + t, duree: 500 });
+          this.animations.push({ type: 'impact', q: e.q, r: e.r, debut: maintenant + t, duree: 500, genre: 'feu', fort: true });
           t += 500;
           break;
         }
@@ -385,7 +389,7 @@ export class Plateau {
           const de = position(e.id);
           const vers = position(e.cible);
           if (de && vers) this.animations.push({ type: 'projectile', de, vers, debut: maintenant + t, duree: 280, couleur: COULEURS.cibleTir });
-          if (de && vers && e.toucher?.ok) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t + 260, duree: 300 });
+          if (de && vers && e.toucher?.ok) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t + 260, duree: 300, genre: e.sauvegarde?.ok ? 'etincelles' : e.blesser?.ok === false ? 'poussiere' : 'sang' });
           t += 300;
           if (!e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
           else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
@@ -395,8 +399,10 @@ export class Plateau {
         }
         case 'coup': {
           const vers = position(e.cible);
-          if (vers) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t, duree: 320 });
-          if (vers && e.id) this.animations.push({ type: 'elan', id: e.id, vers, debut: maintenant + t - 120, duree: 320 });
+          const rate = e.toucher && !e.toucher.ok;
+          const genre = rate ? 'rate' : e.parade?.ok || e.sauvegarde?.ok ? 'etincelles' : e.blesser && !e.blesser.ok ? 'poussiere' : 'sang';
+          if (vers) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t, duree: 320, genre, fort: genre === 'sang' });
+          if (vers && e.id) this.animations.push({ type: 'elan', id: e.id, vers, debut: maintenant + t - 120, duree: 360 });
           if (e.toucher && !e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
           else if (e.parade?.ok) texte(e.cible, 'Paré', COULEURS.cibleTir);
           else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
@@ -416,6 +422,8 @@ export class Plateau {
           // Le personnage reste visible jusqu'au coup qui le met hors de combat.
           if (p && t > 0) this.animations.push({ type: 'fantome', id: e.id, ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
           if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
+          // En 3D, il s'effondre puis s'efface.
+          if (p) this.animations.push({ type: 'tombe', id: e.id, ...p, debut: maintenant + t, duree: 800 });
           texte(e.id, 'Hors de combat', COULEURS.rouge);
           t += 350;
           break;
@@ -536,6 +544,7 @@ export class Plateau {
     if (trois) {
       this.marques = [];
       this.niveauMarque = 0;
+      this.scene.ambiancer(this.ambiance);
       if (this.scene.suivre(carte)) this.scene.cadrer();
       this.taille = this.scene.unite();
     }
@@ -641,11 +650,19 @@ export class Plateau {
     if (this.incline) this.lumiere(rect, presents, maintenant);
 
     // Animations par-dessus
+    const tirs = [];
     for (const a of this.animations) {
       if (maintenant < a.debut) continue;
       const k = (maintenant - a.debut) / a.duree;
-      if (a.type === 'projectile') this.projectile(a, k);
+      if (a.type === 'projectile' && trois) {
+        // La flèche vole dans la scène, de poitrine à poitrine.
+        const haut = this.apparence.trois.figures.hauteur * 0.6;
+        const de = this.scene.monde3d(a.de.q, a.de.r);
+        const vers = this.scene.monde3d(a.vers.q, a.vers.r);
+        if (k <= 1) tirs.push({ de: { ...de, y: de.y + haut }, vers: { ...vers, y: vers.y + haut }, k });
+      } else if (a.type === 'projectile') this.projectile(a, k);
       else if (a.type === 'corde' && k < 1) this.corde(a);
+      else if (a.type === 'impact' && trois) this.impactSurScene(a, k);
       else if (a.type === 'impact') this.impact(a, k);
       else if (a.type === 'croix') this.croix(a, k);
       else if (a.type === 'fantome' && k < 1 && !trois) this.rond(a.q, a.r, 0.6, a.couleur ?? (a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi));
@@ -654,11 +671,33 @@ export class Plateau {
     for (const a of this.signaux) this.dessinerSignal(a, maintenant);
 
     if (trois) {
+      this.scene.tirs(tirs);
       this.scene.marquer(this.marques);
       this.scene.poser(terrain, etat.objets);
-      this.scene.rendre();
+      this.scene.rendre(maintenant);
       this.lancerBoucle();
     }
+  }
+
+  /** Un coup dans la scène 3D : éclats, secousse et bref gros plan, une seule fois ; puis l'anneau de l'impact. */
+  impactSurScene(a, k) {
+    if (!a.joue) {
+      a.joue = true;
+      const p = this.scene.monde3d(a.q, a.r);
+      const haut = this.apparence.trois.figures.hauteur * 0.55;
+      const M = this.apparence.trois.miseEnScene;
+      if (a.genre === 'feu') {
+        this.scene.eclat(p.x, p.y + 0.3, p.z, 'feu', M.eclats * 3);
+        this.scene.secouer(M.secousse * 2);
+      } else if (a.genre && a.genre !== 'rate') {
+        this.scene.eclat(p.x, p.y + haut, p.z, a.genre, a.genre === 'sang' ? M.eclats : Math.round(M.eclats * 0.7));
+        if (a.fort) {
+          this.scene.secouer();
+          this.scene.grosPlan(p.x, p.z);
+        } else if (a.genre === 'etincelles') this.scene.secouer(M.secousse * 0.5);
+      } else if (a.genre === 'rate') this.scene.eclat(p.x, p.y + 0.1, p.z, 'poussiere', 5);
+    }
+    if (k <= 1 && a.genre !== 'rate') this.impact(a, k);
   }
 
   /**
@@ -670,7 +709,8 @@ export class Plateau {
     const groupe = joueursDuGroupe(etat);
     const enCours = (a) => maintenant >= a.debut && maintenant < a.debut + a.duree;
     // Celui qui tombe reste debout jusqu'au coup qui l'abat.
-    const fantomes = new Set(this.animations.filter((a) => a.type === 'fantome' && enCours(a)).map((a) => a.id));
+    const chutes = new Map(this.animations.filter((a) => a.type === 'tombe' && maintenant < a.debut + a.duree).map((a) => [a.id, Math.max(0, (maintenant - a.debut) / a.duree)]));
+    const fantomes = new Set([...this.animations.filter((a) => a.type === 'fantome' && enCours(a)).map((a) => a.id), ...chutes.keys()]);
     const montres = [...presents, ...etat.combattants.filter((u) => fantomes.has(u.id) && !presents.includes(u))];
     const liste = montres.map((u) => {
       const p = this.positionGlissee(u, maintenant, (q, r) => this.scene.monde3d(q, r));
@@ -697,13 +737,21 @@ export class Plateau {
         anneaux: anneaux.slice(0, 3),
         choc: impact ? (maintenant - impact.debut) / impact.duree : null,
         elan: elan ? { x: cible.x, z: cible.z, k: (maintenant - elan.debut) / elan.duree } : null,
+        tombe: chutes.has(u.id) && !presents.includes(u) ? chutes.get(u.id) : null,
       };
     });
     this.scene.figurer(liste, maintenant);
+    // La caméra rejoint le personnage qu'on vient de choisir s'il est hors du cadre.
+    if (vue.selection !== this.selectionVue) {
+      this.selectionVue = vue.selection;
+      const choisi = liste.find((d) => d.u.id === vue.selection);
+      if (choisi) this.scene.montrer(choisi.x, choisi.z);
+    }
     // La caméra rejoint celui qui agit s'il sort du cadre.
     const acteur = liste.find((d) => d.marche || d.elan);
     if (acteur) this.scene.suivreAction(acteur.x, acteur.z);
     for (const d of liste) {
+      if (d.tombe !== null) continue;
       const pieds = this.scene.projeter(d.x, d.y, d.z);
       const couche = d.u.etat === 'a-terre' || d.u.etat === 'sonne';
       const tete = this.scene.projeter(d.x, d.y + (couche ? 0.6 : R.figures.hauteur * d.echelle * 1.08), d.z);
@@ -1693,20 +1741,22 @@ export class Plateau {
     const { x, y } = this.pixel(a.q, a.r);
     const ctx = this.ctx;
     ctx.globalAlpha = Math.max(0, 1 - k * k);
-    ctx.font = `700 15px ${this.police}`;
+    // Un mot fort surgit en grand, dans la police des titres, puis se pose.
+    const corps = a.fort ? Math.round(26 * (1 + Math.max(0, 0.18 - k) * 2.2)) : 15;
+    ctx.font = a.fort ? `800 ${corps}px ${this.apparence?.polices?.titre ?? this.police}` : `700 15px ${this.police}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = a.fort ? 5 : 3.5;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = 'rgba(14, 12, 10, 0.92)';
-    const yy = y - this.hautFigure() - this.taille * (this.trois ? 0.5 + k * 0.8 : 1 + k * 1.2);
+    const yy = y - this.hautFigure() - this.taille * (this.trois ? 0.5 + k * 0.8 : 1 + k * 1.2) - (a.fort ? 8 : 0);
     // L'emoji en tête du mot (l'icône d'une capacité) devient un dessin, à gauche du texte.
     const { signe, reste } = enTete(a.mot);
     const decalage = signe ? 9 : 0;
     ctx.strokeText(reste, x + decalage, yy);
     ctx.fillStyle = a.couleur;
     ctx.fillText(reste, x + decalage, yy);
-    if (signe) this.icone(signe, x - ctx.measureText(reste).width / 2 - 2, yy, 15, a.couleur);
+    if (signe) this.icone(signe, x - ctx.measureText(reste).width / 2 - 2, yy, corps, a.couleur);
     ctx.globalAlpha = 1;
   }
 }

@@ -1,5 +1,5 @@
 {
-  "_aide": "Direction artistique (étape 12) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case. vueParDefaut : 3d (scène three.js), inclinee (2D de biais) ou dessus. Le bloc « trois » règle la scène 3D : caméra (champ et plongée en degrés), hauteurs, lumières, brume du fond.",
+  "_aide": "Direction artistique (étape 12) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case. vueParDefaut : 3d (scène three.js), inclinee (2D de biais) ou dessus. Le bloc « trois » règle la scène 3D : caméra (champ et plongée en degrés), hauteurs, lumières, brume du fond. Bloc trois, suite : cache (opacité de la silhouette d'un personnage caché par un décor), decors (densité des accessoires, lanternes, nombre de cheminées qui fument), miseEnScene (secousse et gros plan d'un coup, durée en millisecondes, nombre d'éclats, longueur d'une flèche), particules (nombre de flocons, feuilles ou gouttes ; poussières dans la lumière de la torche), saisons (teinte du sol et sa part, couleurs des sapins, feuillus et herbes, particules, neige) et meteo (une entrée par règle spéciale de mission : lumière, brume, particules, teinte du sol, glace).",
   "vueParDefaut": "3d",
   "inclinaison": 0.6,
   "hauteurParMetre": 0.24,
@@ -80,7 +80,7 @@
     "champ": 30,
     "plongee": 44,
     "redressement": 30,
-    "largeurDeDepart": 30,
+    "largeurDeDepart": 24,
     "hauteurParMetre": 0.3,
     "socle": 0.52,
     "marques": 0.6,
@@ -104,11 +104,11 @@
     "ciel": {
       "couleur": "#6f7fa6",
       "sol": "#3a2c20",
-      "force": 1.5
+      "force": 2.0
     },
     "lune": {
       "couleur": "#c3cfee",
-      "force": 2.2
+      "force": 2.7
     },
     "torche": {
       "couleur": "#ff9a3c",
@@ -125,6 +125,89 @@
       80,
       165,
       255
-    ]
+    ],
+    "cache": {
+      "opacite": 0.62
+    },
+    "decors": {
+      "densite": 1,
+      "lanterne": {
+        "couleur": "#ffb648",
+        "halo": 1.5,
+        "flaque": 2.6,
+        "force": 0.42
+      },
+      "fumees": 8
+    },
+    "miseEnScene": {
+      "secousse": 0.14,
+      "grosPlan": 0.1,
+      "duree": 420,
+      "eclats": 14,
+      "fleche": 0.8
+    },
+    "particules": {
+      "nombre": 420,
+      "poussieres": 22
+    },
+    "saisons": {
+      "printemps": {
+        "sol": "#4f6230",
+        "part": 0.24,
+        "sapin": "#33472a",
+        "feuillu": "#5f7f36",
+        "herbe": "#6c8a3a",
+        "particules": "pollen"
+      },
+      "ete": {
+        "sol": "#6f6430",
+        "part": 0.18,
+        "sapin": "#2f4222",
+        "feuillu": "#4d6a2a",
+        "herbe": "#7a7a36",
+        "particules": "lucioles"
+      },
+      "automne": {
+        "sol": "#6e4524",
+        "part": 0.22,
+        "sapin": "#33381f",
+        "feuillu": "#b0601f",
+        "herbe": "#7a6030",
+        "particules": "feuilles"
+      },
+      "hiver": {
+        "sol": "#d3dae0",
+        "part": 0.55,
+        "sapin": "#2a3b32",
+        "feuillu": null,
+        "herbe": "#8f9a94",
+        "particules": "neige",
+        "neige": true
+      }
+    },
+    "meteo": {
+      "nuit": {
+        "lumiere": 0.6,
+        "brume": 0.75
+      },
+      "brouillard": {
+        "brume": 0.42,
+        "lumiere": 0.9
+      },
+      "pluie": {
+        "particules": "pluie",
+        "lumiere": 0.82
+      },
+      "boue": {
+        "sol": "#3a2a1a",
+        "part": 0.5
+      },
+      "sol-gele": {
+        "sol": "#b9c9d4",
+        "part": 0.5,
+        "glace": true,
+        "particules": "neige"
+      }
+    }
   }
 }

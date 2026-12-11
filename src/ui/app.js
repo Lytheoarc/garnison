@@ -1071,6 +1071,12 @@ function rafraichir() {
   afficherMonde(etat);
   if (ui.fiche) afficherFicheOuverte();
   afficherInfobulle();
+  // Le décor du combat suit la saison de la campagne et la règle spéciale de la mission
+  // (?saison= et ?meteo= dans l'adresse les forcent, pour voir un décor).
+  plateau.ambiance = {
+    saison: parametres.get('saison') ?? (etat.campagne ? saisonDe(donnees, etat.campagne.numero).id : null),
+    regle: parametres.get('meteo') ?? etat.mission?.regle?.id ?? null,
+  };
   plateau.dessiner(etat, vue);
 }
 
@@ -1309,12 +1315,22 @@ $('plateau').addEventListener('mouseleave', () => {
   afficherInfobulle();
 });
 
-$('plateau').addEventListener('contextmenu', (evenement) => {
-  evenement.preventDefault();
-  if (ui.clicAvale && performance.now() - ui.clicAvale < 250) return; // fin d'un glissement de la carte
+function annulerChoix() {
   if (ui.capacite) ui.capacite = null;
   else ui.selection = null;
   rafraichir();
+}
+
+$('plateau').addEventListener('contextmenu', (evenement) => {
+  evenement.preventDefault();
+  if (ui.clicAvale && performance.now() - ui.clicAvale < 250) return; // fin d'un glissement de la carte
+  // En 3D, le bouton droit sert aussi à glisser la carte : selon le système, ce menu arrive dès
+  // l'appui. On attend alors le relâchement pour savoir si c'était un simple clic.
+  if (plateau.trois && gesteDeCamera) {
+    gesteDeCamera.annule = true;
+    return;
+  }
+  annulerChoix();
 });
 
 // ---------- Boutons ----------
@@ -1477,6 +1493,7 @@ $('plateau').addEventListener('pointermove', (evenement) => {
 $('plateau').addEventListener('pointerup', () => {
   // Le clic qui termine un geste de caméra ne compte pas comme un ordre.
   if (gesteDeCamera && gesteDeCamera.bouge >= 6) ui.clicAvale = performance.now();
+  else if (gesteDeCamera?.annule) annulerChoix(); // un simple clic droit, sans glisser
   gesteDeCamera = null;
 });
 document.addEventListener('keydown', (e) => {

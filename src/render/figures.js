@@ -18,6 +18,8 @@ export const TOILE = { largeur: 160, hauteur: 200, piedsX: 80, piedsY: 186, unit
 
 // Côté de la lumière : 1 quand la figure regarde à droite, -1 en miroir (la lumière reste à gauche de l'écran).
 let SENS = 1;
+// La pose en cours de dessin : repos, attaque (penché en avant, l'arme lancée) ou blesse (rejeté en arrière).
+let POSE = 'repos';
 
 /** Un nombre entier stable tiré d'un texte. */
 export function hacherTexte(texte = '') {
@@ -324,13 +326,13 @@ const PENCHES = { droit: 0.03, campe: 0, penche: 0.2, voute: 0.3 };
 /** Les repères d'un humanoïde : hanches H, base du cou E, centre de la tête T. */
 function squelette(s) {
   const g = GABARITS[s.gabarit] ?? GABARITS.humain;
-  const a = PENCHES[s.posture] ?? 0.03;
+  const a = (PENCHES[s.posture] ?? 0.03) + (POSE === 'attaque' ? 0.2 : POSE === 'blesse' ? -0.26 : 0);
   const t = g.tete;
   const torse = g.h - g.jambes - 2 * t - 1;
   const H = [0, -g.jambes];
   const E = [H[0] + Math.sin(a) * torse, H[1] - Math.cos(a) * torse];
   const T = [E[0] + Math.sin(a * 1.5) * (t + 2) + 1.5, E[1] - Math.cos(a * 1.5) * (t + 1)];
-  return { g, a, t, torse, H, E, T, ep: g.epaules, k: Math.max(0.6, torse / 34), ecart: s.posture === 'campe' ? 13 : s.posture === 'penche' ? 11 : 8 };
+  return { g, a, t, torse, H, E, T, ep: g.epaules, k: Math.max(0.6, torse / 34), ecart: (s.posture === 'campe' ? 13 : s.posture === 'penche' ? 11 : 8) + (POSE === 'attaque' ? 6 : 0) };
 }
 
 function humanoide(ctx, s, c, equipement) {
@@ -609,15 +611,31 @@ function humanoide(ctx, s, c, equipement) {
   }
 
   // 8. Le bras de devant et l'arme tenue.
-  const mainAv = { melee: [epAv[0] + 13 * k, epAv[1] + 9 * k], hampe: [epAv[0] + 11 * k, epAv[1] + 11 * k], arc: [epAv[0] + 15 * k, epAv[1] + 7 * k], tir: [epAv[0] + 13 * k, epAv[1] + 9 * k], rien: [epAv[0] + 4, epAv[1] + 25 * k] }[tenue];
+  let mainAv = { melee: [epAv[0] + 13 * k, epAv[1] + 9 * k], hampe: [epAv[0] + 11 * k, epAv[1] + 11 * k], arc: [epAv[0] + 15 * k, epAv[1] + 7 * k], tir: [epAv[0] + 13 * k, epAv[1] + 9 * k], rien: [epAv[0] + 4, epAv[1] + 25 * k] }[tenue];
+  let angle = { melee: principale === 'arme-lourde' ? 0.28 : 0.5, hampe: 0.05, arc: 0.08, tir: -0.06, rien: 0 }[tenue];
+  let coude = [epAv[0] + 2 * k, epAv[1] + 13 * k];
+  let sol = -mainAv[1];
+  if (POSE === 'attaque' && tenue !== 'arc' && tenue !== 'tir') {
+    // Le bras se tend vers l'avant, l'arme s'abat ou pique.
+    mainAv = tenue === 'hampe' ? [epAv[0] + 17 * k, epAv[1] + 3 * k] : tenue === 'rien' ? [epAv[0] + 19 * k, epAv[1] + 1 * k] : [epAv[0] + 20 * k, epAv[1] - 2 * k];
+    angle = tenue === 'hampe' ? 1.2 : principale === 'arme-lourde' ? 1.15 : 1.35;
+    coude = [epAv[0] + 10 * k, epAv[1] + 5 * k];
+    sol = 30;
+  } else if (POSE === 'blesse') {
+    // Le bras retombe, l'arme pend.
+    mainAv = [epAv[0] + 8 * k, epAv[1] + 19 * k];
+    coude = [epAv[0] + 6 * k, epAv[1] + 10 * k];
+    angle += tenue === 'hampe' ? 0.3 : 0.7;
+    sol = 30;
+  }
   if (principale) {
     ctx.save();
     ctx.translate(mainAv[0], mainAv[1]);
-    ctx.rotate({ melee: principale === 'arme-lourde' ? 0.28 : 0.5, hampe: 0.05, arc: 0.08, tir: -0.06 }[tenue]);
-    arme(ctx, principale, c, -mainAv[1]);
+    ctx.rotate(angle);
+    arme(ctx, principale, c, sol);
     ctx.restore();
   }
-  membre(ctx, [epAv, [epAv[0] + 2 * k, epAv[1] + 13 * k], mainAv], lm, manche);
+  membre(ctx, [epAv, coude, mainAv], lm, manche);
   forme(ctx, ell(ctx, mainAv[0], mainAv[1], 3.6, 3.6), c.peau, { ombre: 0, trait: 1.8 });
   if (extras.has('epaulieres') || lourde) {
     forme(ctx, ell(ctx, epAv[0] - 1, epAv[1] - 1, 7.5 * Math.sqrt(ep / 30), 5.4, 0.2), c.metal, { decal: 2.4 });
@@ -963,8 +981,9 @@ function peindre(ctx, skin, c, equipement) {
 /**
  * Peint un personnage sur une toile de TOILE.largeur × TOILE.hauteur unités (multipliées par
  * `echelle`). sens : 1 s'il regarde à droite, -1 à gauche. couche : étendu au sol (à terre, sonné).
+ * pose : « repos », « attaque » ou « blesse ».
  */
-export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = false } = {}) {
+export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = false, pose = 'repos' } = {}) {
   const skin = skinDe(skins, u);
   const c = paletteDe(skins, skin, variationDe(skins, u));
   ctx.save();
@@ -978,9 +997,16 @@ export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = f
   }
   const taille = skin.taille ?? 1;
   ctx.scale(taille, taille);
+  POSE = couche ? 'repos' : pose;
+  if (skin.genre !== 'humanoide' && POSE !== 'repos') {
+    // Une bête bondit (le corps levé vers l'avant) ou se cabre sous le coup.
+    ctx.translate(POSE === 'attaque' ? 7 : -5, POSE === 'attaque' ? -3 : 0);
+    ctx.rotate(POSE === 'attaque' ? -0.16 : 0.13);
+  }
   peindre(ctx, skin, c, u.equipement ?? []);
   ctx.restore();
   SENS = 1;
+  POSE = 'repos';
 }
 
 /** Peint le portrait d'un personnage (sa tête et ses épaules) dans un carré de `cote` pixels. */
