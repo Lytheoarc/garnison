@@ -185,6 +185,8 @@ const salonSauve = codeDeLAdresse ? null : lireSalonSauve();
 let session = new SessionLocale(salonSauve ? etatInitial : aMoiSeul(etatInitial), donnees);
 const enLigne = () => session.role === 'hote' || session.role === 'client';
 const plateau = new Plateau($('plateau'), donnees.apparence, donnees.skins);
+// Les coups, tirs et chutes sonnent au rythme de leur animation.
+plateau.surSon = (nom) => sons.jouer(nom);
 // Vue du combat (étape 12) : la scène 3D par défaut, la vue de dessus reste à un clic ; le choix est
 // gardé. ?vue=dessus ou ?vue=3d force une vue (essais). Tant que three.js n'est pas chargé, ou s'il
 // ne peut pas l'être, la vue 3D se dessine en 2D de biais.

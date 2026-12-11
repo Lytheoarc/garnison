@@ -94,11 +94,42 @@ export class Sons {
     } catch {
       this.coupe = false;
     }
+    // Jeu caché (autre onglet, fenêtre réduite) ou laissé de côté (la fenêtre a perdu le focus, ce
+    // que fait aussi un panneau fermé qui se croit visible) : le son se suspend, et reprend au retour.
+    this.horsFocus = false;
+    globalThis.document?.addEventListener?.('visibilitychange', () => this.selonVisibilite());
+    globalThis.addEventListener?.('blur', () => {
+      this.horsFocus = true;
+      this.selonVisibilite();
+    });
+    globalThis.addEventListener?.('focus', () => {
+      this.horsFocus = false;
+      this.selonVisibilite();
+    });
+  }
+
+  /** Vrai si le joueur ne regarde pas le jeu : page cachée, ou fenêtre sans focus (réglable : sourdineHorsFocus). */
+  ailleurs() {
+    if (globalThis.document?.hidden) return true;
+    return this.reglages.sourdineHorsFocus !== false && this.horsFocus;
+  }
+
+  /** Suspend tout le son quand le joueur ne regarde pas le jeu ; le reprend à son retour, si le son n'est pas coupé. */
+  selonVisibilite() {
+    const ctx = this.contexte;
+    if (!ctx) return;
+    if (this.ailleurs()) {
+      if (ctx.state === 'running') ctx.suspend()?.catch?.(() => {});
+    } else if (!this.coupe && ctx.state === 'suspended') {
+      ctx.resume()?.then?.(() => this.accorder(), () => {});
+    }
   }
 
   /** À appeler sur un geste du joueur : le navigateur ouvre alors le son, et l'ambiance voulue démarre. */
   debloquer() {
-    if (this.coupe) return;
+    // Un vrai geste dans la page lui donne le focus ; un clic simulé dans une fenêtre laissée de côté, non.
+    this.horsFocus = globalThis.document?.hasFocus ? !globalThis.document.hasFocus() : false;
+    if (this.coupe || this.ailleurs()) return;
     if (!this.contexte) {
       const Contexte = globalThis.AudioContext ?? globalThis.webkitAudioContext;
       if (!Contexte) return;

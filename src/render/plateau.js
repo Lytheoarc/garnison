@@ -140,6 +140,9 @@ export function etiquettes(etat) {
   return resultat;
 }
 
+/** Le son d'un coup selon ce qu'il fait (voir data/sons.json). */
+const SON_DU_COUP = { sang: 'coup-chair', etincelles: 'coup-metal', poussiere: 'coup-sourd', rate: 'coup-rate', feu: 'explosion' };
+
 export class Plateau {
   /** apparence : les réglages de data/apparence.json ; sans eux, seule la vue de dessus existe. */
   constructor(canvas, apparence = null, skins = null) {
@@ -378,7 +381,7 @@ export class Plateau {
           break;
         }
         case 'explosion': {
-          this.animations.push({ type: 'impact', q: e.q, r: e.r, debut: maintenant + t, duree: 500, genre: 'feu', fort: true });
+          this.animations.push({ type: 'impact', q: e.q, r: e.r, debut: maintenant + t, duree: 500, genre: 'feu', fort: true, son: 'explosion' });
           t += 500;
           break;
         }
@@ -388,8 +391,11 @@ export class Plateau {
         case 'tir': {
           const de = position(e.id);
           const vers = position(e.cible);
-          if (de && vers) this.animations.push({ type: 'projectile', de, vers, debut: maintenant + t, duree: 280, couleur: COULEURS.cibleTir });
-          if (de && vers && e.toucher?.ok) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t + 260, duree: 300, genre: e.sauvegarde?.ok ? 'etincelles' : e.blesser?.ok === false ? 'poussiere' : 'sang' });
+          if (de && vers) this.animations.push({ type: 'projectile', de, vers, debut: maintenant + t, duree: 280, couleur: COULEURS.cibleTir, son: 'tir' });
+          if (de && vers && e.toucher?.ok) {
+            const genre = e.sauvegarde?.ok ? 'etincelles' : e.blesser?.ok === false ? 'poussiere' : 'sang';
+            this.animations.push({ type: 'impact', ...vers, debut: maintenant + t + 260, duree: 300, genre, son: SON_DU_COUP[genre] });
+          }
           t += 300;
           if (!e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
           else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
@@ -401,7 +407,7 @@ export class Plateau {
           const vers = position(e.cible);
           const rate = e.toucher && !e.toucher.ok;
           const genre = rate ? 'rate' : e.parade?.ok || e.sauvegarde?.ok ? 'etincelles' : e.blesser && !e.blesser.ok ? 'poussiere' : 'sang';
-          if (vers) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t, duree: 320, genre, fort: genre === 'sang' });
+          if (vers) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t, duree: 320, genre, fort: genre === 'sang', son: SON_DU_COUP[genre] });
           if (vers && e.id) this.animations.push({ type: 'elan', id: e.id, vers, debut: maintenant + t - 120, duree: 360 });
           if (e.toucher && !e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
           else if (e.parade?.ok) texte(e.cible, 'Paré', COULEURS.cibleTir);
@@ -423,7 +429,7 @@ export class Plateau {
           if (p && t > 0) this.animations.push({ type: 'fantome', id: e.id, ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
           if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
           // En 3D, il s'effondre puis s'efface.
-          if (p) this.animations.push({ type: 'tombe', id: e.id, ...p, debut: maintenant + t, duree: 800 });
+          if (p) this.animations.push({ type: 'tombe', id: e.id, ...p, debut: maintenant + t, duree: 800, son: 'chute' });
           texte(e.id, 'Hors de combat', COULEURS.rouge);
           t += 350;
           break;
@@ -653,6 +659,11 @@ export class Plateau {
     const tirs = [];
     for (const a of this.animations) {
       if (maintenant < a.debut) continue;
+      // Chaque coup sonne une fois, à l'instant où on le voit.
+      if (a.son && !a.sonne) {
+        a.sonne = true;
+        this.surSon?.(a.son);
+      }
       const k = (maintenant - a.debut) / a.duree;
       if (a.type === 'projectile' && trois) {
         // La flèche vole dans la scène, de poitrine à poitrine.

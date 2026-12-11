@@ -102,7 +102,10 @@ test('nations, Relais des éclaireurs, Ambassade et Murailles (point 11)', () =>
 test('sons : chaque événement mène à un son décrit, chacun une fois, au plus « max » par mise à jour (point 13)', () => {
   const r = donnees.sons;
   for (const [type, nom] of Object.entries(r.evenements)) assert.ok(r.sons[nom], `${type} : son inconnu « ${nom} »`);
-  const evenements = [{ type: 'coup' }, { type: 'coup' }, { type: 'phase', phase: 'recuperation', camp: 'ennemis' }, { type: 'pret', pret: false }, { type: 'tir' }, { type: 'hors-de-combat' }, { type: 'fin', issue: { victoire: true } }];
-  assert.deepEqual(sonsDesEvenements(r, evenements), ['coup', 'tour-ennemis', 'tir', 'hors-de-combat'].slice(0, r.max));
+  const evenements = [{ type: 'renfort' }, { type: 'renfort' }, { type: 'phase', phase: 'recuperation', camp: 'ennemis' }, { type: 'pret', pret: false }, { type: 'achat' }, { type: 'chantier' }, { type: 'fin', issue: { victoire: true } }];
+  assert.deepEqual(sonsDesEvenements(r, evenements), ['renfort', 'tour-ennemis', 'pieces', 'chantier'].slice(0, r.max));
+  // Les coups sonnent avec leur animation (plateau.js), pas à l'arrivée de l'événement : leurs sons doivent exister.
+  assert.equal(sonsDesEvenements(r, [{ type: 'coup' }, { type: 'tir' }]).length, 0);
+  for (const nom of ['tir', 'coup-chair', 'coup-metal', 'coup-sourd', 'coup-rate', 'explosion', 'chute']) assert.ok(r.sons[nom], `son « ${nom} » manquant`);
   assert.deepEqual(sonsDesEvenements(r, [{ type: 'deplacement' }, { type: 'fin', issue: { victoire: false } }]), ['defaite']);
 });

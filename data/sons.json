@@ -1,6 +1,7 @@
 {
-  "_aide": "Sons du jeu (après la V1, 10 et 11 décembre) : bruitages, ambiances et musique synthétisés par le navigateur, sans fichier son. « volumes » : de 0 à 1, un par famille (bruitages, ambiance, musique) ; le bouton du bandeau coupe tout. « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour ; « fondu » : secondes pour passer d'une ambiance à l'autre. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « attaque » (secondes de montée, 0,01 par défaut), « filtre » (en Hz) avec « passe » (bas par défaut, bande ou haut) et « q » (étroitesse du filtre), « vibrato » (« f » : tremblements par seconde, « ecart » : en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js).",
+  "_aide": "Sons du jeu (après la V1, 10 et 11 décembre) : bruitages, ambiances et musique synthétisés par le navigateur, sans fichier son. « volumes » : de 0 à 1, un par famille (bruitages, ambiance, musique) ; le bouton du bandeau coupe tout. « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour ; « fondu » : secondes pour passer d'une ambiance à l'autre. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « attaque » (secondes de montée, 0,01 par défaut), « filtre » (en Hz) avec « passe » (bas par défaut, bande ou haut) et « q » (étroitesse du filtre), « vibrato » (« f » : tremblements par seconde, « ecart » : en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js). Les coups, les tirs, les explosions et les chutes n'y sont pas : ils sonnent à l'instant où l'animation les montre (plateau.js), chacun le sien : « tir » au départ de la flèche, « coup-chair » quand un coup blesse, « coup-metal » quand il est paré ou arrêté par l'armure, « coup-sourd » quand il ne blesse pas, « coup-rate » quand il manque, « explosion », et « chute » quand un combattant tombe hors de combat. Le son se tait quand le jeu est caché (autre onglet, fenêtre réduite) et, si « sourdineHorsFocus » vaut true, dès que la fenêtre du jeu perd le focus ; il reprend au retour.",
   "volumes": { "bruitages": 0.35, "ambiance": 0.4, "musique": 0.4 },
+  "sourdineHorsFocus": true,
   "fondu": 3,
   "ecart": 0.09,
   "max": 4,
@@ -15,6 +16,33 @@
     ],
     "hors-de-combat": [
       { "type": "sawtooth", "f": [220, 55], "duree": 0.35, "gain": 0.3, "filtre": 800 }
+    ],
+    "coup-chair": [
+      { "type": "bruit", "duree": 0.09, "gain": 0.55, "filtre": 700 },
+      { "type": "sine", "f": [150, 55], "duree": 0.16, "gain": 0.45 },
+      { "type": "bruit", "debut": 0.02, "duree": 0.06, "gain": 0.25, "filtre": 1800, "passe": "bande", "q": 2 }
+    ],
+    "coup-metal": [
+      { "type": "triangle", "f": [1250, 1180], "duree": 0.35, "gain": 0.16, "attaque": 0.003 },
+      { "type": "square", "f": [1870, 1800], "duree": 0.18, "gain": 0.06, "attaque": 0.003, "filtre": 4000 },
+      { "type": "bruit", "duree": 0.05, "gain": 0.4, "filtre": 5000, "passe": "haut" }
+    ],
+    "coup-sourd": [
+      { "type": "bruit", "duree": 0.06, "gain": 0.35, "filtre": 500 },
+      { "type": "sine", "f": [110, 70], "duree": 0.1, "gain": 0.25 }
+    ],
+    "coup-rate": [
+      { "type": "bruit", "duree": 0.2, "gain": 0.22, "attaque": 0.08, "filtre": 900, "passe": "bande", "q": 0.7 }
+    ],
+    "explosion": [
+      { "type": "bruit", "duree": 0.7, "gain": 0.7, "attaque": 0.005, "filtre": 650 },
+      { "type": "sine", "f": [90, 28], "duree": 0.6, "gain": 0.55 },
+      { "type": "bruit", "debut": 0.05, "duree": 0.4, "gain": 0.2, "filtre": 2500, "passe": "bande", "q": 1 }
+    ],
+    "chute": [
+      { "type": "bruit", "duree": 0.14, "gain": 0.4, "filtre": 450 },
+      { "type": "sine", "f": [95, 42], "duree": 0.22, "gain": 0.4 },
+      { "type": "bruit", "debut": 0.16, "duree": 0.08, "gain": 0.2, "filtre": 380 }
     ],
     "tour-joueurs": [
       { "type": "sine", "f": [523, 523], "duree": 0.12, "gain": 0.3 },
@@ -101,10 +129,6 @@
     ]
   },
   "evenements": {
-    "coup": "coup",
-    "riposte": "coup",
-    "tir": "tir",
-    "hors-de-combat": "hors-de-combat",
     "signal": "signal",
     "renfort": "renfort",
     "garnison": "renfort",
