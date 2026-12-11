@@ -7,6 +7,7 @@ import * as carte from './carte.js';
 import * as Q from './requetes.js';
 import * as K from './capacites.js';
 import { effet, aEffet } from './effets.js';
+import { atout } from './atouts.js';
 
 /** Distance à laquelle un adversaire peut charger : 2 × MV. */
 const menace = (etat, e) => Q.porteeDeCharge(etat, e);
@@ -29,8 +30,8 @@ function estProie(etat, cible) {
   return cible.etat !== 'debout' || Q.ennemisAuContact(etat, cible).length > 0;
 }
 
-/** Provocation (Boniment) : un ennemi provoqué ne vise que le provocateur quand il le peut. */
-const provocateur = (u) => effet(u, 'provocation')?.par ?? null;
+/** Provocation (Boniment), ou rancune d'un ennemi juré : il ne vise que celui-là quand il le peut. */
+const provocateur = (u) => effet(u, 'provocation')?.par ?? (atout(u, 'rancune') || null);
 
 function deciderCharge(etat, u, style) {
   const options = Q.ciblesCharge(etat, u);

@@ -851,9 +851,10 @@ function attaqueDe(x, u, cibleVisee, arme, options = {}) {
     e.toucher = { auto: true, ok: true };
     if (esquiver(x, cible)) return e;
   } else {
-    // Fine lame : il relance ses coups ratés à l'épée au round où il charge ; Rancune : contre la faction haïe.
+    // Fine lame : il relance ses coups ratés à l'épée au round où il charge ; Rancune : contre la
+    // faction haïe, ou le personnage qu'un ennemi juré est venu chercher.
     const fineLame = aAtout(u, 'fine-lame') && arme.id === 'epee' && u.tour.charge && u.tour.engage;
-    const haine = aAtout(u, 'haine') && cible.metier === u.atouts.haine;
+    const haine = (aAtout(u, 'haine') && cible.metier === u.atouts.haine) || (aAtout(u, 'rancune') && cible.id === u.atouts.rancune);
     e.toucher = jetPourToucher(x, u, fuiteHabile && gratuit ? fuiteHabile : d.toucher, { relanceRate: fineLame || haine });
     if (!e.toucher.ok || esquiver(x, cible)) return e;
     const de = e.toucher.relance ?? e.toucher.de;
@@ -954,6 +955,8 @@ function infliger(x, u, blessures, { melee = false, assommant = false, bonusBles
     horsDeCombat(x, u, 'frappé à terre');
     return;
   }
+  // Un chef retient qui l'a blessé : la rancune des ennemis jurés.
+  if (u.rang === 'chef' && x.auteur) u.blessePar = x.auteur;
   const avant = u.pv;
   u.pv = Math.max(0, u.pv - blessures);
   const jets = avant > 0 ? Math.max(0, blessures - avant + 1) : blessures;

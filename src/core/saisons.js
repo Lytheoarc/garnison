@@ -26,6 +26,7 @@ export function chronique(c) {
   c.chronique ??= { faits: [], suitesVues: [] };
   c.chronique.saisons ??= [];
   c.chronique.bandes ??= {};
+  c.chronique.chapitres ??= [];
   return c.chronique;
 }
 

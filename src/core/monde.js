@@ -16,6 +16,7 @@ import { partants } from './campagne.js';
 import { catalogue, affecter, liberer, sommeCode } from './ville.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
+import { rivalPourOffre } from './rivaux.js';
 
 
 function ouvrir(etat, d) {
@@ -74,7 +75,7 @@ const typesDe = (d) => Object.keys(d.monde.types).filter((k) => !k.startsWith('_
 
 /**
  * Une mission tirée pour un lieu et un type : de quoi créer son combat (voir mission.creerMission).
- * `options` (missions des événements) : budget (multiplicateur), bande, nom, expireDans, siExpire.
+ * `options` (missions des événements) : budget (multiplicateur), bande, nom, expireDans, siExpire, rival.
  * La menace monte un peu à chaque saison écoulée.
  */
 function missionGeneree(t, d, c, lieu, typeId, options = {}) {
@@ -105,13 +106,17 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   const objectifSecondaire = objectifs.length && t.entre(1, 100) <= os.chance ? t.choisir(objectifs) : null;
   // Les chemins piégés d'une nation hostile rendent ses lieux plus dangereux.
   const budget = diff.budgetDeBase * diff.facteurParAnneau[a - 1] * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons) * menaceDuLieu(d, c, lieu.id);
+  // Un ennemi juré de cette faction peut mener la bande ; laisser passer sa mission le fait monter en grade.
+  const bande = options.bande ?? type.bande;
+  const rival = options.rival ?? (options.speciale ? null : rivalPourOffre(t, d, c, bande)?.id ?? null);
+  const siExpire = [...(options.siExpire ?? []), ...(rival ? [{ rivalMonte: rival }] : [])];
   return {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
     nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
-    difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: options.siExpire ?? null, pieux: Boolean(options.pieux),
+    difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: siExpire.length ? siExpire : null, pieux: Boolean(options.pieux),
     regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
-    ennemis: { bande: options.bande ?? type.bande, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
+    ennemis: { bande, rival, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { ...gen, deploiement: type.but?.type === 'tenir' ? 'defense' : gen.deploiement ?? 'face' },
     but: type.but ? { ...type.but, texte: type.objectif } : null,
     recompense: { ecus: diff.ecusParAnneau[a - 1] * (type.ecus ?? 1), butinParEnnemi: 'D6', ressources },

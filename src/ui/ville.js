@@ -9,6 +9,7 @@ import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, 
 import { couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
 import { effetsDesNations } from '../core/nations.js';
+import { portrait } from '../core/rivaux.js';
 import { htmlObjet } from './objets.js';
 import { action, echapper, info, infos, ICONE } from './forme.js';
 import { dessinVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-dessin.js';
@@ -251,7 +252,15 @@ function panneauCimetiere(etat, donnees) {
   return `<section><h3>Cimetière</h3>${tombes ? `<ul class="tombes">${tombes}</ul>` : '<p class="discret">Personne n\'y repose encore.</p>'}</section>`;
 }
 
-/** La chronique : relations avec les nations voisines, puis chaque saison, la plus récente en tête. */
+/** Les ennemis jurés encore en vie, puis les chapitres écrits à leur défaite. */
+function ennemisJures(donnees, c) {
+  const histoire = (faits) => `<ul>${faits.map((f) => `<li>${echapper(f)}</li>`).join('')}</ul>`;
+  const actifs = (c.rivaux?.actifs ?? []).map((r) => `<li>${ICONE.rival} ${echapper(portrait(donnees, c, r))}${histoire(r.faits)}</li>`).join('');
+  const chapitres = [...(c.chronique?.chapitres ?? [])].reverse().map((k) => `<li>${ICONE.chapitre} <strong>${echapper(k.titre)}</strong> : ${echapper(k.texte)}${histoire(k.faits)}</li>`).join('');
+  return `${actifs ? `<h4>Ennemis jurés</h4><ul class="chronique">${actifs}</ul>` : ''}${chapitres ? `<h4>Chapitres</h4><ul class="chronique">${chapitres}</ul>` : ''}`;
+}
+
+/** La chronique : relations avec les nations voisines, ennemis jurés, puis chaque saison, la plus récente en tête. */
 function panneauChronique(etat, donnees) {
   const c = etat.campagne;
   const relations = donnees.monde.nations.map((n) => {
@@ -263,6 +272,7 @@ function panneauChronique(etat, donnees) {
   const saisons = [...(c.chronique?.saisons ?? [])].reverse().map((k) => `<li><strong>${echapper(k.titre)}</strong><ul>${k.lignes.map((l) => `<li>${echapper(l)}</li>`).join('')}</ul></li>`).join('');
   return `<section><h3>Chronique</h3><p class="discret">Relations (de -3, guerre, à +3, alliance ; amie à +${donnees.monde.relations.amie}, hostile à ${donnees.monde.relations.hostile}) : ${relations}</p>
     ${effets ? `<ul class="effets-nations">${effets}</ul>` : ''}
+    ${ennemisJures(donnees, c)}
     ${saisons ? `<ul class="chronique">${saisons}</ul>` : '<p class="discret">Rien d\'écrit pour l\'instant.</p>'}</section>`;
 }
 

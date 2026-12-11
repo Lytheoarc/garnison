@@ -617,6 +617,7 @@ ul.chronique ul { padding-left: 1rem; margin: 0.2rem 0 0; }
 .ligne-titre { margin: 0 0 0.15rem; }
 .gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0.3rem 0 0; }
 .offre-mission .but { margin: 0 0 0.2rem; font-style: italic; }
+.special.rival { border-left-color: #c8452f; }
 .special { margin: 0.25rem 0; padding: 0.2rem 0.45rem; border-left: 2px solid var(--accent); background: #ffffff08; }
 .groupe-champion { border-left: 3px solid var(--joueur-couleur, var(--bord)); padding: 0.3rem 0 0.3rem 0.7rem; margin: 0 0 0.7rem; }
 ul.cartes-perso { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; }

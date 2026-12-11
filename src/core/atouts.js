@@ -41,6 +41,13 @@ function ajouter(cible, texte, valeurPar = null) {
   }
 }
 
+/** Atouts et modificateurs de profil de textes de codes, hors de toute table (ennemis jurés). */
+export function atoutsDesCodes(...textes) {
+  const r = { atouts: {}, profil: {} };
+  for (const texte of textes) ajouter(r, texte);
+  return r;
+}
+
 /**
  * Atouts et modificateurs de profil d'un personnage de campagne : { atouts, profil }.
  * La Rancune garde la faction haïe ; les séquelles « une-main », « peur »… sont des drapeaux.

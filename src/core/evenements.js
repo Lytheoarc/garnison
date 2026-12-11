@@ -7,6 +7,7 @@
 import { saisonDe, bandeRecurrente } from './saisons.js';
 import { batimentsEnBois, endommager, aCode, sommeCode, NOMS_RESSOURCES } from './ville.js';
 import { offreSpeciale } from './monde.js';
+import { rivauxDisponibles, monterEnGrade, nomComplet, deRival, titreDe } from './rivaux.js';
 
 
 /** Tirage pondéré (poids décimaux permis). */
@@ -23,7 +24,7 @@ function pondere(t, liste, poids) {
 const enEtat = (c, id) => (c.ville?.batiments?.[id] ?? 0) > 0 && !c.ville?.endommages?.[id];
 const nationsAmies = (d, c) => d.monde.nations.filter((n) => (c.relations?.[n.id] ?? 0) >= 1);
 
-/** Une condition d'événement ou d'effet : bâtiment en état ou absent, nation amie, bande récurrente. */
+/** Une condition d'événement ou d'effet : bâtiment en état ou absent, nation amie, bande récurrente, ennemi juré. */
 export function remplie(d, c, exige, saison = null) {
   if (!exige) return true;
   if (exige.batiment && !enEtat(c, exige.batiment)) return false;
@@ -33,6 +34,7 @@ export function remplie(d, c, exige, saison = null) {
   // Une nation à -2 ou moins attaque la ville (data/monde.json, relations.hostile).
   if (exige.relationHostile && (c.relations?.[exige.relationHostile] ?? 0) > d.monde.relations.hostile) return false;
   if (exige.bandeRecurrente && (bandeRecurrente(d, c, saison ?? saisonDe(d, c.numero))?.fois ?? 0) < exige.bandeRecurrente) return false;
+  if (exige.rival && !rivauxDisponibles(c, exige.rival).length) return false;
   return true;
 }
 
@@ -44,9 +46,9 @@ function payable(c, requiert) {
   return true;
 }
 
-/** Remplace {batiment}, {nation}, {bande}, {ville} et leurs identifiants dans les textes et les effets. */
+/** Remplace {batiment}, {nation}, {bande}, {rival}, {ville} et leurs identifiants dans les textes et les effets. */
 function lier(objet, valeurs) {
-  return JSON.parse(JSON.stringify(objet).replace(/\{(batimentId|batiment|nationId|nation|bandeId|bande|ville)\}/g, (m, k) => (valeurs[k] != null ? JSON.stringify(String(valeurs[k])).slice(1, -1) : m)));
+  return JSON.parse(JSON.stringify(objet).replace(/\{(batimentId|batiment|nationId|nation|bandeId|bande|rivalId|rivalTitre|rivalRepaire|deRival|rival|ville)\}/g, (m, k) => (valeurs[k] != null ? JSON.stringify(String(valeurs[k])).slice(1, -1) : m)));
 }
 
 /** L'événement tiré, prêt à présenter : noms liés, choix trop chers retirés. */
@@ -64,6 +66,10 @@ function instancier(t, d, c, ev, saison, grand = false) {
   if (ev.exige?.bandeRecurrente) {
     const b = bandeRecurrente(d, c, saison);
     Object.assign(valeurs, { bandeId: b.id, bande: d.bandes[b.id]?.nom ?? b.id });
+  }
+  if (ev.exige?.rival) {
+    const r = t.choisir(rivauxDisponibles(c, ev.exige.rival));
+    Object.assign(valeurs, { rivalId: r.id, rival: nomComplet(r), deRival: deRival(r), rivalTitre: titreDe(d, r), rivalRepaire: d.rivaux.familles[r.faction].repaire, bandeId: r.bande });
   }
   const lie = lier(ev, valeurs);
   return {
@@ -202,4 +208,5 @@ export function effetDeVille(x, e, ctx) {
     }
   }
   if (e.milice) milice(x, e, notes);
+  if (e.rivalMonte) notes.push(monterEnGrade(d, c, e.rivalMonte) ?? 'un ennemi juré court toujours');
 }

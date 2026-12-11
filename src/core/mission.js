@@ -12,6 +12,7 @@ import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
 import { saisonDe } from './saisons.js';
 import { joueursDesPersonnages } from './sieges.js';
+import { rivalDe, ligneDuRival, portrait } from './rivaux.js';
 
 /** « deux-mains ; tirs:2:9 » → { 'deux-mains': [], tirs: ['2', '9'] }. */
 function lireCodes(texte) {
@@ -68,14 +69,15 @@ const sansAccent = (texte) => String(texte ?? '').normalize('NFD').replace(/[\u0
  * Compose une bande ennemie (data/bandes.json) : le chef, les minimums de chaque type, puis des
  * figurines tirées selon leur poids, tant que le budget, le maximum de chaque type et la taille
  * de la bande le permettent. Rend les lignes d'ennemis (avec leur rang) et la menace dépensée.
+ * `meneur` : la ligne d'un ennemi juré, qui prend la place du chef.
  */
-export function composerBande(t, donnees, bande, budget) {
+export function composerBande(t, donnees, bande, budget, meneur = null) {
   const ligne = (id) => {
     const e = donnees.ennemis.find((x) => x.id === id);
     if (!e) throw new Error(`ennemi inconnu : ${id}`);
     return e;
   };
-  const liste = [{ ligne: ligne(bande.chef), rang: 'chef', ordre: -1 }];
+  const liste = [{ ligne: meneur ?? ligne(bande.chef), rang: 'chef', ordre: -1 }];
   let depense = liste[0].ligne.menace;
   const compte = {};
   const ajouter = (type) => {
@@ -270,7 +272,8 @@ export function creerMission(donnees, options = {}) {
   if (!bande) throw new Error(`bande inconnue : ${m.ennemis.bande}`);
   const budget = budgetDeMenace(m, { champions, suivants: groupe.length - champions });
   // Un duel : le meneur de la bande, seul.
-  const { ennemis, depense } = m.duel ? duelliste(donnees, bande) : composerBande(t, donnees, bande, budget);
+  const rival = m.petit ? null : rivalDe(campagne, m.ennemis.rival);
+  const { ennemis, depense } = m.duel ? duelliste(donnees, bande) : composerBande(t, donnees, bande, budget, rival && ligneDuRival(donnees, rival));
 
   // Déploiement : face à face, ou en défense le groupe au centre et l'ennemi par deux bords.
   const placesJoueurs = bandes.ennemis2
@@ -293,9 +296,9 @@ export function creerMission(donnees, options = {}) {
     numeros[e.id] = (numeros[e.id] ?? 0) + 1;
     const nomEnnemi = compte(e.id) > 1 ? `${e.nom} ${numeros[e.id]}` : e.nom;
     combattants.push(combattantDe({
-      nom: nomEnnemi, surnom: '', archetype: e.id, metier: e.faction,
+      nom: nomEnnemi, surnom: e.surnom ?? '', archetype: e.id, metier: e.faction,
       profil: profilDe(e), bonus: null, equipement: lireListe(e.equipement),
-    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, ...placesEnnemis[i] }));
+    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, ...(e.rival ? { rival: e.rival, atouts: e.atouts } : {}), ...placesEnnemis[i] }));
   });
 
   // Règle spéciale de la mission : la boue ou le gel ralentissent tous les combattants.
@@ -362,6 +365,8 @@ export function creerMission(donnees, options = {}) {
       petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null,
       bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
       regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
+      // L'ennemi juré qui mène la bande, en une phrase.
+      rival: rival ? portrait(donnees, campagne, rival) : null,
       // Palissade niveau 2 en défense de la ville : les assaillants qui chargent perdent leur bonus.
       pieux: Boolean(m.pieux),
     },

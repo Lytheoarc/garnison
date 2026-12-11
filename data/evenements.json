@@ -822,6 +822,84 @@
         }
       ],
       "negatif": true
+    },
+    {
+      "id": "message-du-rival",
+      "nom": "Un message {deRival}",
+      "saison": "toutes",
+      "exige": {
+        "rival": "Brigands"
+      },
+      "texte": "Un corbeau mort est cloué à la porte de {ville}, un billet au bec : {rival} promet de finir ce qu'il a commencé.",
+      "choix": [
+        {
+          "libelle": "Lire le billet devant tous : la colère unit le groupe (+1 SF à la prochaine mission)",
+          "effets": [
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "Offrir une récompense : 150 ressources, et une mission contre lui apparaît",
+          "requiert": {
+            "total": 150
+          },
+          "effets": [
+            {
+              "payer": 150
+            },
+            {
+              "offre": {
+                "type": "{rivalRepaire}",
+                "lieu": "proche",
+                "expireDans": 2,
+                "bande": "{bandeId}",
+                "rival": "{rivalId}",
+                "nom": "Sur la piste {deRival}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "traces-du-rival",
+      "nom": "Les traces {deRival}",
+      "saison": "toutes",
+      "exige": {
+        "rival": "Bêtes sauvages"
+      },
+      "negatif": true,
+      "texte": "Trois bêtes égorgées au matin, et les traces d'une patte que tout le monde reconnaît : {rival} est revenu.",
+      "effets": [
+        {
+          "ressource": {
+            "V": -100
+          }
+        },
+        {
+          "offre": {
+            "type": "{rivalRepaire}",
+            "lieu": "proche",
+            "expireDans": 2,
+            "bande": "{bandeId}",
+            "rival": "{rivalId}",
+            "nom": "Sur la piste {deRival}",
+            "siExpire": [
+              {
+                "ressource": {
+                  "V": -200
+                }
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "retour": [
@@ -1080,8 +1158,97 @@
           ]
         }
       ]
+    },
+    {
+      "id": "siege-du-rival",
+      "nom": "{rival} aux portes",
+      "genre": "ennemi juré",
+      "exige": {
+        "rival": true
+      },
+      "poids": 3,
+      "saison": "toutes",
+      "texte": "{rival}, {rivalTitre}, n'a rien oublié. Il a passé la saison à rassembler les siens et marche sur {ville}. Sans le groupe, la milice défendra seule, avec 2 de moins.",
+      "effets": [
+        {
+          "offre": {
+            "type": "defense",
+            "lieu": "ville",
+            "expireDans": 1,
+            "budget": 1.4,
+            "bande": "{bandeId}",
+            "rival": "{rivalId}",
+            "nom": "{rival} aux portes",
+            "siExpire": [
+              {
+                "milice": true,
+                "malus": 2
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "traque-du-rival",
+      "nom": "La traque {deRival}",
+      "genre": "ennemi juré",
+      "exige": {
+        "rival": true
+      },
+      "poids": 2,
+      "saison": "toutes",
+      "texte": "Un éclaireur revient à bout de souffle : il a vu {rival}, {rivalTitre}, et il sait où il dort. Il ne restera pas longtemps au même endroit.",
+      "choix": [
+        {
+          "libelle": "Payer des guides 200 ressources : une mission contre lui, avec moins des siens autour",
+          "requiert": {
+            "total": 200
+          },
+          "effets": [
+            {
+              "payer": 200
+            },
+            {
+              "offre": {
+                "type": "{rivalRepaire}",
+                "lieu": "proche",
+                "expireDans": 1,
+                "budget": 0.85,
+                "bande": "{bandeId}",
+                "rival": "{rivalId}",
+                "nom": "La traque {deRival}"
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Y aller sans guide : la même mission, il sera bien entouré",
+          "effets": [
+            {
+              "offre": {
+                "type": "{rivalRepaire}",
+                "lieu": "proche",
+                "expireDans": 1,
+                "budget": 1.15,
+                "bande": "{bandeId}",
+                "rival": "{rivalId}",
+                "nom": "La traque {deRival}"
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Le laisser filer : il monte en grade",
+          "effets": [
+            {
+              "rivalMonte": "{rivalId}"
+            }
+          ]
+        }
+      ]
     }
   ],
   "_aidePuits": "« pertes » sur un effet : le Puits en réduit les pertes de ressources (-50 %, -75 % au niveau 2). « negatif » : l'Hôtel de ville (niveau 2) relance un tel événement une fois par saison.",
-  "_aideGrands": "Un grand événement par saison au moins (contenu de la V1) : la grande crue au printemps, les représailles en été, le tribut de Hohenbrand ou la grande tempête en automne, la disette en hiver. Celui de la saison qui finit est tiré en premier ; sinon n'importe lequel qui convient."
+  "_aideGrands": "Un grand événement par saison au moins (contenu de la V1) : la grande crue au printemps, les représailles en été, le tribut de Hohenbrand ou la grande tempête en automne, la disette en hiver. Celui de la saison qui finit est tiré en premier ; sinon n'importe lequel qui convient. Un ennemi juré (« exige.rival » : true, ou sa faction) apporte {rival}, {deRival} (avec « de » ou « d' »), {rivalId}, {rivalTitre}, {rivalRepaire} (le type de mission pour le débusquer) et {bandeId} ; « rival » dans une offre le met à la tête de la bande, « rivalMonte » le fait monter en grade."
 }

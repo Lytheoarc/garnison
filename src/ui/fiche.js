@@ -9,7 +9,8 @@ import { CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
 import { ETATS, etatCapacite, texteEffet, texteLimite, RANGS } from './textes.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { htmlPiste, prochainesCases } from './piste.js';
-import { echapper } from './forme.js';
+import { echapper, ICONE } from './forme.js';
+import { rivalDe, portrait } from '../core/rivaux.js';
 
 const TITRES_CARAC = {
   MV: 'Mouvement', MEL: 'Mêlée', TIR: 'Tir', FOR: 'Force', ROB: 'Robustesse', PV: 'Points de vie', INI: 'Initiative', ATT: 'Attaques', SF: 'Sang-froid',
@@ -165,6 +166,8 @@ export function ficheHtml(etat, donnees, u, etiquette) {
   } else {
     const regles = modele?.regles;
     sections.push(`<h3>Particularités</h3><p class="${regles ? '' : 'discret'}">${regles ? echapper(maj(regles)) : 'Aucune.'}</p>`);
+    const rival = rivalDe(etat.campagne, u.rival);
+    if (rival) sections.push(`<h3>Ennemi juré</h3><p>${ICONE.rival} ${echapper(portrait(donnees, etat.campagne, rival))}.</p><p class="discret">Croisé ${rival.rencontres} fois. Il relance ses coups ratés contre celui qu'il cherche, et le vise dès qu'il le peut. Abattu, il revient parfois d'entre les morts, une fois.</p>`);
     if (modele?.menace) sections.push(`<p class="discret">Coût en budget de menace : ${modele.menace}.</p>`);
   }
   sections.push(`<h3>Ce tour-ci</h3><p>${echapper(maj(ceTour(etat, u)))}.</p>`);

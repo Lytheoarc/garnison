@@ -28,6 +28,7 @@ import { partDeRecompense } from './objectifs.js';
 import { deplacerObjet } from './inventaire.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
+import { suivreRivaux, oublierLesMorts } from './rivaux.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
 
@@ -633,6 +634,17 @@ export function entrerApresMission(etat, donnees) {
   compterBande(d, c, c.numero, s.mission.bande?.id);
   noter(d, c, c.numero, `Mission ${c.numero}, ${s.mission.nom} : ${victoire ? 'victoire' : 'défaite'}`);
   a.nouvelles = [];
+  // Ennemis jurés : le chef de la bande survit, revient, se venge ou tombe pour de bon.
+  const juges = suivreRivaux(x.t, d, c, s, victoire);
+  oublierLesMorts(c);
+  if (juges.ecus) {
+    a.butin.ecus += juges.ecus;
+    a.butin.lignes.push({ texte: `prime sur ${juges.xp.nom}`, ecus: juges.ecus });
+  }
+  for (const texte of juges.textes) {
+    a.nouvelles.push(texte);
+    noter(d, c, c.numero, texte);
+  }
   for (const o of offresExpirees(c)) {
     const notes = [];
     appliquerEffets(x, o.siExpire, { perso: null, notes, origine: o.nom, titre: o.nom });
@@ -704,6 +716,7 @@ export function entrerApresMission(etat, donnees) {
     if (a.xpEnRoute?.[id]) gains.push({ raison: 'en route', xp: a.xpEnRoute[id] });
     if (a.xpVille?.[id]) gains.push({ raison: a.xpVille[id].raison, xp: a.xpVille[id].xp });
     if (a.objectifSecondaire?.reussi) gains.push({ raison: 'objectif secondaire', xp: d.monde.objectifsSecondaires.xp });
+    if (juges.xp?.perso === id) gains.push({ raison: `a vaincu ${juges.xp.nom}`, xp: juges.xp.xp });
     const avant = p.xp;
     p.xp += gains.reduce((t, g) => t + g.xp, 0);
     if (victoire && p.victoires === 0 && momentVictoire && libre(p)) {

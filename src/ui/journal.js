@@ -247,6 +247,7 @@ export class Journal {
         return;
       case 'nouvelle-mission':
         this.titre(e.duel ? `Duel (mission ${e.numero})` : e.petit ? `Combat en route (mission ${e.numero})` : `Mission ${e.numero} : ${etat.mission.nom}`, 'j-round');
+        if (etat.mission.rival) this.ligne(`☠️ Un ennemi juré mène la bande. ${echapper(etat.mission.rival)}`, 'j-fort');
         for (const note of etat.notesDepart ?? []) this.ligne(`🩹 ${echapper(note)}`, 'j-discret');
         return;
       case 'capacite': {

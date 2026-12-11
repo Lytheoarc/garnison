@@ -12,6 +12,7 @@ import { action, echapper, info, infos, ICONE } from './forme.js';
 import { htmlComposition } from './ville.js';
 import { aCode, sommeCode, NOMS_RESSOURCES } from '../core/ville.js';
 import { lieuxFermes } from '../core/nations.js';
+import { rivalDe, nomComplet, titreDe, portrait } from '../core/rivaux.js';
 import { glypheDe } from '../render/icones.js';
 import { n as f, alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
 
@@ -244,7 +245,15 @@ function ligneDetails(o, donnees) {
   return infos(info(ICONE.ennemis, `menace ${o.ennemis.budget} points, pour ${ref.champions} champions et ${ref.suivants} suivants`, 'Relais des éclaireurs : la force de la bande ennemie. La mission 1 en compte environ ' + donnees.monde.difficulte.budgetDeBase + '.'));
 }
 
-function carteOffre(o, i, donnees, details = false) {
+/** L'ennemi juré qui mène la bande : son nom, son titre et celui qu'il cherche. */
+function ligneRival(c, mission, donnees) {
+  const r = rivalDe(c, mission.ennemis.rival);
+  if (!r) return '';
+  const cible = c.personnages.find((p) => p.id === r.cible);
+  return `<p class="special rival">${info(ICONE.rival, `<strong>${echapper(nomComplet(r))}</strong>, ${echapper(titreDe(donnees, r))}${cible ? ` · il en veut à ${echapper(cible.nom)}` : ''}`, portrait(donnees, c, r))}</p>`;
+}
+
+function carteOffre(c, o, i, donnees, details = false) {
   const type = donnees.monde.types[o.typeId];
   return `<div class="offre-mission">
     <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
@@ -252,14 +261,14 @@ function carteOffre(o, i, donnees, details = false) {
     ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, `${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · anneau ${o.anneau}`, 'Bande ennemie et anneau de difficulté (1 à 4)'))}
     ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
     ${details ? ligneDetails(o, donnees) : ''}
-    ${lignesSpeciales(o, donnees)}
+    ${ligneRival(c, o, donnees)}${lignesSpeciales(o, donnees)}
     <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
 }
 
 function panneauOffres(etat, donnees) {
   const c = etat.campagne;
   const details = aCode(donnees, c.ville, 'details');
-  const cartes = (c.offres ?? []).map((o, i) => carteOffre(o, i, donnees, details)).join('');
+  const cartes = (c.offres ?? []).map((o, i) => carteOffre(c, o, i, donnees, details)).join('');
   // Les routes qu'une nation hostile ferme, dites par le Relais des éclaireurs niveau 2.
   const fermes = details ? [...lieuxFermes(donnees, c)].map((id) => carteDuMonde(donnees).lieux.find((l) => l.id === id)?.nom ?? id) : [];
   const avis = details && fermes.length ? `<p class="discret">Routes fermées par une nation hostile : ${fermes.map(echapper).join(', ')}.</p>` : '';
@@ -295,7 +304,7 @@ function panneauTrajet(etat, donnees) {
   const trouve = [v.butin ? `${v.butin} écus` : '', ...v.objets.map((id) => htmlObjet(donnees, id))].filter(Boolean).join(', ');
   return `<section><h3>${echapper(v.mission.nom)}</h3>
     ${infos(info(ICONE.distance, `case ${v.position} sur ${route.longueur}`), info(ICONE.groupe, `${c.personnages.filter((p) => p.etat === 'actif' && (p.role !== 'suivant' || p.champion) && !v.tombes.includes(p.id)).length} en état de combattre`))}
-    ${lignesSpeciales(v.mission, donnees)}
+    ${ligneRival(c, v.mission, donnees)}${lignesSpeciales(v.mission, donnees)}
     ${passees ? `<ol class="trajet">${passees}</ol>` : `<p class="discret">${route.longueur ? `Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.` : `Le groupe se poste aux abords de ${echapper(carteDuMonde(donnees).ville.nom)} : pas de trajet.`}</p>`}
     ${geste}
     ${blesses.length ? `<p class="detail">${info(ICONE.blesse, `Blessés en route, hors du combat jusqu'au retour : ${blesses.map(echapper).join(', ')}`)}</p>` : ''}

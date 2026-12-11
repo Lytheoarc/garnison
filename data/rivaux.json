@@ -1,0 +1,47 @@
+{
+  "_aide": "Ennemis jurés (12 décembre) : un chef de bande qui survit à un combat de mission reçoit un nom, une marque et un avantage, puis revient. « maximum » : combien de chefs nommés à la fois. « chanceNaissance » : chances sur 100 qu'un chef survivant soit nommé, selon le nombre d'ennemis jurés déjà en vie (le premier nombre quand il n'y en a aucun). « absence » : missions passées loin du groupe avant de revenir (de, à). « chanceRetour » : chances sur 100 qu'une mission proposée contre une bande de sa faction soit menée par lui.",
+  "maximum": 3,
+  "chanceNaissance": [100, 50, 35],
+  "absence": [1, 2],
+  "chanceRetour": 60,
+  "_aideLaissePourMort": "Mis hors de combat, il est vaincu pour de bon, sauf si un D6 fait au moins « seuil » : laissé pour mort, il revient avec une marque de plus, « fois » fois au plus.",
+  "laissePourMort": { "seuil": 5, "fois": 1 },
+  "_aidePrime": "Sa défaite finale : écus par grade pour le groupe, XP pour celui qui l'a abattu (xpRancune en plus si c'est celui qu'il haïssait).",
+  "prime": { "ecusParGrade": 20, "xp": 1, "xpRancune": 1 },
+  "_aideGrades": "Il monte d'un grade quand le groupe perd contre lui, quand il abat celui qu'il hait, ou quand le groupe laisse passer sa mission. codes : caractéristiques et atouts de combat, comme pour les compétences ; menace : son coût en plus dans le budget de la bande.",
+  "grades": [
+    { "codes": "", "menace": 0 },
+    { "codes": "MEL:1 ; PV:1", "menace": 15 },
+    { "codes": "MEL:1 ; PV:1 ; ATT:1 ; SF:1", "menace": 35 }
+  ],
+  "_aideFamilles": "Par faction : la bande qu'il mène à son retour, son titre à chaque grade, le type de mission pour le débusquer, ses noms, ses surnoms et ses marques.",
+  "familles": {
+    "Brigands": {
+      "bande": "brigands",
+      "repaire": "pillage",
+      "titres": ["chef de bande", "capitaine de brigands", "seigneur pillard"],
+      "noms": ["Oldric", "Varn", "Rosk", "Meinhard", "Torben", "Ulfer", "Kasimir", "Edgar", "Wolmar", "Gunther", "Sigbert", "Baldo"],
+      "surnoms": ["Dent-de-Fer", "le Fossoyeur", "Trois-Doigts", "Vide-Bourse", "la Corneille", "Mange-Suie", "le Pendu", "Cou-de-Taureau", "Sans-Parole", "l'Équarrisseur", "Brise-Huis", "le Borgne"],
+      "marques": ["une balafre du front au menton", "une oreille en moins", "un œil crevé sous un bandeau de cuir", "la mâchoire mal recousue", "une main gantée de fer", "un crochet à la place de la main gauche", "le visage brûlé d'un côté", "une jambe raide qui traîne", "le nez cassé trois fois"]
+    },
+    "Bêtes sauvages": {
+      "bande": "betes-sauvages",
+      "repaire": "chasse",
+      "titres": ["chef de meute", "terreur des bois", "fléau de la région"],
+      "noms": ["Croc-Gris", "Vieille-Faim", "Ombre-Rousse", "Gueule-Noire", "Hurle-Tard", "Œil-Pâle", "Patte-de-Givre", "Mord-la-Lune", "Vieux-Veuf", "Brume-Sale"],
+      "surnoms": [],
+      "marques": ["une flèche brisée dans le flanc", "un œil blanc", "une oreille arrachée", "le museau fendu", "une patte avant tordue", "un collier de fer rompu au cou", "le poil brûlé sur tout un côté", "une longue cicatrice sans poil le long du dos"]
+    }
+  },
+  "avantages": [
+    { "id": "peau-dure", "nom": "Peau dure", "texte": "+1 ROB", "codes": "ROB:1", "menace": 10 },
+    { "id": "coriace", "nom": "Coriace", "texte": "+1 PV", "codes": "PV:1", "menace": 10 },
+    { "id": "vif", "nom": "Vif", "texte": "+1 MV et +1 INI", "codes": "MV:1 ; INI:1", "menace": 5 },
+    { "id": "terrifiant", "nom": "Terrifiant", "texte": "provoque la peur", "codes": "peur", "menace": 10 },
+    { "id": "bras-lourd", "nom": "Bras lourd", "texte": "+1 FOR au corps à corps", "codes": "force-melee:1", "menace": 10 },
+    { "id": "cruel", "nom": "Cruel", "texte": "+1 aux jets de blessure au corps à corps", "codes": "blessure-melee:1", "menace": 10 },
+    { "id": "flaire-fleches", "nom": "Flaire les flèches", "texte": "évite un tir touché sur 5+", "codes": "esquive-tir:5", "menace": 5 },
+    { "id": "intraitable", "nom": "Intraitable", "texte": "+2 SF : sa bande tient mieux", "codes": "SF:2", "menace": 10 },
+    { "id": "insaisissable", "nom": "Toujours d'aplomb", "texte": "sauvegarde spéciale de 5+ au corps à corps", "codes": "pas-de-cote:5", "menace": 10 }
+  ]
+}

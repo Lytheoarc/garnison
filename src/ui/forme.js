@@ -10,11 +10,11 @@ export const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 export const ICONE = {
   lieu: '📍', distance: '🧭', ennemis: '⚔️', recompense: '💰', delai: '⏳', regle: '✦', objectif: '🎯',
   effet: '⚙️', suite: '⬆️', xp: '⭐', vivres: '🍞', ecus: '🪙', groupe: '👥', classe: '🎓', role: '🛡️',
-  retour: '🛤️', ville: '🏘️', grand: '🌟', nouvelle: '📜', blesse: '🩹', trouve: '🎒', places: '🏠',
+  retour: '🛤️', ville: '🏘️', grand: '🌟', nouvelle: '📜', blesse: '🩹', trouve: '🎒', places: '🏠', rival: '☠️', chapitre: '📖',
 };
 
 /** Une information : son icône puis son contenu (déjà échappé), avec une bulle au survol si besoin. */
-export const info = (icone, contenu, bulle = '') => `<span class="info"${bulle ? ` title="${echapper(bulle)}"` : ''}><span class="info-icone" aria-hidden="true">${icone}</span>${contenu}</span>`;
+export const info = (icone, contenu, bulle = '') => `<span class="info"${bulle ? ` title="${echapper(bulle)}"` : ''}><span class="info-icone" aria-hidden="true">${icone}</span><span>${contenu}</span></span>`;
 
 /** Une rangée d'informations ; les vides sont ignorées. */
 export function infos(...liste) {

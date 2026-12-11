@@ -225,6 +225,7 @@ const TABLE = {
   chaine: '⛓ 🔗',
   batte: '🏏',
   parchemin: '📜',
+  livre: '📖',
   croix: '✝',
   corde: '🪢',
   chapelet: '📿',
