@@ -18,6 +18,7 @@
 | Un ennemi, une bande, l'IA | `src/core/ia.js`, `src/core/mission.js` | `src/render/figures.js` (dessin) | `ennemis.tsv`, `bandes.json`, `skins.json` |
 | Une mission, une carte de combat, un objectif | `src/core/mission.js`, `src/core/carte.js`, `src/core/objectifs.js` | `src/render/scene3d.js`, `src/render/plateau.js` | `missions.json`, `generation-cartes.json` (vérifier avec `node tools/banc-cartes.mjs`) |
 | L'après-mission (blessures, expérience, exploration, marché) | `src/core/apres-mission.js`, `src/core/atouts.js`, `src/core/campagne.js` | `src/ui/apres-mission.js`, `src/ui/des-apres.js`, `src/ui/piste.js` | `apres-mission.json`, `blessures-graves.json`, `exploration.json`, `competences.tsv` |
+| L'inventaire (équipement, réserve commune, prendre, ranger, donner) | `src/core/inventaire.js`, aiguillé par `src/core/apres-mission.js` | `src/ui/inventaire.js`, `styles/inventaire.css` | `armes.tsv`, `armures.tsv`, `objets.tsv`, `familiers.tsv` |
 | La ville, la garnison, les recrues | `src/core/ville.js`, `src/core/nations.js` | `src/ui/ville.js`, `src/ui/ville-dessin.js`, `src/ui/ville-batisses.js` | `batiments.tsv`, `economie.json` |
 | La carte du monde, le trajet, les rencontres | `src/core/monde.js` | `src/ui/monde.js`, `src/ui/monde-dessin.js` | `monde.json`, `carte-du-monde.json`, `rencontres.json` |
 | Saisons, événements de ville, chronique | `src/core/saisons.js`, `src/core/evenements.js` | `src/ui/app.js` (barre des ressources) | `economie.json`, `evenements.json` |
@@ -64,6 +65,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `evenements.js` · Événements de ville et grand événement de fin de saison
 - `hex.js` · Grille hexagonale à pointe en haut
 - `ia.js` · Comportements de l'IA
+- `inventaire.js` · Inventaire : l'équipement de chaque personnage et la réserve commune de la garnison
 - `mission.js` · Mise en place d'une mission de combat : règles recopiées dans l'état, carte, groupe (un champion par siège de joueur et ses suivants), bande ennemie…
 - `monde.js` · Carte du monde et trajet
 - `nations.js` · Nations voisines : ce qu'apporte une nation amie (relation +2 ou plus) et ce qu'envoie une nation hostile (-2 ou moins)
@@ -105,6 +107,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
 - `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
 - `forme.js` · Mise en forme commune des textes courts : un titre, puis une information par pastille, chacune précédée de son icône, pour lire d'un coup d'œil
+- `inventaire.js` · Écran d'inventaire : chaque personnage d'un joueur, son portrait et son équipement rangé par emplacement, comme une feuille de bande
 - `journal.js` · Journal de combat : rounds, tours et phases en titres
 - `monde-dessin.js` · Les dessins de la carte du monde : une carte ancienne à l'encre sur parchemin sombre
 - `monde.js` · Écran de la carte du monde : une carte illustrée, à l'encre sur parchemin sombre (terrains dessinés case par case, lieux, le bourg au centre), les…
@@ -121,6 +124,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 - `accueil.css` · Écran d'accueil : le titre gothique sur la scène du combat assombrie, une brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle…
 - `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
+- `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
 - `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
 
@@ -150,6 +154,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `figures.test.mjs` · Direction artistique : chaque personnage, chaque ennemi et chaque créature a son skin et se dessine avec son équipement
 - `fin-v1.test.mjs` · Fin de la V1 : cartes variées, objectifs de mission, duel, effets des bâtiments
 - `hex.test.mjs` · Grille hexagonale : distances, voisins, conversions, portée
+- `inventaire.test.mjs` · Inventaire : prendre à la réserve, y ranger, donner à un autre personnage, au marché et en ville seulement, chacun pour ses personnages
 - `monde.test.mjs` · Carte du monde et trajet : 5 essais au plus pour l'étape, tous types confondus
 - `navigateur.test.mjs` · Essai automatique à deux onglets : un vrai navigateur sans fenêtre (Chrome ou Chromium) ouvre le jeu deux fois, relié par le transport entre onglets…
 - `outils-combat.mjs` · Outils partagés par les tests du combat : données, cartes d'essai, combats posés à la main, dés imposés

@@ -25,6 +25,7 @@ import { NOMS_RESSOURCES, sommeCode, aCode, troquer, benir, prixEnVille, qualite
 import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
 import { objectifRempli } from './monde.js';
 import { partDeRecompense } from './objectifs.js';
+import { deplacerObjet } from './inventaire.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
@@ -856,7 +857,9 @@ export function appliquerApres(etat, action, donnees) {
       if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton personnage");
       return enVille(etat, action, donnees, (x) => benir(donnees, x.c, action.perso), { type: 'benediction', nom: p?.nom });
     }
-    case 'prendre': return prendre(etat, action, donnees);
+    case 'prendre':
+    case 'ranger':
+    case 'donner': return inventaire(etat, action, donnees);
     case 'promouvoir': {
       const p = etat.campagne.personnages.find((k) => k.id === action.perso);
       if (!['joueurs', 'ville'].includes(etat.apres.etape)) return refus(etat, 'une promotion se fait dans l\'onglet du joueur ou en ville');
@@ -1151,21 +1154,23 @@ function acheterFamilier(etat, action, donnees) {
 }
 
 
-/** Prendre un objet laissé à la réserve de la ville, sans payer. */
-function prendre(etat, action, donnees) {
-  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
-  if (!vivant(p)) return refus(etat, 'personnage inconnu');
-  const ferme = marcheOuvert(etat, action, p);
-  if (ferme) return refus(etat, ferme);
-  if (!etat.campagne.reserve.includes(action.objet)) return refus(etat, "cet objet n'est pas à la réserve");
-  const familier = donnees.familiers.some((f) => f.id === action.objet);
-  if (familier && p.familier) return refus(etat, `${p.nom} a déjà un familier`);
+/**
+ * L'inventaire, au marché et en ville : prendre un objet à la réserve (gratuit), l'y ranger, ou le
+ * donner à un autre de ses personnages. Les règles du déplacement sont dans src/core/inventaire.js.
+ */
+function inventaire(etat, action, donnees) {
+  if (!['marche', 'ville'].includes(etat.apres.etape)) return refus(etat, "l'inventaire s'ouvre au marché, après le partage");
+  const de = action.type === 'prendre' ? null : action.perso;
+  const vers = { prendre: action.perso, ranger: null, donner: action.a }[action.type];
+  for (const id of [de, vers]) {
+    const p = id && etat.campagne.personnages.find((k) => k.id === id);
+    if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton personnage");
+  }
   const x = ouvrir(etat, donnees);
-  const q = perso(x, p.id);
-  x.c.reserve.splice(x.c.reserve.indexOf(action.objet), 1);
-  if (familier) q.familier = action.objet;
-  else q.equipement.push(action.objet);
-  x.ev.push({ type: 'prise', perso: q.id, objet: action.objet, nom: nomObjet(donnees, action.objet) });
+  const raison = deplacerObjet(donnees, x.c, { objet: action.objet, de, vers });
+  if (raison) return refus(etat, raison);
+  const type = { prendre: 'prise', ranger: 'rangement', donner: 'don' }[action.type];
+  x.ev.push({ type, perso: de ?? vers, a: action.type === 'donner' ? vers : null, objet: action.objet, nom: nomObjet(donnees, action.objet) });
   return fermer(x);
 }
 

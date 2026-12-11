@@ -22,6 +22,7 @@ import { plusTard } from '../net/horloge.js';
 import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 import { EcranSalon } from './salon.js';
 import { EcranAccueil } from './accueil.js';
+import { brancherInventaire } from './inventaire.js';
 import { Sauvegardes, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
 import { chargerThree } from '../render/trois.js';
@@ -589,6 +590,9 @@ function dessinerPortrait(canvas, u) {
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
 }
 
+/** Le portrait d'un personnage de la campagne (hors combat : debout, dans le camp des joueurs). */
+const portraitDePerso = (canvas, p) => dessinerPortrait(canvas, { ...p, camp: 'joueurs', etat: 'debout' });
+
 /** Barre de vie : points de vie restants sur le maximum, en crans. */
 function barreDeVie(u) {
   const max = Math.max(1, u.profil?.PV ?? 1);
@@ -1110,6 +1114,11 @@ function afficherApres(etat) {
   const sieges = etat.campagne?.sieges ?? [];
   const moi = enLigne() ? sieges.filter((k) => k.joueur === MOI).map((k) => k.numero) : null;
   ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille, moi });
+  // Les portraits de l'inventaire.
+  for (const canvas of ecran.querySelectorAll('canvas[data-portrait-perso]')) {
+    const p = etat.campagne.personnages.find((k) => k.id === canvas.dataset.portraitPerso);
+    if (p) portraitDePerso(canvas, p);
+  }
   ecran.hidden = false;
   ecran.scrollTop = haut;
 }
@@ -1152,6 +1161,9 @@ $('apres').addEventListener('keydown', (evenement) => {
     evenement.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   }
 });
+
+// L'inventaire (marché et ville) : clic ou glisser-déposer, le moteur valide (src/core/inventaire.js).
+brancherInventaire($('apres'), { envoyer: (a) => session.envoyer({ ...a, joueur: MOI }), redessiner: () => afficherApres(session.etat) });
 
 // Les dés de l'après-mission : un clic les lance, l'écran se redessine quand ils tombent.
 brancherDes($('apres'), () => afficherApres(session.etat), { son: () => sons.jouer('des') });
@@ -1614,7 +1626,7 @@ accueil = new EcranAccueil($('accueil'), {
   reglages: () => ({ son: !sons.coupe, vue: plateau.vue }),
   basculerSon: () => { sons.basculer(); afficherBoutonSon(); },
   basculerVue,
-  dessinerPortrait: (canvas, p) => dessinerPortrait(canvas, { ...p, camp: 'joueurs', etat: 'debout' }),
+  dessinerPortrait: portraitDePerso,
   // L'accueil ouvert : musique d'accueil, et la partie seule attend qu'on revienne.
   surBascule: () => { sons.pourEcran(accueil.ouvert ? 'accueil' : session.etat.mode ?? 'combat'); planifier(0); },
 });

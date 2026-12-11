@@ -10,6 +10,7 @@ import { nomDuSiege } from '../core/sieges.js';
 import { siegeDe } from '../core/apres-mission.js';
 import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
+import { sectionInventaire } from './inventaire.js';
 import { action, echapper, info, ICONE } from './forme.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { creerFile, htmlJet, htmlToutLancer, classeResultat, ouvrirMissionDesDes, signatureApres, retenirRendu } from './des-apres.js';
@@ -197,7 +198,7 @@ function sectionPartage(etat, donnees) {
   return `<section><h3>Butin et partage</h3>
     <p><strong>${a.butin.ecus} écus</strong> à partager entre les joueurs.</p>${lignesButin ? `<ul>${lignesButin}</ul>` : ''}
     ${sieges.length ? `<ul class="parts">${parts}</ul>` : ''}
-    ${a.objets.length ? `<h4>Objets trouvés</h4><ul class="objets">${objets}</ul><p class="discret">Un objet laissé à la réserve attend en ville (étape 10).</p>` : '<p class="discret">Aucun objet trouvé.</p>'}
+    ${a.objets.length ? `<h4>Objets trouvés</h4><ul class="objets">${objets}</ul><p class="discret">Un objet laissé à la réserve attend à l'inventaire, au marché et en ville.</p>` : '<p class="discret">Aucun objet trouvé.</p>'}
   </section>`;
 }
 
@@ -208,7 +209,7 @@ const RAYONS = [
   ['Objets', (o) => o.genre === 'objet'],
 ];
 
-/** Le marché d'un joueur : tout le catalogue, grisé là où il manque un bâtiment, les offres rares du retour, la réserve. */
+/** Le marché d'un joueur : tout le catalogue, grisé là où il manque un bâtiment, les offres rares du retour, la vente. */
 function sectionMarche(etat, donnees, siege) {
   const a = etat.apres;
   const c = etat.campagne;
@@ -232,7 +233,6 @@ function sectionMarche(etat, donnees, siege) {
   const familiers = familiersEnVente(donnees, c).map((f) => `<li>${echapper(f.nom)} <span class="discret">(familier)</span> ${bouton({ type: 'acheter-familier', familier: f.id }, f.prix)}</li>`).join('');
   const tout = catalogue(donnees);
   const rayons = RAYONS.map(([titre, garde]) => `<div class="rayon"><h4>${titre}</h4><ul>${tout.filter(garde).map(ligne).join('')}</ul></div>`).join('');
-  const reserve = c.reserve.map((id) => `<li>${htmlObjet(donnees, id)} ${bouton({ type: 'prendre', objet: id }, 0, 'Prendre')}</li>`).join('');
   const ventes = vivants.map((p) => {
     const objets = p.equipement.filter((id) => donnees.armes.find((k) => k.id === id)?.type !== 'naturelle');
     if (!objets.length) return '';
@@ -243,7 +243,6 @@ function sectionMarche(etat, donnees, siege) {
     ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : ''}
     <div class="rayons">${rayons}</div>
     ${familiers ? `<h4>Familiers en vente</h4><ul>${familiers}</ul>` : ''}
-    ${reserve ? `<h4>Réserve de la ville <span class="discret">(gratuit)</span></h4><ul>${reserve}</ul>` : ''}
     <h4>Vendre (moitié prix)</h4><ul class="ventes">${ventes}</ul>
   </section>`;
 }
@@ -353,10 +352,10 @@ export function htmlApres(etat, donnees, options = {}) {
   } else if (a.etape === 'marche') {
     const { courant, tete, barre, finis } = ongletsDe();
     bouton = finis ? `<button type="button" ${action({ type: 'etape-suivante' })}>Aller en ville</button>` : tete;
-    corps = courant == null ? barre : `${barre}${sectionMarche(etat, donnees, courant)}`;
+    corps = courant == null ? barre : `${barre}${sectionMarche(etat, donnees, courant)}${sectionInventaire(etat, donnees, [courant])}`;
   } else if (a.etape === 'ville') {
     bouton = `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>`;
-    corps = htmlVille(etat, donnees, quartier ?? (siegesSansChampion(etat.campagne).length ? 'Garnison' : null));
+    corps = `${htmlVille(etat, donnees, quartier ?? (siegesSansChampion(etat.campagne).length ? 'Garnison' : null))}${sectionInventaire(etat, donnees, moi ?? sieges)}`;
   } else if (a.etape === 'recap') {
     // Le groupe lance la fouille puis la récompense ; les onglets des joueurs sont repris tels quels.
     const file = creerFile();

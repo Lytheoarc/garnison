@@ -17,6 +17,7 @@
   backdrop-filter: blur(3px) saturate(0.55);
   animation: accueil-entree 0.6s ease both;
 }
+.accueil[hidden] { display: none; }
 .accueil.sortie { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
 @keyframes accueil-entree { from { opacity: 0; } }
 

@@ -175,6 +175,12 @@ export class Journal {
       case 'prise':
         this.ligne(`${ICONES.achat} ${n(e.perso)} prend ${echapper(e.nom ?? e.objet)} à la réserve`, 'j-discret');
         return;
+      case 'rangement':
+        this.ligne(`${ICONES.achat} ${n(e.perso)} range ${echapper(e.nom ?? e.objet)} à la réserve`, 'j-discret');
+        return;
+      case 'don':
+        this.ligne(`${ICONES.achat} ${n(e.perso)} donne ${echapper(e.nom ?? e.objet)} à ${n(e.a)}`, 'j-discret');
+        return;
       case 'promotion':
         this.ligne(`${ICONES.apres} ${echapper(e.nom)} devient champion : classe ${echapper(e.classe)}, ${e.capacites} capacités`, 'j-fort');
         return;

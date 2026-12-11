@@ -1,0 +1,39 @@
+/* Inventaire (V2, 11 décembre) : une fiche par personnage, à la manière d'une feuille de bande
+   (portrait, puis un emplacement par ligne), et la réserve commune de la garnison. */
+
+.inv-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 0.7rem; }
+
+.inv-perso, .inv-reserve {
+  padding: 0.6rem 0.7rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--bord);
+  border-top: 3px solid var(--joueur-couleur, var(--bord));
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.inv-reserve { border-top-color: var(--accent); }
+.inv-reserve h4 { margin: 0 0 0.4rem; }
+/* La fiche où l'objet glissé va tomber. */
+.inv-survol { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 0 0 14px rgba(201, 162, 90, 0.25); }
+
+.inv-perso header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+.inv-perso .portrait { width: 52px; height: 52px; background: #0b0907; border: 1px solid #000; border-radius: 50%; box-shadow: 0 0 0 1px #5a4a36; }
+.inv-perso.champion .portrait { box-shadow: 0 0 0 2px var(--accent); }
+
+.inv-emplacement { display: grid; grid-template-columns: 9.5rem 1fr; align-items: start; gap: 0.4rem; padding: 0.25rem 0; border-top: 1px solid #2c241b; }
+.inv-etiquette { font-family: var(--titre); font-size: 0.82rem; color: var(--discret); }
+.inv-tuiles { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.inv-vide { font-size: 0.8rem; font-style: italic; color: #6d6455; }
+
+.tuile-objet {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85rem;
+  cursor: grab;
+  background: linear-gradient(180deg, #2a221a, #18130f);
+  border: 1px solid #5a4a36;
+}
+.tuile-objet .objet { font-weight: normal; }
+.tuile-objet.choisi { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 10px rgba(201, 162, 90, 0.35); }
+/* Une arme naturelle (morsure) : elle fait partie du corps, elle ne bouge pas. */
+.tuile-objet.fixe { display: inline-block; cursor: default; opacity: 0.7; border-style: dashed; }
+
+.inv-poser { width: 100%; margin-top: 0.5rem; }
