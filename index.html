@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles/monde.css">
   <link rel="stylesheet" href="styles/des.css">
   <link rel="stylesheet" href="styles/ville.css">
+  <link rel="stylesheet" href="styles/accueil.css">
 </head>
 <body>
   <div id="chargement" class="chargement" role="status" aria-live="polite">
@@ -18,6 +19,7 @@
       <p id="chargement-etape" class="chargement-etape">Lecture des données</p>
     </div>
   </div>
+  <section id="accueil" class="accueil" aria-label="Accueil" hidden></section>
   <header class="barre">
     <div class="titre-jeu">
       <h1>Garnison</h1>
@@ -32,33 +34,13 @@
     <div class="actions">
       <button id="pret" type="button" disabled>Prêt</button>
       <button id="repli" type="button" class="secondaire">Se replier</button>
-      <button id="nouvelle" type="button" class="secondaire">Nouvelle mission</button>
+      <button id="bouton-menu" type="button" class="secondaire" title="Accueil : sauvegardes, nouvelle campagne, réglages">Menu</button>
       <button id="bouton-console" type="button" class="secondaire">Console</button>
       <button id="bouton-vue" type="button" class="secondaire" aria-pressed="true" title="Voir le combat de dessus">Vue</button>
       <button id="bouton-son" type="button" class="secondaire bouton-son" aria-pressed="true" title="Couper le son">🔊</button>
       <button id="bouton-salon" type="button" class="secondaire bouton-salon">Jouer à plusieurs</button>
     </div>
     <div id="salon" class="menu-nouvelle salon" aria-label="Jouer à plusieurs" hidden></div>
-    <div id="menu-nouvelle" class="menu-nouvelle" hidden>
-      <p>Champions (un par joueur) :</p>
-      <div class="boutons">
-        <button type="button" class="secondaire" data-champions="2">2</button>
-        <button type="button" class="secondaire" data-champions="3">3</button>
-        <button type="button" class="secondaire" data-champions="4">4</button>
-        <button type="button" class="secondaire" data-champions="5">5</button>
-        <button type="button" class="secondaire" data-champions="6">6</button>
-      </div>
-      <div id="choix-archetypes" class="choix-archetypes"></div>
-      <p>Suivants par champion :</p>
-      <div class="boutons">
-        <button type="button" class="secondaire" data-suivants="0">0</button>
-        <button type="button" class="secondaire" data-suivants="1">1</button>
-        <button type="button" class="secondaire" data-suivants="2">2</button>
-      </div>
-      <label class="case-a-cocher"><input id="toutes-capacites" type="checkbox"> Les six capacités dès le départ (essais)</label>
-      <label>Graine (facultative) <input id="graine-nouvelle" autocomplete="off" spellcheck="false" placeholder="au hasard"></label>
-      <div class="boutons"><button type="button" id="lancer-mission">Lancer la mission</button></div>
-    </div>
   </header>
   <div id="ressources" class="barre-ressources" hidden></div>
 

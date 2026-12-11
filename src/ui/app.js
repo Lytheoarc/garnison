@@ -4,7 +4,7 @@
 
 import { chargerDonnees, CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
 import { Sons } from '../render/sons.js';
-import { creerPartie, exporter, importer, appliquer, VERSION_ETAT } from '../core/etat.js';
+import { creerPartie, appliquer, VERSION_ETAT } from '../core/etat.js';
 import { joueurPeutAgir } from '../core/combat.js';
 import * as Q from '../core/requetes.js';
 import * as K from '../core/capacites.js';
@@ -21,6 +21,8 @@ import { empreinte, normaliserCode } from '../net/protocole.js';
 import { plusTard } from '../net/horloge.js';
 import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 import { EcranSalon } from './salon.js';
+import { EcranAccueil } from './accueil.js';
+import { Sauvegardes, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
 import { chargerThree } from '../render/trois.js';
 import { Scene3D } from '../render/scene3d.js';
@@ -41,7 +43,6 @@ import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
 import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase, etatCapacite, texteLimite } from './textes.js';
 
-const CLE_SAUVEGARDE = 'garnison-combat';
 const CLE_SALON = 'garnison-salon'; // le salon de l'hôte, pour le rouvrir après un rechargement
 const CLE_PSEUDO = 'garnison-pseudo';
 // Le joueur de cet onglet : « j1 » en local et pour l'hôte, celui que donne l'hôte pour un client.
@@ -104,23 +105,8 @@ function sonDArrivee(infos) {
   connectes = ids;
 }
 
-// ---------- Sauvegarde automatique dans le navigateur ----------
-function chargerSauvegarde() {
-  try {
-    const texte = localStorage.getItem(CLE_SAUVEGARDE);
-    return texte ? importer(texte) : null;
-  } catch {
-    return null;
-  }
-}
-
-function sauvegarder(etat) {
-  try {
-    localStorage.setItem(CLE_SAUVEGARDE, exporter(etat));
-  } catch {
-    // Navigation privée ou stockage plein : la partie continue sans sauvegarde.
-  }
-}
+// ---------- Sauvegarde automatique dans le navigateur : deux emplacements (src/ui/sauvegardes.js) ----------
+const sauvegardes = new Sauvegardes();
 
 /** Tous les sièges à ce joueur : en local, un seul joueur mène tout le groupe. */
 function aMoiSeul(etat) {
@@ -164,7 +150,7 @@ const optionsDeLAdresse = () => ({
   suivants: parametres.has('suivants') ? Number(parametres.get('suivants')) : 1,
   toutes: ['1', 'oui', 'toutes'].includes(parametres.get('toutes')),
 });
-const etatInitial = (!parametres.has('graine') && !parametres.has('champions') && chargerSauvegarde()) || nouvellePartie(optionsDeLAdresse());
+const etatInitial = (!parametres.has('graine') && !parametres.has('champions') && sauvegardes.lire()) || nouvellePartie(optionsDeLAdresse());
 const ARCHETYPES = archetypesDeChampion(donnees, preparerRegles(donnees));
 // Version du jeu et des données : un client doit avoir les mêmes que l'hôte.
 const VERSION = { jeu: VERSION_ETAT, donnees: empreinte(JSON.stringify(donnees)) };
@@ -185,6 +171,8 @@ const salonSauve = codeDeLAdresse ? null : lireSalonSauve();
 // La session : locale au départ ; elle devient celle de l'hôte ou d'un client quand on joue à plusieurs.
 let session = new SessionLocale(salonSauve ? etatInitial : aMoiSeul(etatInitial), donnees);
 const enLigne = () => session.role === 'hote' || session.role === 'client';
+// L'écran d'accueil (src/ui/accueil.js), créé avec les autres panneaux plus bas.
+let accueil = null;
 const plateau = new Plateau($('plateau'), donnees.apparence, donnees.skins);
 // Les coups, tirs et chutes sonnent au rythme de leur animation.
 plateau.surSon = (nom) => sons.jouer(nom);
@@ -556,8 +544,6 @@ function afficherBandeau(etat) {
   pret.title = !aMoi ? '' : fini ? 'Plus rien à faire dans cette phase : passer à la suivante' : `Fin de la phase ${NOMS_PHASES[etat.phase].toLowerCase()}`;
   $('repli').disabled = Boolean(etat.issue) || !(etat.joueurs ?? []).some((j) => j.id === MOI);
   // Chez un client, seul l'hôte lance une nouvelle mission.
-  $('nouvelle').disabled = session.role === 'client';
-  $('nouvelle').title = session.role === 'client' ? 'Seul l\'hôte lance une nouvelle mission' : '';
 }
 
 
@@ -1007,7 +993,7 @@ function afficherFin(etat) {
   ecran.hidden = false;
   $('vers-apres')?.addEventListener('click', () => session.envoyer({ type: 'apres-mission' }));
   $('reprendre-trajet')?.addEventListener('click', () => session.envoyer({ type: 'reprendre-trajet' }));
-  $('rejouer')?.addEventListener('click', () => ouvrirMenuNouvelle());
+  $('rejouer')?.addEventListener('click', () => accueil.ouvrir('nouvelle'));
   $('fermer-fin').addEventListener('click', () => { ecran.hidden = true; });
   $('exporter-fin')?.addEventListener('click', exporterCampagne);
 }
@@ -1085,8 +1071,8 @@ function afficherRessources(etat) {
 
 function rafraichir() {
   const etat = session.etat;
-  // Ambiance sonore et musique selon l'écran (combat, ville, carte du monde) : voir data/sons.json.
-  sons.pourEcran(etat.mode ?? 'combat');
+  // Ambiance sonore et musique selon l'écran (accueil, combat, ville, carte du monde) : voir data/sons.json.
+  sons.pourEcran(accueil?.ouvert ? 'accueil' : etat.mode ?? 'combat');
   afficherRessources(etat);
   recalculer();
   ui.analyse = analyseSurvol(etat);
@@ -1190,8 +1176,8 @@ $('apres').addEventListener('change', (evenement) => {
 function planifier(duree) {
   annulerMinuterie?.();
   annulerMinuterie = null;
-  // Chez un client, c'est l'hôte qui fait avancer la partie.
-  if (session.peutAvancer === false) return;
+  // Chez un client, c'est l'hôte qui fait avancer la partie. Seul, l'accueil ouvert met la partie en pause.
+  if (session.peutAvancer === false || (accueil?.ouvert && !enLigne())) return;
   const etat = session.etat;
   // La minuterie tourne dans un Web Worker : le tour ennemi ne se traîne pas si l'onglet de l'hôte est caché.
   if (etat.issue) {
@@ -1221,7 +1207,7 @@ function jouerPourLeGroupe() {
 function surMiseAJour(etat, evenements) {
   if (session.joueur) MOI = session.joueur;
   // Un client ne sauvegarde pas : la partie est chez l'hôte (et la sienne, en local, reste intacte).
-  if (session.role !== 'client') sauvegarder(etat);
+  if (session.role !== 'client') sauvegardes.ecrire(etat);
   const nouvelle = evenements.some((e) => ['nouvelle-partie', 'chargement', 'nouvelle-mission', 'resync'].includes(e.type));
   if (nouvelle) {
     plateau.animations = [];
@@ -1398,49 +1384,9 @@ $('repli').addEventListener('click', () => {
   session.envoyer({ type: 'se-replier', joueur: MOI });
 });
 
-// ---------- Nouvelle mission : nombre de champions, leurs archétypes, suivants ----------
-const menu = { champions: 4, suivants: 1 };
-
-function afficherMenuNouvelle() {
-  for (const b of document.querySelectorAll('#menu-nouvelle [data-champions]')) b.classList.toggle('choisi', Number(b.dataset.champions) === menu.champions);
-  for (const b of document.querySelectorAll('#menu-nouvelle [data-suivants]')) b.classList.toggle('choisi', Number(b.dataset.suivants) === menu.suivants);
-  const zone = $('choix-archetypes');
-  const avant = [...zone.querySelectorAll('select')].map((s) => s.value);
-  zone.replaceChildren(...Array.from({ length: menu.champions }, (_, i) => {
-    const select = document.createElement('select');
-    select.setAttribute('aria-label', `Champion ${i + 1}`);
-    select.innerHTML = `<option value="hasard">Au hasard</option>${ARCHETYPES.map((a) => `<option value="${a.id}">${a.nom}</option>`).join('')}`;
-    select.value = avant[i] ?? 'hasard';
-    return select;
-  }));
-}
-
-function ouvrirMenuNouvelle() {
-  if (session.role === 'client') return;
-  $('menu-nouvelle').hidden = false;
-  afficherMenuNouvelle();
-}
-
-$('nouvelle').addEventListener('click', () => {
+$('bouton-menu').addEventListener('click', () => {
   ecranSalon.basculer(false);
-  if ($('menu-nouvelle').hidden) ouvrirMenuNouvelle();
-  else $('menu-nouvelle').hidden = true;
-});
-
-for (const b of document.querySelectorAll('#menu-nouvelle [data-champions]')) {
-  b.addEventListener('click', () => { menu.champions = Number(b.dataset.champions); afficherMenuNouvelle(); });
-}
-for (const b of document.querySelectorAll('#menu-nouvelle [data-suivants]')) {
-  b.addEventListener('click', () => { menu.suivants = Number(b.dataset.suivants); afficherMenuNouvelle(); });
-}
-
-$('lancer-mission').addEventListener('click', () => {
-  $('menu-nouvelle').hidden = true;
-  const archetypes = [...$('choix-archetypes').querySelectorAll('select')].map((s) => s.value);
-  session.remplacer(nouvellePartie({
-    champions: archetypes, suivants: menu.suivants, toutes: $('toutes-capacites').checked, graine: $('graine-nouvelle').value.trim(),
-  }), 'nouvelle-partie');
-  $('graine-nouvelle').value = '';
+  accueil.ouvrir();
 });
 
 $('bouton-console').addEventListener('click', () => consoleDev.basculer());
@@ -1456,6 +1402,9 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '²') {
     e.preventDefault();
     consoleDev.basculer();
+  } else if (accueil.ouvert) {
+    // L'accueil couvre la partie : ses touches ne vont pas au plateau.
+    if (e.key === 'Escape') accueil.retour();
   } else if (e.key === 'Escape') {
     if (ui.fiche) {
       fermerFiche();
@@ -1463,7 +1412,6 @@ document.addEventListener('keydown', (e) => {
     }
     if (ui.capacite) ui.capacite = null;
     else ui.selection = null;
-    $('menu-nouvelle').hidden = true;
     ecranSalon.basculer(false);
     rafraichir();
   } else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && ui.souris) {
@@ -1484,13 +1432,14 @@ window.addEventListener('resize', () => {
 });
 
 afficherBoutonVue();
-$('bouton-vue').addEventListener('click', () => {
+function basculerVue() {
   plateau.vue = plateau.vue === 'dessus' ? '3d' : 'dessus';
   try { localStorage.setItem(CLE_VUE, plateau.vue); } catch { /* stockage indisponible */ }
   afficherBoutonVue();
   plateau.ajuster(session.etat.carte);
   rafraichir();
-});
+}
+$('bouton-vue').addEventListener('click', basculerVue);
 
 // Les polices arrivent après le premier dessin : le plateau se retrace quand elles sont là.
 document.fonts?.ready.then(() => {
@@ -1620,26 +1569,23 @@ function quitterSalon() {
     session.quitter();
     try { sessionStorage.removeItem(cleJeton(session.code)); } catch { /* rien */ }
     history.replaceState(null, '', adresse());
-    brancher(new SessionLocale(aMoiSeul(chargerSauvegarde() ?? nouvellePartie()), donnees), 'chargement');
+    brancher(new SessionLocale(aMoiSeul(sauvegardes.lire() ?? nouvellePartie()), donnees), 'chargement');
   }
 }
 
 /** La campagne en fichier texte, à garder ou à donner au prochain hôte. */
 function exporterCampagne() {
-  const lien = document.createElement('a');
-  lien.href = URL.createObjectURL(new Blob([exporter(session.etat)], { type: 'text/plain' }));
-  lien.download = `garnison-${new Date().toISOString().slice(0, 10)}.txt`;
-  lien.click();
-  setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
+  telecharger(fichierTexte(session.etat), `garnison-${new Date().toISOString().slice(0, 10)}.txt`);
 }
 
-function importerCampagne(texte) {
+/** Une campagne remplace la partie en cours (et s'enregistre dans l'emplacement en cours). */
+function remplacerCampagne(etat) {
   if (session.role === 'client') throw new Error('Seul l\'hôte charge une campagne.');
-  const etat = importer(texte.trim());
   session.remplacer(session.role === 'hote' ? etat : aMoiSeul(etat), 'chargement');
 }
 
-$('bouton-salon').addEventListener('click', () => { $('menu-nouvelle').hidden = true; });
+const importerCampagne = (texte) => remplacerCampagne(lireFichier(texte));
+
 const ecranSalon = new EcranSalon({ panneau: $('salon'), bouton: $('bouton-salon') }, {
   session: () => session,
   creer: (pseudo) => creerSalon(pseudo),
@@ -1653,12 +1599,35 @@ const ecranSalon = new EcranSalon({ panneau: $('salon'), bouton: $('bouton-salon
   siegesMax: () => donnees.economie.garnison.siegesMax ?? 6,
 });
 
+accueil = new EcranAccueil($('accueil'), {
+  session: () => session,
+  sauvegardes,
+  donnees,
+  archetypes: ARCHETYPES,
+  lancer: (options) => session.remplacer(nouvellePartie(options), 'nouvelle-partie'),
+  remplacer: remplacerCampagne,
+  creer: (pseudo) => creerSalon(pseudo),
+  rejoindre: (code, pseudo) => rejoindreSalon(code, pseudo),
+  ouvrirSalon: () => ecranSalon.basculer(true),
+  quitterSalon,
+  pseudo: () => lireStockage(localStorage, CLE_PSEUDO) ?? '',
+  reglages: () => ({ son: !sons.coupe, vue: plateau.vue }),
+  basculerSon: () => { sons.basculer(); afficherBoutonSon(); },
+  basculerVue,
+  dessinerPortrait: (canvas, p) => dessinerPortrait(canvas, { ...p, camp: 'joueurs', etat: 'debout' }),
+  // L'accueil ouvert : musique d'accueil, et la partie seule attend qu'on revienne.
+  surBascule: () => { sons.pourEcran(accueil.ouvert ? 'accueil' : session.etat.mode ?? 'combat'); planifier(0); },
+});
+
 // ---------- Lancement ----------
 plateau.ajuster(session.etat.carte);
 ajusterSelection(session.etat);
 rafraichir();
 journal.ajouter([{ type: 'chargement' }], session.etat);
 consoleDev.ecrire('Console de développement. Tape « aide ».');
+// L'accueil s'ouvre au lancement, sauf pour un lien d'essai (?graine=, ?champions=, ?capture=, ?accueil=non),
+// le lien d'un salon, ou un hôte qui recharge sa page.
+if (!['graine', 'champions', 'personnages', 'salon', 'capture'].some((p) => parametres.has(p)) && parametres.get('accueil') !== 'non' && !salonSauve) accueil.ouvrir();
 planifier(0);
 ecranSalon.afficher();
 
@@ -1686,4 +1655,5 @@ if (codeDeLAdresse) {
 // Accès pour les tests de bout en bout et le débogage.
 window.garnison = {
   get session() { return session; }, donnees, nouvellePartie, plateau, joueurPeutAgir, ui, brancher, creerSalon, rejoindreSalon, quitterSalon,
+  accueil, sauvegardes,
 };

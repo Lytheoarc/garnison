@@ -22,7 +22,8 @@
 | La carte du monde, le trajet, les rencontres | `src/core/monde.js` | `src/ui/monde.js`, `src/ui/monde-dessin.js` | `monde.json`, `carte-du-monde.json`, `rencontres.json` |
 | Saisons, événements de ville, chronique | `src/core/saisons.js`, `src/core/evenements.js` | `src/ui/app.js` (barre des ressources) | `economie.json`, `evenements.json` |
 | Le jeu à plusieurs | `src/core/sieges.js`, `src/core/renforts.js`, `src/net/` | `src/ui/salon.js` | |
-| La sauvegarde | `exporter`, `importer` dans `src/core/etat.js` | `chargerSauvegarde`, `sauvegarder` dans `src/ui/app.js` | |
+| La sauvegarde, les deux emplacements, le fichier texte | `exporter`, `importer` dans `src/core/etat.js` | `src/ui/sauvegardes.js` | |
+| L'écran d'accueil (menu, nouvelle campagne, sauvegardes, réglages) | | `src/ui/accueil.js`, `styles/accueil.css` | `sons.json` (musique de l'accueil) |
 | L'image du combat (3D, lumière, décors, météo) | | `src/render/scene3d.js`, `src/render/trois.js` | `apparence.json` |
 | Animations, textes flottants, sons des coups | | `src/render/plateau.js` | `apparence.json`, `sons.json` |
 | Les personnages dessinés, les portraits | | `src/render/figures.js` (contrôle : `planche.html`) | `skins.json` |
@@ -97,6 +98,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/ui : écrans, panneaux et textes de la page
 
+- `accueil.js` · Écran d'accueil : le titre sur la scène du combat assombrie, puis Continuer, Nouvelle campagne, Jouer à plusieurs, Sauvegardes (deux emplacements,…
 - `app.js` · Point d'entrée de la page : charge les données, relie la session, le plateau, les panneaux, la barre de capacités des champions, le journal de… · **gros**
 - `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
 - `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
@@ -109,6 +111,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `objets.js` · Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet divers, familier)
 - `piste.js` · La piste d'expérience dessinée comme sur une feuille de bande : une case par point d'expérience, cochée jusqu'à l'expérience du personnage
 - `salon.js` · Écran du salon : créer un salon ou en rejoindre un, voir qui est là, prendre un siège (un champion et ses suivants), et sauvegarder la campagne en…
+- `sauvegardes.js` · Les deux emplacements de sauvegarde du navigateur, et le fichier texte d'une campagne
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
 - `ville-batisses.js` · Les bâtisses de la ville, dessinées à l'encre : aplats sourds, ombre franche à gauche (la lune est à droite), fenêtres et lanternes chaudes
 - `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
@@ -116,6 +119,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### styles : feuilles de style par écran (style.css, à la racine, garde le commun)
 
+- `accueil.css` · Écran d'accueil : le titre gothique sur la scène du combat assombrie, une brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle…
 - `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
 - `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
@@ -152,6 +156,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `regles.test.mjs` · Tables du combat : seuils de dés et chances affichées au joueur
 - `reseau.test.mjs` · Étape 7 · Réseau : quatre essais automatiques, sans réseau (transport en mémoire)
 - `saisons.test.mjs` · Saisons, événements de ville et chronique : un seul essai automatique
+- `sauvegardes.test.mjs` · Sauvegardes : deux emplacements dans le navigateur, le premier sous la clé d'avant la V2
 - `ville.test.mjs` · Ville et garnison : la validation (la ville gagne un niveau), puis la promotion d'un suivant et le prix des recrues en vivres
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)

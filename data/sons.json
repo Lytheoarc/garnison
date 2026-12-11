@@ -195,6 +195,7 @@
   },
   "_aideEcrans": "Ce qu'on entend sur chaque écran du jeu : « combat » (la carte de combat), « carte » (la carte du monde), « apres » (l'après-mission et la ville) ; « ambiance » : un nom de « ambiances » ; « musique » : true ou false.",
   "ecrans": {
+    "accueil": { "ambiance": "calme", "musique": true },
     "combat": { "ambiance": "combat", "musique": true },
     "carte": { "ambiance": "calme", "musique": true },
     "apres": { "ambiance": "calme", "musique": true }

@@ -28,6 +28,7 @@ window.__erreurs = []; addEventListener('error', (e) => __erreurs.push(e.message
 ## 3. Mettre le jeu dans l'état voulu
 
 - Adresse : `?graine=demo&champions=4` (nouvelle partie), `&saison=hiver&meteo=nuit` (décor forcé), `?capture=1` (seulement pour capturer la scène 3D), `?vue=dessus` ou `?vue=3d`.
+- L'écran d'accueil s'ouvre sans paramètre ; `?graine=`, `?champions=`, `?capture=1` ou `?accueil=non` le sautent. Les deux emplacements de sauvegarde : `garnison.sauvegardes` dans la console du navigateur, l'accueil : `garnison.accueil`.
 - Console du jeu (touche ² ou formulaire `#console-formulaire`) : `victoire` (gagne le combat), `auto` (le groupe joue seul ; `auto` de nouveau pour reprendre la main), `aide`.
 
 ```js

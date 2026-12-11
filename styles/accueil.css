@@ -1,0 +1,142 @@
+/* Écran d'accueil (V2, 11 décembre) : le titre gothique sur la scène du combat assombrie, une
+   brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle campagne, jeu à
+   plusieurs, sauvegardes, réglages). */
+
+.accueil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(17rem, 25rem) minmax(0, 40rem);
+  align-content: center;
+  justify-content: center;
+  gap: 3rem;
+  padding: 3rem;
+  overflow: auto;
+  background: radial-gradient(ellipse at 28% 42%, rgba(46, 33, 21, 0.5) 0%, rgba(8, 6, 5, 0.93) 72%);
+  backdrop-filter: blur(3px) saturate(0.55);
+  animation: accueil-entree 0.6s ease both;
+}
+.accueil.sortie { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+@keyframes accueil-entree { from { opacity: 0; } }
+
+/* Deux nappes de brume qui dérivent lentement, sous le texte. */
+.accueil-brume {
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 40% 18% at 30% 70%, rgba(190, 180, 160, 0.16), transparent 70%),
+    radial-gradient(ellipse 35% 14% at 70% 35%, rgba(190, 180, 160, 0.1), transparent 70%);
+  filter: blur(24px);
+  animation: accueil-brume 70s linear infinite alternate;
+}
+@keyframes accueil-brume { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+
+.accueil-colonne { position: relative; display: flex; flex-direction: column; gap: 0.5rem; }
+
+.accueil-titre {
+  margin: 0;
+  font-family: var(--gothique);
+  font-size: clamp(3.6rem, 8vw, 6.2rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+  animation: accueil-torche 3.4s ease-in-out infinite;
+}
+/* La lueur d'une torche qui vacille sur le titre. */
+@keyframes accueil-torche {
+  0%, 100% { text-shadow: 0 3px 0 #000, 0 0 22px rgba(216, 134, 46, 0.32); }
+  40% { text-shadow: 0 3px 0 #000, 0 0 30px rgba(216, 134, 46, 0.5); }
+  55% { text-shadow: 0 3px 0 #000, 0 0 16px rgba(216, 134, 46, 0.22); }
+}
+
+.accueil-devise { margin: 0 0 1.4rem; font-style: italic; color: var(--discret); }
+
+.accueil-menu { display: flex; flex-direction: column; gap: 0.45rem; }
+.accueil-entree {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.6rem 1rem;
+  text-align: left;
+  background: linear-gradient(90deg, rgba(22, 18, 13, 0.94), rgba(22, 18, 13, 0.55));
+  border: 1px solid var(--bord);
+  border-left: 3px solid #5a4a36;
+}
+.accueil-entree:hover:not(:disabled), .accueil-entree.choisi {
+  color: var(--texte);
+  border-left-color: var(--accent);
+  background: linear-gradient(90deg, rgba(64, 46, 26, 0.92), rgba(22, 18, 13, 0.55));
+}
+.accueil-entree.principale { border-left-color: #c4493a; }
+.accueil-entree:disabled { opacity: 0.5; }
+.accueil-entree-nom { font-family: var(--titre); font-size: 1.25rem; letter-spacing: 0.06em; color: var(--texte); }
+.accueil-entree-aide { font-family: var(--corps); font-size: 0.86rem; color: var(--discret); }
+
+.accueil-credits { margin-top: 1.6rem; font-size: 0.74rem; color: #6d6455; }
+
+/* Le sous-écran : un panneau à double filet, comme les écrans d'après-mission. */
+.accueil-vue {
+  position: relative;
+  align-self: center;
+  max-height: calc(100vh - 6rem);
+  overflow: auto;
+  padding: 1.2rem 1.4rem;
+  background: rgba(14, 12, 10, 0.93);
+  border: 1px solid var(--bord);
+  box-shadow: inset 0 0 0 3px #0e0c0a, inset 0 0 0 4px #241d16, 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.accueil-vue h2 { margin: 0 0 0.6rem; font-family: var(--titre); letter-spacing: 0.08em; color: var(--accent); }
+.accueil-vue p { margin: 0.5rem 0 0.4rem; }
+.accueil-vue label { display: block; margin-top: 0.6rem; font-size: 0.9rem; color: var(--discret); }
+.accueil-vue input:not([type="checkbox"], [type="file"]) {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+  color: var(--texte);
+  background: var(--fond);
+  border: 1px solid var(--bord);
+}
+.accueil-alerte { font-size: 0.9rem; color: var(--erreur); }
+
+/* Nouvelle campagne */
+.choix-archetypes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-top: 0.5rem; }
+.choix-archetypes select { padding: 0.2rem; font: inherit; font-size: 0.85rem; color: var(--texte); background: var(--fond); border: 1px solid var(--bord); }
+.case-a-cocher { display: flex !important; align-items: center; gap: 0.4rem; color: var(--texte) !important; }
+#lancer-mission { margin-top: 0.9rem; padding: 0.4rem 1.1rem; font-size: 1.05rem; }
+
+/* Sauvegardes : une carte par emplacement, les portraits du groupe dans des médaillons. */
+.emplacements { display: grid; gap: 0.8rem; }
+.emplacement { padding: 0.7rem 0.9rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--bord); }
+.emplacement.actif { border-color: #6b5a3e; box-shadow: inset 3px 0 0 var(--accent); }
+.emplacement.vide { border-style: dashed; }
+.emplacement h3 { margin: 0 0 0.3rem; font-family: var(--titre); font-size: 1.05rem; color: var(--accent); }
+.emplacement-portraits { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.4rem 0; }
+.emplacement-portraits canvas { width: 44px; height: 44px; background: #0b0907; border: 1px solid #000; border-radius: 50%; box-shadow: 0 0 0 1px #5a4a36; }
+.bouton-fichier {
+  display: inline-block;
+  padding: 0.3rem 0.65rem;
+  font-family: var(--titre);
+  font-size: 0.9rem;
+  color: var(--accent) !important;
+  cursor: pointer;
+  background: linear-gradient(180deg, #221c16, #15110d);
+  border: 1px solid #5a4a36;
+  border-radius: 2px;
+}
+.accueil-vue .bouton-fichier { display: inline-block; margin-top: 0; font-size: 0.9rem; }
+.bouton-fichier:hover { border-color: var(--accent); }
+
+/* Réglages */
+.reglage { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid #2c241b; }
+
+@media (max-width: 820px) {
+  .accueil { grid-template-columns: 1fr; align-content: start; gap: 1.2rem; padding: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .accueil, .accueil-titre, .accueil-brume { animation: none; }
+}

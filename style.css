@@ -89,11 +89,6 @@ body {
 }
 
 .menu-nouvelle p { margin: 0.5rem 0 0.4rem; }
-.choix-archetypes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-top: 0.5rem; }
-.choix-archetypes select { font: inherit; font-size: 0.85rem; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); padding: 0.2rem; }
-.menu-nouvelle .case-a-cocher { display: flex; align-items: center; gap: 0.4rem; color: var(--texte); }
-.menu-nouvelle .case-a-cocher input { width: auto; margin: 0; }
-#lancer-mission { margin-top: 0.7rem; }
 .menu-nouvelle label { display: block; margin-top: 0.6rem; font-size: 0.9rem; color: var(--discret); }
 .menu-nouvelle input { display: block; margin-top: 0.3rem; width: 100%; font: inherit; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); padding: 0.25rem 0.4rem; }
 .boutons { display: flex; gap: 0.5rem; flex-wrap: wrap; }
