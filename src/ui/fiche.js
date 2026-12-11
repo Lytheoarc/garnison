@@ -40,7 +40,7 @@ function lignesCombat(etat, u) {
   const regle = etat.regles.combat;
   const armes = Q.armesMelee(etat, u);
   const n = Q.nombreAttaques(etat, u);
-  const deuxArmes = n > u.profil.ATT;
+  const deuxArmes = armes.length > 1 && n > u.profil.ATT;
   const lignes = [];
   const pourquoi = deuxArmes ? ` : ATT ${u.profil.ATT}, +1 avec deux armes et une main libre` : '';
   lignes.push(`Corps à corps : ${n} attaque${n > 1 ? 's' : ''} par phase de corps à corps (${armes[0].nom.toLowerCase()}${deuxArmes && armes[1] ? ` puis ${armes[1].nom.toLowerCase()}` : ''})${pourquoi}, Force ${forceArme(armes[0], u.profil.FOR)}`);
@@ -143,7 +143,8 @@ export function ficheHtml(etat, donnees, u, etiquette) {
   sections.push(`<h3>Au combat</h3><ul>${lignesCombat(etat, u).map((l) => `<li>${echapper(l)}</li>`).join('')}</ul>`);
   const effets = (u.effets ?? []).map((e) => texteEffet(etat, e)).filter(Boolean);
   if (effets.length) sections.push(`<h3>Effets en cours</h3><ul>${effets.map((l) => `<li>${l}</li>`).join('')}</ul>`);
-  if (u.capacites) sections.push(`<h3>Capacités de champion</h3>${tableauCapacites(etat, u)}<p class="discret">Deux au départ ; les quatre autres se débloquent sur les cases de capacité de sa piste d'expérience (dorées), en plus des jets de progression. En essai, la console les donne toutes (« capacites »).</p>`);
+  if (u.capacites && u.role !== 'champion') sections.push(`<h3>Actions</h3>${tableauCapacites(etat, u)}<p class="discret">Données par ses compétences, son familier ou ses objets. Un suivant n'a pas de capacités de champion.</p>`);
+  else if (u.capacites) sections.push(`<h3>Capacités de champion</h3>${tableauCapacites(etat, u)}<p class="discret">Deux au départ ; les quatre autres se débloquent sur les cases de capacité de sa piste d'expérience (dorées), en plus des jets de progression. En essai, la console les donne toutes (« capacites »).</p>`);
   else if (u.role === 'suivant') sections.push('<h3>Capacités</h3><p class="discret">Un suivant n\'a pas de capacités de champion. Il garde son équipement et progresse avec l\'expérience (étape 9) ; il ne passe jamais à un autre joueur.</p>');
   sections.push(`<h3>Équipement</h3>${tableauEquipement(etat, u)}`);
   if (joueur && u.role !== 'invocation') {

@@ -1,0 +1,11 @@
+id	archetype	nom	icone	depart	phase	cible	portee	limite	duree	valeur	codes	description
+desarmement	competence	Désarmement	✋	non	corps-a-corps	ennemi-contact	1	0	0	0	debout ; tient-une-arme	Renonce à ses attaques : un coup qui touche fait lâcher son arme à la cible, qui finit le combat à mains nues.
+coup-de-grace	competence	Coup de grâce	💥	non	corps-a-corps	ennemi-contact	1	0	0	2		Une seule attaque à +2 FOR, portée après tous les autres coups.
+balayage	competence	Balayage	🌀	non	corps-a-corps	tous	1	0	0	0	deux-mains	Avec une arme à deux mains, un coup à chaque ennemi au contact, qui l'évite sur un test d'Initiative.
+sonneur	competence	Sonneur	💫	non	corps-a-corps	ennemi-contact	1	0	0	1	debout ; toucher:1 ; sonne:2:5	Une seule attaque à +1 pour toucher et +1 FOR ; un jet de blessure de 2 à 5 sonne la cible.
+frappe-vive	competence	Frappe vive	⚡	non	joueurs	soi	0	0	1	0	effets:frappe-vive	Pendant ce round, une seule frappe, mais à son Initiative + D6.
+bond	competence	Bond	🐆	non	mouvement	soi	0	0	0	0	deplace	D6 m de plus pour son déplacement du tour, et les obstacles bas ne le ralentissent pas.
+tacticien	competence	Tacticien	🚩	non	joueurs	allie	60	combat:3	0	0	soi ; replace ; premier-round ; meneur ; hors-tour	Meneur seulement, au premier round : replace jusqu'à trois personnages sur une case libre de la zone de départ.
+grand-duc	familier	Grand-duc	👁️	non	joueurs	allie	60	combat	0	0	soi ; replace ; premier-round ; hors-tour	Il a survolé le terrain : au premier round, replace un personnage sur une case libre de la zone de départ.
+filet-leste	objet	Filet lesté	🥅	non	tir	ennemi	4	combat	1	0	jet ; sans-degats ; effets:entrave ; consomme	Lancé à 4 m : la cible touchée est entravée jusqu'à son prochain tour. Le filet est perdu.
+venin-noir	objet	Venin noir	🩸	non	joueurs	soi	0	combat	0	1	effets:venin ; consomme	Enduit ses lames : +1 pour blesser au corps à corps jusqu'à la fin du combat. La dose est perdue.

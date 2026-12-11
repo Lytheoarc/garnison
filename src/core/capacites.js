@@ -8,9 +8,11 @@
 //   normal modifié) ; case ; charge.
 // Codes qui précisent : vu, soi, hors, etats:a-terre:sonne:fuite, debout, tombe, troupe, actif(s),
 // tir (arme de tir), jet (sans arme, portée fixe), arme (portée de l'arme), libre, vue, hors-contact,
-// ombre, piege, pres-ennemi, mini:N, zone:N, anneau, bonus:N, sauteur, deplace.
+// ombre, piege, pres-ennemi, mini:N, zone:N, anneau, bonus:N, sauteur, deplace ; pour les actions de
+// data/actions.tsv : tient-une-arme, deux-mains, replace (un allié, puis une case), premier-round,
+// meneur, hors-tour (ne compte pas comme la capacité du tour), consomme (l'objet est perdu).
 
-import { cle, distance, voisins, DIRECTIONS } from './hex.js';
+import { cle, distance, voisins, versAxial, DIRECTIONS } from './hex.js';
 import * as carte from './carte.js';
 import * as Q from './requetes.js';
 import { aEffet } from './effets.js';
@@ -57,6 +59,35 @@ function capacitesDe(regles, archetype) {
 /** Capacités d'un champion en début de combat : celles du départ débloquées, ou toutes. */
 export function capacitesDeDepart(regles, archetype, toutes = false) {
   return capacitesDe(regles, archetype).map((c) => ({ id: c.id, debloquee: toutes || c.depart, pret: 0, utilisee: false }));
+}
+
+/** Ce qui donne une action sans être une classe de champion (colonne `archetype` de data/actions.tsv). */
+const ORIGINES = new Set(['competence', 'familier', 'objet']);
+
+/**
+ * Les capacités d'un personnage de campagne au début d'un combat : celles du champion, puis les
+ * actions de ses compétences, de son familier et de ses objets. Null s'il n'en a aucune.
+ */
+export function capacitesEnCombat(regles, perso) {
+  const sources = [...new Set([...(perso.competences ?? []), perso.familier, ...(perso.equipement ?? [])])];
+  const actions = sources.filter((id) => ORIGINES.has(regles.capacites?.[id]?.archetype)).map((id) => ({ id, debloquee: true }));
+  const toutes = [...(perso.capacites ?? []), ...actions].map(({ id, debloquee }) => ({ id, debloquee, pret: 0, utilisee: false }));
+  return toutes.length ? toutes : null;
+}
+
+/** Les cases où Tacticien et Grand-duc peuvent poser un allié : libres, dans la zone de départ. */
+export function casesDeReplacement(etat) {
+  const zone = etat.zoneDepart;
+  if (!zone) return [];
+  const [debut, fin] = [Math.min(...zone), Math.max(...zone)];
+  const cases = [];
+  for (let l = debut; l <= fin; l++) {
+    for (let col = 0; col < etat.carte.largeur; col++) {
+      const c = versAxial(col, l);
+      if (Q.caseLibre(etat, c.q, c.r)) cases.push(c);
+    }
+  }
+  return cases;
 }
 
 // ---------- Géométrie ----------
@@ -204,6 +235,8 @@ export function cibles(etat, u, id) {
       if (!a(def, 'soi')) l = l.filter((x) => x.id !== u.id);
       l = l.filter(aPortee);
       if (a(def, 'vu')) l = l.filter((x) => x.id === u.id || voit(x));
+      // Tacticien, Grand-duc : on replace ceux qui n'ont pas encore bougé.
+      if (a(def, 'replace')) l = l.filter((x) => !x.tour.bouge && x.role !== 'invocation' && !Q.auContact(etat, x));
       return unites(l);
     }
     case 'unite':
@@ -223,6 +256,7 @@ export function cibles(etat, u, id) {
     case 'ennemi-contact': {
       let l = auContact();
       if (a(def, 'debout')) l = l.filter((e) => e.etat === 'debout');
+      if (a(def, 'tient-une-arme')) l = l.filter((e) => !Q.armesMelee(etat, e)[0].codes.naturelle);
       if (a(def, 'tombe')) l = l.filter((e) => e.etat === 'a-terre' || e.etat === 'sonne');
       return unites(l);
     }
@@ -238,7 +272,8 @@ export function cibles(etat, u, id) {
 export function controlerCible(etat, u, def, action) {
   const c = cibles(etat, u, def.id);
   if (c.type === 'unites' && !c.ids.includes(action.cible)) return 'cible impossible';
-  if (c.type === 'cases' && !c.cases.some((x) => x.q === action.q && x.r === action.r)) return 'case impossible';
+  const cases = c.type === 'cases' ? c.cases : a(def, 'replace') ? casesDeReplacement(etat) : null;
+  if (cases && !cases.some((x) => x.q === action.q && x.r === action.r)) return 'case impossible';
   return null;
 }
 
@@ -261,6 +296,9 @@ function condition(etat, u, def) {
   if (def.phase === 'charges') return Q.pourquoiPasDeCharge(etat, u);
   if (def.phase === 'tir') return Q.pourquoiPasDeTir(etat, u, { sansArme: !(a(def, 'tir') || a(def, 'arme')) });
   if (def.id === 'exaltation' && u.pv < 2) return 'il lui faut 2 PV';
+  if (a(def, 'premier-round') && (etat.round !== 1 || !etat.zoneDepart)) return 'seulement au premier round';
+  if (a(def, 'meneur') && Q.meneur(etat, u.camp)?.id !== u.id) return 'réservé au meneur du groupe';
+  if (a(def, 'deux-mains') && !Q.armesMelee(etat, u)[0].codes['deux-mains']) return 'il lui faut une arme à deux mains';
   return null;
 }
 
@@ -284,7 +322,7 @@ export function disponibilite(etat, u, id, { moment = true } = {}) {
   if (u.etat !== 'debout') return { ok: false, raison: u.etat === 'a-terre' ? 'à terre' : 'sonné' };
   if (u.fuite) return { ok: false, raison: 'en fuite' };
   if (u.tour.inactif) return { ok: false, raison: 'vient de se reprendre' };
-  if (u.capaciteCeTour) return { ok: false, raison: 'une capacité par tour', attendre: true };
+  if (u.capaciteCeTour && !a(def, 'hors-tour')) return { ok: false, raison: 'une capacité par tour', attendre: true };
   if (moment) {
     if (def.phase === 'corps-a-corps') {
       if (etat.attente !== 'choix' || etat.choix?.id !== u.id) return { ok: false, raison: 'se choisit quand vient son coup au corps à corps', attendre: true };

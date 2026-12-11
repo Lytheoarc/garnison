@@ -5,6 +5,7 @@
 // par l'interprète de l'après-mission, qui confie ici ceux qui touchent la ville.
 
 import { saisonDe, bandeRecurrente } from './saisons.js';
+import { meilleurAtout } from './atouts.js';
 import { batimentsEnBois, endommager, aCode, sommeCode, NOMS_RESSOURCES } from './ville.js';
 import { offreSpeciale } from './monde.js';
 import { rivauxDisponibles, monterEnGrade, nomComplet, deRival, titreDe } from './rivaux.js';
@@ -201,8 +202,8 @@ export function effetDeVille(x, e, ctx) {
   if (e.pertePart) {
     const [k, v] = Object.entries(c.stock).filter(([r]) => r !== 'R').sort((a, b) => b[1] - a[1])[0] ?? [];
     if (k && v > 0) {
-      const reduction = e.pertes ? sommeCode(d, c.ville, 'pertes') : 0;
-      const perte = Math.round((v * e.pertePart * (100 + reduction)) / 100000) * 10;
+      const reduction = (e.pertes ? sommeCode(d, c.ville, 'pertes') : 0) - (k === 'V' ? meilleurAtout(d, c.personnages, 'vivres-gardes') : 0);
+      const perte = Math.round((v * e.pertePart * Math.max(0, 100 + reduction)) / 100000) * 10;
       c.stock[k] -= perte;
       notes.push(`-${perte} ${NOMS_RESSOURCES[k]}`);
     }

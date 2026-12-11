@@ -228,6 +228,7 @@ const TABLE = {
   livre: '📖',
   croix: '✝',
   corde: '🪢',
+  filet: '🥅',
   chapelet: '📿',
   oreille: '👂',
   lune: '🌒 🌙 🌕',

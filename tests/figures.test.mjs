@@ -34,8 +34,8 @@ test('chaque archétype, ennemi et créature a son skin, ses trente couleurs et 
     assert.equal(variationDe(skins, u), 0);
     assert.equal(variationDe(skins, { ...u, nom: `${ligne.nom} 2` }), 1);
   }
-  // Toute arme du jeu a son dessin (la morsure n'est pas une arme tenue).
-  for (const id of armes) if (id !== 'morsure') assert.ok(ARMES_DESSINEES.includes(id), `l'arme ${id} n'a pas de dessin`);
+  // Toute arme du jeu a son dessin (la morsure et les mains nues ne se tiennent pas).
+  for (const id of armes) if (!['morsure', 'mains-nues'].includes(id)) assert.ok(ARMES_DESSINEES.includes(id), `l'arme ${id} n'a pas de dessin`);
   // Une arme remplacée pour un skin (le bâton du sorcier) a aussi son dessin.
   for (const [id, skin] of Object.entries(skins.skins)) for (const arme of Object.values(skin.armes ?? {})) assert.ok(ARMES_DESSINEES.includes(arme), `${id} : ${arme}`);
 });

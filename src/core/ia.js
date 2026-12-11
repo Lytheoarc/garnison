@@ -167,6 +167,7 @@ const altere = (a) => (a.effets ?? []).some((e) => ALTERATIONS.includes(e.type))
 const LAISSEES = new Set([
   'grappin', 'galerie', 'clignement', 'pirouette', 'bond-de-la-bete', 'pas-de-l-ombre', 'barricade', 'mur-de-boucliers',
   'brume', 'permutation', 'repli-elfique', 'fouet-de-penitence', 'potion-douteuse', 'penitence-partagee',
+  'tacticien', 'grand-duc', 'bond',
 ]);
 
 /** Note d'une capacité pour le groupe : { note, action } ; une note nulle veut dire « pas maintenant ». */
@@ -193,6 +194,8 @@ function noterCapacite(etat, u, def) {
       const exposes = ids.filter((id) => un(id).etat !== 'debout' || Q.ennemisAuContact(etat, un(id)).filter(Q.actif).length >= 2);
       return { note: exposes.length ? 4 : 0, action: act({ cible: exposes[0] }) };
     }
+    case 'frappe-vive': return { note: Q.nombreAttaques(etat, u) === 1 && menacePour(etat, u) ? 2 : 0, action: act() };
+    case 'venin-noir': return { note: Q.auContact(etat, u) && adversairesActifs(etat, u).some(important) ? 4 : 0, action: act() };
     case 'metamorphose': return { note: Q.auContact(etat, u) || Q.ciblesCharge(etat, u).length ? 5 : 0, action: act() };
     case 'exaltation': return { note: u.pv >= 2 && Q.auContact(etat, u) ? 4 : 0, action: act() };
     case 'leurre': case 'terrier': case 'charge-de-poudre': case 'piege-a-loup': case 'chausse-trappes': {
@@ -276,6 +279,9 @@ export function deciderCoup(etat, u, choix) {
       chatiment: important(visee),
       machoire: important(visee) || cibles.length === 1,
       griffe: Q.parade(etat, visee).peut,
+      balayage: cibles.length >= 2,
+      sonneur: Q.nombreAttaques(etat, u) === 1,
+      'coup-de-grace': Q.nombreAttaques(etat, u) === 1 && important(visee),
     }[id];
     if (!utile) continue;
     return def.cible === 'tous' ? { capacite: id } : { cible: visee.id, capacite: id };

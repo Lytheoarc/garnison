@@ -50,11 +50,11 @@ export function seuilSauvegarde(R, base, force, modArme = 0) {
   return seuil > 6 ? null : Math.max(2, seuil);
 }
 
-/** Force d'un coup : nombre fixe, ou Force du porteur avec un éventuel bonus (« utilisateur +1 »). */
+/** Force d'un coup : nombre fixe, ou Force du porteur avec un bonus ou un malus (« utilisateur +1 »). */
 export function forceArme(arme, forPorteur) {
   if (typeof arme.force === 'number') return arme.force;
-  const m = /utilisateur\s*\+\s*(\d+)/.exec(String(arme.force ?? ''));
-  return forPorteur + (m ? Number(m[1]) : 0);
+  const m = /utilisateur\s*([+-])\s*(\d+)/.exec(String(arme.force ?? ''));
+  return forPorteur + (m ? Number(`${m[1]}${m[2]}`) : 0);
 }
 
 /** État après un jet de blessure (D6). Une arme assommante change le 2 en Sonné. */

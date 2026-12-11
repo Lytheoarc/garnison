@@ -13,6 +13,7 @@ import { refus } from './regles.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
+import { meilleurAtout } from './atouts.js';
 import { catalogue, affecter, liberer, sommeCode } from './ville.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
@@ -459,7 +460,9 @@ function repondre(etat, action, d) {
   let detail = '';
   if (choix.test) {
     const stat = choix.test.stat;
-    const meilleur = Math.max(0, ...enRoute(x.c).map((p) => p.profil[stat] ?? 0));
+    // Furet : il aide à fouiller un lieu, pas à régler un incident.
+    const fouille = ['decouverte', 'exploration', 'objet'].includes(s.genre) ? meilleurAtout(d, enRoute(x.c), 'fouille') : 0;
+    const meilleur = Math.max(0, ...enRoute(x.c).map((p) => p.profil[stat] ?? 0)) + fouille;
     const de = stat === 'SF' ? x.t.d6() + x.t.d6() : x.t.d6();
     const reussi = de <= meilleur;
     detail = `test de ${stat} : ${de} pour ${meilleur}, ${reussi ? 'réussi' : 'raté'}`;

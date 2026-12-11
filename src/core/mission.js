@@ -7,7 +7,7 @@ import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
 import { genererCarte, normaliserTypes, positionsDeploiement, typeCase, hauteurCase } from './carte.js';
 import { toutesLesCases, cle } from './hex.js';
 import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
-import { preparerCapacites, capacitesDeDepart } from './capacites.js';
+import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capacites.js';
 import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
 import { saisonDe } from './saisons.js';
@@ -34,7 +34,7 @@ export function preparerRegles(donnees) {
     armes: objets(donnees.armes, ['id', 'nom', 'type', 'portee', 'force', 'regles']),
     armures: objets(donnees.armures, ['id', 'nom', 'sauvegarde', 'bonus', 'regles']),
     objets: objets(donnees.objets ?? [], ['id', 'nom', 'effet']),
-    capacites: preparerCapacites(donnees.capacites ?? []),
+    capacites: preparerCapacites([...(donnees.capacites ?? []), ...(donnees.actions ?? [])]),
     creatures: Object.fromEntries((donnees.creatures ?? []).map((c) => [
       c.id, { id: c.id, nom: c.nom, profil: profilDe(c), equipement: lireListe(c.equipement), regles: c.regles },
     ])),
@@ -161,17 +161,23 @@ function combattantDe(base, champs) {
 export function combattantDeCampagne(t, donnees, regles, campagne, p, place, notes = []) {
   const { profil, atouts, notes: siennes } = profilDeMission(t, donnees, p);
   notes.push(...siennes);
+  const porte = (code) => p.equipement.some((id) => lireRegles(donnees.armures.find((k) => k.id === id)?.codes).some((r) => r.code === code));
+  // Une armure lourde et un bouclier ralentissent, sauf avec Jambes solides.
+  if (porte('lourde') && porte('bouclier') && !atouts['jambes-solides']) {
+    for (const [k, v] of Object.entries(donnees.combat.armureLourdeEtBouclier)) if (k in profil) profil[k] = Math.max(1, profil[k] + v);
+  }
   // L'été, la chaleur pèse sous une armure lourde.
   const ete = campagne ? saisonDe(donnees, campagne.numero).def.armureLourde : null;
-  if (ete && p.equipement.some((id) => String(donnees.armures.find((k) => k.id === id)?.codes ?? '').split(/\s*;\s*/).includes('lourde'))) {
+  if (ete && porte('lourde')) {
     for (const [k, v] of Object.entries(ete)) profil[k] = Math.max(1, profil[k] + v);
     notes.push(`${p.nom} : chaleur de l'été sous l'armure lourde, ${Object.entries(ete).map(([k, v]) => `${v} ${k}`).join(', ')}`);
   }
+  const capacites = capacitesEnCombat(regles, p);
   // Des copies : le combattant ne partage aucun tableau avec son personnage de campagne.
   const c = combattantDe({ nom: p.nom, surnom: p.surnom, archetype: p.archetype, metier: p.metier, profil, bonus: p.bonus, equipement: [...p.equipement] }, {
     id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
     ...(p.role === 'suivant' ? { champion: p.champion } : {}),
-    ...(p.capacites ? { capacites: p.capacites.map(({ id, debloquee }) => ({ id, debloquee, pret: 0, utilisee: false })) } : {}),
+    ...(capacites ? { capacites } : {}),
     atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier, classe: p.classe,
     ...place,
   });

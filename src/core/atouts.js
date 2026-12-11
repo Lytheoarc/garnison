@@ -66,3 +66,9 @@ export function atoutsDe(perso, tables) {
   for (const id of perso.equipement ?? []) ajouter(r, tables.objets?.[id]?.codes);
   return r;
 }
+
+/** Le meilleur atout d'un code parmi des personnages de campagne (Furet, Chat de grange) ; 0 sinon. */
+export function meilleurAtout(donnees, persos, code) {
+  const tables = tablesAtouts(donnees);
+  return Math.max(0, ...persos.map((p) => Number(atoutsDe(p, tables).atouts[code]) || 0));
+}

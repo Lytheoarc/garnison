@@ -274,9 +274,10 @@ function recalculer() {
   cache = cacheVide();
   const ciblage = capaciteEnCiblage(etat);
   if (ciblage) {
-    const c = K.cibles(etat, ciblage.u, ciblage.def.id);
+    const allie = ui.capacite.allie ?? null;
+    const c = allie != null ? { type: 'cases', cases: K.casesDeReplacement(etat) } : K.cibles(etat, ciblage.u, ciblage.def.id);
     cache.capacite = {
-      ...ciblage, cibles: c,
+      ...ciblage, allie, cibles: c,
       unites: new Set(c.type === 'unites' ? c.ids : []),
       cases: new Map(c.type === 'cases' ? c.cases.map((x) => [cle(x.q, x.r), x]) : []),
       touches: new Set(c.type === 'aucune' ? c.touches : []),
@@ -396,7 +397,8 @@ function infobulleCapacite(etat) {
       const amis = touches.filter((x) => x.camp === c.u.camp).length;
       lignes.push(`${touches.length} personnage${touches.length > 1 ? 's' : ''} dans la zone : ${touches.map((x) => x.nom).join(', ') || 'aucun'}`);
       if (amis) lignes.push(`<strong>Attention : ${amis} allié${amis > 1 ? 's' : ''} dedans.</strong>`);
-    } else if (K.a(c.def, 'anneau')) lignes.push(`${c.def.id === 'mur-de-boucliers' ? 'Palissade' : 'Chausse-trappes'} sur ${K.zone(etat, c.u, c.def, ui.survol).length} cases`);
+    } else if (c.allie != null) lignes.push(`Placer ${Q.combattant(etat, c.allie)?.nom} ici`);
+    else if (K.a(c.def, 'anneau')) lignes.push(`${c.def.id === 'mur-de-boucliers' ? 'Palissade' : 'Chausse-trappes'} sur ${K.zone(etat, c.u, c.def, ui.survol).length} cases`);
     lignes.push('Cliquez pour confirmer.');
   } else {
     const n = c.cibles.touches.length;
@@ -795,6 +797,13 @@ function choisirCapacite(u, id) {
 function utiliserCapacite(cible) {
   const c = cache.capacite;
   if (!c) return;
+  // Tacticien, Grand-duc : l'allié d'abord, sa nouvelle case ensuite.
+  if (K.a(c.def, 'replace') && cible.q == null) {
+    ui.capacite = { ...ui.capacite, allie: cible.cible };
+    rafraichir();
+    return;
+  }
+  if (c.allie != null) cible = { cible: c.allie, ...cible };
   ui.capacite = null;
   session.envoyer({ type: 'capacite', joueur: MOI, id: c.u.id, capacite: c.def.id, ...cible });
 }
@@ -835,13 +844,14 @@ function optionsDuCoup(def) {
   if (!def) return { options: {}, enPlus: 0 };
   if (def.id === 'chatiment') return { options: { forceEnPlus: def.valeur }, enPlus: 0 };
   if (def.id === 'griffe') return { options: { imparable: true }, enPlus: 0 };
+  if (def.id === 'coup-de-grace' || def.id === 'sonneur') return { options: { forceEnPlus: def.valeur, bonusToucher: K.nb(def, 'toucher'), uneSeule: true }, enPlus: 0 };
   if (def.id === 'pic-perce-armure' || def.id === 'matraque') return { options: { sansArmure: def.id === 'pic-perce-armure', uneSeule: true }, enPlus: 0 };
   if (def.id === 'machoire') return { options: {}, enPlus: 1 };
   return { options: {}, enPlus: 0 };
 }
 
 /** Coups spéciaux qui ne frappent pas : on montre leur effet plutôt que les chances de blesser. */
-const SANS_FRAPPE = new Set(['coup-de-bouclier', 'poivre', 'menottes', 'penitence-partagee']);
+const SANS_FRAPPE = new Set(['desarmement', 'coup-de-bouclier', 'poivre', 'menottes', 'penitence-partagee']);
 
 function afficherChoix(etat) {
   const panneau = $('choix');

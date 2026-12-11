@@ -57,6 +57,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `campagne.js` · Campagne : ce qui dure d'une mission à l'autre
 - `capacites.js` · Capacités des champions
 - `carte.js` · Carte de combat : cases typées avec une hauteur, génération des cartes de mission, coûts de déplacement, ligne de vue et couvert
+- `combat-capacites.js` · Résolution des capacités et des actions données par les compétences, les familiers et les objets : ce que chacune fait au combat
 - `combat.js` · Moteur du combat : tours des deux camps, phases, déplacements, charges, tir, corps à corps, blessures, moral, capacités des champions et fin du combat · **gros**
 - `des.js` · Dés à graine
 - `donnees.js` · Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/
@@ -139,6 +140,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### tests : tests de node --test
 
+- `actifs.test.mjs` · Compétences, familiers, objets et armes activés dans la V2 : chaque code écrit dans les données est lu par le moteur, et les effets principaux se…
 - `apparence.test.mjs` · Direction artistique : la vue inclinée du combat vise juste, et ses réglages couvrent tous les types de cases
 - `apres-mission.test.mjs` · Après-mission et campagne : cinq essais au plus, tous types confondus
 - `apres-v1.test.mjs` · Après la V1 : choisir son personnage dans la garnison, arrivée en cours de mission, Relais des éclaireurs, Ambassade, Murailles et effets des…
@@ -168,4 +170,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `classes.tsv`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `classes.tsv`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

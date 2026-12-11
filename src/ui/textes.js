@@ -92,6 +92,7 @@ export function texteLimite(def, c = null) {
     if (fois === 1) return 'une fois par combat';
     return `${fois} fois par combat${c ? ` (encore ${Math.max(0, fois - (c.utilisations ?? 0))})` : ''}`;
   }
+  if (def.limite === 0) return 'à volonté';
   return def.limite ? `recharge ${def.limite} rounds` : '';
 }
 
@@ -135,6 +136,9 @@ export function texteEffet(etat, e) {
     garrot: 'mis hors de combat, il reste à terre (une fois)',
     courage: 'réussit d\'office ses tests de Sang-froid',
     vision: 'relance son prochain jet pour toucher raté',
+    desarme: 'désarmé : se bat à mains nues',
+    'frappe-vive': 'une seule frappe, à son Initiative + D6',
+    venin: `lames enduites : +${e.valeur} pour blesser au corps à corps`,
     bete: 'métamorphosé : ne tire pas, n\'utilise pas ses autres capacités',
   }[e.type] ?? e.type;
   return `${nom} : ${quoi}${fin}`;

@@ -173,7 +173,7 @@ test('génération des cartes : densités entre 0 et 1, au plus 30 % de cases bl
 });
 
 test('codes des armes et armures : tous connus du moteur de combat', () => {
-  const connusArmes = new Set(['sauvegarde', 'assommant', 'parade', 'premier', 'deux-mains', 'dernier', 'force-premier-round', 'naturelle', 'tirs', 'sans-malus', 'lente', 'poudre', 'recharge']);
+  const connusArmes = new Set(['sauvegarde', 'assommant', 'parade', 'premier', 'deux-mains', 'dernier', 'force-premier-round', 'naturelle', 'tirs', 'sans-malus', 'lente', 'poudre', 'recharge', 'seule']);
   const connusArmures = new Set(['casque', 'lourde', 'bouclier', 'parade', 'rondache']);
   for (const a of donnees.armes) {
     for (const { code } of lireRegles(a.codes)) assert.ok(connusArmes.has(code), `${a.id} : code inconnu « ${code} »`);

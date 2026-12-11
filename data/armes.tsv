@@ -8,15 +8,16 @@ hallebarde	Hallebarde	mêlée	10	commune		utilisateur +1	à deux mains	deux-main
 arme-lourde	Arme lourde	mêlée	15	commune		utilisateur +2	à deux mains ; frappe en dernier	deux-mains ; dernier	oui		grandeHache
 fleau	Fléau	mêlée	15	commune		utilisateur +2	le bonus de Force ne vaut qu'au premier round	deux-mains ; force-premier-round	oui		fleau
 morsure	Morsure	naturelle	0	commune		utilisateur	arme naturelle : ne se perd ni ne se vend	naturelle	oui		dent
+mains-nues	Mains nues	naturelle	0	commune		utilisateur -1	sans arme : -1 Force	naturelle	oui		mains
 fronde	Fronde	tir	2	commune	18	3	deux tirs sur une cible à 9 m ou moins	tirs:2:9	oui		fronde
 arc-court	Arc court	tir	5	commune	16	3			oui		arc
 arc	Arc	tir	10	commune	24	3			oui		arc
 arc-long	Arc long	tir	15	commune	30	3			oui		arc
 couteaux-de-lancer	Couteaux de lancer	tir	15	commune	6	utilisateur	aucun malus de portée ni de mouvement	sans-malus	oui		couteaux
 arbalete	Arbalète	tir	25	commune	30	4	lente : ne tire pas si le tireur a bougé	lente	oui		arbalete
-pistolet	Pistolet	tir	15	8	6	4	poudre ; -2 à la sauvegarde d'armure ; un tour pour recharger	poudre ; sauvegarde:-2 ; recharge	non	poudrerie	pistolet
-arquebuse	Arquebuse	tir	35	8	24	4	poudre ; -2 à la sauvegarde ; ne tire pas si le tireur a bougé ; un tour pour recharger	poudre ; sauvegarde:-2 ; lente ; recharge	non	poudrerie	arquebuse
-boule-a-pointes	Boule à pointes	mêlée	14	commune		utilisateur +1	ne se manie pas avec une arme ou une rondache dans l'autre main		non		fleau
+pistolet	Pistolet	tir	15	8	6	4	poudre ; -2 à la sauvegarde d'armure ; un tour pour recharger	poudre ; sauvegarde:-2 ; recharge	oui	marche:2	pistolet
+arquebuse	Arquebuse	tir	35	8	24	4	poudre ; -2 à la sauvegarde ; ne tire pas si le tireur a bougé ; un tour pour recharger	poudre ; sauvegarde:-2 ; lente ; recharge	oui	marche:2	arquebuse
+boule-a-pointes	Boule à pointes	mêlée	14	commune		utilisateur +1	ne se manie pas avec une arme ou une rondache dans l'autre main	seule	oui		fleau
 arc-des-forets	Arc des forêts	tir	40	10	32	3	flèches fines : -1 à la sauvegarde d'armure	sauvegarde:-1	oui	marche	arc
 lame-elfique	Lame elfique	mêlée	45	10		utilisateur	légère et vive : parade, et frappe en premier au premier round	parade ; premier	oui	marche	lame
 epee-d-acier-nain	Épée d'acier nain	mêlée	70	11		utilisateur	parade ; l'acier nain perce : -1 à la sauvegarde d'armure	parade ; sauvegarde:-1	oui	marche:2	epee

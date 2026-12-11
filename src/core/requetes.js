@@ -60,9 +60,33 @@ export function surcouts(etat, u) {
   return new Map(chausse.map((c) => [cle(c.q, c.r), c.surcout]));
 }
 
-/** Camouflé : on ne peut ni le viser ni le charger de loin, tant qu'il n'est pas au contact. */
-const estCamoufle = (etat, u) => aEffet(u, 'camoufle') && !auContact(etat, u);
-const camoufleLoin = (etat, u, cible) => estCamoufle(etat, cible) && distance(u, cible) > (effet(cible, 'camoufle').valeur ?? 6);
+/**
+ * Distance au-delà de laquelle on ne peut ni viser ni charger un personnage caché, ou null :
+ * Camouflage, ou Chat-ombre tant qu'il bouge peu, ne tire pas et ne charge pas.
+ */
+function porteeDeCache(etat, u) {
+  if (aEffet(u, 'camoufle')) return effet(u, 'camoufle').valeur ?? 6;
+  const { tire, charge, metres = 0 } = u.tour ?? {};
+  return aAtout(u, 'ombre') && !tire && !charge && metres <= atout(u, 'ombre') ? C(etat).cache.portee : null;
+}
+
+/** Trop loin pour être repéré, tant qu'il n'est pas au contact ; une lanterne repère de plus loin. */
+function camoufleLoin(etat, u, cible) {
+  const portee = porteeDeCache(etat, cible);
+  return portee != null && !auContact(etat, cible) && distance(u, cible) > portee + atout(u, 'lanterne');
+}
+
+/**
+ * Jusqu'où ce personnage voit celui-là sous la règle spéciale de la mission (nuit, brouillard) :
+ * en mètres, ou Infinity. Chouette : pas de nuit ; lanterne : plus loin ; Feu follet : éclaire autour de lui.
+ */
+function porteeDeVue(etat, u, cible) {
+  const regle = etat.mission?.regle;
+  if (!regle?.vue) return Infinity;
+  if (regle.id === 'nuit' && aAtout(u, 'vue-nuit')) return Infinity;
+  if (regle.id === 'nuit' && etat.combattants.some((f) => aAtout(f, 'lueur') && surCarte(f) && distance(f, cible) <= atout(f, 'lueur'))) return Infinity;
+  return regle.vue + atout(u, 'lanterne');
+}
 
 /** Piège posé sur une case, ou null. */
 export const piegeSur = (etat, q, r) => (etat.terrain?.pieges ?? []).find((p) => p.q === q && p.r === r) ?? null;
@@ -130,15 +154,19 @@ function dansLesRuines(etat, u) {
 
 // ---------- Équipement ----------
 
-const PREFERENCE = ['arme-lourde', 'hallebarde', 'fleau', 'epee', 'hache', 'lance', 'gourdin', 'dague', 'morsure'];
+const PREFERENCE = ['arme-lourde', 'hallebarde', 'fleau', 'boule-a-pointes', 'epee', 'hache', 'lance', 'gourdin', 'dague', 'morsure'];
 
-/** Armes de corps à corps, la principale d'abord. Sans arme, on se bat à la dague ; une seule main : pas d'arme à deux mains. */
+/**
+ * Armes de corps à corps, la principale d'abord. Sans arme, on se bat à la dague (un pugiliste, à
+ * mains nues) ; désarmé, à mains nues ; une seule main : pas d'arme à deux mains.
+ */
 export function armesMelee(etat, u) {
+  if (aEffet(u, 'desarme')) return [etat.regles.armes['mains-nues']];
   const liste = u.equipement
     .map((id) => etat.regles.armes[id])
     .filter((a) => a && (a.type === 'mêlée' || a.type === 'naturelle') && !(a.codes['deux-mains'] && aAtout(u, 'une-main')));
   liste.sort((a, b) => PREFERENCE.indexOf(a.id) - PREFERENCE.indexOf(b.id));
-  return liste.length ? liste : [etat.regles.armes.dague];
+  return liste.length ? liste : [etat.regles.armes[aAtout(u, 'pugiliste') ? 'mains-nues' : 'dague']];
 }
 
 export function armeDeTir(etat, u) {
@@ -167,23 +195,27 @@ export function nombreAttaques(etat, u) {
   const armes = armesMelee(etat, u).filter((a) => !a.codes.naturelle);
   const protections = armures(etat, u);
   const bouclier = aCode(protections, 'bouclier') || aCode(protections, 'rondache');
-  const mainLibre = !bouclier && !armes[0]?.codes['deux-mains'] && !aAtout(u, 'une-main');
+  const mainLibre = !bouclier && !armes[0]?.codes['deux-mains'] && !armes[0]?.codes.seule && !aAtout(u, 'une-main');
   let n = u.profil.ATT + (armes.length >= 2 && mainLibre ? 1 : 0);
   // Atouts : Coup de bouclier, Maître d'armes et Gladiateur, Combattant de fosse, Chien de chasse.
   if (bouclier) n += atout(u, 'bouclier-attaque');
   if (atout(u, 'attaque-plusieurs') && ennemisAuContact(etat, u).length >= 2) n += atout(u, 'attaque-plusieurs');
   if (atout(u, 'ruines') && dansLesRuines(etat, u)) n += atout(u, 'ruines');
   if (u.tour?.charge && u.tour?.engage) n += atout(u, 'charge-att');
+  if (armesMelee(etat, u)[0].id === 'mains-nues') n += atout(u, 'pugiliste');
   return n;
 }
 
 /**
  * Parade : une épée ou une rondache ; avec les deux, une parade ratée se relance. Une parade par
- * phase de corps à corps, une de plus avec Riposte, une de plus avec Maître d'escrime.
+ * phase de corps à corps, une de plus avec Riposte, une de plus avec Maître d'escrime. Une arme qui
+ * se manie seule (boule à pointes) empêche de parer avec l'autre main.
  */
 export function parade(etat, u) {
-  const epee = aCode(armesMelee(etat, u), 'parade') || (aAtout(u, 'parade-hache') && armesMelee(etat, u).some((a) => a.id === 'hache'));
-  const rondache = aCode(armures(etat, u), 'rondache');
+  const armes = armesMelee(etat, u);
+  const seule = Boolean(armes[0].codes.seule);
+  const epee = !seule && (aCode(armes, 'parade') || (aAtout(u, 'parade-hache') && armes.some((a) => a.id === 'hache')));
+  const rondache = !seule && aCode(armures(etat, u), 'rondache');
   const riposte = aEffet(u, 'riposte');
   const peut = (epee || rondache || riposte) && !aEffet(u, 'sans-parade');
   const max = peut ? 1 + (riposte ? 1 : 0) + (aCapacite(u, 'maitre-d-escrime') ? 1 : 0) : 0;
@@ -196,13 +228,14 @@ const modSauvegarde = (arme) => Number(arme.codes.sauvegarde?.[0] ?? 0);
 
 function budgets(etat, u) {
   const regle = C(etat);
-  const marche = u.tour.demi ? Math.floor(u.profil.MV / 2) : u.profil.MV;
+  const bond = u.tour.bond ?? 0;
+  const marche = (u.tour.demi ? Math.floor(u.profil.MV / 2) : u.profil.MV) + bond;
   // Vif comme le loup : il court même près d'un ennemi.
   const proche = !aCapacite(u, 'vif-comme-le-loup')
     && presents(etat, campAdverse(u.camp)).some((e) => distance(e, u) <= regle.course.interditeSiEnnemiA);
   const desengagement = retenu(etat, u);
   const course = u.tour.demi || proche || desengagement || aEffet(u, 'sans-course') || aAtout(u, 'sans-course')
-    ? null : u.profil.MV * (aAtout(u, 'sprint') ? 3 : regle.course.multiplicateur);
+    ? null : u.profil.MV * (aAtout(u, 'sprint') ? 3 : regle.course.multiplicateur) + bond;
   return { marche, course, proche, desengagement };
 }
 
@@ -221,9 +254,12 @@ export function pourquoiImmobile(etat, u) {
   return null;
 }
 
-/** Options de chemin propres au personnage : grimpeur (compétence Grimpeur) ; Coureur d'égouts passe arbres, ruines et murets pour 1 m. */
+/**
+ * Options de chemin propres au personnage : grimpeur (compétence Grimpeur) ; Coureur d'égouts et Bond
+ * passent arbres, ruines et murets pour 1 m ; Bouc des montagnes : des mètres offerts en terrain difficile.
+ */
 export function optionsDeMarche(u) {
-  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), leger: aCapacite(u, 'coureur-d-egouts') };
+  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), leger: aCapacite(u, 'coureur-d-egouts') || Boolean(u.tour?.bond), remise: atout(u, 'montagne') };
 }
 
 export const peutBouger = (etat, u) => pourquoiImmobile(etat, u) === null;
@@ -333,6 +369,7 @@ export function pourquoiPasDeTir(etat, u, { sansArme = false } = {}) {
   if (aEffet(u, 'bete')) return 'métamorphosé';
   if (aEffet(u, 'sans-tir')) return 'harcelé, ne peut pas tirer';
   if (auContact(etat, u)) return 'au corps à corps';
+  if (a && !sansArme && a.codes.recharge && u.coupDeFeu === etat.round - 1 && !aAtout(u, 'rechargeur')) return `${a.nom.toLowerCase()} : recharge ce round-ci`;
   if (a && !sansArme && a.codes.lente && u.tour.bouge && !u.tour.grappin && !aAtout(u, 'bouge-et-tire')) return `${a.nom.toLowerCase()} : ne tire pas après un déplacement`;
   return null;
 }
@@ -358,7 +395,7 @@ const ARCS = new Set(['arc-court', 'arc', 'arc-long']);
 
 /**
  * Modificateurs pour toucher d'une attaque de u contre cible : marque, malus du tireur ou du
- * frappeur (Lumière aveuglante, Poivre), effroi, Curée ; au tir, Petit et vif.
+ * frappeur (Lumière aveuglante, Poivre), effroi, Curée, Feu follet ; au tir, Petit et vif.
  */
 function bonusContre(u, cible, { tir = false } = {}) {
   const bonus = [];
@@ -367,6 +404,7 @@ function bonusContre(u, cible, { tir = false } = {}) {
   if (malus) bonus.push({ raison: 'gêné', valeur: malus.valeur ?? -1 });
   if (effet(u, 'effroi')?.par === cible.id) bonus.push({ raison: 'effroi', valeur: -1 });
   if (aCapacite(u, 'curee') && aEffet(cible, 'saigne')) bonus.push({ raison: 'curée', valeur: 1 });
+  if (aAtout(cible, 'lueur') && distance(u, cible) <= atout(cible, 'lueur')) bonus.push({ raison: 'ébloui par le feu follet', valeur: -1 });
   if (tir && aCapacite(cible, 'petit-et-vif')) bonus.push({ raison: 'petit et vif', valeur: -1 });
   return bonus;
 }
@@ -402,7 +440,8 @@ export function detailsTir(etat, u, cible, options = {}) {
   if (d > portee && !sansPortee) return { impossible: `trop loin : ${d} m pour une portée de ${portee} m`, distance: d, portee };
   // Règle spéciale de la mission : de nuit ou dans le brouillard, on ne voit pas loin.
   const nuit = etat.mission?.regle;
-  if (nuit?.vue && d > nuit.vue && !sansPortee) return { impossible: `${nuit.nom.toLowerCase()} : on ne voit qu'à ${nuit.vue} m`, distance: d, portee };
+  const voitA = porteeDeVue(etat, u, cible);
+  if (d > voitA && !sansPortee) return { impossible: `${nuit.nom.toLowerCase()} : on ne voit qu'à ${voitA} m`, distance: d, portee };
   if (auContact(etat, cible)) return { impossible: 'au corps à corps', distance: d, portee };
   if (camoufleLoin(etat, u, cible)) return { impossible: 'camouflé, trop loin pour le repérer', distance: d, portee };
   const vue = vuePour(etat, u);
@@ -425,7 +464,7 @@ export function detailsTir(etat, u, cible, options = {}) {
   const seuil = R.borner(base - modificateurs.reduce((s, m) => s + m.valeur, 0));
   let tirs = options.tirs ?? (a?.codes.tirs && d <= Number(a.codes.tirs[1]) ? Number(a.codes.tirs[0]) : 1);
   if (options.tirs == null && a && (ARCS.has(a.id) || a.id === 'arbalete') && atout(u, 'tir-rapide')) tirs = Math.max(tirs, atout(u, 'tir-rapide'));
-  const force = forceFixe ?? (a ? R.forceArme(a, u.profil.FOR) + (ARCS.has(a.id) ? atout(u, 'force-arc') : 0) : null);
+  const force = forceFixe ?? (a ? R.forceArme(a, u.profil.FOR) + (ARCS.has(a.id) ? atout(u, 'force-arc') : 0) + (a.codes.poudre ? atout(u, 'force-poudre') : 0) : null);
   const { blesser: brut, sauvegarde } = force != null ? seuilsContre(etat, force, a, cible) : { blesser: null, sauvegarde: null };
   const blesser = mieuxBlesser(u, cible, brut);
   return {
@@ -461,10 +500,10 @@ export function analyseTir(etat, u, cible) {
 
 /**
  * Chances d'une attaque au corps à corps avec une arme donnée. Options des capacités :
- * `forceEnPlus` (Châtiment), `blesserSur` et `sansArmure` (Coup au cœur).
+ * `forceEnPlus` (Châtiment), `bonusToucher` (Sonneur), `blesserSur` et `sansArmure` (Coup au cœur).
  */
 export function detailsCorps(etat, u, cible, arme, premierRound = false, options = {}) {
-  const { forceEnPlus = 0, blesserSur = null, sansArmure = false, imparable = false } = options;
+  const { forceEnPlus = 0, bonusToucher = 0, blesserSur = null, sansArmure = false, imparable = false } = options;
   const regle = C(etat);
   let toucher;
   if (cible.etat === 'sonne') toucher = 'hors-de-combat';
@@ -475,14 +514,18 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
     const mel = u.profil.MEL + (u.tour?.charge && premierRound ? atout(u, 'charge-mel') : 0) + (atout(u, 'ruines') && dansLesRuines(etat, u) ? atout(u, 'ruines') : 0);
     // Arme de qualité de la Forge : +1 pour toucher.
     const qualite = (u.qualite ?? []).includes(arme.id) ? regle.armeDeQualite?.bonusToucher ?? 1 : 0;
-    toucher = R.borner(R.seuilToucherMelee(regle, mel, cible.profil.MEL) - bonus - qualite);
+    toucher = R.borner(R.seuilToucherMelee(regle, mel, cible.profil.MEL) - bonus - bonusToucher - qualite);
   }
-  let force = R.forceArme(arme, u.profil.FOR);
+  // Un pugiliste frappe de toute sa Force à mains nues.
+  let force = arme.id === 'mains-nues' && aAtout(u, 'pugiliste') ? u.profil.FOR : R.forceArme(arme, u.profil.FOR);
   if (arme.codes['force-premier-round'] && !premierRound && !aAtout(u, 'fleau-toujours')) force = u.profil.FOR;
   // Coup puissant ; Endurci aux coups retire de la Force aux coups qu'il reçoit.
   force = Math.max(1, force + forceEnPlus + atout(u, 'force-melee') - atout(cible, 'force-recue-melee'));
   const seuils = seuilsContre(etat, force, arme, cible, { sansArmure, blesserSur });
-  const blesser = blesserSur ?? mieuxBlesser(u, cible, seuils.blesser);
+  // Venin noir : +1 pour blesser au corps à corps.
+  const venin = effet(u, 'venin')?.valeur ?? 0;
+  const brut = mieuxBlesser(u, cible, seuils.blesser);
+  const blesser = blesserSur ?? (brut != null && venin ? Math.max(2, brut - venin) : brut);
   const { sauvegarde } = seuils;
   let chance;
   if (toucher === 'hors-de-combat') chance = 1;

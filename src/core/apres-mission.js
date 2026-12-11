@@ -16,7 +16,7 @@ import { Tirage } from './des.js';
 import { refus } from './regles.js';
 import { CARACTERISTIQUES, NOMS_CARAC } from './donnees.js';
 import * as Q from './requetes.js';
-import { tablesAtouts, atoutsDe } from './atouts.js';
+import { tablesAtouts, atoutsDe, meilleurAtout } from './atouts.js';
 import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
 import { creerMission } from './mission.js';
 import { duelDArene } from './arene.js';
@@ -172,8 +172,14 @@ function appliquerEffets(x, effets, ctx) {
       // Le Puits réduit les pertes des incendies, maladies et crues (code pertes).
       const reduction = e.pertes ? sommeCode(d, c.ville, 'pertes') : 0;
       for (const [k, brut] of Object.entries(e.ressource)) {
-        const v = brut < 0 && reduction ? Math.round((brut * (100 + reduction)) / 1000) * 10 : brut;
+        let v = brut < 0 && reduction ? Math.round((brut * (100 + reduction)) / 1000) * 10 : brut;
         if (v !== brut) ligne(ctx.notes, `le Puits limite la perte : ${v} au lieu de ${brut}`);
+        // Le chat de grange garde une part des vivres que l'événement aurait emportés.
+        const gardes = k === 'V' && v < 0 ? meilleurAtout(d, c.personnages, 'vivres-gardes') : 0;
+        if (gardes) {
+          v = Math.round((v * (100 - gardes)) / 1000) * 10;
+          ligne(ctx.notes, 'le chat de grange a limité les pertes');
+        }
         const avant = c.stock[k] ?? 0;
         c.stock[k] = Math.max(0, avant + v);
         ligne(ctx.notes, `${v > 0 ? '+' : ''}${v} ${NOMS_RESSOURCES[k]}${avant + v < 0 ? ` (il n'y en avait que ${avant})` : ''}`);

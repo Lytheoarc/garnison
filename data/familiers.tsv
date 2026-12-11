@@ -1,22 +1,22 @@
 id	nom	rarete	effet	ou	codes	v1	icone
 chien-de-chasse	Chien de chasse	commun	+1 Attaque au premier round d'une charge	marché (Cabane de chasseur niveau 2), lisière de forêt	charge-att:1	oui	loup
-chat-de-grange	Chat de grange	commun	pertes de vivres dues aux événements -25 %	événement de retour, village pillé		non	chat
+chat-de-grange	Chat de grange	commun	pertes de vivres dues aux événements -25 %	événement de retour, village pillé	vivres-gardes:25	oui	chat
 mule	Mule	commun	+1 lot d'exploration après une victoire	marché, relais de poste	lots-victoire:1	oui	cheval
 corbeau	Corbeau	commun	relance un dé d'exploration	cimetière, champ de bataille oublié	relance-exploration:1	oui	oiseau
 coq-de-combat	Coq de combat	commun	le groupe ne peut pas être surpris de nuit	foire aux bestiaux		non	oiseau
-furet	Furet	commun	+1 aux tests pour fouiller (curiosités, rencontres)	mine effondrée, moulin abandonné		non	rat
+furet	Furet	commun	+1 aux tests pour fouiller pendant les rencontres en route	mine effondrée, moulin abandonné	fouille:1	oui	rat
 faucon	Faucon	peu-commun	ignore le malus de couvert au tir, une fois par round	marché, col de montagne	faucon	oui	oiseau
 pie-voleuse	Pie voleuse	peu-commun	+D6 écus au retour de chaque mission	village pillé, foire aux bestiaux	ecus-retour:D6	oui	oiseau
-chouette	Chouette	peu-commun	aucun malus de vision la nuit	tour en ruine, chapelle en ruine		non	chouette
+chouette	Chouette	peu-commun	aucun malus de vision la nuit	tour en ruine, chapelle en ruine	vue-nuit	oui	chouette
 dogue	Dogue	peu-commun	un ennemi qui charge le personnage perd son bonus de charge	camp de brigands, relais de poste	anti-charge	oui	loup
-bouc-des-montagnes	Bouc des montagnes	peu-commun	+2 m de mouvement en terrain difficile et en escalade	col de montagne, vignoble en terrasses		non	bouc
+bouc-des-montagnes	Bouc des montagnes	peu-commun	+2 m de mouvement en terrain difficile et en escalade	col de montagne, vignoble en terrasses	montagne:2	oui	bouc
 loup-apprivoise	Loup apprivoisé	rare	provoque la peur	lisière de forêt, mission de Capture	peur	oui	loup
 lynx	Lynx	rare	+1 INI	forêt pétrifiée, domaine de chasse	INI:1	oui	chat
 ourson	Ourson	rare	+1 PV	domaine de chasse, mission de Capture	PV:1	oui	patte
-grand-duc	Grand-duc	rare	le groupe voit toute la carte avant de se déployer	tour en ruine, aqueduc en ruine		non	chouette
-cerf-blanc	Cerf blanc	rare	une fois par mission, un allié à 6 m réussit d'office un test de SF	forêt pétrifiée, rencontre		non	cerf
-salamandre	Salamandre	tres-rare	insensible au feu ; une fois par mission, +1 pour blesser sur une attaque	mine effondrée, mission Incendie		non	lezard
-chat-ombre	Chat-ombre	tres-rare	compte comme caché tant qu'il ne bouge pas de plus de 4 m	cimetière, mission Veillée		non	chat
+grand-duc	Grand-duc	rare	survole le terrain : au premier round, un personnage du groupe se replace dans la zone de départ	tour en ruine, aqueduc en ruine	action	oui	chouette
+cerf-blanc	Cerf blanc	rare	une fois par mission, un allié à 6 m qui rate un test de Sang-froid le réussit	forêt pétrifiée, rencontre	cerf:6	oui	cerf
+salamandre	Salamandre	tres-rare	insensible aux explosions ; une fois par mission, +1 pour blesser quand il manque un point	mine effondrée, mission Incendie	braise ; sans-feu	oui	lezard
+chat-ombre	Chat-ombre	tres-rare	compte comme caché tant qu'il ne bouge pas de plus de 4 m, ne tire pas et ne charge pas	cimetière, mission Veillée	ombre:4	oui	chat
 griffonneau	Griffonneau	tres-rare	+3 m de mouvement ; franchit les obstacles bas en volant	col de montagne, mission de Capture	MV:3	oui	aile
-lievre-lunaire	Lièvre lunaire	tres-rare	une fois par mission, relance n'importe quel dé du personnage	forêt pétrifiée, grand événement		non	lievre
-feu-follet	Feu follet	tres-rare	éclaire à 6 m la nuit ; les ennemis à 6 m ont -1 pour toucher le personnage	marais, village sur pilotis		non	flamme
+lievre-lunaire	Lièvre lunaire	tres-rare	une fois par mission, relance le premier dé qui tournerait mal : mis hors de combat, ou Sang-froid raté	forêt pétrifiée, grand événement	lievre	oui	lievre
+feu-follet	Feu follet	tres-rare	éclaire à 6 m la nuit ; les ennemis à 6 m ont -1 pour toucher le personnage	marais, village sur pilotis	lueur:6	oui	flamme

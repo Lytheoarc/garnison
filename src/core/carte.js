@@ -92,13 +92,14 @@ class FileParCout {
  * options.interdites : cases où l'on ne peut pas entrer du tout.
  * options.grimpeur : l'escalade ne demande pas de test.
  * options.leger : arbres, ruines et murets ne coûtent que 1 m ; options.sauteur : chaque pas coûte 1 m, sans test.
+ * options.remise : mètres offerts sur ce que le terrain difficile et l'escalade coûtent en plus.
  * options.surcouts : Map clé → mètres en plus pour entrer sur la case (chausse-trappes).
  * Rend une Map clé → { q, r, cout, tests, precedent, pas }.
  */
 export function chemins(carte, regles, depart, budget, options = {}) {
-  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false, surcouts = null } = options;
+  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false, surcouts = null, remise = 0 } = options;
   const origine = cle(depart.q, depart.r);
-  const resultat = new Map([[origine, { q: depart.q, r: depart.r, cout: 0, tests: 0, precedent: null, pas: null }]]);
+  const resultat = new Map([[origine, { q: depart.q, r: depart.r, cout: 0, tests: 0, precedent: null, pas: null, remise }]]);
   const file = new FileParCout();
   file.ajouter(0, resultat.get(origine));
   while (file.taille) {
@@ -115,13 +116,15 @@ export function chemins(carte, regles, depart, budget, options = {}) {
       if (sauteur) p = { cout: 1, test: null, hauteur: p.hauteur };
       // Coureur des bois : arbres, ruines et murets ne coûtent que 1 m.
       else if (leger && p.hauteur === 0 && TERRAIN_LEGER.has(typeCase(carte, v.q, v.r))) p = { ...p, cout: 1 };
-      const cout = courant.cout + p.cout + (surcouts?.get(k) ?? 0);
+      // Bouc des montagnes : les premiers mètres de trop du terrain difficile sont offerts.
+      const offert = Math.min(courant.remise, Math.max(0, p.cout - 1));
+      const cout = courant.cout + p.cout - offert + (surcouts?.get(k) ?? 0);
       if (cout > budget) continue;
       const test = p.test === 'escalade' && grimpeur ? null : p.test;
       const tests = courant.tests + (test ? 1 : 0);
       const existant = resultat.get(k);
       if (existant && (existant.cout < cout || (existant.cout === cout && existant.tests <= tests))) continue;
-      const noeud = { q: v.q, r: v.r, cout, tests, precedent: kc, pas: { ...p, test } };
+      const noeud = { q: v.q, r: v.r, cout, tests, precedent: kc, pas: { ...p, test }, remise: courant.remise - offert };
       resultat.set(k, noeud);
       file.ajouter(cout * 8 + Math.min(tests, 7), noeud);
     }
