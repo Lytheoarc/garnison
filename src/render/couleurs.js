@@ -25,6 +25,28 @@ export function melanger(a, b, part) {
 /** Éclaircit (part > 0) ou assombrit (part < 0) une couleur #rrggbb. */
 export const eclaircir = (hex, part) => (part >= 0 ? melanger(hex, '#ffffff', part) : melanger(hex, '#000000', -part));
 
+/**
+ * Décale la teinte d'une couleur #rrggbb de `degres` et sa clarté de `clarte` (-1 à 1) : sert aux
+ * variations de couleurs d'un même skin.
+ */
+export function nuancer(hex, degres = 0, clarte = 0) {
+  const [r, g, b] = rgb(hex).map((c) => c / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d !== 0) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (((h * 60 + degres) % 360) + 360) % 360;
+  const l2 = Math.min(0.92, Math.max(0.06, l + clarte));
+  const c = (1 - Math.abs(2 * l2 - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l2 - c / 2;
+  const [r2, g2, b2] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return `#${[r2, g2, b2].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** La même couleur, transparente. */
 export function voile(hex, alpha) {
   const v = hex.match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));

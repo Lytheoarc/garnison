@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garnison · planche des personnages</title>
+<style>
+  body { margin: 0; padding: 1rem 1.5rem 3rem; background: #0e0c0a; color: #dccfb2; font-family: Georgia, 'Times New Roman', serif; }
+  h1 { font-size: 1.4rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  h2 { font-size: 1.05rem; font-variant: small-caps; border-bottom: 1px solid #3a2f24; padding-bottom: 0.2rem; margin-top: 2rem; }
+  p { color: #9a8d74; max-width: 60rem; }
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.6rem; }
+  figure { margin: 0; padding: 0.4rem; background: linear-gradient(#2a241c, #16120e); border: 1px solid #3a2f24; text-align: center; }
+  figure canvas { width: 100%; height: auto; display: block; }
+  figcaption strong { display: block; }
+  figcaption span { color: #9a8d74; font-size: 0.8rem; font-style: italic; }
+  .variations { display: flex; flex-wrap: wrap; gap: 2px; }
+  .variations canvas { width: 96px; height: 120px; background: #1c1814; }
+  label { margin-right: 1rem; }
+  select { background: #16120e; color: #dccfb2; border: 1px solid #3a2f24; padding: 0.2rem; font: inherit; }
+</style>
+</head>
+<body>
+<h1>Planche des personnages</h1>
+<p>Chaque skin de <code>data/skins.json</code>, dessiné avec l'équipement de départ de son archétype. Changer une couleur ou un accessoire dans le fichier, recharger la page : le résultat est là. En bas, les trente variations de couleurs du skin choisi.</p>
+<h2>Le groupe</h2>
+<div class="grille" id="joueurs"></div>
+<h2>Les ennemis et les créatures</h2>
+<div class="grille" id="ennemis"></div>
+<h2>Les trente variations <label>du skin <select id="choix"></select></label></h2>
+<div class="variations" id="variations"></div>
+<h2>Les armes</h2>
+<div class="variations" id="armes"></div>
+<script type="module">
+import { chargerDonnees } from './src/core/donnees.js';
+import { peindreFigure, peindrePortrait, ARMES_DESSINEES, TOILE } from './src/render/figures.js';
+
+const lire = (fichier) => fetch(`data/${fichier}`).then((r) => r.text());
+const donnees = await chargerDonnees(lire);
+const skins = donnees.skins;
+const E = 2;
+
+function toile(u, variation = null) {
+  const c = document.createElement('canvas');
+  c.width = TOILE.largeur * E;
+  c.height = TOILE.hauteur * E;
+  const perso = { ...u, variation: variation ?? 0 };
+  peindreFigure(c.getContext('2d'), skins, perso, { echelle: E });
+  return c;
+}
+
+function carte(u, def) {
+  const f = document.createElement('figure');
+  f.append(toile(u));
+  const p = document.createElement('canvas');
+  p.width = p.height = 96;
+  p.style.cssText = 'width:48px;height:48px;border:1px solid #3a2f24;background:#1c1814;margin:0.2rem auto';
+  peindrePortrait(p.getContext('2d'), skins, { ...u, variation: 0 }, 96);
+  f.append(p);
+  const l = document.createElement('figcaption');
+  l.innerHTML = `<strong>${u.nom}</strong><span>${def?.caractere ?? ''}</span>`;
+  f.append(l);
+  return f;
+}
+
+const equipementDe = (texte) => (texte ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+const { archetypes, ennemis, creatures } = donnees;
+const fiches = {};
+for (const a of archetypes) {
+  fiches[a.id] = { archetype: a.id, camp: 'joueurs', nom: a.nom, equipement: Array.isArray(a.equipement) ? a.equipement : equipementDe(a.equipement) };
+  document.getElementById('joueurs').append(carte(fiches[a.id], skins.skins[a.id]));
+}
+for (const a of [...ennemis, ...creatures]) {
+  fiches[a.id] = { archetype: a.id, camp: 'ennemis', nom: a.nom, equipement: Array.isArray(a.equipement) ? a.equipement : equipementDe(a.equipement) };
+  document.getElementById('ennemis').append(carte(fiches[a.id], skins.skins[a.id]));
+}
+const manquants = Object.keys(fiches).filter((id) => !skins.skins[id]);
+if (manquants.length) document.querySelector('p').insertAdjacentHTML('beforeend', `<br><strong style="color:#d8463a">Sans skin : ${manquants.join(', ')}</strong>`);
+
+const choix = document.getElementById('choix');
+for (const id of Object.keys(fiches)) choix.add(new Option(fiches[id].nom, id));
+function variations() {
+  const zone = document.getElementById('variations');
+  zone.replaceChildren();
+  for (let v = 0; v < skins.variations.nombre; v++) zone.append(toile(fiches[choix.value], v));
+}
+choix.value = 'pillard';
+choix.addEventListener('change', variations);
+variations();
+
+for (const arme of ARMES_DESSINEES) {
+  const c = toile({ archetype: 'sergent', camp: 'joueurs', nom: arme, equipement: [arme] });
+  c.title = arme;
+  document.getElementById('armes').append(c);
+}
+</script>
+</body>
+</html>
