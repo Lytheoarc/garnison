@@ -40,7 +40,7 @@ function lireCouleur(texte) {
 
 export class Scene3D {
   /** T : le module three.js ; canvas : le canvas WebGL ; apparence et skins : les données de data/. */
-  constructor(T, canvas, apparence, skins) {
+  constructor(T, canvas, apparence, skins, { capture = false } = {}) {
     this.T = T;
     this.canvas = canvas;
     this.A = apparence;
@@ -48,7 +48,8 @@ export class Scene3D {
     this.skins = skins;
     this.encre = apparence.palette.encre;
 
-    this.rendu = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    // capture : garde l'image après chaque rendu, pour qu'un outil de capture d'écran la voie (?capture dans l'adresse).
+    this.rendu = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: capture });
     this.rendu.setClearColor(0x000000, 0);
     this.rendu.shadowMap.enabled = true;
     this.rendu.shadowMap.type = T.PCFSoftShadowMap;

@@ -1441,7 +1441,7 @@ document.fonts?.ready.then(() => {
 
 // La scène 3D : three.js se charge à part ; le combat se joue en 2D en attendant, ou s'il manque.
 chargerThree().then((three) => {
-  plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins);
+  plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins, { capture: parametres.has('capture') });
   afficherBoutonVue();
   plateau.ajuster(session.etat.carte);
   rafraichir();
