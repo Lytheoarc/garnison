@@ -6,11 +6,17 @@
 // artistique de l'étape 12, à valider : grille vue de biais, cases en volume, figurines debout
 // cernées d'encre sur un socle, fond de silhouettes, halo de torche et vignettage). Les réglages
 // de la vue inclinée vivent dans data/apparence.json.
+// Troisième vue, « 3d » : une scène three.js (src/render/scene3d.js) dessine le terrain et les
+// personnages sous ce canvas, devenu transparent ; le plateau n'y trace plus que les marques,
+// les étiquettes, les flèches et les textes, placés par la caméra de la scène. Sans three.js
+// (pas de réseau, pas de WebGL), la vue « 3d » retombe sur la vue inclinée.
 // Aucune règle ici : le plateau dessine ce que l'interface lui donne.
 
 import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '../core/hex.js';
 import { typeCase, hauteurCase } from '../core/carte.js';
 import { joueursDuGroupe, assombrir, voile, melanger, eclaircir } from './couleurs.js';
+import { tracerIcone, enTete } from './icones.js';
+import { peindreFigure, cleDeFigure, TOILE } from './figures.js';
 
 // Le fond des cases selon leur type (diversité des cartes, 9 décembre).
 const FONDS = {
@@ -136,7 +142,10 @@ export function etiquettes(etat) {
 
 export class Plateau {
   /** apparence : les réglages de data/apparence.json ; sans eux, seule la vue de dessus existe. */
-  constructor(canvas, apparence = null) {
+  constructor(canvas, apparence = null, skins = null) {
+    // skins : data/skins.json ; avec eux, la vue inclinée montre les personnages dessinés.
+    this.skins = skins;
+    this.images = new Map();
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.taille = 14;
@@ -149,16 +158,30 @@ export class Plateau {
     this.apparence = apparence;
     this.vue = 'dessus';
     this.carte = null;
+    // La scène three.js, quand elle est chargée ; les cases qu'elle doit marquer à cette image.
+    this.scene = null;
+    this.marques = [];
+    this.niveauMarque = 0;
   }
 
-  /** Vrai quand le plateau se dessine en vue inclinée. */
+  /** La police des textes tracés sur le canvas. */
+  get police() {
+    return this.apparence?.polices?.texte ?? 'system-ui, sans-serif';
+  }
+
+  /** Vrai quand la scène three.js dessine le combat. */
+  get trois() {
+    return this.vue === '3d' && !!this.scene;
+  }
+
+  /** Vrai quand le plateau se dessine en vue inclinée (ou à la place de la scène 3D, si elle manque). */
   get incline() {
-    return this.vue === 'inclinee' && !!this.apparence;
+    return (this.vue === 'inclinee' || (this.vue === '3d' && !this.scene)) && !!this.apparence;
   }
 
   /** Écrasement vertical de la grille : 1 en vue de dessus. */
   get k() {
-    return this.incline ? this.apparence.inclinaison : 1;
+    return this.trois ? this.scene.k : this.incline ? this.apparence.inclinaison : 1;
   }
 
   /** Recalcule la taille des cases pour que toute la carte tienne dans le canvas. */
@@ -169,6 +192,12 @@ export class Plateau {
     this.canvas.width = Math.round(rect.width * ratio);
     this.canvas.height = Math.round(rect.height * ratio);
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (this.trois) {
+      this.scene.ajuster(carte, rect.width, rect.height, this.canvas.offsetLeft, this.canvas.offsetTop);
+      this.taille = this.scene.unite();
+      this.origine = { x: 0, y: 0 };
+      return;
+    }
     const largeurUnites = Math.sqrt(3) * (carte.largeur + 0.5);
     if (this.incline) {
       // Au-dessus de la première rangée : la plus haute figurine, le plus haut étage ou le plus haut mur.
@@ -204,6 +233,7 @@ export class Plateau {
 
   /** Centre d'une case à l'écran : sur le dessus de la case (ses étages compris) en vue inclinée. */
   pixel(q, r) {
+    if (this.trois) return this.scene.projeterCase(q, r);
     const c = centre(q, r, this.taille);
     if (!this.incline) return { x: c.x + this.origine.x, y: c.y + this.origine.y };
     return { x: c.x + this.origine.x, y: c.y * this.k + this.origine.y - this.leve(q, r) };
@@ -220,6 +250,7 @@ export class Plateau {
    * cherche de l'avant vers le fond la première case dont le volume (dessus et flancs) contient le point.
    */
   caseSous(x, y, carte) {
+    if (this.trois) return this.scene.caseSous(x, y);
     if (!this.incline) {
       const c = depuisPixel(x - this.origine.x, y - this.origine.y, this.taille);
       return dansLaCarte(carte, c.q, c.r) ? c : null;
@@ -263,6 +294,11 @@ export class Plateau {
   }
 
   hexagone(q, r, remplissage, trait, epaisseur = 1, echelle = 1) {
+    // En 3D, la case est marquée dans la scène, sur le sol, derrière les personnages.
+    if (this.trois) {
+      this.marques.push({ q, r, remplissage, trait, echelle, niveau: this.niveauMarque, alpha: this.ctx.globalAlpha });
+      return;
+    }
     const { x, y } = this.pixel(q, r);
     const ctx = this.ctx;
     ctx.beginPath();
@@ -349,6 +385,7 @@ export class Plateau {
           const de = position(e.id);
           const vers = position(e.cible);
           if (de && vers) this.animations.push({ type: 'projectile', de, vers, debut: maintenant + t, duree: 280, couleur: COULEURS.cibleTir });
+          if (de && vers && e.toucher?.ok) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t + 260, duree: 300 });
           t += 300;
           if (!e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
           else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
@@ -359,6 +396,7 @@ export class Plateau {
         case 'coup': {
           const vers = position(e.cible);
           if (vers) this.animations.push({ type: 'impact', ...vers, debut: maintenant + t, duree: 320 });
+          if (vers && e.id) this.animations.push({ type: 'elan', id: e.id, vers, debut: maintenant + t - 120, duree: 320 });
           if (e.toucher && !e.toucher.ok) texte(e.cible, 'Raté', COULEURS.survol);
           else if (e.parade?.ok) texte(e.cible, 'Paré', COULEURS.cibleTir);
           else if (e.sauvegarde?.ok) texte(e.cible, 'Armure', COULEURS.survol);
@@ -376,7 +414,7 @@ export class Plateau {
           const p = position(e.id);
           const u = etat.combattants.find((c) => c.id === e.id);
           // Le personnage reste visible jusqu'au coup qui le met hors de combat.
-          if (p && t > 0) this.animations.push({ type: 'fantome', ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
+          if (p && t > 0) this.animations.push({ type: 'fantome', id: e.id, ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
           if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
           texte(e.id, 'Hors de combat', COULEURS.rouge);
           t += 350;
@@ -416,8 +454,10 @@ export class Plateau {
       this.animations = this.animations.filter((a) => a.debut + a.duree > maintenant);
       this.signaux = this.signaux.filter((a) => a.debut + a.duree > maintenant);
       const { etat, vue } = this.source();
-      this.dessiner(etat, vue);
-      this.boucle = this.animations.length || this.signaux.length ? requestAnimationFrame(image) : null;
+      // Rien à dessiner tant que le combat est caché (autre écran, onglet en arrière-plan).
+      if (!this.trois || (this.canvas.offsetParent !== null && !document.hidden)) this.dessiner(etat, vue);
+      // En 3D, la scène vit sans cesse (respiration des personnages, torche) : la boucle ne s'arrête pas.
+      this.boucle = this.animations.length || this.signaux.length || this.trois ? requestAnimationFrame(image) : null;
     };
     this.boucle = requestAnimationFrame(image);
   }
@@ -440,7 +480,7 @@ export class Plateau {
     }
     ctx.globalAlpha = 1 - k * k;
     this.hexagone(a.q, a.r, null, a.couleur, 3);
-    ctx.font = `600 ${Math.max(11, this.taille * 0.42)}px system-ui, sans-serif`;
+    ctx.font = `600 ${Math.max(11, this.taille * 0.42)}px ${this.police}`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
@@ -453,17 +493,27 @@ export class Plateau {
 
   /** Position affichée d'un personnage : le long de son chemin tant qu'il glisse. */
   positionAffichee(u, maintenant) {
+    return this.positionGlissee(u, maintenant, (q, r) => this.pixel(q, r));
+  }
+
+  /**
+   * La place d'un personnage, le long de son chemin tant qu'il glisse. `place(q, r)` rend la place
+   * d'une case (à l'écran, ou dans la scène 3D) ; `marche` dit s'il est en train de glisser.
+   */
+  positionGlissee(u, maintenant, place) {
     // La plus ancienne glissade pas encore terminée décide de la position.
     const enCours = this.animations.filter((a) => a.type === 'glisse' && a.id === u.id).sort((a, b) => a.debut - b.debut);
-    if (!enCours.length) return this.pixel(u.q, u.r);
+    if (!enCours.length) return place(u.q, u.r);
     const a = enCours[0];
     const k = Math.min(1, Math.max(0, (maintenant - a.debut) / Math.max(1, a.duree)));
     const n = a.chemin.length - 1;
     const i = Math.min(n - 1, Math.floor(k * n));
     const f = k * n - i;
-    const p0 = this.pixel(a.chemin[i].q, a.chemin[i].r);
-    const p1 = this.pixel(a.chemin[Math.min(n, i + 1)].q, a.chemin[Math.min(n, i + 1)].r);
-    return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f };
+    const p0 = place(a.chemin[i].q, a.chemin[i].r);
+    const p1 = place(a.chemin[Math.min(n, i + 1)].q, a.chemin[Math.min(n, i + 1)].r);
+    const p = { marche: maintenant >= a.debut };
+    for (const c of Object.keys(p0)) p[c] = p0[c] + (p1[c] - p0[c]) * f;
+    return p;
   }
 
   // ---------- Dessin ----------
@@ -482,9 +532,18 @@ export class Plateau {
     this.carte = carte;
     const { portee = new Map(), survol = null } = vue;
     const terrain = etat.terrain ?? {};
+    const trois = this.trois;
+    if (trois) {
+      this.marques = [];
+      this.niveauMarque = 0;
+      if (this.scene.suivre(carte)) this.scene.cadrer();
+      this.taille = this.scene.unite();
+    }
 
     // Terrain
-    if (this.incline) {
+    if (trois) {
+      // La scène dessine le terrain, les décors et ce que les capacités dressent.
+    } else if (this.incline) {
       this.fond(rect, carte);
       this.terrainIncline(carte, terrain);
     } else {
@@ -508,7 +567,7 @@ export class Plateau {
 
     // Ce que les capacités ont posé : barricades, chausse-trappes, pièges et charges de poudre
     // (pièges et charges vus des joueurs seulement)
-    for (const m of terrain.murets ?? []) this.auSol(m.q, m.r, () => this.trait(m.q, m.r, COULEURS.planche));
+    if (!trois) for (const m of terrain.murets ?? []) this.auSol(m.q, m.r, () => this.trait(m.q, m.r, COULEURS.planche));
     for (const c of terrain.chausse ?? []) this.auSol(c.q, c.r, () => this.chausseTrappes(c.q, c.r));
     for (const p of terrain.pieges ?? []) this.auSol(p.q, p.r, () => this.piege(p.q, p.r));
     for (const c of terrain.charges ?? []) this.auSol(c.q, c.r, () => this.chargeDePoudre(c.q, c.r));
@@ -523,11 +582,9 @@ export class Plateau {
       this.cercle(p.x, p.y, this.taille * 0.78);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#e8c35a';
-      ctx.font = `${Math.round(this.taille * 0.95)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('✦', p.x, p.y + 1);
+      ctx.restore();
+      this.icone('✦', p.x, p.y, this.taille * 0.85, '#e8c35a');
+      ctx.save();
       ctx.restore();
     }
 
@@ -547,7 +604,7 @@ export class Plateau {
     if (vue.fleche) this.fleche(vue.fleche);
 
     // Objectifs de mission : caisses à ramener, coffres à piller.
-    for (const k of etat.objets ?? []) {
+    for (const k of trois ? [] : etat.objets ?? []) {
       if (k.etat === 'rentre' || k.etat === 'pille') continue;
       this.symbole(k.q, k.r, k.genre === 'coffre' ? '💰' : '📦', k.etat === 'porte' ? 0.7 : 1.1);
     }
@@ -555,7 +612,8 @@ export class Plateau {
     // Personnages : en vue inclinée, des figurines debout, dessinées du fond vers l'avant.
     const noms = etiquettes(etat);
     const presents = etat.combattants.filter((u) => u.etat !== 'hors-de-combat' && u.etat !== 'enfui');
-    if (this.incline) {
+    if (trois) this.figurerSurScene(etat, vue, presents, noms, maintenant);
+    else if (this.incline) {
       const places = presents.map((u) => ({ u, y: this.positionAffichee(u, maintenant).y })).sort((a, b) => a.y - b.y);
       for (const { u } of places) this.figurine(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
     } else {
@@ -575,7 +633,9 @@ export class Plateau {
     }
 
     // Brouillard par-dessus le terrain et les personnages : on devine à peine ce qui s'y cache.
+    this.niveauMarque = 1.5;
     for (const b of terrain.brouillard ?? []) for (const c of b.cases) this.hexagone(c.q, c.r, COULEURS.brouillard, null);
+    this.niveauMarque = 0;
 
     // Vue inclinée : halo de torche sur le groupe, bords plongés dans le noir.
     if (this.incline) this.lumiere(rect, presents, maintenant);
@@ -588,10 +648,118 @@ export class Plateau {
       else if (a.type === 'corde' && k < 1) this.corde(a);
       else if (a.type === 'impact') this.impact(a, k);
       else if (a.type === 'croix') this.croix(a, k);
-      else if (a.type === 'fantome' && k < 1) this.rond(a.q, a.r, 0.6, a.couleur ?? (a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi));
+      else if (a.type === 'fantome' && k < 1 && !trois) this.rond(a.q, a.r, 0.6, a.couleur ?? (a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi));
       else if (a.type === 'texte') this.texteFlottant(a, k);
     }
     for (const a of this.signaux) this.dessinerSignal(a, maintenant);
+
+    if (trois) {
+      this.scene.marquer(this.marques);
+      this.scene.poser(terrain, etat.objets);
+      this.scene.rendre();
+      this.lancerBoucle();
+    }
+  }
+
+  /**
+   * Vue 3D : donne à la scène la place et l'état de chaque personnage, puis trace par-dessus son
+   * étiquette, ses effets et ses marques d'état.
+   */
+  figurerSurScene(etat, vue, presents, noms, maintenant) {
+    const R = this.apparence.trois;
+    const groupe = joueursDuGroupe(etat);
+    const enCours = (a) => maintenant >= a.debut && maintenant < a.debut + a.duree;
+    // Celui qui tombe reste debout jusqu'au coup qui l'abat.
+    const fantomes = new Set(this.animations.filter((a) => a.type === 'fantome' && enCours(a)).map((a) => a.id));
+    const montres = [...presents, ...etat.combattants.filter((u) => fantomes.has(u.id) && !presents.includes(u))];
+    const liste = montres.map((u) => {
+      const p = this.positionGlissee(u, maintenant, (q, r) => this.scene.monde3d(q, r));
+      const joueur = u.camp === 'joueurs';
+      const chef = u.comportement === 'chef' || u.rang === 'chef';
+      const F = R.figures;
+      const echelle = !joueur ? (chef ? F.chef : F.ennemi) : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
+      const anneaux = [];
+      if (vue.selection === u.id) anneaux.push({ couleur: COULEURS.selection, rayon: 0.86, pulse: true });
+      if (vue.ciblesOk?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleOk, rayon: 0.86 });
+      if (vue.ciblesTir?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleTir, rayon: 0.86 });
+      if (vue.choix?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleTir, rayon: 0.94, pulse: true });
+      if (vue.capacite?.unites?.has(u.id)) anneaux.push({ couleur: COULEURS.capacite, rayon: 0.9 });
+      if (vue.capacite?.touches?.has(u.id)) anneaux.push({ couleur: COULEURS.capacite, rayon: 0.8 });
+      if (chef && anneaux.length < 3) anneaux.push({ couleur: '#f0d27a', rayon: 0.74 });
+      else if (u.rang === 'heros' && anneaux.length < 3) anneaux.push({ couleur: '#c9c4b8', rayon: 0.74 });
+      const impact = this.animations.find((a) => a.type === 'impact' && enCours(a) && a.q === u.q && a.r === u.r);
+      const elan = this.animations.find((a) => a.type === 'elan' && enCours(a) && a.id === u.id);
+      const cible = elan && this.scene.monde3d(elan.vers.q, elan.vers.r);
+      return {
+        u, x: p.x, y: p.y, z: p.z, marche: !!p.marche, echelle,
+        couleur: joueur ? groupe.get(u.id)?.couleur ?? COULEURS.joueur : this.apparence.palette.sang,
+        fait: !!(u.tour && (u.tour.bouge || u.tour.tire)),
+        anneaux: anneaux.slice(0, 3),
+        choc: impact ? (maintenant - impact.debut) / impact.duree : null,
+        elan: elan ? { x: cible.x, z: cible.z, k: (maintenant - elan.debut) / elan.duree } : null,
+      };
+    });
+    this.scene.figurer(liste, maintenant);
+    // La caméra rejoint celui qui agit s'il sort du cadre.
+    const acteur = liste.find((d) => d.marche || d.elan);
+    if (acteur) this.scene.suivreAction(acteur.x, acteur.z);
+    for (const d of liste) {
+      const pieds = this.scene.projeter(d.x, d.y, d.z);
+      const couche = d.u.etat === 'a-terre' || d.u.etat === 'sonne';
+      const tete = this.scene.projeter(d.x, d.y + (couche ? 0.6 : R.figures.hauteur * d.echelle * 1.08), d.z);
+      this.etiquetteSurScene(d.u, pieds, tete, noms.get(d.u.id), etat.regles, d.couleur);
+    }
+  }
+
+  /** L'étiquette d'un personnage sur le devant de son socle ; ses effets et son état au-dessus de sa tête. */
+  etiquetteSurScene(u, pieds, tete, lettre, regles, teinte) {
+    const ctx = this.ctx;
+    const A = this.apparence;
+    const t = this.taille;
+    const police = this.police;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (lettre) {
+      const corps = Math.max(9, Math.round(t * 0.4 * (lettre.length > 2 ? 0.82 : 1)));
+      ctx.font = `700 ${corps}px ${police}`;
+      const largeur = Math.max(corps * 1.25, ctx.measureText(lettre).width + corps * 0.6);
+      const y = pieds.y + t * 0.52;
+      ctx.fillStyle = A.palette.encre;
+      ctx.strokeStyle = teinte;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(pieds.x - largeur / 2, y - corps * 0.68, largeur, corps * 1.36, corps * 0.3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = A.palette.os;
+      ctx.fillText(lettre, pieds.x, y + 0.5);
+    }
+    const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
+    if (icones.length && t >= 9) {
+      icones.forEach((icone, i) => this.icone(icone, tete.x + (i - (icones.length - 1) / 2) * t * 0.55, tete.y, Math.max(11, t * 0.5), A.palette.os));
+    }
+    const etat = u.fuite ? '!' : u.etat === 'sonne' ? '~' : u.etat === 'a-terre' ? '↓' : null;
+    if (etat) {
+      ctx.font = `700 ${Math.max(11, Math.round(t * 0.6))}px ${police}`;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = A.palette.encre;
+      ctx.strokeText(etat, tete.x + t * 0.5, tete.y + t * 0.3);
+      ctx.fillStyle = COULEURS.rouge;
+      ctx.fillText(etat, tete.x + t * 0.5, tete.y + t * 0.3);
+    }
+  }
+
+  /** Une icône dessinée, centrée en (x, y) ; à défaut de dessin, le caractère lui-même. */
+  icone(signe, x, y, taille, couleur) {
+    const ctx = this.ctx;
+    if (tracerIcone(ctx, signe, x, y, taille, couleur, 'rgba(14, 12, 10, 0.85)')) return;
+    ctx.save();
+    ctx.font = `${Math.round(taille)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = couleur;
+    ctx.fillText(signe, x, y);
+    ctx.restore();
   }
 
   index(carte, q, r) {
@@ -603,13 +771,7 @@ export class Plateau {
   /** Un symbole (caisse, coffre) au centre d'une case. */
   symbole(q, r, texte, echelle = 0.8) {
     const p = this.pixel(q, r);
-    const ctx = this.ctx;
-    ctx.save();
-    ctx.font = `${Math.round(this.taille * echelle * 1.2)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(texte, p.x, p.y + 1);
-    ctx.restore();
+    this.icone(texte, p.x, p.y, this.taille * echelle * 1.15, '#e8c35a');
   }
 
   rond(q, r, rayon, couleur) {
@@ -696,15 +858,14 @@ export class Plateau {
     // Effets en cours : leurs icônes au-dessus du jeton (trois au plus)
     const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
     if (icones.length && t >= 9) {
-      ctx.font = `${Math.max(9, Math.round(t * 0.5))}px system-ui, sans-serif`;
+      icones.forEach((icone, i) => this.icone(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, y - t * 0.95, Math.max(10, t * 0.5), '#e8dcc0'));
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      icones.forEach((icone, i) => ctx.fillText(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, y - t * 0.95));
     }
 
     ctx.fillStyle = u.leurre ? teinte : COULEURS.texte;
     const echelle = Math.min(1, rayon / 0.6);
-    ctx.font = `bold ${Math.max(8, Math.round(t * echelle * (lettre.length > 2 ? 0.42 : lettre.length > 1 ? 0.52 : 0.68)))}px system-ui, sans-serif`;
+    ctx.font = `bold ${Math.max(8, Math.round(t * echelle * (lettre.length > 2 ? 0.42 : lettre.length > 1 ? 0.52 : 0.68)))}px ${this.police}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(lettre, x, y + 1 + (couche ? t * 0.1 : 0));
@@ -713,13 +874,14 @@ export class Plateau {
     const marque = u.fuite ? '!' : u.etat === 'sonne' ? '~' : u.etat === 'a-terre' ? '↓' : null;
     if (marque) {
       ctx.fillStyle = COULEURS.rouge;
-      ctx.font = `bold ${Math.max(8, Math.round(t * 0.6))}px system-ui, sans-serif`;
+      ctx.font = `bold ${Math.max(8, Math.round(t * 0.6))}px ${this.police}`;
       ctx.fillText(marque, x + t * 0.62, y - t * 0.55);
     }
   }
 
   /** Hauteur d'une figurine debout à l'écran, en pixels ; 0 en vue de dessus. */
   hautFigure() {
+    if (this.trois) return this.taille * this.apparence.trois.figures.hauteur * Math.cos(this.scene.plongee) * 1.15;
     return this.incline ? this.taille * this.apparence.figures.hauteur : 0;
   }
 
@@ -1161,14 +1323,17 @@ export class Plateau {
 
     ctx.save();
     if (u.leurre) ctx.globalAlpha = 0.45;
-    ctx.translate(couche ? x - H * 0.42 : x, couche ? y - t * 0.06 : y);
-    if (couche) ctx.rotate(Math.PI / 2);
-    this.silhouette(u, H, couleur, joueur);
+    if (this.skins) this.figureDessinee(u, x, y, H * 0.8, couche, joueur ? 1 : -1);
+    else {
+      ctx.translate(couche ? x - H * 0.42 : x, couche ? y - t * 0.06 : y);
+      if (couche) ctx.rotate(Math.PI / 2);
+      this.silhouette(u, H, couleur, joueur);
+    }
     ctx.restore();
 
-    // Étiquette : sur la poitrine, ou sur le socle quand la figurine est couchée.
-    const yLettre = couche ? y - t * 0.12 : y - H * 0.42;
-    ctx.font = `bold ${Math.max(8, Math.round(t * 0.42 * Math.min(1, echelle) * (lettre.length > 2 ? 0.8 : 1)))}px system-ui, sans-serif`;
+    // Étiquette : sur le socle sous un personnage dessiné ; sinon sur la poitrine de la silhouette.
+    const yLettre = this.skins ? y + t * 0.16 : couche ? y - t * 0.12 : y - H * 0.42;
+    ctx.font = `bold ${Math.max(8, Math.round(t * 0.42 * Math.min(1, echelle) * (lettre.length > 2 ? 0.8 : 1)))}px ${this.police}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
@@ -1181,16 +1346,33 @@ export class Plateau {
     const sommet = couche ? y - t * 0.7 : y - H - t * 0.25;
     const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
     if (icones.length && t >= 9) {
-      ctx.font = `${Math.max(9, Math.round(t * 0.5))}px system-ui, sans-serif`;
-      icones.forEach((icone, i) => ctx.fillText(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, sommet));
+      icones.forEach((icone, i) => this.icone(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, sommet, Math.max(10, t * 0.5), '#e8dcc0'));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
     }
     const etat = u.fuite ? '!' : u.etat === 'sonne' ? '~' : u.etat === 'a-terre' ? '↓' : null;
     if (etat) {
-      ctx.font = `bold ${Math.max(9, Math.round(t * 0.6))}px system-ui, sans-serif`;
+      ctx.font = `bold ${Math.max(9, Math.round(t * 0.6))}px ${this.police}`;
       ctx.strokeText(etat, x + t * 0.55, sommet + t * 0.3);
       ctx.fillStyle = COULEURS.rouge;
       ctx.fillText(etat, x + t * 0.55, sommet + t * 0.3);
     }
+  }
+
+  /** Le personnage dessiné (src/render/figures.js), pieds en (x, y) ; un humain mesure H pixels. */
+  figureDessinee(u, x, y, H, couche, sens) {
+    const cle = `${cleDeFigure(this.skins, u)}|${sens}|${couche ? 1 : 0}`;
+    let image = this.images.get(cle);
+    if (!image) {
+      const E = 2;
+      image = document.createElement('canvas');
+      image.width = TOILE.largeur * E;
+      image.height = TOILE.hauteur * E;
+      peindreFigure(image.getContext('2d'), this.skins, u, { echelle: E, sens, couche });
+      this.images.set(cle, image);
+    }
+    const s = H / TOILE.unite;
+    this.ctx.drawImage(image, x - TOILE.piedsX * s, y - TOILE.piedsY * s, TOILE.largeur * s, TOILE.hauteur * s);
   }
 
   /** La silhouette d'une figurine, pieds à l'origine, tête vers le haut, haute de H pixels. */
@@ -1459,7 +1641,7 @@ export class Plateau {
     if (texte) {
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
-      ctx.font = '600 12px system-ui, sans-serif';
+      ctx.font = `700 13px ${this.police}`;
       const largeur = ctx.measureText(texte).width + 10;
       ctx.fillStyle = 'rgba(22, 20, 15, 0.88)';
       ctx.fillRect(mx - largeur / 2, my - 10, largeur, 20);
@@ -1511,15 +1693,20 @@ export class Plateau {
     const { x, y } = this.pixel(a.q, a.r);
     const ctx = this.ctx;
     ctx.globalAlpha = Math.max(0, 1 - k * k);
-    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.font = `700 15px ${this.police}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(22, 20, 15, 0.9)';
-    const yy = y - this.hautFigure() - this.taille * (1 + k * 1.2);
-    ctx.strokeText(a.mot, x, yy);
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(14, 12, 10, 0.92)';
+    const yy = y - this.hautFigure() - this.taille * (this.trois ? 0.5 + k * 0.8 : 1 + k * 1.2);
+    // L'emoji en tête du mot (l'icône d'une capacité) devient un dessin, à gauche du texte.
+    const { signe, reste } = enTete(a.mot);
+    const decalage = signe ? 9 : 0;
+    ctx.strokeText(reste, x + decalage, yy);
     ctx.fillStyle = a.couleur;
-    ctx.fillText(a.mot, x, yy);
+    ctx.fillText(reste, x + decalage, yy);
+    if (signe) this.icone(signe, x - ctx.measureText(reste).width / 2 - 2, yy, 15, a.couleur);
     ctx.globalAlpha = 1;
   }
 }

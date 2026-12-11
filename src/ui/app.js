@@ -22,6 +22,10 @@ import { plusTard } from '../net/horloge.js';
 import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 import { EcranSalon } from './salon.js';
 import { Plateau, etiquettes } from '../render/plateau.js';
+import { chargerThree } from '../render/trois.js';
+import { Scene3D } from '../render/scene3d.js';
+import { observerIcones } from '../render/icones.js';
+import { peindreFigure, peindrePortrait, cleDeFigure, TOILE } from '../render/figures.js';
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
 import { htmlMonde } from './monde.js';
@@ -55,6 +59,9 @@ try {
   $('journal').innerHTML = `<li class="erreur">Données illisibles : ${erreur.message}</li>`;
   throw erreur;
 }
+
+// Icônes dessinées (étape 12) : tout emoji écrit dans la page est remplacé par son icône.
+observerIcones(document.body);
 
 // ---------- Sons ----------
 // Le navigateur n'ouvre le son qu'après un geste : le premier clic ou la première touche le débloque.
@@ -161,16 +168,23 @@ const salonSauve = codeDeLAdresse ? null : lireSalonSauve();
 // La session : locale au départ ; elle devient celle de l'hôte ou d'un client quand on joue à plusieurs.
 let session = new SessionLocale(salonSauve ? etatInitial : aMoiSeul(etatInitial), donnees);
 const enLigne = () => session.role === 'hote' || session.role === 'client';
-const plateau = new Plateau($('plateau'), donnees.apparence);
-// Vue du combat (étape 12) : inclinée par défaut, la vue de dessus reste à un clic ; le choix est gardé.
+const plateau = new Plateau($('plateau'), donnees.apparence, donnees.skins);
+// Vue du combat (étape 12) : la scène 3D par défaut, la vue de dessus reste à un clic ; le choix est
+// gardé. ?vue=dessus ou ?vue=3d force une vue (essais). Tant que three.js n'est pas chargé, ou s'il
+// ne peut pas l'être, la vue 3D se dessine en 2D de biais.
 const CLE_VUE = 'garnison-vue';
-plateau.vue = (() => { try { return localStorage.getItem(CLE_VUE); } catch { return null; } })() ?? donnees.apparence?.vueParDefaut ?? 'dessus';
+plateau.vue = (() => {
+  const voulue = parametres.get('vue') ?? (() => { try { return localStorage.getItem(CLE_VUE); } catch { return null; } })() ?? donnees.apparence?.vueParDefaut ?? 'dessus';
+  return voulue === 'dessus' ? 'dessus' : '3d';
+})();
 function afficherBoutonVue() {
   const b = $('bouton-vue');
-  const incline = plateau.vue === 'inclinee';
+  const relief = plateau.vue !== 'dessus';
   b.textContent = 'Vue';
-  b.title = incline ? 'Voir le combat de dessus' : 'Voir le combat de biais';
-  b.setAttribute('aria-pressed', String(incline));
+  b.title = relief ? 'Voir le combat de dessus' : 'Voir le combat en relief';
+  b.setAttribute('aria-pressed', String(relief));
+  $('scene3d').hidden = !plateau.trois;
+  $('plateau').classList.toggle('sur-scene', plateau.trois);
 }
 const journal = new Journal($('journal'));
 const ui = {
@@ -557,6 +571,21 @@ function rangeeActions(etat, u) {
   return `<div class="rangee-actions">${ACTIONS.map(([k, icone, nom]) => `<span class="action-pastille ${r[k]}" title="${nom} : ${ETATS_ACTION[r[k]]}">${icone}</span>`).join('')}</div>`;
 }
 
+// Les portraits sont peints une fois par skin, variation et équipement, puis recopiés.
+const portraits = new Map();
+function dessinerPortrait(canvas, u) {
+  if (!canvas || !donnees.skins) return;
+  const cle = cleDeFigure(donnees.skins, u);
+  let image = portraits.get(cle);
+  if (!image) {
+    image = document.createElement('canvas');
+    image.width = image.height = 96;
+    peindrePortrait(image.getContext('2d'), donnees.skins, u, 96);
+    portraits.set(cle, image);
+  }
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+}
+
 function fiche(etat, u, etiquette) {
   const li = document.createElement('li');
   li.className = `fiche ${u.camp}${u.role ? ` ${u.role}` : ''}`;
@@ -584,12 +613,13 @@ function fiche(etat, u, etiquette) {
   const rang = u.rang && u.rang !== 'troupe' ? `<span class="rang">${RANGS[u.rang]}</span> · ` : '';
   const role = u.camp === 'joueurs' && u.role ? `${appartenance(etat, u)} · ` : '';
   li.innerHTML = `
-    <div class="fiche-tete"><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>
+    <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div></div>
     <div class="discret">${role}${rang}${u.metier} · <span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div>
     <div class="profil">${profil}</div>
     ${u.camp === 'joueurs' && u.camp === etat.camp && Q.surCarte(u) && !etat.issue ? rangeeActions(etat, u) : ''}
     ${u.capacites ? `<div class="rangee-capacites">${rangeeCapacites(etat, u)}</div>` : ''}
     <div class="discret">${equipement}</div>`;
+  dessinerPortrait(li.querySelector('.portrait'), u);
   li.title = 'Double clic : fiche complète';
   li.addEventListener('click', () => {
     if (u.camp !== 'joueurs' || !Q.surCarte(u)) return;
@@ -624,10 +654,11 @@ function fichesDuVoyage(etat) {
     li.className = `fiche joueurs ${u.role ?? ''}${u.etat === 'hors-de-combat' ? ' hors' : ''}`;
     li.style.setProperty('--joueur-couleur', j?.couleur);
     li.innerHTML = `
-      <div class="fiche-tete"><strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>
+      <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div></div>
       <div class="discret"><span class="joueur-de" style="--joueur-couleur: ${j?.couleur}">● ${j?.nom ?? 'Groupe'}</span> · ${u.role === 'champion' ? 'champion' : `suivant de ${chef?.nom ?? '?'}`} · ${u.metier} · ${u.etat === 'hors-de-combat' ? 'Blessé en route' : 'En route'}</div>
       <div class="profil">${LETTRES.map((k) => `<span>${NOMS_CARAC[k] ?? k} ${u.profil[k]}</span>`).join(' ')}</div>
       <div class="discret">${u.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</div>`;
+    dessinerPortrait(li.querySelector('.portrait'), u);
     return li;
   });
 }
@@ -973,6 +1004,23 @@ function afficherFicheOuverte() {
   panneau.innerHTML = ficheHtml(session.etat, donnees, u, etiquettes(session.etat).get(u.id));
   panneau.hidden = false;
   panneau.querySelector('.fermer-fiche').addEventListener('click', fermerFiche);
+  // Le personnage en pied, en tête de sa fiche.
+  if (donnees.skins) {
+    const figure = document.createElement('canvas');
+    figure.className = 'figure-fiche';
+    figure.width = TOILE.largeur * 3;
+    figure.height = TOILE.hauteur * 3;
+    peindreFigure(figure.getContext('2d'), donnees.skins, u, { echelle: 3 });
+    const skin = donnees.skins.skins[u.archetype];
+    if (skin?.caractere) figure.title = skin.caractere;
+    panneau.querySelector('.fermer-fiche').after(figure);
+    if (skin?.caractere) {
+      const mot = document.createElement('p');
+      mot.className = 'discret caractere';
+      mot.textContent = skin.caractere;
+      figure.after(mot);
+    }
+  }
 }
 
 // ---------- Rafraîchissement ----------
@@ -1197,6 +1245,7 @@ function cliquerEnCiblage(c, u) {
 
 $('plateau').addEventListener('click', (evenement) => {
   if (evenement.detail > 1) return; // second clic d'un double clic
+  if (ui.clicAvale && performance.now() - ui.clicAvale < 250) return; // fin d'un tour de caméra
   const c = caseSouris(evenement);
   // Alt + clic : signaler la case aux autres joueurs.
   if (evenement.altKey) {
@@ -1262,6 +1311,7 @@ $('plateau').addEventListener('mouseleave', () => {
 
 $('plateau').addEventListener('contextmenu', (evenement) => {
   evenement.preventDefault();
+  if (ui.clicAvale && performance.now() - ui.clicAvale < 250) return; // fin d'un glissement de la carte
   if (ui.capacite) ui.capacite = null;
   else ui.selection = null;
   rafraichir();
@@ -1376,11 +1426,71 @@ window.addEventListener('resize', () => {
 
 afficherBoutonVue();
 $('bouton-vue').addEventListener('click', () => {
-  plateau.vue = plateau.vue === 'inclinee' ? 'dessus' : 'inclinee';
+  plateau.vue = plateau.vue === 'dessus' ? '3d' : 'dessus';
   try { localStorage.setItem(CLE_VUE, plateau.vue); } catch { /* stockage indisponible */ }
   afficherBoutonVue();
   plateau.ajuster(session.etat.carte);
   rafraichir();
+});
+
+// Les polices arrivent après le premier dessin : le plateau se retrace quand elles sont là.
+document.fonts?.ready.then(() => {
+  const source = plateau.source?.();
+  if (source) plateau.dessiner(source.etat, source.vue);
+});
+
+// La scène 3D : three.js se charge à part ; le combat se joue en 2D en attendant, ou s'il manque.
+chargerThree().then((three) => {
+  plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins);
+  afficherBoutonVue();
+  plateau.ajuster(session.etat.carte);
+  rafraichir();
+}).catch(() => { /* pas de réseau ou pas de WebGL : la vue de biais en 2D reste en place */ });
+
+// Caméra de la scène : la molette approche vers le point visé, glisser déplace la carte, Maj +
+// glisser (ou Q et E) fait tourner, les flèches déplacent, la touche 0 revient près du groupe.
+$('plateau').addEventListener('wheel', (evenement) => {
+  if (!plateau.trois) return;
+  evenement.preventDefault();
+  const rect = $('plateau').getBoundingClientRect();
+  plateau.scene.zoomer(evenement.deltaY < 0 ? 1.12 : 1 / 1.12, evenement.clientX - rect.left, evenement.clientY - rect.top);
+}, { passive: false });
+let gesteDeCamera = null;
+$('plateau').addEventListener('pointerdown', (evenement) => {
+  if (!plateau.trois) return;
+  // Glisser : déplacer la carte ; avec Maj : tourner autour. Un simple clic reste un ordre.
+  if (evenement.button === 1) evenement.preventDefault();
+  gesteDeCamera = { genre: evenement.shiftKey ? 'tour' : 'glisse', x: evenement.clientX, y: evenement.clientY, bouge: 0 };
+  $('plateau').setPointerCapture(evenement.pointerId);
+});
+$('plateau').addEventListener('pointermove', (evenement) => {
+  if (!gesteDeCamera) return;
+  const dx = evenement.clientX - gesteDeCamera.x;
+  const dy = evenement.clientY - gesteDeCamera.y;
+  if (gesteDeCamera.bouge < 6 && Math.abs(dx) + Math.abs(dy) < 6) return;
+  gesteDeCamera.bouge += Math.abs(dx) + Math.abs(dy);
+  if (gesteDeCamera.genre === 'tour') plateau.scene.tourner(-dx * 0.006);
+  else plateau.scene.glisser(dx, dy);
+  gesteDeCamera.x = evenement.clientX;
+  gesteDeCamera.y = evenement.clientY;
+});
+$('plateau').addEventListener('pointerup', () => {
+  // Le clic qui termine un geste de caméra ne compte pas comme un ordre.
+  if (gesteDeCamera && gesteDeCamera.bouge >= 6) ui.clicAvale = performance.now();
+  gesteDeCamera = null;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || !plateau.trois) return;
+  const pas = 60;
+  if (e.key === '0') plateau.scene.recentrer();
+  else if (e.key === 'q' || e.key === 'Q') plateau.scene.tourner(-Math.PI / 6);
+  else if (e.key === 'e' || e.key === 'E') plateau.scene.tourner(Math.PI / 6);
+  else if (e.key === 'ArrowLeft') plateau.scene.glisser(pas, 0);
+  else if (e.key === 'ArrowRight') plateau.scene.glisser(-pas, 0);
+  else if (e.key === 'ArrowUp') plateau.scene.glisser(0, pas);
+  else if (e.key === 'ArrowDown') plateau.scene.glisser(0, -pas);
+  else return;
+  e.preventDefault();
 });
 
 // ---------- Jouer à plusieurs (étape 7) ----------

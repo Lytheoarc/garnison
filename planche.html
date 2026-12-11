@@ -17,6 +17,10 @@
   .variations { display: flex; flex-wrap: wrap; gap: 2px; }
   .variations canvas { width: 96px; height: 120px; background: #1c1814; }
   label { margin-right: 1rem; }
+  .icones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .une-icone { display: inline-flex; flex-direction: column; align-items: center; width: 4.6rem; padding: 0.4rem 0.2rem; background: #1c1814; border: 1px solid #3a2f24; }
+  .une-icone .icone { width: 2.2rem; height: 2.2rem; fill: #dccfb2; }
+  .une-icone small { color: #9a8d74; font-size: 0.68rem; }
   select { background: #16120e; color: #dccfb2; border: 1px solid #3a2f24; padding: 0.2rem; font: inherit; }
 </style>
 </head>
@@ -31,6 +35,9 @@
 <div class="variations" id="variations"></div>
 <h2>Les armes</h2>
 <div class="variations" id="armes"></div>
+<h2>Les icônes</h2>
+<p>Chaque icône de <code>src/render/icones.js</code>, avec les emojis des données qu'elle remplace.</p>
+<div class="icones" id="icones"></div>
 <script type="module">
 import { chargerDonnees } from './src/core/donnees.js';
 import { peindreFigure, peindrePortrait, ARMES_DESSINEES, TOILE } from './src/render/figures.js';
@@ -87,6 +94,15 @@ function variations() {
 choix.value = 'pillard';
 choix.addEventListener('change', variations);
 variations();
+
+{
+  const { GLYPHES, SIGNES, svgIcone } = await import('./src/render/icones.js');
+  const zone = document.getElementById('icones');
+  for (const nom of Object.keys(GLYPHES)) {
+    const signes = [...SIGNES].filter(([, n]) => n === nom).map(([s]) => s).join(' ');
+    zone.insertAdjacentHTML('beforeend', `<span class="une-icone" title="${nom} : ${signes}">${svgIcone(nom)}<small>${nom}</small></span>`);
+  }
+}
 
 for (const arme of ARMES_DESSINEES) {
   const c = toile({ archetype: 'sergent', camp: 'joueurs', nom: arme, equipement: [arme] });

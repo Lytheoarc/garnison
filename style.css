@@ -797,3 +797,93 @@ button.choisi { background: linear-gradient(180deg, #c9a25a, #8a6a32); color: #0
   background: rgba(0, 0, 0, 0.25);
 }
 .infobulle { border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 4px 12px rgba(0, 0, 0, 0.7); }
+
+/* Scène 3D du combat (étape 12) : le canvas three.js sous le plateau, devenu transparent. */
+.scene3d {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(8, 6, 5, 0.75) 100%),
+    linear-gradient(#1c2633 0%, #11161d 38%, #0e0c0a 100%);
+}
+#plateau { position: relative; z-index: 0; }
+#plateau.sur-scene {
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(8, 6, 5, 0.6) 100%);
+}
+
+/* ==========================================================================
+   Polices et icônes (étape 12) : Alegreya pour le texte, Alegreya SC pour les
+   titres, Grenze Gotisch pour le nom du jeu et les grands titres. Elles sont
+   libres (licence SIL OFL) et viennent d'un CDN ; sans réseau, les polices à
+   empattements de l'ordinateur prennent le relais. Les icônes sont dessinées
+   dans src/render/icones.js : elles prennent la couleur du texte.
+   ========================================================================== */
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya@5/files/alegreya-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya@5/files/alegreya-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 700; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya@5/files/alegreya-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 700; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sc@5/files/alegreya-sc-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 600; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/grenze-gotisch@5/files/grenze-gotisch-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/grenze-gotisch@5/files/grenze-gotisch-latin-800-normal.woff2") format("woff2"); }
+
+:root {
+  --corps: "Alegreya", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --titre: "Alegreya SC", "Alegreya", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --gothique: "Grenze Gotisch", "Alegreya SC", "Iowan Old Style", Palatino, Georgia, serif;
+}
+html, body, button, input, select, textarea {
+  font-family: var(--corps);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+body { font-size: 1.04rem; }
+.barre h1 {
+  font-family: var(--gothique);
+  font-size: 1.95rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  line-height: 1;
+}
+.bandeau-camp, .ecran-apres h2, .ecran-fin h2, .menu-nouvelle h2, .titre-ecran {
+  font-family: var(--gothique);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-variant: normal;
+}
+.ecran-apres h2, .ecran-fin h2 { font-size: 1.7rem; }
+.gauche h2, .cote h2, .ecran-apres h3 { font-variant: normal; }
+
+.icone {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  fill: currentColor;
+  flex: none;
+}
+.barre-capacites .capacite .icone { width: 1.5em; height: 1.5em; color: var(--accent); }
+.barre-capacites .capacite.verrou .icone, .barre-capacites .capacite:disabled .icone { color: var(--discret); }
+.mini-capacite .icone { width: 1em; height: 1em; }
+.mini-capacite.prete .icone, .action-pastille.maintenant .icone { color: var(--accent); }
+.ressource .icone, .saison .icone { color: var(--accent); }
+#journal .icone { color: var(--discret); width: 0.95em; height: 0.95em; }
+.icone-capacite .icone { width: 1.4em; height: 1.4em; color: var(--accent); }
+.info-icone .icone { color: var(--accent); }
+
+/* Portraits des personnages (dessinés par src/render/figures.js). */
+.portrait {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border: 1px solid var(--bord);
+  outline: 1px solid #000;
+  background: radial-gradient(circle at 50% 35%, #3a3128 0%, #16120e 85%);
+}
+.fiche.joueurs .portrait { border-color: var(--joueur-couleur, var(--bord)); }
+.fiche.ennemis .portrait { border-color: var(--sang); }
+.fiche-tete { display: flex; align-items: center; gap: 0.45rem; }
+.fiche-tete .identite { min-width: 0; }
+.figure-fiche { display: block; width: 9rem; height: 11.25rem; margin: 0 auto 0.3rem; }
+.caractere { text-align: center; font-style: italic; margin: 0 0 0.5rem; }

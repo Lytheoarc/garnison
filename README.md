@@ -12,7 +12,8 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 | `index.html`, `style.css` | la page du jeu |
 | `src/core/` | les règles : état de partie, dés à graine, grille hexagonale, données, carte de combat, combat, IA |
 | `src/net/` | les sessions : boucle locale, hôte et client en pair à pair (PeerJS), protocole, transports |
-| `src/render/` | le dessin 2D |
+| `src/render/` | le dessin : plateau 2D, scène 3D du combat (three.js, chargé depuis un CDN et vérifié par empreinte), personnages dessinés, icônes |
+| `planche.html` | planche de contrôle des personnages, de leurs 30 variations de couleurs, des armes et des icônes |
 | `src/ui/` | les panneaux, menus et la console de développement |
 | `data/` | tous les chiffres du jeu, en tableaux modifiables sans toucher au code |
 | `tools/` | outils hors jeu : simulation du rythme de la ville, simulation des combats, dessin de la carte du monde |

@@ -1,6 +1,6 @@
 {
-  "_aide": "Direction artistique (étape 12, à valider) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case.",
-  "vueParDefaut": "inclinee",
+  "_aide": "Direction artistique (étape 12) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case. vueParDefaut : 3d (scène three.js), inclinee (2D de biais) ou dessus. Le bloc « trois » règle la scène 3D : caméra (champ et plongée en degrés), hauteurs, lumières, brume du fond.",
+  "vueParDefaut": "3d",
   "inclinaison": 0.6,
   "hauteurParMetre": 0.24,
   "palette": {
@@ -71,5 +71,60 @@
     "bas": "#0e0c0a",
     "silhouettes": "#141a22",
     "brume": "rgba(120, 138, 160, 0.10)"
+  },
+  "polices": {
+    "texte": "Alegreya, 'Iowan Old Style', Palatino, Georgia, serif",
+    "titre": "'Grenze Gotisch', 'Alegreya SC', Georgia, serif"
+  },
+  "trois": {
+    "champ": 30,
+    "plongee": 44,
+    "redressement": 30,
+    "largeurDeDepart": 30,
+    "hauteurParMetre": 0.3,
+    "socle": 0.52,
+    "marques": 0.6,
+    "trait": 0.035,
+    "figures": {
+      "hauteur": 1.9,
+      "champion": 1.08,
+      "suivant": 0.95,
+      "invocation": 1.0,
+      "ennemi": 1.0,
+      "chef": 1.12,
+      "fait": 0.6
+    },
+    "volumes": {
+      "mur": 1.6,
+      "batiment": 1.5,
+      "palissade": 1.2,
+      "rocher": 0.6,
+      "muret": 0.35
+    },
+    "ciel": {
+      "couleur": "#6f7fa6",
+      "sol": "#3a2c20",
+      "force": 1.5
+    },
+    "lune": {
+      "couleur": "#c3cfee",
+      "force": 2.2
+    },
+    "torche": {
+      "couleur": "#ff9a3c",
+      "force": 70,
+      "portee": 18,
+      "hauteur": 2.4
+    },
+    "brume": {
+      "couleur": "#11161d",
+      "debut": 34,
+      "fin": 90
+    },
+    "tons": [
+      80,
+      165,
+      255
+    ]
   }
 }
