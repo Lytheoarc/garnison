@@ -161,7 +161,17 @@ const salonSauve = codeDeLAdresse ? null : lireSalonSauve();
 // La session : locale au départ ; elle devient celle de l'hôte ou d'un client quand on joue à plusieurs.
 let session = new SessionLocale(salonSauve ? etatInitial : aMoiSeul(etatInitial), donnees);
 const enLigne = () => session.role === 'hote' || session.role === 'client';
-const plateau = new Plateau($('plateau'));
+const plateau = new Plateau($('plateau'), donnees.apparence);
+// Vue du combat (étape 12) : inclinée par défaut, la vue de dessus reste à un clic ; le choix est gardé.
+const CLE_VUE = 'garnison-vue';
+plateau.vue = (() => { try { return localStorage.getItem(CLE_VUE); } catch { return null; } })() ?? donnees.apparence?.vueParDefaut ?? 'dessus';
+function afficherBoutonVue() {
+  const b = $('bouton-vue');
+  const incline = plateau.vue === 'inclinee';
+  b.textContent = 'Vue';
+  b.title = incline ? 'Voir le combat de dessus' : 'Voir le combat de biais';
+  b.setAttribute('aria-pressed', String(incline));
+}
 const journal = new Journal($('journal'));
 const ui = {
   selection: null, survol: null, souris: null, auto: false, ordre: [], repliArme: null, fiche: null, finVue: null, analyse: null,
@@ -1360,6 +1370,15 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  plateau.ajuster(session.etat.carte);
+  rafraichir();
+});
+
+afficherBoutonVue();
+$('bouton-vue').addEventListener('click', () => {
+  plateau.vue = plateau.vue === 'inclinee' ? 'dessus' : 'inclinee';
+  try { localStorage.setItem(CLE_VUE, plateau.vue); } catch { /* stockage indisponible */ }
+  afficherBoutonVue();
   plateau.ajuster(session.etat.carte);
   rafraichir();
 });

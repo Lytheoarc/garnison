@@ -13,6 +13,18 @@ export function assombrir(hex, part = 0.4) {
   return `rgb(${v.map((c, i) => Math.round(c * (1 - part) + NOIR[i] * part)).join(', ')})`;
 }
 
+const rgb = (hex) => hex.match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));
+
+/** Mélange deux couleurs #rrggbb : `part` 0 garde la première, 1 donne la seconde. */
+export function melanger(a, b, part) {
+  const x = rgb(a);
+  const y = rgb(b);
+  return `#${x.map((c, i) => Math.round(c * (1 - part) + y[i] * part).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Éclaircit (part > 0) ou assombrit (part < 0) une couleur #rrggbb. */
+export const eclaircir = (hex, part) => (part >= 0 ? melanger(hex, '#ffffff', part) : melanger(hex, '#000000', -part));
+
 /** La même couleur, transparente. */
 export function voile(hex, alpha) {
   const v = hex.match(/[0-9a-f]{2}/gi).map((x) => parseInt(x, 16));

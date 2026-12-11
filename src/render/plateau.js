@@ -2,11 +2,15 @@
 // barricade, brume, pièges, chausse-trappes, charges de poudre), portées, cibles d'une capacité,
 // flèches de charge et de tir, personnages à la couleur de leur joueur (le champion en grand et
 // cerclé, ses suivants en petit) avec leurs effets, et animations simples.
-// Graphismes de travail : formes simples jusqu'au point de contrôle V1.
+// Deux vues : « dessus » (graphismes de travail, vue de dessus) et « inclinee » (direction
+// artistique de l'étape 12, à valider : grille vue de biais, cases en volume, figurines debout
+// cernées d'encre sur un socle, fond de silhouettes, halo de torche et vignettage). Les réglages
+// de la vue inclinée vivent dans data/apparence.json.
 // Aucune règle ici : le plateau dessine ce que l'interface lui donne.
 
 import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '../core/hex.js';
-import { joueursDuGroupe, assombrir, voile } from './couleurs.js';
+import { typeCase, hauteurCase } from '../core/carte.js';
+import { joueursDuGroupe, assombrir, voile, melanger, eclaircir } from './couleurs.js';
 
 // Le fond des cases selon leur type (diversité des cartes, 9 décembre).
 const FONDS = {
@@ -48,6 +52,43 @@ const COULEURS = {
 };
 
 const MS_PAR_CASE = 85;
+
+/** Vrai si (x, y) est dans le polygone convexe donné (coins dans l'ordre). */
+function dansPolygone(x, y, points) {
+  let signe = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    const z = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+    if (Math.abs(z) < 1e-9) continue;
+    if (signe === 0) signe = Math.sign(z);
+    else if (Math.sign(z) !== signe) return false;
+  }
+  return true;
+}
+
+/** Un nombre entier stable tiré d'une case : la même case reçoit toujours la même variante. */
+function hacher(q, r, sel = 0) {
+  let h = (q * 374761393 + r * 668265263 + sel * 2246822519) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Un nombre entier stable tiré d'un texte (archétype, métier) : la même figure garde la même tête. */
+function hacherTexte(texte = '') {
+  let h = 2166136261;
+  for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Petit tirage à graine pour le décor (silhouettes du fond) : ne touche jamais aux dés de la partie. */
+function tirageDecor(graine) {
+  let s = graine >>> 0 || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
 
 /**
  * Étiquette courte de chaque personnage : l'initiale du prénom, ou le numéro d'un ennemi ;
@@ -94,7 +135,8 @@ export function etiquettes(etat) {
 }
 
 export class Plateau {
-  constructor(canvas) {
+  /** apparence : les réglages de data/apparence.json ; sans eux, seule la vue de dessus existe. */
+  constructor(canvas, apparence = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.taille = 14;
@@ -104,16 +146,46 @@ export class Plateau {
     this.signaux = [];
     this.source = null;
     this.boucle = null;
+    this.apparence = apparence;
+    this.vue = 'dessus';
+    this.carte = null;
+  }
+
+  /** Vrai quand le plateau se dessine en vue inclinée. */
+  get incline() {
+    return this.vue === 'inclinee' && !!this.apparence;
+  }
+
+  /** Écrasement vertical de la grille : 1 en vue de dessus. */
+  get k() {
+    return this.incline ? this.apparence.inclinaison : 1;
   }
 
   /** Recalcule la taille des cases pour que toute la carte tienne dans le canvas. */
   ajuster(carte) {
+    this.carte = carte;
     const rect = this.canvas.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
     this.canvas.width = Math.round(rect.width * ratio);
     this.canvas.height = Math.round(rect.height * ratio);
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const largeurUnites = Math.sqrt(3) * (carte.largeur + 0.5);
+    if (this.incline) {
+      // Au-dessus de la première rangée : la plus haute figurine, le plus haut étage ou le plus haut mur.
+      const A = this.apparence;
+      const k = A.inclinaison;
+      const hautEtage = Math.max(0, ...carte.h) * A.hauteurParMetre;
+      const hautVolume = Math.max(0, ...Object.values(A.volumes ?? {}));
+      const haut = Math.max(A.figures.hauteur * A.figures.champion, hautEtage + k, hautVolume + k) + 0.3;
+      const bas = k + 0.3;
+      const hauteurUnites = 1.5 * (carte.hauteur - 1) * k + haut + bas;
+      this.taille = Math.max(5, Math.min((rect.width - 16) / largeurUnites, (rect.height - 8) / hauteurUnites));
+      this.origine = {
+        x: (rect.width - largeurUnites * this.taille) / 2 + (Math.sqrt(3) / 2) * this.taille,
+        y: (rect.height - hauteurUnites * this.taille) / 2 + haut * this.taille,
+      };
+      return;
+    }
     const hauteurUnites = 1.5 * (carte.hauteur - 1) + 2;
     this.taille = Math.max(5, Math.min((rect.width - 16) / largeurUnites, (rect.height - 16) / hauteurUnites));
     const largeur = largeurUnites * this.taille;
@@ -124,15 +196,46 @@ export class Plateau {
     };
   }
 
-  pixel(q, r) {
-    const c = centre(q, r, this.taille);
-    return { x: c.x + this.origine.x, y: c.y + this.origine.y };
+  /** Hauteur à l'écran du dessus d'une case (ses étages), en pixels ; 0 en vue de dessus. */
+  leve(q, r) {
+    if (!this.incline || !this.carte || !dansLaCarte(this.carte, q, r)) return 0;
+    return hauteurCase(this.carte, q, r) * this.apparence.hauteurParMetre * this.taille;
   }
 
-  /** Case sous un point du canvas (en pixels CSS), ou null hors de la carte. */
+  /** Centre d'une case à l'écran : sur le dessus de la case (ses étages compris) en vue inclinée. */
+  pixel(q, r) {
+    const c = centre(q, r, this.taille);
+    if (!this.incline) return { x: c.x + this.origine.x, y: c.y + this.origine.y };
+    return { x: c.x + this.origine.x, y: c.y * this.k + this.origine.y - this.leve(q, r) };
+  }
+
+  /** Les six coins d'un hexagone vu de biais, autour de (x, y). */
+  coinsVus(x, y, rayon) {
+    const k = this.k;
+    return coins(0, 0, rayon).map((p) => ({ x: x + p.x, y: y + p.y * k }));
+  }
+
+  /**
+   * Case sous un point du canvas (en pixels CSS), ou null hors de la carte. En vue inclinée, on
+   * cherche de l'avant vers le fond la première case dont le volume (dessus et flancs) contient le point.
+   */
   caseSous(x, y, carte) {
-    const c = depuisPixel(x - this.origine.x, y - this.origine.y, this.taille);
-    return dansLaCarte(carte, c.q, c.r) ? c : null;
+    if (!this.incline) {
+      const c = depuisPixel(x - this.origine.x, y - this.origine.y, this.taille);
+      return dansLaCarte(carte, c.q, c.r) ? c : null;
+    }
+    this.carte = carte;
+    const cases = toutesLesCases(carte);
+    for (let i = cases.length - 1; i >= 0; i--) {
+      const c = cases[i];
+      const dessus = this.pixel(c.q, c.r);
+      const volume = (this.apparence.volumes?.[typeCase(carte, c.q, c.r)] ?? 0) * this.taille;
+      const haut = this.coinsVus(dessus.x, dessus.y - volume, this.taille);
+      const bas = this.coinsVus(dessus.x, dessus.y + this.leve(c.q, c.r), this.taille);
+      // Enveloppe d'un hexagone étiré vers le bas : haut, coin haut droit, puis le bas, puis coin haut gauche.
+      if (dansPolygone(x, y, [haut[5], haut[0], bas[1], bas[2], bas[3], haut[4]])) return { q: c.q, r: c.r };
+    }
+    return null;
   }
 
   /** Position d'une case à l'écran (pour placer une infobulle). */
@@ -140,14 +243,39 @@ export class Plateau {
     return this.pixel(q, r);
   }
 
+  /** Dessine `dessin` couché sur le sol autour de (x, y) : écrasé en vue inclinée, tel quel sinon. */
+  aplati(x, y, dessin) {
+    if (!this.incline) return dessin();
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, this.k);
+    ctx.translate(-x, -y);
+    dessin();
+    ctx.restore();
+    return undefined;
+  }
+
+  /** Comme aplati, autour du centre d'une case. */
+  auSol(q, r, dessin) {
+    const { x, y } = this.pixel(q, r);
+    this.aplati(x, y, dessin);
+  }
+
   hexagone(q, r, remplissage, trait, epaisseur = 1, echelle = 1) {
     const { x, y } = this.pixel(q, r);
     const ctx = this.ctx;
     ctx.beginPath();
-    coins(x, y, (this.taille - 0.5) * echelle).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    this.coinsVus(x, y, (this.taille - 0.5) * echelle).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.closePath();
     if (remplissage) { ctx.fillStyle = remplissage; ctx.fill(); }
     if (trait) { ctx.strokeStyle = trait; ctx.lineWidth = epaisseur; ctx.stroke(); }
+  }
+
+  /** Un cercle couché au sol : une ellipse en vue inclinée. Trace le chemin seulement. */
+  cercle(x, y, rayon) {
+    this.ctx.beginPath();
+    this.ctx.ellipse(x, y, rayon, rayon * this.k, 0, 0, Math.PI * 2);
   }
 
   // ---------- Animations ----------
@@ -316,9 +444,10 @@ export class Plateau {
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.strokeText(a.nom, x, y - this.taille * 1.1);
+    const yNom = y - this.hautFigure() - this.taille * 1.1;
+    ctx.strokeText(a.nom, x, yNom);
     ctx.fillStyle = a.couleur;
-    ctx.fillText(a.nom, x, y - this.taille * 1.1);
+    ctx.fillText(a.nom, x, yNom);
     ctx.globalAlpha = 1;
   }
 
@@ -350,32 +479,39 @@ export class Plateau {
     ctx.clearRect(0, 0, rect.width, rect.height);
     const maintenant = performance.now();
     const { carte } = etat;
+    this.carte = carte;
     const { portee = new Map(), survol = null } = vue;
     const terrain = etat.terrain ?? {};
 
     // Terrain
-    for (const c of toutesLesCases(carte)) {
-      const i = this.index(carte, c.q, c.r);
-      const type = carte.types[i];
-      const h = carte.h[i];
-      this.hexagone(c.q, c.r, h > 0 ? COULEURS.etage : FONDS[type] ?? COULEURS.sol, COULEURS.bord);
-      if (h > 0) this.hexagone(c.q, c.r, null, '#857558', 1, 0.72);
-      if (type === 'arbre') this.rond(c.q, c.r, 0.45, COULEURS.arbre);
-      if (type === 'roseaux') this.rond(c.q, c.r, 0.3, '#8c8f4e');
-      if (type === 'pont') this.trait(c.q, c.r, '#b08a58');
-      if (type === 'palissade') this.palissade(c.q, c.r);
-      if (type === 'muret') this.trait(c.q, c.r, COULEURS.muret);
-      if (type === 'ruine') this.gravats(c.q, c.r);
-      if (carte.acces[cle(c.q, c.r)] === 'echelle') this.echelle(c.q, c.r);
+    if (this.incline) {
+      this.fond(rect, carte);
+      this.terrainIncline(carte, terrain);
+    } else {
+      for (const c of toutesLesCases(carte)) {
+        const i = this.index(carte, c.q, c.r);
+        const type = carte.types[i];
+        const h = carte.h[i];
+        this.hexagone(c.q, c.r, h > 0 ? COULEURS.etage : FONDS[type] ?? COULEURS.sol, COULEURS.bord);
+        if (h > 0) this.hexagone(c.q, c.r, null, '#857558', 1, 0.72);
+        if (type === 'arbre') this.rond(c.q, c.r, 0.45, COULEURS.arbre);
+        if (type === 'roseaux') this.rond(c.q, c.r, 0.3, '#8c8f4e');
+        if (type === 'pont') this.trait(c.q, c.r, '#b08a58');
+        if (type === 'palissade') this.palissade(c.q, c.r);
+        if (type === 'muret') this.trait(c.q, c.r, COULEURS.muret);
+        if (type === 'ruine') this.gravats(c.q, c.r);
+        if (carte.acces[cle(c.q, c.r)] === 'echelle') this.echelle(c.q, c.r);
+      }
+      // Palissades et barricades posées par les capacités (en vue inclinée, elles se dressent avec le terrain).
+      for (const m of terrain.murs ?? []) for (const c of m.cases) this.palissade(c.q, c.r);
     }
 
-    // Ce que les capacités ont posé : palissades, barricades, chausse-trappes, pièges et charges
-    // de poudre (pièges et charges vus des joueurs seulement)
-    for (const m of terrain.murs ?? []) for (const c of m.cases) this.palissade(c.q, c.r);
-    for (const m of terrain.murets ?? []) this.trait(m.q, m.r, COULEURS.planche);
-    for (const c of terrain.chausse ?? []) this.chausseTrappes(c.q, c.r);
-    for (const p of terrain.pieges ?? []) this.piege(p.q, p.r);
-    for (const c of terrain.charges ?? []) this.chargeDePoudre(c.q, c.r);
+    // Ce que les capacités ont posé : barricades, chausse-trappes, pièges et charges de poudre
+    // (pièges et charges vus des joueurs seulement)
+    for (const m of terrain.murets ?? []) this.auSol(m.q, m.r, () => this.trait(m.q, m.r, COULEURS.planche));
+    for (const c of terrain.chausse ?? []) this.auSol(c.q, c.r, () => this.chausseTrappes(c.q, c.r));
+    for (const p of terrain.pieges ?? []) this.auSol(p.q, p.r, () => this.piege(p.q, p.r));
+    for (const c of terrain.charges ?? []) this.auSol(c.q, c.r, () => this.chargeDePoudre(c.q, c.r));
 
     // Objectif secondaire à atteindre : la case marquée, tant qu'aucun allié ne l'a rejointe.
     if (etat.objectif && !etat.objectif.atteint) {
@@ -384,8 +520,7 @@ export class Plateau {
       ctx.strokeStyle = '#e8c35a';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, this.taille * 0.78, 0, Math.PI * 2);
+      this.cercle(p.x, p.y, this.taille * 0.78);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = '#e8c35a';
@@ -417,28 +552,33 @@ export class Plateau {
       this.symbole(k.q, k.r, k.genre === 'coffre' ? '💰' : '📦', k.etat === 'porte' ? 0.7 : 1.1);
     }
 
-    // Personnages
+    // Personnages : en vue inclinée, des figurines debout, dessinées du fond vers l'avant.
     const noms = etiquettes(etat);
-    for (const u of etat.combattants) {
-      if (u.etat === 'hors-de-combat' || u.etat === 'enfui') continue;
-      this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
+    const presents = etat.combattants.filter((u) => u.etat !== 'hors-de-combat' && u.etat !== 'enfui');
+    if (this.incline) {
+      const places = presents.map((u) => ({ u, y: this.positionAffichee(u, maintenant).y })).sort((a, b) => a.y - b.y);
+      for (const { u } of places) this.figurine(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
+    } else {
+      for (const u of presents) this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
     }
     // La bête à abattre en mission de chasse : un cercle rouge.
-    for (const u of etat.combattants.filter((k) => k.proie && k.etat !== 'hors-de-combat' && k.etat !== 'enfui')) {
-      const p = this.pixel(u.q, u.r);
+    for (const u of presents.filter((k) => k.proie)) {
+      const p = this.positionAffichee(u, maintenant);
       const ctx = this.ctx;
       ctx.save();
       ctx.strokeStyle = '#e0644f';
       ctx.lineWidth = 2;
       ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, this.taille * 0.95, 0, Math.PI * 2);
+      this.cercle(p.x, p.y, this.taille * 0.95);
       ctx.stroke();
       ctx.restore();
     }
 
     // Brouillard par-dessus le terrain et les personnages : on devine à peine ce qui s'y cache.
     for (const b of terrain.brouillard ?? []) for (const c of b.cases) this.hexagone(c.q, c.r, COULEURS.brouillard, null);
+
+    // Vue inclinée : halo de torche sur le groupe, bords plongés dans le noir.
+    if (this.incline) this.lumiere(rect, presents, maintenant);
 
     // Animations par-dessus
     for (const a of this.animations) {
@@ -474,8 +614,7 @@ export class Plateau {
 
   rond(q, r, rayon, couleur) {
     const { x, y } = this.pixel(q, r);
-    this.ctx.beginPath();
-    this.ctx.arc(x, y, this.taille * rayon, 0, Math.PI * 2);
+    this.cercle(x, y, this.taille * rayon);
     this.ctx.fillStyle = couleur;
     this.ctx.fill();
   }
@@ -534,12 +673,7 @@ export class Plateau {
     const rayon = !joueur ? 0.6 : u.leurre ? 0.42 : u.role === 'invocation' ? 0.4 : u.role === 'suivant' ? 0.48 : u.role === 'champion' ? 0.66 : 0.6;
 
     // Anneaux : sélection, cible possible, cible ou personnage touché par une capacité
-    if (vue.selection === u.id) this.anneau(x, y, t * 0.86, COULEURS.selection, 2.5);
-    if (vue.ciblesOk?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleOk, 2);
-    if (vue.ciblesTir?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleTir, 2);
-    if (vue.choix?.has(u.id)) this.anneau(x, y, t * 0.92, COULEURS.cibleTir, 3);
-    if (vue.capacite?.unites?.has(u.id)) this.anneau(x, y, t * 0.9, COULEURS.capacite, 2.5);
-    if (vue.capacite?.touches?.has(u.id)) this.anneau(x, y, t * 0.8, COULEURS.capacite, 1.5);
+    this.anneauxDeVue(u, vue, x, y);
 
     ctx.beginPath();
     if (couche) ctx.ellipse(x, y + t * 0.12, t * (rayon + 0.06), t * Math.min(0.36, rayon * 0.6), 0, 0, Math.PI * 2);
@@ -582,6 +716,625 @@ export class Plateau {
       ctx.font = `bold ${Math.max(8, Math.round(t * 0.6))}px system-ui, sans-serif`;
       ctx.fillText(marque, x + t * 0.62, y - t * 0.55);
     }
+  }
+
+  /** Hauteur d'une figurine debout à l'écran, en pixels ; 0 en vue de dessus. */
+  hautFigure() {
+    return this.incline ? this.taille * this.apparence.figures.hauteur : 0;
+  }
+
+  /** Anneaux au sol sous un personnage : sélection, cible possible, cible d'une capacité. */
+  anneauxDeVue(u, vue, x, y) {
+    const t = this.taille;
+    if (vue.selection === u.id) this.anneau(x, y, t * 0.86, COULEURS.selection, 2.5);
+    if (vue.ciblesOk?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleOk, 2);
+    if (vue.ciblesTir?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleTir, 2);
+    if (vue.choix?.has(u.id)) this.anneau(x, y, t * 0.92, COULEURS.cibleTir, 3);
+    if (vue.capacite?.unites?.has(u.id)) this.anneau(x, y, t * 0.9, COULEURS.capacite, 2.5);
+    if (vue.capacite?.touches?.has(u.id)) this.anneau(x, y, t * 0.8, COULEURS.capacite, 1.5);
+  }
+
+  // ---------- Vue inclinée (direction artistique, étape 12) ----------
+
+  /** Trace un polygone (chemin seulement). */
+  polygone(points) {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+  }
+
+  /** Le fond, derrière la carte : ciel de nuit, silhouettes de toits (ou d'arbres en forêt), brume. */
+  fond(rect, carte) {
+    const ctx = this.ctx;
+    const F = this.apparence.fond;
+    const t = this.taille;
+    const ciel = ctx.createLinearGradient(0, 0, 0, rect.height);
+    ciel.addColorStop(0, F.haut);
+    ciel.addColorStop(1, F.bas);
+    ctx.fillStyle = ciel;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    const horizon = this.origine.y - t * this.k + t * 0.6;
+    const compte = (types) => carte.types.filter((x) => types.includes(x)).length;
+    const foret = compte(['arbre', 'roseaux']) > compte(['mur', 'batiment', 'ruine']);
+    const hasard = tirageDecor(carte.largeur * 7919 + carte.hauteur * 104729 + compte(['arbre']) * 31 + compte(['mur', 'ruine']));
+    ctx.fillStyle = F.silhouettes;
+    for (let x = -t; x < rect.width + t;) {
+      const l = t * (1.2 + hasard() * 2.4);
+      const h = t * (1.4 + hasard() * 3);
+      if (foret) {
+        // Sapins et arbres morts : trois étages de branches sur un tronc.
+        const cx = x + l / 2;
+        ctx.fillRect(cx - t * 0.1, horizon - h * 0.3, t * 0.2, h * 0.3);
+        for (let e = 0; e < 3; e++) {
+          const pied = horizon - h * 0.2 - e * h * 0.26;
+          const demi = (l / 2) * (1 - e * 0.25);
+          this.polygone([{ x: cx - demi, y: pied }, { x: cx, y: pied - h * 0.42 }, { x: cx + demi, y: pied }]);
+          ctx.fill();
+        }
+      } else {
+        const forme = hasard();
+        const mur = horizon - h * 0.6;
+        const points = [{ x, y: horizon }, { x, y: mur }];
+        if (forme < 0.25) {
+          // Tour à flèche.
+          points.push({ x: x + l * 0.3, y: mur }, { x: x + l * 0.3, y: horizon - h }, { x: x + l * 0.45, y: horizon - h * 1.4 }, { x: x + l * 0.6, y: horizon - h }, { x: x + l * 0.6, y: mur });
+        } else if (forme < 0.7) {
+          points.push({ x: x + l / 2, y: horizon - h }); // pignon
+        } else {
+          for (let i = 1; i < 5; i++) points.push({ x: x + (l * i) / 5, y: mur - hasard() * h * 0.45 }); // toit effondré
+        }
+        points.push({ x: x + l, y: mur }, { x: x + l, y: horizon });
+        this.polygone(points);
+        ctx.fill();
+      }
+      x += l * (0.7 + hasard() * 0.5);
+    }
+    // Brume au pied des silhouettes.
+    const brume = ctx.createLinearGradient(0, horizon - t * 2.5, 0, horizon + t * 0.5);
+    brume.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    brume.addColorStop(1, F.brume);
+    ctx.fillStyle = brume;
+    ctx.fillRect(0, horizon - t * 2.5, rect.width, t * 3);
+  }
+
+  /**
+   * Le terrain en vue inclinée, du fond vers l'avant : chaque case est une dalle (ou un bloc quand
+   * elle a des étages), d'une des variantes de son type tirée de sa position, puis son décor debout.
+   */
+  terrainIncline(carte, terrain) {
+    const A = this.apparence;
+    const n = A.variantes?.nombre ?? 1;
+    const ecart = A.variantes?.ecartDeLumiere ?? 0;
+    const posees = new Set((terrain.murs ?? []).flatMap((m) => m.cases.map((c) => cle(c.q, c.r))));
+    for (const c of toutesLesCases(carte)) {
+      const type = typeCase(carte, c.q, c.r);
+      const leve = this.leve(c.q, c.r);
+      const v = hacher(c.q, c.r) % n;
+      const base = leve > 0 ? A.dessus.etage : A.dessus[type] ?? A.dessus.sol;
+      const couleur = eclaircir(base, n > 1 ? (v / (n - 1) - 0.5) * 2 * ecart : 0);
+      const { x, y } = this.pixel(c.q, c.r);
+      if (leve > 0) this.prisme(x, y + leve, leve, couleur);
+      else this.dalle(x, y, couleur);
+      this.decor(c.q, c.r, type, v, x, y);
+      if (posees.has(cle(c.q, c.r))) this.pieux(x, y, v);
+      if (carte.acces[cle(c.q, c.r)] === 'echelle') this.auSol(c.q, c.r, () => this.echelle(c.q, c.r));
+    }
+  }
+
+  /** Une case plate : sa couleur, un bord d'encre discret. */
+  dalle(x, y, couleur) {
+    const ctx = this.ctx;
+    this.polygone(this.coinsVus(x, y, this.taille - 0.5));
+    ctx.fillStyle = couleur;
+    ctx.fill();
+    ctx.strokeStyle = voile(this.apparence.palette.encre, this.apparence.trait.cases);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  /**
+   * Un bloc hexagonal debout, du sol (yBase) jusqu'à `hauteur` pixels plus haut : ses deux flancs
+   * avant (le gauche éclairé, le droit dans l'ombre), leur motif, son dessus, le tout cerné d'encre.
+   */
+  prisme(x, yBase, hauteur, dessus, { flancs = dessus, motif = 'hachures', rayon = this.taille - 0.5 } = {}) {
+    const ctx = this.ctx;
+    const A = this.apparence;
+    const encre = A.palette.encre;
+    const haut = this.coinsVus(x, yBase - hauteur, rayon);
+    const bas = this.coinsVus(x, yBase, rayon);
+    const faces = [
+      { points: [haut[2], haut[3], bas[3], bas[2]], garde: A.flancs.gauche },
+      { points: [haut[1], haut[2], bas[2], bas[1]], garde: A.flancs.droit },
+    ];
+    for (const f of faces) {
+      this.polygone(f.points);
+      ctx.fillStyle = melanger(flancs, encre, 1 - f.garde);
+      ctx.fill();
+      if (hauteur > 5) this.motifDeFace(f.points, motif);
+      this.polygone(f.points);
+      ctx.strokeStyle = encre;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    this.polygone(haut);
+    ctx.fillStyle = dessus;
+    ctx.fill();
+    ctx.strokeStyle = encre;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  /** Le motif d'un flanc : hachures d'encre, assises de pierres ou colombages. */
+  motifDeFace(points, motif) {
+    const ctx = this.ctx;
+    const A = this.apparence;
+    const [a, b, c, d] = points; // a-b : arête du haut ; d-c : arête du bas
+    const entre = (p, q, f) => ({ x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f });
+    ctx.save();
+    this.polygone(points);
+    ctx.clip();
+    ctx.beginPath();
+    if (motif === 'pierres') {
+      const assises = Math.max(2, Math.round(Math.abs(d.y - a.y) / (this.taille * 0.28)));
+      for (let i = 1; i < assises; i++) {
+        const g = entre(a, d, i / assises);
+        const h = entre(b, c, i / assises);
+        ctx.moveTo(g.x, g.y);
+        ctx.lineTo(h.x, h.y);
+        for (const f of i % 2 ? [0.33, 0.66] : [0.5]) {
+          const p = entre(g, h, f);
+          const q = entre(entre(a, d, (i - 1) / assises), entre(b, c, (i - 1) / assises), f);
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+        }
+      }
+      ctx.strokeStyle = voile(A.palette.encre, 0.55);
+      ctx.lineWidth = 1;
+    } else if (motif === 'colombage') {
+      for (const f of [0, 0.5, 1]) {
+        const p = entre(a, b, f);
+        const q = entre(d, c, f);
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(q.x, q.y);
+      }
+      const g = entre(a, d, 0.5);
+      const h = entre(b, c, 0.5);
+      ctx.moveTo(g.x, g.y);
+      ctx.lineTo(h.x, h.y);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(entre(g, h, 0.5).x, entre(g, h, 0.5).y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = '#2a1c12';
+      ctx.lineWidth = Math.max(1.5, this.taille * 0.09);
+    } else {
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      for (let x = x0 - (y1 - y0); x < x1; x += 4) {
+        ctx.moveTo(x, y1);
+        ctx.lineTo(x + (y1 - y0), y0);
+      }
+      ctx.strokeStyle = voile(A.palette.encre, A.flancs.hachures);
+      ctx.lineWidth = 1;
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /** Le décor d'une case : murs, maisons, palissades, rochers et arbres debout ; eau, pont et chemin au sol. */
+  decor(q, r, type, v, x, y) {
+    const A = this.apparence;
+    const t = this.taille;
+    const V = A.volumes ?? {};
+    const ctx = this.ctx;
+    switch (type) {
+      case 'mur': this.prisme(x, y, (V.mur ?? 1.5) * t, eclaircir(A.palette.pierre, 0.08), { motif: 'pierres' }); break;
+      case 'batiment': this.prisme(x, y, (V.batiment ?? 1.7) * t, '#4a2a20', { flancs: '#8a7860', motif: 'colombage' }); break;
+      case 'muret': this.prisme(x, y, (V.muret ?? 0.3) * t, A.palette.pierre, { motif: 'pierres' }); break;
+      case 'palissade': this.pieux(x, y, v); break;
+      case 'rocher': this.rocher(x, y, v); break;
+      case 'arbre': this.arbre(x, y, v); break;
+      case 'roseaux': this.roseaux(x, y, v); break;
+      case 'ruine':
+        this.auSol(q, r, () => this.gravats(q, r));
+        if (v === 0) this.prisme(x - t * 0.2, y, t * 0.55, A.palette.pierre, { motif: 'pierres', rayon: t * 0.42 });
+        break;
+      case 'pont':
+        this.auSol(q, r, () => {
+          ctx.strokeStyle = '#7a5a3a';
+          ctx.lineWidth = t * 0.16;
+          ctx.beginPath();
+          for (let i = -2; i <= 2; i++) {
+            ctx.moveTo(x - t * 0.62, y + i * t * 0.24);
+            ctx.lineTo(x + t * 0.62, y + i * t * 0.24);
+          }
+          ctx.stroke();
+        });
+        break;
+      case 'eau':
+      case 'eau-profonde':
+        this.auSol(q, r, () => {
+          ctx.strokeStyle = 'rgba(170, 196, 214, 0.22)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          const d = (v - 1.5) * t * 0.15;
+          for (const [cx, cy] of [[x - t * 0.2 + d, y - t * 0.05], [x + t * 0.25 - d, y + t * 0.35]]) {
+            ctx.moveTo(cx + Math.cos(Math.PI * 1.15) * t * 0.25, cy + Math.sin(Math.PI * 1.15) * t * 0.25);
+            ctx.arc(cx, cy, t * 0.25, Math.PI * 1.15, Math.PI * 1.85);
+          }
+          ctx.stroke();
+        });
+        break;
+      case 'glace':
+        if (v < 2) this.auSol(q, r, () => {
+          ctx.strokeStyle = 'rgba(235, 242, 245, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - t * 0.4, y - t * 0.2);
+          ctx.lineTo(x - t * 0.05, y + t * 0.05);
+          ctx.lineTo(x + t * 0.35, y - t * 0.1);
+          ctx.stroke();
+        });
+        break;
+      case 'sol':
+      case 'chemin':
+        // Une fissure, une touffe ou des cailloux sur certaines variantes : le sol ne se répète pas.
+        if (v === 1) this.auSol(q, r, () => {
+          ctx.strokeStyle = voile(A.palette.encre, 0.4);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - t * 0.35, y - t * 0.15);
+          ctx.lineTo(x - t * 0.05, y + t * 0.05);
+          ctx.lineTo(x + t * 0.1, y - t * 0.05);
+          ctx.lineTo(x + t * 0.4, y + t * 0.2);
+          ctx.stroke();
+        });
+        else if (v === 2 && type === 'sol') {
+          ctx.strokeStyle = 'rgba(90, 90, 52, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (const dx of [-0.08, 0, 0.08]) {
+            ctx.moveTo(x + dx * t + t * 0.2, y + t * 0.1);
+            ctx.lineTo(x + dx * t * 2.2 + t * 0.2, y - t * 0.12);
+          }
+          ctx.stroke();
+        } else if (v === 3) this.auSol(q, r, () => {
+          ctx.fillStyle = voile(A.palette.os, 0.18);
+          for (const [dx, dy] of [[-0.3, 0.2], [0.25, -0.25], [0.1, 0.3]]) ctx.fillRect(x + dx * t - 1.5, y + dy * t - 1, 3, 2);
+        });
+        break;
+      default: break;
+    }
+  }
+
+  /** Ombre portée au sol : une flaque noire à bord net, décalée vers la droite (lumière en haut à gauche). */
+  ombre(x, y, rayon) {
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    this.cercle(x + rayon * 0.18, y + rayon * 0.08, rayon);
+    this.ctx.fill();
+  }
+
+  /** Un arbre debout : tronc et trois masses de feuillage cernées d'encre ; une variante sur quatre est un arbre mort. */
+  arbre(x, y, v) {
+    const ctx = this.ctx;
+    const t = this.taille;
+    const encre = this.apparence.palette.encre;
+    const s = 0.85 + (v % 3) * 0.12;
+    const penche = (v % 2 ? 1 : -1) * t * 0.06;
+    this.ombre(x, y, t * 0.42 * s);
+    if (v === 3) {
+      // Arbre mort : un tronc tordu et des branches nues, à l'encre.
+      ctx.lineCap = 'round';
+      const branches = [[0, 0, 0.1, -1.05], [0.02, -0.45, -0.38, -0.85], [0.05, -0.6, 0.36, -0.95], [-0.2, -0.7, -0.3, -1.05], [0.22, -0.8, 0.18, -1.15]];
+      for (const [epaisseur, couleur] of [[t * 0.16, encre], [t * 0.08, '#3a2e22']]) {
+        ctx.strokeStyle = couleur;
+        ctx.beginPath();
+        branches.forEach(([x0, y0, x1, y1], i) => {
+          ctx.lineWidth = Math.max(1, epaisseur * (i ? 0.55 : 1));
+          ctx.moveTo(x + x0 * t * s, y + y0 * t * s);
+          ctx.quadraticCurveTo(x + (x0 + x1) * 0.5 * t * s + penche, y + (y0 + y1) * 0.5 * t * s, x + x1 * t * s, y + y1 * t * s);
+        });
+        ctx.stroke();
+      }
+      return;
+    }
+    this.polygone([{ x: x - t * 0.08, y }, { x: x - t * 0.05 + penche, y: y - t * 0.6 * s }, { x: x + t * 0.05 + penche, y: y - t * 0.6 * s }, { x: x + t * 0.08, y }]);
+    ctx.fillStyle = '#2a2018';
+    ctx.fill();
+    ctx.strokeStyle = encre;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    const masses = [[0, -0.98, 0.42], [-0.27, -0.72, 0.32], [0.27, -0.7, 0.3]].map(([dx, dy, r]) => ({ x: x + penche + dx * t * s, y: y + dy * t * s, r: r * t * s }));
+    for (const [couleur, marge, decale, part] of [[encre, 1.6, 0, 1], ['#1e2619', 0, 0, 1], ['#2f3b24', 0, 0.3, 0.5]]) {
+      ctx.fillStyle = couleur;
+      for (const m of masses) {
+        ctx.beginPath();
+        ctx.arc(m.x - m.r * decale * 0.8, m.y - m.r * decale, m.r * part + marge, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  /** Des roseaux : quelques tiges fines et leurs épis. */
+  roseaux(x, y, v) {
+    const ctx = this.ctx;
+    const t = this.taille;
+    ctx.lineWidth = 1.3;
+    for (let i = 0; i < 5; i++) {
+      const dx = (i - 2) * t * 0.16 + ((v + i) % 3 - 1) * t * 0.04;
+      const h = t * (0.45 + ((v + i * 2) % 3) * 0.12);
+      ctx.strokeStyle = '#8c8f4e';
+      ctx.beginPath();
+      ctx.moveTo(x + dx, y + t * 0.1);
+      ctx.quadraticCurveTo(x + dx, y - h * 0.6, x + dx + t * 0.08, y - h);
+      ctx.stroke();
+      ctx.fillStyle = '#4a3a24';
+      ctx.fillRect(x + dx + t * 0.06, y - h - 1, 2.5, t * 0.14);
+    }
+  }
+
+  /** Une palissade debout : quatre pieux taillés en pointe et une traverse. */
+  pieux(x, y, v) {
+    const ctx = this.ctx;
+    const t = this.taille;
+    const encre = this.apparence.palette.encre;
+    const hauteur = (this.apparence.volumes?.palissade ?? 1.1) * t;
+    this.ombre(x, y, t * 0.6);
+    const pieux = [-0.45, -0.15, 0.15, 0.45].map((f, i) => ({ x: x + f * t, h: hauteur * (0.9 + ((v + i) % 3) * 0.06) }));
+    for (const p of pieux) {
+      const l = t * 0.13;
+      this.polygone([{ x: p.x - l, y: y + t * 0.05 }, { x: p.x - l, y: y - p.h }, { x: p.x, y: y - p.h - l * 1.6 }, { x: p.x + l, y: y - p.h }, { x: p.x + l, y: y + t * 0.05 }]);
+      ctx.fillStyle = '#6e5030';
+      ctx.fill();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(p.x, y - p.h, l, p.h + t * 0.05);
+      ctx.strokeStyle = encre;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#5a4026';
+    ctx.fillRect(x - t * 0.6, y - hauteur * 0.62, t * 1.2, t * 0.12);
+    ctx.strokeRect(x - t * 0.6, y - hauteur * 0.62, t * 1.2, t * 0.12);
+  }
+
+  /** Un rocher : un bloc irrégulier, sa moitié droite dans une ombre franche. */
+  rocher(x, y, v) {
+    const ctx = this.ctx;
+    const t = this.taille;
+    const A = this.apparence;
+    const s = (V) => 0.8 + (hacher(v, V, 7) % 5) * 0.08;
+    this.ombre(x, y, t * 0.4);
+    const cy = y - t * (A.volumes?.rocher ?? 0.55) * 0.45;
+    const points = Array.from({ length: 8 }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / 8 - Math.PI / 2;
+      return { x: x + Math.cos(angle) * t * 0.5 * s(i), y: cy + Math.sin(angle) * t * 0.38 * s(i + 9) };
+    });
+    this.polygone(points);
+    ctx.fillStyle = A.palette.pierre;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.fillRect(x + t * 0.05, cy - t, t, t * 2);
+    ctx.restore();
+    this.polygone(points);
+    ctx.strokeStyle = A.palette.encre;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  /**
+   * Une figurine debout sur son socle : silhouette cernée d'encre (capuche, casque ou chapeau selon
+   * son archétype), la couleur de son joueur sur le socle et le capuchon, une ombre franche à droite.
+   * À terre ou sonnée, elle est couchée. L'étiquette reste lisible sur sa poitrine.
+   */
+  figurine(u, vue, maintenant, lettre, regles, teinte = COULEURS.joueur) {
+    const ctx = this.ctx;
+    const A = this.apparence;
+    const F = A.figures;
+    const encre = A.palette.encre;
+    const t = this.taille;
+    const { x, y } = this.positionAffichee(u, maintenant);
+    const joueur = u.camp === 'joueurs';
+    const fait = u.tour && (u.tour.bouge || u.tour.tire);
+    const chef = u.comportement === 'chef' || u.rang === 'chef';
+    const echelle = !joueur ? (chef ? F.chef : F.ennemi) : u.leurre ? F.suivant : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
+    const marque = joueur ? teinte : A.palette.sang;
+    const couleur = fait ? melanger(marque, encre, 0.42) : marque;
+    const couche = u.etat === 'a-terre' || u.etat === 'sonne';
+    const H = t * F.hauteur * echelle;
+
+    this.anneauxDeVue(u, vue, x, y);
+
+    // Ombre et socle à la couleur du joueur.
+    const rs = t * 0.5 * Math.min(1.15, echelle);
+    this.ombre(x, y, rs * 1.1);
+    this.cercle(x, y, rs);
+    ctx.fillStyle = melanger(couleur, encre, 0.55);
+    ctx.fill();
+    ctx.strokeStyle = couleur;
+    ctx.lineWidth = joueur && u.role === 'champion' ? 2.6 : 1.8;
+    ctx.stroke();
+    if (chef) this.anneau(x, y, rs + 3, '#f0d27a', 1.5);
+    else if (u.rang === 'heros') this.anneau(x, y, rs + 3, '#c9c4b8', 1.2);
+
+    ctx.save();
+    if (u.leurre) ctx.globalAlpha = 0.45;
+    ctx.translate(couche ? x - H * 0.42 : x, couche ? y - t * 0.06 : y);
+    if (couche) ctx.rotate(Math.PI / 2);
+    this.silhouette(u, H, couleur, joueur);
+    ctx.restore();
+
+    // Étiquette : sur la poitrine, ou sur le socle quand la figurine est couchée.
+    const yLettre = couche ? y - t * 0.12 : y - H * 0.42;
+    ctx.font = `bold ${Math.max(8, Math.round(t * 0.42 * Math.min(1, echelle) * (lettre.length > 2 ? 0.8 : 1)))}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = encre;
+    ctx.strokeText(lettre, x, yLettre);
+    ctx.fillStyle = u.leurre ? teinte : A.palette.os;
+    ctx.fillText(lettre, x, yLettre);
+
+    // Effets en cours au-dessus de la tête (trois au plus), marques d'état.
+    const sommet = couche ? y - t * 0.7 : y - H - t * 0.25;
+    const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
+    if (icones.length && t >= 9) {
+      ctx.font = `${Math.max(9, Math.round(t * 0.5))}px system-ui, sans-serif`;
+      icones.forEach((icone, i) => ctx.fillText(icone, x + (i - (icones.length - 1) / 2) * t * 0.55, sommet));
+    }
+    const etat = u.fuite ? '!' : u.etat === 'sonne' ? '~' : u.etat === 'a-terre' ? '↓' : null;
+    if (etat) {
+      ctx.font = `bold ${Math.max(9, Math.round(t * 0.6))}px system-ui, sans-serif`;
+      ctx.strokeText(etat, x + t * 0.55, sommet + t * 0.3);
+      ctx.fillStyle = COULEURS.rouge;
+      ctx.fillText(etat, x + t * 0.55, sommet + t * 0.3);
+    }
+  }
+
+  /** La silhouette d'une figurine, pieds à l'origine, tête vers le haut, haute de H pixels. */
+  silhouette(u, H, couleur, joueur) {
+    const ctx = this.ctx;
+    const A = this.apparence;
+    const encre = A.palette.encre;
+    const corps = joueur ? A.figures.corps : A.figures.corpsEnnemi;
+    const trait = A.trait.figures;
+    const w = H * 0.46;
+    if (u.role === 'invocation') {
+      // Ce qu'un champion appelle : une masse basse.
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w * 0.75, H * 0.42, 0, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = corps;
+      ctx.fill();
+      ctx.strokeStyle = encre;
+      ctx.lineWidth = trait;
+      ctx.stroke();
+      ctx.fillStyle = couleur;
+      ctx.fillRect(-w * 0.5, -H * 0.2, w, H * 0.07);
+      return;
+    }
+    const tete = ['capuche', 'casque', 'chapeau'][hacherTexte(u.archetype ?? u.metier ?? u.classe ?? u.nom) % 3];
+    // L'arme, tenue à droite (à gauche pour les ennemis), derrière le corps.
+    const cote = joueur ? 1 : -1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cote * w * 0.35, -H * 0.4);
+    ctx.lineTo(cote * (w * 0.35 + H * 0.24), -H * 1.02);
+    ctx.strokeStyle = encre;
+    ctx.lineWidth = Math.max(3, H * 0.07);
+    ctx.stroke();
+    ctx.strokeStyle = '#b9b2a2';
+    ctx.lineWidth = Math.max(1.2, H * 0.03);
+    ctx.stroke();
+    // Le corps : un manteau évasé.
+    const manteau = () => {
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.5, 0);
+      ctx.quadraticCurveTo(-w * 0.54, -H * 0.36, -w * 0.36, -H * 0.62);
+      ctx.lineTo(-w * 0.16, -H * 0.7);
+      ctx.lineTo(w * 0.16, -H * 0.7);
+      ctx.lineTo(w * 0.36, -H * 0.62);
+      ctx.quadraticCurveTo(w * 0.54, -H * 0.36, w * 0.5, 0);
+      ctx.closePath();
+    };
+    manteau();
+    ctx.fillStyle = corps;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    // Écharpe à la couleur du joueur, puis l'ombre franche sur la moitié droite.
+    this.polygone([{ x: -w * 0.6, y: -H * 0.64 }, { x: w * 0.6, y: -H * 0.38 }, { x: w * 0.6, y: -H * 0.24 }, { x: -w * 0.6, y: -H * 0.5 }]);
+    ctx.fillStyle = couleur;
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(w * 0.06, -H, w, H);
+    ctx.restore();
+    manteau();
+    ctx.strokeStyle = encre;
+    ctx.lineWidth = trait;
+    ctx.stroke();
+    // La tête.
+    const r = H * 0.11;
+    const cy = -H * 0.8;
+    const peau = melanger(A.palette.os, encre, 0.35);
+    const rond = (cx, yy, rr, couleurRond) => {
+      ctx.beginPath();
+      ctx.arc(cx, yy, rr, 0, Math.PI * 2);
+      ctx.fillStyle = couleurRond;
+      ctx.fill();
+      ctx.strokeStyle = encre;
+      ctx.lineWidth = trait;
+      ctx.stroke();
+    };
+    if (tete === 'capuche') {
+      this.polygone([{ x: -r * 1.4, y: cy + r * 1.1 }, { x: -r * 1.5, y: cy - r * 0.6 }, { x: r * 0.2, y: cy - r * 2.1 }, { x: r * 1.5, y: cy - r * 0.4 }, { x: r * 1.4, y: cy + r * 1.1 }]);
+      ctx.fillStyle = couleur;
+      ctx.fill();
+      ctx.strokeStyle = encre;
+      ctx.lineWidth = trait;
+      ctx.stroke();
+      // Le visage dans l'ombre du capuchon.
+      ctx.beginPath();
+      ctx.ellipse(0, cy + r * 0.2, r * 0.7, r * 0.85, 0, 0, Math.PI * 2);
+      ctx.fillStyle = encre;
+      ctx.fill();
+    } else if (tete === 'casque') {
+      rond(0, cy, r, peau);
+      ctx.beginPath();
+      ctx.arc(0, cy, r * 1.15, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = '#7d7a72';
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, cy - r * 1.1);
+      ctx.quadraticCurveTo(r * 1.2, cy - r * 2.2, r * 2, cy - r * 1.2);
+      ctx.strokeStyle = couleur;
+      ctx.lineWidth = Math.max(2, r * 0.45);
+      ctx.stroke();
+    } else {
+      rond(0, cy, r, peau);
+      ctx.beginPath();
+      ctx.ellipse(0, cy - r * 0.7, r * 2, r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fillStyle = corps;
+      ctx.fill();
+      ctx.strokeStyle = encre;
+      ctx.lineWidth = trait;
+      ctx.stroke();
+      this.polygone([{ x: -r * 0.9, y: cy - r * 0.8 }, { x: -r * 0.7, y: cy - r * 2 }, { x: r * 0.7, y: cy - r * 2 }, { x: r * 0.9, y: cy - r * 0.8 }]);
+      ctx.fillStyle = corps;
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = couleur;
+      ctx.fillRect(-r * 0.85, cy - r * 1.2, r * 1.7, r * 0.35);
+    }
+  }
+
+  /** Halo de torche autour du groupe, puis les bords plongés dans le noir. */
+  lumiere(rect, presents, maintenant) {
+    const ctx = this.ctx;
+    const A = this.apparence;
+    const L = A.lumiere;
+    const groupe = presents.filter((u) => u.camp === 'joueurs').map((u) => this.positionAffichee(u, maintenant));
+    const cx = groupe.length ? groupe.reduce((s, p) => s + p.x, 0) / groupe.length : rect.width / 2;
+    const cy = groupe.length ? groupe.reduce((s, p) => s + p.y, 0) / groupe.length : rect.height / 2;
+    const diagonale = Math.hypot(rect.width, rect.height);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, diagonale * L.rayon);
+    halo.addColorStop(0, voile(L.couleur, L.force));
+    halo.addColorStop(1, voile(L.couleur, 0));
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.globalCompositeOperation = 'source-over';
+    const noir = ctx.createRadialGradient(rect.width / 2, rect.height / 2, diagonale * 0.28, rect.width / 2, rect.height / 2, diagonale * 0.62);
+    noir.addColorStop(0, voile(A.palette.encre, 0));
+    noir.addColorStop(1, voile(A.palette.encre, A.vignettage));
+    ctx.fillStyle = noir;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.restore();
   }
 
   /** Palissade : planches de bois sur la case. */
@@ -674,8 +1427,7 @@ export class Plateau {
 
   anneau(x, y, rayon, couleur, epaisseur) {
     const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.arc(x, y, rayon, 0, Math.PI * 2);
+    this.cercle(x, y, rayon);
     ctx.strokeStyle = couleur;
     ctx.lineWidth = epaisseur;
     ctx.stroke();
@@ -722,8 +1474,10 @@ export class Plateau {
     if (k > 1) return;
     const p0 = this.pixel(a.de.q, a.de.r);
     const p1 = this.pixel(a.vers.q, a.vers.r);
+    // En vue inclinée, le trait part et arrive à hauteur de poitrine.
+    const poitrine = this.hautFigure() * 0.55;
     const x = p0.x + (p1.x - p0.x) * k;
-    const y = p0.y + (p1.y - p0.y) * k;
+    const y = p0.y + (p1.y - p0.y) * k - poitrine;
     const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
     const ctx = this.ctx;
     ctx.strokeStyle = a.couleur;
@@ -762,7 +1516,7 @@ export class Plateau {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(22, 20, 15, 0.9)';
-    const yy = y - this.taille * (1 + k * 1.2);
+    const yy = y - this.hautFigure() - this.taille * (1 + k * 1.2);
     ctx.strokeText(a.mot, x, yy);
     ctx.fillStyle = a.couleur;
     ctx.fillText(a.mot, x, yy);

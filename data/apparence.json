@@ -1,0 +1,75 @@
+{
+  "_aide": "Direction artistique (étape 12, à valider) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case.",
+  "vueParDefaut": "inclinee",
+  "inclinaison": 0.6,
+  "hauteurParMetre": 0.24,
+  "palette": {
+    "encre": "#0e0c0a",
+    "terre": "#2b241b",
+    "pierre": "#6b6152",
+    "os": "#dccfb2",
+    "braise": "#d8862e",
+    "sang": "#a3302a",
+    "nuit": "#1c2633",
+    "or": "#b8924a"
+  },
+  "dessus": {
+    "sol": "#3a3125",
+    "chemin": "#4d4231",
+    "arbre": "#2f3324",
+    "roseaux": "#3d4128",
+    "rocher": "#3a3125",
+    "muret": "#3a3125",
+    "mur": "#6b6152",
+    "batiment": "#5a4a3a",
+    "ruine": "#3f362b",
+    "eau": "#253a4a",
+    "eau-profonde": "#18293a",
+    "glace": "#7c929a",
+    "pont": "#5e4630",
+    "palissade": "#3a3125",
+    "etage": "#56493a"
+  },
+  "volumes": {
+    "mur": 1.5,
+    "batiment": 1.7,
+    "palissade": 1.1,
+    "rocher": 0.55,
+    "muret": 0.3
+  },
+  "variantes": {
+    "nombre": 4,
+    "ecartDeLumiere": 0.07
+  },
+  "flancs": {
+    "gauche": 0.62,
+    "droit": 0.48,
+    "hachures": 0.35
+  },
+  "trait": {
+    "cases": 0.55,
+    "figures": 1.6
+  },
+  "figures": {
+    "hauteur": 1.6,
+    "champion": 1.2,
+    "suivant": 0.9,
+    "invocation": 0.7,
+    "ennemi": 1.0,
+    "chef": 1.15,
+    "corps": "#1a1612",
+    "corpsEnnemi": "#2a1512"
+  },
+  "lumiere": {
+    "couleur": "#d8862e",
+    "force": 0.16,
+    "rayon": 0.55
+  },
+  "vignettage": 0.7,
+  "fond": {
+    "haut": "#1c2633",
+    "bas": "#0e0c0a",
+    "silhouettes": "#141a22",
+    "brume": "rgba(120, 138, 160, 0.10)"
+  }
+}

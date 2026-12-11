@@ -687,3 +687,113 @@ button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
 .pastille-pret.absent { opacity: 0.35; border-style: dashed; }
 .salon-garnison { list-style: none; margin: 0.3rem 0 0; padding: 0; }
 .salon-garnison li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.25rem 0; border-top: 1px solid var(--bord); }
+
+/* ==========================================================================
+   Direction artistique (étape 12, à valider) : habillage gothique de l'interface.
+   Encre, terre et os ; or vieilli pour les titres, sang pour l'action principale.
+   Panneaux à double filet, titres en capitales à empattements. Aucune police
+   téléchargée : celles de l'ordinateur suffisent.
+   ========================================================================== */
+:root {
+  --fond: #0e0c0a;
+  --panneau: #16120e;
+  --bord: #3a2f24;
+  --texte: #dccfb2;
+  --discret: #9a8d74;
+  --accent: #b8924a;
+  --ennemi: #b8463a;
+  --sang: #a3302a;
+  --fer-haut: #3a3128;
+  --fer-bas: #1f1a15;
+  --titre: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+
+.barre, .barre-ressources, .gauche, .cote, .barre-capacites {
+  background: linear-gradient(180deg, #1b1611 0%, #120f0c 100%);
+}
+.barre { border-bottom: 3px double var(--bord); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.barre-ressources { border-bottom: 1px solid #000; }
+.gauche { border-right: 3px double var(--bord); }
+.cote { border-left: 3px double var(--bord); }
+.barre-capacites { border-top: 3px double var(--bord); }
+#plateau { background: var(--fond); }
+
+.barre h1 {
+  font-family: var(--titre);
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 1px 0 #000, 0 0 12px rgba(216, 134, 46, 0.25);
+}
+
+.gauche h2, .cote h2, .ecran-apres h2, .ecran-apres h3 {
+  font-family: var(--titre);
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.gauche h2, .cote h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.02rem;
+}
+.gauche h2::after, .cote h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--bord), transparent);
+}
+
+.bandeau {
+  font-family: var(--titre);
+  background: #0b0907;
+  border: 1px solid var(--bord);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 2px #000, 0 0 0 1px #000;
+}
+.bandeau-camp { font-variant: small-caps; letter-spacing: 0.06em; }
+
+/* Boutons de fer sombre ; l'action principale en rouge sang. */
+button {
+  font-family: var(--titre);
+  letter-spacing: 0.02em;
+  border-radius: 2px;
+  border: 1px solid #5a4a36;
+  background: linear-gradient(180deg, var(--fer-haut), var(--fer-bas));
+  color: var(--texte);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 #000;
+}
+button:hover:not(:disabled) { border-color: var(--accent); color: #f1e6cc; }
+button.secondaire { background: linear-gradient(180deg, #221c16, #15110d); color: var(--accent); }
+#pret:not(.pret-final), button.danger, #lancer-mission {
+  background: linear-gradient(180deg, #a3302a, #6b1d19);
+  border-color: #c4493a;
+  color: #f1e6cc;
+  text-shadow: 0 1px 0 #000;
+}
+button.choisi { background: linear-gradient(180deg, #c9a25a, #8a6a32); color: #0e0c0a; }
+.barre .actions button { padding: 0.3rem 0.65rem; font-size: 0.9rem; }
+
+/* Capacités du champion : des plaques de fer, l'icône au centre. */
+.barre-capacites .capacite {
+  background: linear-gradient(180deg, #1d1814, #0e0b09);
+  border-color: var(--bord);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #000;
+}
+.barre-capacites .capacite .nom { font-family: var(--titre); }
+
+.fiche { background: rgba(220, 207, 178, 0.025); border-radius: 2px; border-color: #2c241b; }
+
+/* Écrans par-dessus la carte : un fond vignetté, des sections à double filet. */
+.ecran-apres { background: radial-gradient(ellipse at 50% 30%, #1d1713 0%, #0e0c0a 75%); }
+.ecran-apres section {
+  border: 1px solid var(--bord);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 3px #0e0c0a, inset 0 0 0 4px #241d16;
+  background: rgba(0, 0, 0, 0.25);
+}
+.infobulle { border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 4px 12px rgba(0, 0, 0, 0.7); }
