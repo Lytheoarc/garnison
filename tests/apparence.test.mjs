@@ -66,4 +66,23 @@ test('apparence : une couleur pour chaque type de case, des réglages complets',
   assert.ok(A.inclinaison > 0.2 && A.inclinaison <= 1, 'inclinaison entre 0,2 et 1');
   assert.ok(['3d', 'inclinee', 'dessus'].includes(A.vueParDefaut));
   for (const cle of ['hauteur', 'champion', 'suivant', 'invocation', 'ennemi', 'chef']) assert.ok(A.figures[cle] > 0, `figures.${cle}`);
+  // Scène 3D : un décor pour chaque saison du calendrier et chaque règle spéciale de mission.
+  const T = A.trois;
+  for (const s of donnees.economie.saisons) {
+    const d = T.saisons[s.id];
+    assert.ok(d, `trois.saisons : pas de décor pour « ${s.id} »`);
+    for (const cle of ['sol', 'sapin', 'herbe']) assert.ok(d[cle], `trois.saisons.${s.id}.${cle}`);
+  }
+  for (const r of donnees.monde.reglesSpeciales.liste) assert.ok(T.meteo[r.id], `trois.meteo : pas d'entrée pour « ${r.id} »`);
+  for (const cle of ['secousse', 'grosPlan', 'duree', 'eclats']) assert.ok(T.miseEnScene[cle] > 0, `trois.miseEnScene.${cle}`);
+  assert.ok(T.cache.opacite > 0 && T.cache.opacite <= 1, 'trois.cache.opacite entre 0 et 1');
+});
+
+test('three.js rangé dans le dépôt : le fichier est celui dont trois.js attend l\'empreinte', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const source = readFileSync(new URL('../src/render/trois.js', import.meta.url), 'utf8');
+  const attendue = source.match(/sha384-[A-Za-z0-9+/=]+/)[0];
+  const fichier = readFileSync(new URL('../vendor/three/three.module.min.js', import.meta.url));
+  assert.equal(`sha384-${createHash('sha384').update(fichier).digest('base64')}`, attendue);
 });

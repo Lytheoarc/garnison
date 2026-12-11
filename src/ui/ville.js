@@ -1,8 +1,9 @@
-// Écran de la ville (étape 10), dernier temps de l'après-mission. Un plan de Krähenfurt en formes
-// simples : les quartiers dans l'enceinte, la place de la garnison au centre, le cimetière hors les
-// murs. Un clic sur une zone ouvre son panneau : construire et améliorer ses bâtiments, engager des
-// recrues et promouvoir un suivant (garnison), ou lire les tombes (cimetière). L'écran lit l'état et
-// envoie des actions ; les règles viennent du moteur (src/core/ville.js).
+// Écran de la ville (étape 10), dernier temps de l'après-mission. Une vue dessinée de Krähenfurt :
+// les quartiers dans l'enceinte, la place de la garnison au centre, les fermes, les chantiers et le
+// cimetière hors les murs. Un clic sur une zone ouvre son panneau : construire et améliorer ses
+// bâtiments, engager des recrues et promouvoir un suivant (garnison), ou lire les tombes
+// (cimetière). L'écran lit l'état et envoie des actions ; les règles viennent du moteur
+// (src/core/ville.js), le tracé de src/ui/ville-dessin.js.
 
 import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
 import { PALETTE } from '../render/couleurs.js';
@@ -10,65 +11,79 @@ import { nomDuSiege } from '../core/sieges.js';
 import { effetsDesNations } from '../core/nations.js';
 import { htmlObjet } from './objets.js';
 import { echapper, info, infos, ICONE } from './forme.js';
+import { dessinVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-dessin.js';
 
 const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 const couleurSiege = (n) => PALETTE[(Number(n) - 1) % PALETTE.length];
 
-// Le plan : position de chaque zone (x, y, largeur, hauteur) et sa teinte. Graphismes de travail.
+// Les zones de la ville, dans l'ordre du plan : les quartiers, la place, la chronique, le cimetière.
 const PLAN = [
-  { id: 'Fermes', x: 30, y: 40, l: 236, h: 82, teinte: '#3d4a2a' },
-  { id: 'Chantiers', x: 278, y: 40, l: 236, h: 82, teinte: '#4a3d2a' },
-  { id: 'Artisans', x: 526, y: 40, l: 236, h: 82, teinte: '#4a2f2a' },
-  { id: 'Militaire', x: 30, y: 134, l: 236, h: 82, teinte: '#3a2f3f' },
-  { id: 'Garnison', x: 278, y: 134, l: 236, h: 82, teinte: '#2c3a46', titre: 'Place de la garnison' },
-  { id: 'Marché', x: 526, y: 134, l: 236, h: 82, teinte: '#46402a' },
-  { id: 'Sanctuaire', x: 30, y: 228, l: 236, h: 82, teinte: '#2f3a3f' },
-  { id: 'Conseil', x: 278, y: 228, l: 236, h: 82, teinte: '#3f3a2f' },
-  { id: 'Remparts', x: 526, y: 228, l: 236, h: 82, teinte: '#363636', titre: 'Remparts et portes' },
-  { id: 'Chronique', x: 808, y: 30, l: 140, h: 76, teinte: '#2d2a33', titre: 'Chronique' },
-  { id: 'Cimetière', x: 808, y: 120, l: 140, h: 150, teinte: '#25282b', titre: 'Cimetière' },
+  { id: 'Fermes' }, { id: 'Chantiers' }, { id: 'Artisans' }, { id: 'Militaire' },
+  { id: 'Garnison', titre: 'Place de la garnison' }, { id: 'Marché' }, { id: 'Sanctuaire' }, { id: 'Conseil' },
+  { id: 'Remparts', titre: 'Remparts et portes' }, { id: 'Chronique' }, { id: 'Cimetière' },
 ];
 
-/** Le plan de la ville, en SVG : chaque zone montre ses bâtiments (plein : debout, pointillé : en chantier). */
+/** L'état d'un bâtiment pour le dessin : sa classe (comme sur l'ancien plan), son niveau, sa bulle. */
+function pourLeDessin(donnees, c, b) {
+  const e = etatBatiment(donnees, c, b.id);
+  const classe = e.endommage ? 'endommage' : e.chantier ? 'chantier' : e.actuel === 2 ? 'niveau2' : e.actuel ? 'debout' : e.possible ? 'possible' : 'ferme';
+  const ameliorable = e.actuel === 1 && e.possible;
+  let detail;
+  if (e.endommage) detail = e.raison;
+  else if (e.chantier) detail = `en chantier (niveau ${e.chantier.niveau})`;
+  else if (e.actuel) detail = `niveau ${e.actuel}${ameliorable ? `, amélioration possible (${texteRessources(e.cout)})` : ''}`;
+  else if (e.possible) detail = `à construire (${texteRessources(e.cout)})`;
+  else detail = e.raison;
+  return { id: b.id, nom: b.nom, classe, niveau: e.actuel, ameliorable, bulle: `${b.nom} : ${detail}` };
+}
+
+/**
+ * La vue dessinée de la ville, en SVG : chaque zone est un coin du bourg, ses bâtiments debout y sont
+ * tracés (niveau 1, puis plus grands au niveau 2), les autres laissent une parcelle. Ici on ne fait
+ * que décrire la ville ; le tracé vient de src/ui/ville-dessin.js.
+ */
 function plan(etat, donnees, ouvert) {
   const c = etat.campagne;
   const batiments = batimentsV1(donnees);
-  const palissade = (c.ville.batiments.palissade ?? 0) > 0;
-  const zones = PLAN.map((z) => {
+  const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
+  const saisons = c.chronique?.saisons?.length ?? 0;
+  const zones = {};
+  for (const z of PLAN) {
     const ici = batiments.filter((b) => b.quartier === z.id);
-    let sous = '';
-    let pastilles = '';
+    const lignes = [];
     if (z.id === 'Garnison') {
-      const vivants = c.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif').length;
-      sous = `${vivants} sur ${placesDeGarnison(donnees, c.ville)} places · ${(c.garnison ?? []).length} recrue${(c.garnison ?? []).length > 1 ? 's' : ''}`;
-      if (siegesSansChampion(c).length) sous += ' · promotion possible';
+      const recrues = (c.garnison ?? []).length;
+      lignes.push(`${vivants} sur ${placesDeGarnison(donnees, c.ville)} places · ${recrues} recrue${recrues > 1 ? 's' : ''}`);
+      if (siegesSansChampion(c).length) lignes.push('promotion possible');
     } else if (z.id === 'Chronique') {
-      const n = c.chronique?.saisons?.length ?? 0;
-      sous = `${n} saison${n > 1 ? 's' : ''} écrite${n > 1 ? 's' : ''}`;
+      lignes.push(`${saisons} saison${saisons > 1 ? 's' : ''} écrite${saisons > 1 ? 's' : ''}`);
     } else if (z.id === 'Cimetière') {
-      sous = `${c.cimetiere.length} tombe${c.cimetiere.length > 1 ? 's' : ''}`;
-      pastilles = c.cimetiere.slice(0, 12).map((_, i) => `<text x="${z.x + 18 + (i % 6) * 20}" y="${z.y + 92 + Math.floor(i / 6) * 22}" class="tombe">✝</text>`).join('');
+      lignes.push(`${c.cimetiere.length} tombe${c.cimetiere.length > 1 ? 's' : ''}`);
     } else {
       const debout = ici.filter((b) => (c.ville.batiments[b.id] ?? 0) > 0).length;
       const chantiers = ici.filter((b) => c.ville.chantiers.some((k) => k.id === b.id)).length;
       const abimes = ici.filter((b) => c.ville.endommages?.[b.id]).length;
-      sous = `${debout} sur ${ici.length} debout${chantiers ? ` · ${chantiers} en chantier` : ''}${abimes ? ` · ${abimes} endommagé${abimes > 1 ? 's' : ''}` : ''}`;
-      pastilles = ici.map((b, i) => {
-        const e = etatBatiment(donnees, c, b.id);
-        const classe = e.endommage ? 'endommage' : e.chantier ? 'chantier' : e.actuel === 2 ? 'niveau2' : e.actuel ? 'debout' : e.possible ? 'possible' : 'ferme';
-        return `<rect x="${z.x + 14 + i * 18}" y="${z.y + z.h - 24}" width="13" height="13" rx="2" class="bat ${classe}"><title>${echapper(b.nom)}</title></rect>`;
-      }).join('');
+      lignes.push(`${debout} sur ${ici.length} debout`);
+      const suite = [chantiers ? `${chantiers} en chantier` : '', abimes ? `${abimes} endommagé${abimes > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+      if (suite) lignes.push(suite);
     }
-    return `<g class="zone ${ouvert === z.id ? 'ouverte' : ''}" data-quartier="${echapper(z.id)}" tabindex="0" role="button" aria-label="${echapper(z.titre ?? z.id)}">
-      <rect x="${z.x}" y="${z.y}" width="${z.l}" height="${z.h}" rx="8" fill="${z.teinte}"/>
-      <text x="${z.x + 12}" y="${z.y + 22}" class="nom-zone">${echapper(z.titre ?? z.id)}</text>
-      <text x="${z.x + 12}" y="${z.y + 40}" class="sous-zone">${echapper(sous)}</text>
-      ${pastilles}</g>`;
-  }).join('');
-  return `<svg class="plan-ville" viewBox="0 0 960 330" role="img" aria-label="Plan de Krähenfurt">
-    <rect x="14" y="24" width="764" height="302" rx="14" class="enceinte ${palissade ? 'palissade' : ''}"/>
-    <text x="22" y="18" class="nom-ville">Krähenfurt · ${echapper(nomNiveau(donnees, c.ville.niveau))}</text>
-    ${zones}</svg>`;
+    const propres = z.id === 'Garnison' || z.id === 'Chronique' || z.id === 'Cimetière';
+    zones[z.id] = { titre: z.titre ?? z.id, lignes, batiments: propres ? [] : ici.map((b) => pourLeDessin(donnees, c, b)) };
+  }
+  const niveau = (id) => (c.ville.batiments[id] ?? 0);
+  return dessinVille({
+    nom: 'Krähenfurt',
+    nomRang: nomNiveau(donnees, c.ville.niveau),
+    rang: Math.max(0, donnees.economie.niveaux.findIndex((n) => n.id === c.ville.niveau)),
+    ouvert,
+    // L'enceinte se voit : rien au camp, des pieux avec la Palissade, de la pierre avec les Murailles.
+    murs: niveau('murailles') > 0 ? 'pierre' : niveau('palissade') > 0 ? 'bois' : 'rien',
+    pieux: niveau('palissade') > 1,
+    zones,
+    tombes: c.cimetiere.map((m) => ({ champion: m.role === 'champion' })),
+    vivants,
+    saisons,
+  });
 }
 
 function enTete(etat, donnees) {
@@ -80,7 +95,7 @@ function enTete(etat, donnees) {
   if (suivant) lignes.push(`Pour devenir ${suivant.nom.toLowerCase()} : ${suivant.manque ? `encore ${suivant.manque} bâtiment${suivant.manque > 1 ? 's' : ''}` : 'assez de bâtiments'}${suivant.requis.length ? `, avec ${suivant.requis.map((r) => echapper(donnees.batiments.find((b) => b.id === r)?.nom ?? r)).join(' et ')}` : ''}.`);
   if (retour?.finis.length) lignes.push(`Chantiers finis au retour : ${retour.finis.map((k) => `${echapper(donnees.batiments.find((b) => b.id === k.id)?.nom)}${k.niveau === 2 ? ' (niveau 2)' : ''}`).join(', ')}.`);
   if (retour && retour.avant !== retour.apres) lignes.push(`<strong>La ville passe ${echapper(nomNiveau(donnees, retour.apres).toLowerCase())}.</strong>`);
-  return `<p class="detail">${lignes.join(' ')} Cliquez sur une zone pour construire, recruter ou lire les tombes. Un bâtiment acheté est construit tout de suite et produit dès le retour de la prochaine mission.</p>`;
+  return `${legendeVille()}<p class="detail">${lignes.join(' ')} Cliquez sur une zone pour construire, recruter ou lire les tombes. Un bâtiment acheté est construit tout de suite et produit dès le retour de la prochaine mission.</p>`;
 }
 
 function panneauQuartier(etat, donnees, quartier) {
@@ -96,9 +111,10 @@ function panneauQuartier(etat, donnees, quartier) {
       geste += `<button type="button" class="secondaire mini-texte" ${assez ? action({ type: 'reparer', batiment: b.id }) : 'disabled'}>Réparer · ${echapper(texteRessources(e.reparation))}</button>`;
     } else if (e.prochain && !e.chantier && !e.endommage) geste += `<button type="button" class="secondaire mini-texte" ${e.possible ? action({ type: 'construire', batiment: b.id }) : 'disabled'}>${e.prochain === 1 ? 'Construire' : 'Améliorer'} · ${echapper(texteRessources(e.cout))}</button>`;
     const etatTexte = e.endommage ? `${e.raison} ; il ne produit plus et ne compte plus pour le niveau` : e.chantier ? `en chantier (niveau ${e.chantier.niveau}), fini au retour de la mission` : e.prochain && !e.possible ? e.raison : '';
-    return `<li class="${e.actuel ? 'bati' : ''}"><div class="ligne-titre"><strong>${echapper(e.nom)}</strong> ${niveau}</div>
+    const classe = e.endommage ? 'endommage' : e.chantier ? 'chantier' : e.actuel ? 'debout' : e.possible ? 'possible' : 'ferme';
+    return `<li class="${e.actuel ? 'bati' : ''}">${vignetteBatiment(b.id, e.actuel, classe)}<div class="fiche-batiment"><div class="ligne-titre"><strong>${echapper(e.nom)}</strong> ${niveau}</div>
       ${infos(e.actuel && info(ICONE.effet, echapper(b[`effet${e.actuel}`]), "Ce qu'il fait aujourd'hui"), e.effet && info(e.prochain === 1 ? '🔨' : ICONE.suite, `${e.prochain === 1 ? 'construit' : 'au niveau 2'} : ${echapper(e.effet)}`))}
-      ${etatTexte ? `<p class="detail">${echapper(etatTexte)}</p>` : ''}${geste ? `<div class="gestes">${geste}</div>` : ''}</li>`;
+      ${etatTexte ? `<p class="detail">${echapper(etatTexte)}</p>` : ''}${geste ? `<div class="gestes">${geste}</div>` : ''}</div></li>`;
   }).join('');
   return `<section><h3>${echapper(quartier)}</h3><ul class="batiments">${lignes || '<li class="discret">Aucun bâtiment de la V1 ici.</li>'}</ul></section>${quartier === 'Conseil' ? panneauGuilde(etat, donnees) : ''}${batimentsV1(donnees).some((b) => b.quartier === quartier && b.id === 'marche') ? panneauTroc(etat, donnees) : ''}${batimentsV1(donnees).some((b) => b.quartier === quartier && b.id === 'chapelle') ? panneauBenediction(etat, donnees) : ''}`;
 }
@@ -232,7 +248,7 @@ function panneauGuilde(etat, donnees) {
 }
 
 function panneauCimetiere(etat, donnees) {
-  const tombes = etat.campagne.cimetiere.map((m) => `<li><span class="pastille-siege" style="background: ${couleurSiege(m.siege)}"></span> <strong>${echapper(m.nom)}</strong> ${echapper(m.surnom ?? '')} · ${echapper(m.metier ?? '')}${m.role === 'champion' ? ', champion' : ''}<br>
+  const tombes = etat.campagne.cimetiere.map((m) => `<li>${croixDessinee()}<span class="pastille-siege" style="background: ${couleurSiege(m.siege)}"></span> <strong>${echapper(m.nom)}</strong> ${echapper(m.surnom ?? '')} · ${echapper(m.metier ?? '')}${m.role === 'champion' ? ', champion' : ''}<br>
     <span class="discret">${echapper(m.cause)}, mission ${m.mission} · ${m.missions ?? 0} mission${(m.missions ?? 0) > 1 ? 's' : ''}, ${m.abattus ?? 0} ennemi${(m.abattus ?? 0) > 1 ? 's' : ''} abattu${(m.abattus ?? 0) > 1 ? 's' : ''}${m.equipement?.length ? ` · équipement : ${m.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}` : ''}</span></li>`).join('');
   return `<section><h3>Cimetière</h3>${tombes ? `<ul class="tombes">${tombes}</ul>` : '<p class="discret">Personne n\'y repose encore.</p>'}</section>`;
 }

@@ -6,7 +6,9 @@ import { join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
-const IGNORES = new Set(['.git', 'node_modules']);
+// vendor/ contient du code tiers recopié tel quel (three.js) : ses noms de variables ne sont pas
+// les nôtres, et l'un d'eux contient un terme protégé par pur hasard.
+const IGNORES = new Set(['.git', 'node_modules', 'vendor']);
 const TEXTES = new Set(['.js', '.mjs', '.html', '.css', '.md', '.json', '.tsv', '.yml', '.yaml', '.svg', '.txt']);
 
 // Liste encodée, pour que le dépôt ne contienne pas les termes protégés eux-mêmes.

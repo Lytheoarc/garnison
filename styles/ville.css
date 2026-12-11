@@ -1,0 +1,197 @@
+/* Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre. Ces règles
+   l'emportent sur l'ancien bloc « .plan-ville » de style.css (sélecteurs plus précis). Les teintes
+   du dessin sont dans le tracé ; ici, le cadre, les étiquettes, le survol et les signaux. */
+
+svg.plan-ville.dessin {
+  display: block;
+  width: min(100%, calc(78vh * 1280 / 720));
+  max-width: 1280px;
+  height: auto;
+  aspect-ratio: 1280 / 720;
+  margin: 0 auto 0.7rem;
+  background: #0b0f11;
+  border: 1px solid #000;
+  outline: 3px double var(--bord, #3a2f24);
+  outline-offset: 3px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.7);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Le nom de la ville et son rang, en haut à gauche. */
+svg.plan-ville.dessin .nom-ville {
+  font-family: var(--gothique, "Iowan Old Style", Palatino, Georgia, serif);
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  fill: var(--accent, #b8924a);
+  stroke: #0a0807;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
+}
+svg.plan-ville.dessin .rang-ville {
+  font-family: var(--titre, Georgia, serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: var(--texte, #dccfb2);
+}
+svg.plan-ville.dessin .vignette { pointer-events: none; }
+
+/* Les zones : même accroche qu'avant (data-quartier), le terrain s'éclaire au survol. */
+svg.plan-ville.dessin .zone { cursor: pointer; outline: none; }
+svg.plan-ville.dessin .zone .terrain {
+  stroke: transparent;
+  stroke-width: 2px;
+  stroke-dasharray: 7 5;
+  transition: fill 0.15s, stroke 0.15s;
+}
+svg.plan-ville.dessin .zone:hover .terrain,
+svg.plan-ville.dessin .zone:focus-visible .terrain {
+  fill: #3d3426;
+  stroke: var(--texte, #dccfb2);
+}
+svg.plan-ville.dessin .zone.ouverte .terrain {
+  fill: #3a3022;
+  stroke: var(--accent, #b8924a);
+  stroke-width: 3px;
+  stroke-dasharray: none;
+}
+/* Le cimetière n'a pas de parcelle : c'est sa colline qui s'éclaire. */
+svg.plan-ville.dessin .zone[data-quartier="Cimetière"] .terrain { stroke: #0a0807; stroke-width: 2.4px; stroke-dasharray: none; }
+svg.plan-ville.dessin .zone[data-quartier="Cimetière"]:hover .terrain,
+svg.plan-ville.dessin .zone[data-quartier="Cimetière"]:focus-visible .terrain { fill: #2e372b; stroke: var(--texte, #dccfb2); }
+svg.plan-ville.dessin .zone[data-quartier="Cimetière"].ouverte .terrain { fill: #2e372b; stroke: var(--accent, #b8924a); stroke-width: 3px; }
+
+/* Les étiquettes : le nom du quartier, puis son état. */
+svg.plan-ville.dessin .etiquette { pointer-events: none; }
+svg.plan-ville.dessin .zone .etiquette { pointer-events: auto; }
+svg.plan-ville.dessin .cartouche { fill: #0e0c0a; stroke: var(--bord, #3a2f24); stroke-width: 1.2px; opacity: 0.84; transition: stroke 0.15s, opacity 0.15s; }
+svg.plan-ville.dessin .nom-zone {
+  font-family: var(--titre, Georgia, serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  fill: var(--texte, #dccfb2);
+  stroke: none;
+}
+svg.plan-ville.dessin .sous-zone {
+  font-family: var(--corps, Georgia, serif);
+  font-size: 12.5px;
+  font-weight: 400;
+  fill: var(--discret, #9a8d74);
+  stroke: none;
+}
+svg.plan-ville.dessin .zone:hover .cartouche,
+svg.plan-ville.dessin .zone:focus-visible .cartouche { stroke: var(--texte, #dccfb2); opacity: 0.95; }
+svg.plan-ville.dessin .zone:hover .nom-zone,
+svg.plan-ville.dessin .zone:focus-visible .nom-zone { fill: #fff3d6; }
+svg.plan-ville.dessin .zone.ouverte .cartouche { stroke: var(--accent, #b8924a); stroke-width: 2px; opacity: 0.95; }
+svg.plan-ville.dessin .zone.ouverte .nom-zone { fill: var(--accent, #b8924a); }
+svg.plan-ville.dessin .zone.ouverte .sous-zone { fill: var(--texte, #dccfb2); }
+
+/* Les bâtiments selon leur état (mêmes classes que les pastilles de l'ancien plan). */
+svg.plan-ville.dessin .batiment.ferme .sol-parcelle { stroke: #4a3f31; }
+svg.plan-ville.dessin .batiment.ferme { opacity: 0.85; }
+svg.plan-ville.dessin .batiment.possible .sol-parcelle { fill: #3a3125; stroke: var(--texte, #dccfb2); stroke-width: 2px; stroke-dasharray: none; }
+svg.plan-ville.dessin .batiment.possible .contour { stroke: var(--texte, #dccfb2); }
+svg.plan-ville.dessin .batiment.chantier .sol-parcelle { stroke: var(--accent, #b8924a); }
+svg.plan-ville.dessin .batiment.chantier .contour-chantier { stroke: var(--accent, #b8924a); }
+svg.plan-ville.dessin .batiment.endommage .corps { opacity: 0.55; }
+svg.plan-ville.dessin .marque .signal-degats circle { stroke: var(--ennemi, #b8463a); }
+svg.plan-ville.dessin .lueur { pointer-events: none; }
+
+/* Ce qui bat est posé par-dessus le tracé (groupe « dessus »), hors du filtre d'encre : le marteau
+   des parcelles prêtes, la flèche des améliorations à portée, les feux et les lanternes. */
+svg.plan-ville.dessin .dessus .signal { animation: ville-signal 2.4s ease-in-out infinite; }
+svg.plan-ville.dessin .dessus .signal.mieux { animation-delay: 0.8s; }
+@keyframes ville-signal {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+svg.plan-ville.dessin .dessus .lueur { animation: ville-lueur 3.6s ease-in-out infinite; }
+svg.plan-ville.dessin .dessus g:nth-child(2n) > .lueur { animation-delay: 1.1s; }
+svg.plan-ville.dessin .dessus g:nth-child(3n) > .lueur { animation-delay: 2.3s; }
+@keyframes ville-lueur {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.72; }
+  70% { opacity: 0.9; }
+}
+svg.plan-ville.dessin .fumee { stroke-dasharray: 5 6; }
+@media (prefers-reduced-motion: reduce) {
+  svg.plan-ville.dessin .dessus .signal, svg.plan-ville.dessin .dessus .lueur { animation: none; }
+}
+
+/* ---------- Sous la vue : la légende, puis les panneaux du quartier ouvert ---------- */
+.ecran-apres section.ville { padding: 0.9rem 0.9rem 0.6rem; }
+.ville .legende-ville {
+  max-width: 1280px;
+  margin: 0.2rem auto 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  font-size: 0.82rem;
+  color: var(--discret, #9a8d74);
+}
+.ville .legende-ville span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ville .legende-ville i.friche {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 1.5px dashed #5a4d3c;
+  background: #2a241b;
+}
+.ville .legende-ville .pastille-legende { width: 1.15rem; height: 1.15rem; flex: none; }
+.ville > .detail { max-width: 1280px; margin: 0 auto; }
+
+/* Les bâtiments d'un quartier : une vignette dessinée, puis le texte. */
+ul.batiments { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0.6rem; }
+.ecran-apres ul.batiments { padding-left: 0; }
+ul.batiments > li {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--bord, #3a2f24);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(220, 207, 178, 0.035), rgba(0, 0, 0, 0.18));
+}
+ul.batiments > li.bati { border-color: #5a4a30; }
+ul.batiments .vignette-batiment {
+  flex: none;
+  width: 6.6rem;
+  height: auto;
+  background: radial-gradient(ellipse at 50% 75%, #26302f 0%, #10171a 85%);
+  border: 1px solid #000;
+  outline: 1px solid var(--bord, #3a2f24);
+}
+ul.batiments .vignette-batiment.ferme { opacity: 0.75; }
+ul.batiments .vignette-batiment.possible .sol-parcelle { fill: #3a3125; stroke: var(--texte, #dccfb2); stroke-width: 2px; stroke-dasharray: none; }
+ul.batiments .vignette-batiment.chantier .contour-chantier { stroke: var(--accent, #b8924a); }
+ul.batiments .fiche-batiment { flex: 1; min-width: 0; }
+ul.batiments .ligne-titre strong { font-family: var(--titre, Georgia, serif); font-size: 1.05rem; letter-spacing: 0.03em; }
+ul.batiments li.bati .ligne-titre strong { color: var(--accent, #b8924a); }
+ul.batiments .niveau-bat { color: var(--accent, #b8924a); border: 1px solid #5a4a30; padding: 0 0.35rem; margin-left: 0.3rem; }
+
+/* Les tombes du cimetière : une croix dessinée devant chaque nom. */
+ul.tombes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0.5rem; }
+.ecran-apres ul.tombes { padding-left: 0; }
+ul.tombes > li {
+  position: relative;
+  padding: 0.5rem 0.7rem 0.5rem 2.6rem;
+  border: 1px solid var(--bord, #3a2f24);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(120, 130, 125, 0.06), rgba(0, 0, 0, 0.22));
+}
+ul.tombes .croix-tombe {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.55rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: var(--discret, #9a8d74);
+}

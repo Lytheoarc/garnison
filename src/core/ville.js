@@ -234,7 +234,7 @@ const niveauGuilde = (c) => (c.ville?.endommages?.guilde ? 0 : c.ville?.batiment
 /** Le prix d'un changement à la Guilde, en écus du joueur : au niveau 2, la classe change gratuitement une fois par saison. */
 export function prixGuilde(d, c, p, quoi) {
   if (quoi === 'classe' && niveauGuilde(c) >= 2 && p.guildeSaison !== saisonDe(d, c.numero + 1).index) return 0;
-  return d.economie.guilde[quoi];
+  return d.economie.garnison.guilde[quoi];
 }
 
 /** Les rôles de champion possibles : les classes de champion, chacune avec ses capacités. */

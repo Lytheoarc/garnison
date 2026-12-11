@@ -10,13 +10,16 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 | Dossier | Contenu |
 | --- | --- |
 | `index.html`, `style.css` | la page du jeu |
+| `styles/` | feuilles de style à part : ville dessinée, carte du monde illustrée, dés de l'après-mission |
 | `src/core/` | les règles : état de partie, dés à graine, grille hexagonale, données, carte de combat, combat, IA |
 | `src/net/` | les sessions : boucle locale, hôte et client en pair à pair (PeerJS), protocole, transports |
-| `src/render/` | le dessin : plateau 2D, scène 3D du combat (three.js, chargé depuis un CDN et vérifié par empreinte), personnages dessinés, icônes |
+| `src/render/` | le dessin : plateau 2D, scène 3D du combat (three.js, vérifié par empreinte), personnages dessinés, icônes, sons |
+| `vendor/three/` | three.js 0.170.0 (licence MIT), recopié tel quel : le jeu n'a besoin d'aucun réseau |
+| `polices/` | les polices du jeu (Alegreya, Alegreya SC, Grenze Gotisch ; licence SIL OFL) |
 | `planche.html` | planche de contrôle des personnages, de leurs 30 variations de couleurs, des armes et des icônes |
 | `src/ui/` | les panneaux, menus et la console de développement |
 | `data/` | tous les chiffres du jeu, en tableaux modifiables sans toucher au code |
-| `tools/` | outils hors jeu : simulation du rythme de la ville, simulation des combats, dessin de la carte du monde |
+| `tools/` | outils hors jeu : simulation du rythme de la ville, simulation des combats, dessin de la carte du monde, banc d'essai des cartes de combat |
 | `tests/` | tests automatiques des règles et des données |
 
 ## Jouer à plusieurs
@@ -44,6 +47,8 @@ node tools/simulation-combat.mjs
 ```
 
 Pour rejouer un combat précis, ajoute sa graine à l'adresse du jeu : `?graine=essai&personnages=4`.
+
+Le banc d'essai des cartes, `node tools/banc-cartes.mjs [nombre] [lieu]`, génère des centaines de cartes de combat par lieu (300 par défaut) avec le générateur du jeu et affiche, pour chaque lieu, la part de chaque type de case, les hauteurs, la part de cases où l'on peut marcher et les cartes à problème avec leur graine (départ enfermé ou non relié, objectif inaccessible, carte presque vide ou presque bouchée) ; `--voir=graine` dessine une de ces cartes en texte.
 
 Le test `tests/navigateur.test.mjs` ouvre le jeu dans deux onglets d'un Chrome sans fenêtre (salon, siège, « Prêt », signal). Il est ignoré si Chrome ou Chromium manque ; la variable `CHROME` donne un autre chemin.
 

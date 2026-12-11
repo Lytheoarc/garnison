@@ -1,0 +1,106 @@
+/* Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre.
+   Un jet à lancer est un bouton (dés face cachée) ; lancé, il montre ses faces et son total. */
+
+.jet-des {
+  --os: #e3d6b4;
+  --os-ombre: #b9a67c;
+  --os-bord: #8d7a55;
+  --encre: #2a2018;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  vertical-align: middle;
+  margin: 0.1rem 0.15rem;
+}
+.jet-faces { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.jet-type {
+  font-family: var(--titre, Georgia, serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--discret, #a39a85);
+}
+
+/* Le dé : un cube d'os aux coins usés, une ombre portée courte. */
+.de-os {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 1px #000);
+}
+.de-os .de-corps { fill: var(--os); stroke: var(--os-bord); }
+.de-os .de-point { fill: var(--encre); }
+/* Face cachée : un os plus sombre, marqué d'un losange à l'encre. */
+.de-os.cache .de-corps { fill: var(--os-ombre); stroke: #6f5f41; }
+.de-os.cache .de-dos { stroke: #4a3a25; }
+.de-os.cache .de-point { fill: #4a3a25; }
+
+/* Le bouton « lancer » : rien d'une plaque de fer, juste les dés et une invite. */
+.ecran-apres button.jet-des,
+button.jet-des {
+  padding: 0.2rem 0.55rem 0.2rem 0.4rem;
+  border: 1px dashed var(--accent, #c9a25a);
+  border-radius: 3px;
+  background: rgba(201, 162, 90, 0.07);
+  box-shadow: none;
+  color: var(--accent, #c9a25a);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.ecran-apres button.jet-des:hover:not(:disabled),
+button.jet-des:hover:not(:disabled) { background: rgba(201, 162, 90, 0.16); border-style: solid; color: #f1e6cc; }
+button.jet-des:focus-visible { outline: 2px solid var(--accent, #c9a25a); outline-offset: 2px; }
+.jet-invite { font-family: var(--titre, Georgia, serif); font-variant: small-caps; letter-spacing: 0.06em; }
+button.jet-des.a-lancer:not(.roule) .de-os { animation: de-attend 1.6s ease-in-out infinite; }
+button.jet-des.a-lancer:not(.roule) .de-os:nth-child(even) { animation-delay: 0.25s; }
+
+/* Les dés roulent : ils sautent et tournent pendant que les faces défilent. */
+button.jet-des.roule { border-style: solid; cursor: default; }
+button.jet-des.roule .jet-invite { opacity: 0.4; }
+button.jet-des.roule .de-os { animation: de-roule 0.26s linear infinite; }
+button.jet-des.roule .de-os:nth-child(even) { animation-duration: 0.31s; animation-direction: reverse; }
+
+/* Les dés tombés, leur total, puis le résultat. */
+.jet-des.revele .jet-total {
+  font-family: var(--titre, Georgia, serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent, #c9a25a);
+  white-space: nowrap;
+}
+.jet-des.revele.frais .de-os { animation: de-tombe 0.28s ease-out both; }
+.jet-des.revele.frais .jet-total { animation: jet-arrive 0.3s ease-out 0.18s both; }
+.jet-resultat.frais { animation: jet-arrive 0.35s ease-out 0.42s both; }
+p.jet-resultat { margin: 0.3rem 0; }
+
+.ligne-jet { margin: 0.25rem 0; }
+.jet-suite { margin: 0.3rem 0; font-style: italic; }
+button.tout-lancer { white-space: nowrap; }
+
+@keyframes de-attend {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes de-roule {
+  0% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-5px) rotate(90deg); }
+  50% { transform: translateY(0) rotate(180deg); }
+  75% { transform: translateY(-3px) rotate(270deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+@keyframes de-tombe {
+  0% { transform: translateY(-5px) rotate(-14deg) scale(1.12); }
+  100% { transform: none; }
+}
+@keyframes jet-arrive {
+  0% { opacity: 0; transform: translateY(3px); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* Mouvement réduit : aucun roulement (des-apres.js révèle d'un coup), aucune animation ici. */
+@media (prefers-reduced-motion: reduce) {
+  .jet-des .de-os,
+  .jet-des .jet-total,
+  .jet-resultat.frais { animation: none !important; }
+}

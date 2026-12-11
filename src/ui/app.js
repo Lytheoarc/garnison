@@ -28,6 +28,7 @@ import { observerIcones } from '../render/icones.js';
 import { peindreFigure, peindrePortrait, cleDeFigure, TOILE } from '../render/figures.js';
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
+import { brancherDes } from './des-apres.js';
 import { htmlMonde } from './monde.js';
 import { personneDebout } from '../core/monde.js';
 import { htmlObjet } from './objets.js';
@@ -47,6 +48,20 @@ let MOI = 'j1';
 const DELAI_DOUBLE_CLIC = 260;
 const $ = (id) => document.getElementById(id);
 
+// ---------- Écran de chargement : données, scène 3D, polices ----------
+function etapeDeChargement(texte) {
+  const p = $('chargement-etape');
+  if (p) p.textContent = texte;
+}
+function finirChargement() {
+  const ecran = $('chargement');
+  if (!ecran || ecran.classList.contains('fini')) return;
+  ecran.classList.add('fini');
+  setTimeout(() => ecran.remove(), 600);
+}
+// Quoi qu'il arrive, l'écran s'efface au bout de quelques secondes.
+setTimeout(finirChargement, 8000);
+
 // ---------- Données ----------
 let donnees;
 try {
@@ -57,6 +72,7 @@ try {
   });
 } catch (erreur) {
   $('journal').innerHTML = `<li class="erreur">Données illisibles : ${erreur.message}</li>`;
+  etapeDeChargement(`Données illisibles : ${erreur.message}`);
   throw erreur;
 }
 
@@ -586,6 +602,14 @@ function dessinerPortrait(canvas, u) {
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
 }
 
+/** Barre de vie : points de vie restants sur le maximum, en crans. */
+function barreDeVie(u) {
+  const max = Math.max(1, u.profil?.PV ?? 1);
+  const pv = Math.max(0, Math.min(max, u.pv ?? max));
+  const niveau = u.etat === 'hors-de-combat' || pv === 0 ? 'vide' : pv / max <= 0.5 ? 'basse' : 'pleine';
+  return `<div class="vie ${niveau}" title="${pv} PV sur ${max}">${Array.from({ length: max }, (_, i) => `<span${i < pv ? ' class="reste"' : ''}></span>`).join('')}</div>`;
+}
+
 function fiche(etat, u, etiquette) {
   const li = document.createElement('li');
   li.className = `fiche ${u.camp}${u.role ? ` ${u.role}` : ''}`;
@@ -612,13 +636,16 @@ function fiche(etat, u, etiquette) {
   const equipement = u.equipement.map((id) => htmlObjet(donnees, id)).join(', ');
   const rang = u.rang && u.rang !== 'troupe' ? `<span class="rang">${RANGS[u.rang]}</span> · ` : '';
   const role = u.camp === 'joueurs' && u.role ? `${appartenance(etat, u)} · ` : '';
+  // Fiche compacte : portrait, nom, vie et état ; le détail s'ouvre au survol ou à la sélection.
   li.innerHTML = `
-    <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div></div>
-    <div class="discret">${role}${rang}${u.metier} · <span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div>
-    <div class="profil">${profil}</div>
+    <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><div><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>${barreDeVie(u)}<div class="discret etat-court"><span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div></div></div>
     ${u.camp === 'joueurs' && u.camp === etat.camp && Q.surCarte(u) && !etat.issue ? rangeeActions(etat, u) : ''}
-    ${u.capacites ? `<div class="rangee-capacites">${rangeeCapacites(etat, u)}</div>` : ''}
-    <div class="discret">${equipement}</div>`;
+    <div class="fiche-detail">
+      <div class="discret">${role}${rang}${u.metier}</div>
+      <div class="profil">${profil}</div>
+      ${u.capacites ? `<div class="rangee-capacites">${rangeeCapacites(etat, u)}</div>` : ''}
+      <div class="discret">${equipement}</div>
+    </div>`;
   dessinerPortrait(li.querySelector('.portrait'), u);
   li.title = 'Double clic : fiche complète';
   li.addEventListener('click', () => {
@@ -806,7 +833,8 @@ function afficherFrise(etat) {
     if (Q.armesMelee(etat, u)[0].codes.dernier) raisons.push('arme lourde');
     const n = Q.nombreAttaques(etat, u);
     if (n > 1) raisons.push(`${n} attaques`);
-    li.textContent = `${u.nom} · INI ${u.profil.INI}${raisons.length ? ` · ${raisons.join(', ')}` : ''}`;
+    li.innerHTML = `<canvas class="portrait mini" width="48" height="48" aria-hidden="true"></canvas><span>${u.nom} · INI ${u.profil.INI}${raisons.length ? ` · ${raisons.join(', ')}` : ''}</span>`;
+    dessinerPortrait(li.querySelector('canvas'), u);
     return li;
   }));
 }
@@ -1057,6 +1085,8 @@ function afficherRessources(etat) {
 
 function rafraichir() {
   const etat = session.etat;
+  // Ambiance sonore et musique selon l'écran (combat, ville, carte du monde) : voir data/sons.json.
+  sons.pourEcran(etat.mode ?? 'combat');
   afficherRessources(etat);
   recalculer();
   ui.analyse = analyseSurvol(etat);
@@ -1109,6 +1139,8 @@ $('apres').addEventListener('click', (evenement) => {
   if (quartier) {
     quartierVille = quartier.dataset.quartier === quartierVille ? null : quartier.dataset.quartier;
     afficherApres(session.etat);
+    // La vue de la ville est haute : le panneau du quartier ouvert vient à l'écran.
+    $('apres').querySelector('section.ville + section')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     return;
   }
   const achat = evenement.target.closest('[data-achat]');
@@ -1127,6 +1159,17 @@ $('apres').addEventListener('click', (evenement) => {
   if (a.type === 'terminer') ongletApres = null; // on passe au joueur suivant
   session.envoyer({ ...a, joueur: MOI });
 });
+// Au clavier, Entrée ou Espace sur un quartier de la ville l'ouvre comme un clic.
+$('apres').addEventListener('keydown', (evenement) => {
+  if ((evenement.key === 'Enter' || evenement.key === ' ') && evenement.target.matches?.('[data-quartier]')) {
+    evenement.preventDefault();
+    evenement.target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }
+});
+
+// Les dés de l'après-mission : un clic les lance, l'écran se redessine quand ils tombent.
+brancherDes($('apres'), () => afficherApres(session.etat), { son: () => sons.jouer('des') });
+
 $('monde').addEventListener('click', (evenement) => {
   const bouton = evenement.target.closest('[data-action]');
   if (bouton && !bouton.disabled) session.envoyer({ ...JSON.parse(bouton.dataset.action), joueur: MOI });
@@ -1456,12 +1499,15 @@ document.fonts?.ready.then(() => {
 });
 
 // La scène 3D : three.js se charge à part ; le combat se joue en 2D en attendant, ou s'il manque.
+etapeDeChargement('Préparation de la scène');
 chargerThree().then((three) => {
   plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins, { capture: parametres.has('capture') });
   afficherBoutonVue();
   plateau.ajuster(session.etat.carte);
   rafraichir();
-}).catch(() => { /* pas de réseau ou pas de WebGL : la vue de biais en 2D reste en place */ });
+}).catch(() => { /* pas de WebGL : la vue de biais en 2D reste en place */ })
+  .then(() => Promise.race([document.fonts?.ready, new Promise((fin) => setTimeout(fin, 1500))]))
+  .then(finirChargement);
 
 // Caméra de la scène : la molette approche vers le point visé, glisser déplace la carte, Maj +
 // glisser (ou Q et E) fait tourner, les flèches déplacent, la touche 0 revient près du groupe.

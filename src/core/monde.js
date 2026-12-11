@@ -118,14 +118,18 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   };
 }
 
+/** Le dernier anneau connu du groupe : selon le niveau de la ville ; la Tour de guet fait voir plus loin. */
+export function anneauVisible(d, c) {
+  const dernier = Math.max(...d.carteDuMonde.anneaux.map((a) => a.anneau));
+  return Math.min(dernier, (d.monde.offres.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1) + sommeCode(d, c.ville, 'guet'));
+}
+
 /** Complète les missions proposées (3), sans doublon de lieu ; les offres trop anciennes disparaissent. */
 export function completerOffres(t, d, c) {
   const cfg = d.monde.offres;
   c.offres = (c.offres ?? []).filter((o) => o.expire > c.numero);
   const monde = carteDuMonde(d);
-  // La Tour de guet fait voir un ou deux anneaux plus loin.
-  const dernier = Math.max(...d.carteDuMonde.anneaux.map((a) => a.anneau));
-  const max = Math.min(dernier, (cfg.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1) + sommeCode(d, c.ville, 'guet'));
+  const max = anneauVisible(d, c);
   const pris = new Set(c.offres.map((o) => o.lieuId));
   const ordinaires = () => c.offres.filter((o) => !o.speciale);
   // Le Relais des éclaireurs : une mission de plus. Une nation hostile ferme les routes de ses lieux.

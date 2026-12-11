@@ -5,10 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Garnison</title>
   <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="styles/monde.css">
+  <link rel="stylesheet" href="styles/des.css">
+  <link rel="stylesheet" href="styles/ville.css">
 </head>
 <body>
+  <div id="chargement" class="chargement" role="status" aria-live="polite">
+    <div class="chargement-cadre">
+      <p class="chargement-titre">Garnison</p>
+      <div class="chargement-barre"><span></span></div>
+      <p id="chargement-etape" class="chargement-etape">Lecture des données</p>
+    </div>
+  </div>
   <header class="barre">
     <div class="titre-jeu">
       <h1>Garnison</h1>

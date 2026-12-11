@@ -1,8 +1,9 @@
-// Chargement de three.js (direction artistique, étape 12) : la bibliothèque 3D vient d'un CDN, à
-// une version précise, vérifiée par son empreinte avant d'être exécutée. Aucune dépendance npm,
-// aucune compilation. Si le chargement échoue (pas de réseau, pas de WebGL), le jeu reste en 2D.
+// Chargement de three.js (direction artistique, étape 12) : la bibliothèque 3D (version 0.170.0,
+// licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte avant
+// d'être exécutée. Aucune dépendance npm, aucune compilation. Si le chargement échoue (pas de
+// WebGL), le jeu reste en 2D.
 
-const URL_THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const URL_THREE = new URL('../../vendor/three/three.module.min.js', import.meta.url).href;
 const INTEGRITE_THREE = 'sha384-IDC7sAMAIMB/TZ6dgKKPPAKZ2bXXXP8+FBMBC8cU319eBhKITx+PaalhfDkDNH28';
 
 let chargement = null;

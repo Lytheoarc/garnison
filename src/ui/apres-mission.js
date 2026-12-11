@@ -2,6 +2,8 @@
 // marché pour ses personnages), le récap pour tout le monde, le partage des ressources, puis la
 // mission suivante. L'écran lit l'état et envoie des actions ; aucune règle ici. Les boutons portent leur
 // action en JSON (data-action) ; app.js les écoute une seule fois sur le conteneur.
+// Les jets déjà tirés par le moteur se montrent comme des dés à lancer, un à un (des-apres.js) :
+// ce qui dépend d'un jet (résultat, choix) ne s'affiche qu'une fois ce jet lancé.
 
 import { joueursDuGroupe, PALETTE } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
@@ -9,6 +11,7 @@ import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
 import { info, ICONE } from './forme.js';
 import { htmlObjet, nomObjet } from './objets.js';
+import { creerFile, htmlJet, htmlToutLancer, classeResultat, ouvrirMissionDesDes, signatureApres, retenirRendu } from './des-apres.js';
 import { catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, qualiteEnVente, familiersEnVente } from '../core/ville.js';
 
 const echapper = (texte) => String(texte ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,6 +28,15 @@ function nomPerso(etat, id) {
   if (!p) return echapper(id);
   return `<b class="nom-perso" style="--joueur-couleur: ${couleurSiege(p.siege)}">${echapper(p.nom)}</b>`;
 }
+
+/** Le nom nu d'un personnage, pour les libellés lus par un lecteur d'écran. */
+const nomSimple = (etat, id) => (etat.campagne.personnages.find((k) => k.id === id) ?? etat.campagne.cimetiere.find((k) => k.id === id))?.nom ?? id;
+
+/** Ce qui ne se dévoile qu'après le jet en cours. */
+const suiteCachee = (n) => (n ? `<p class="discret jet-suite">Encore ${n} à dévoiler, après le jet en cours.</p>` : '');
+
+/** Le bouton d'en-tête tant qu'il reste des dés à lancer. */
+const boutonJets = (n) => `<button type="button" disabled>Encore ${n} jet${n > 1 ? 's' : ''} à lancer</button>`;
 
 /** Le siège d'un personnage, vivant ou mort pendant la mission. */
 const siegeDe = (etat, id) => (etat.campagne.personnages.find((p) => p.id === id) ?? etat.campagne.cimetiere.find((p) => p.id === id))?.siege ?? null;
@@ -46,56 +58,125 @@ function blocChoix(etat, choix) {
   }).join('');
 }
 
-function sectionBlessures(etat, donnees, siege = null, balise = 'h3') {
+/**
+ * Les blessures graves. Avec une `file` (onglet d'un joueur), chaque D66 est un jet à lancer et les
+ * blessés se dévoilent un à un ; sans file (récap), tout est montré.
+ */
+function sectionBlessures(etat, donnees, siege = null, balise = 'h3', file = null) {
   const a = etat.apres;
   const garde = duSiege(etat, siege);
-  const lignes = a.blessures.filter((b) => garde(b.perso)).map((b) => `<li>${nomPerso(etat, b.perso)} : D66 ${b.d66}, <strong>${echapper(b.nom)}</strong> <span class="discret">(${echapper(b.texte)})</span>${b.notes.length ? `<br><span class="detail">${echapper(b.notes.join(' ; '))}</span>` : ''}${b.issue === 'mort' ? ' <span class="mort">mort</span>' : b.issue === 'captif' ? ' <span class="captif">captif</span>' : ''}</li>`);
+  const lignes = [];
+  const vus = new Set();
+  let cachees = 0;
+  a.blessures.forEach((b, i) => {
+    if (!garde(b.perso)) return;
+    const cle = `blessure:${i}`;
+    const etatJet = file ? file.jet(cle) : 'revele';
+    if (etatJet === 'attente') {
+      cachees += 1;
+      return;
+    }
+    const jet = htmlJet({ cle, etat: etatJet, faces: [Math.floor(b.d66 / 10), b.d66 % 10], total: b.d66, type: 'D66', pour: `blessure grave de ${nomSimple(etat, b.perso)}` });
+    if (etatJet !== 'revele') {
+      lignes.push(`<li class="ligne-jet">${nomPerso(etat, b.perso)} : ${jet}</li>`);
+      return;
+    }
+    vus.add(b.perso);
+    lignes.push(`<li class="ligne-jet">${nomPerso(etat, b.perso)} : ${jet} <span class="${classeResultat(cle)}"><strong>${echapper(b.nom)}</strong> <span class="discret">(${echapper(b.texte)})</span>${b.notes.length ? `<br><span class="detail">${echapper(b.notes.join(' ; '))}</span>` : ''}${b.issue === 'mort' ? ' <span class="mort">mort</span>' : b.issue === 'captif' ? ' <span class="captif">captif</span>' : ''}</span></li>`);
+  });
   if (siege == null) {
     for (const f of a.familiers) lignes.push(`<li>${echapper(f)}</li>`);
     for (const m of a.moments) lignes.push(`<li>${echapper(m)}</li>`);
   }
-  const rancons = a.choix.filter((c) => c.type === 'rancon' && garde(c.perso));
-  return `<section><${balise}>Blessures graves</${balise}>${lignes.length ? `<ul>${lignes.join('')}</ul>` : '<p class="discret">Personne n\'a été mis hors de combat.</p>'}${blocChoix(etat, rancons)}</section>`;
+  // La rançon d'un captif de cette mission attend que sa blessure soit dévoilée.
+  const blesses = new Set(a.blessures.map((b) => b.perso));
+  const rancons = a.choix.filter((c) => c.type === 'rancon' && garde(c.perso) && (!file || !blesses.has(c.perso) || vus.has(c.perso)));
+  return `<section><${balise}>Blessures graves</${balise}>${lignes.length ? `<ul>${lignes.join('')}</ul>` : cachees ? '' : '<p class="discret">Personne n\'a été mis hors de combat.</p>'}${suiteCachee(cachees)}${blocChoix(etat, rancons)}</section>`;
 }
 
-function sectionExperience(etat, donnees, siege = null, balise = 'h3') {
+/** Le D6 qui suit certains jets de progression : le moteur l'écrit en tête du texte du résultat. */
+const D6_DE_PROGRESSION = /^D6 : ([1-6])(?: ; )?/;
+
+/** Un palier de la piste : son jet de 2D6, le D6 qui le suit parfois, puis ce qu'il donne. */
+function lignePalier(etat, r, file) {
+  const titre = `Palier ${r.numero} (${r.xp} XP)`;
+  if (!r.de) return !file || file.ouverte ? `<li>${titre} : ${echapper(r.texte)}</li>` : '';
+  const pour = `progression de ${nomSimple(etat, r.perso)}, palier ${r.numero}`;
+  const cle = `progression:${r.perso}:${r.numero}`;
+  const etatJet = file ? file.jet(cle) : 'revele';
+  const second = D6_DE_PROGRESSION.exec(r.texte ?? '');
+  const cle2 = `${cle}:d6`;
+  const etat2 = second ? (file ? file.jet(cle2) : 'revele') : null;
+  if (etatJet === 'attente') return '';
+  const jet = htmlJet({ cle, etat: etatJet, faces: r.de, type: '2D6', pour });
+  if (etatJet !== 'revele') return `<li class="ligne-jet">${titre} · ${jet}</li>`;
+  if (!second) return `<li class="ligne-jet">${titre} · ${jet} <span class="${classeResultat(cle)}">: ${echapper(r.texte)}</span></li>`;
+  const jet2 = htmlJet({ cle: cle2, etat: etat2, faces: [Number(second[1])], type: 'D6', pour });
+  const reste = r.texte.slice(second[0].length);
+  return `<li class="ligne-jet">${titre} · ${jet} <span class="${classeResultat(cle)}">puis</span> ${jet2}${etat2 === 'revele' ? ` <span class="${classeResultat(cle2)}">: ${echapper(reste)}</span>` : ''}</li>`;
+}
+
+function sectionExperience(etat, donnees, siege = null, balise = 'h3', file = null) {
   const a = etat.apres;
   const garde = duSiege(etat, siege);
-  const lignes = a.experience.filter((e) => garde(e.perso)).map((e) => {
+  const lignes = [];
+  let cachees = 0;
+  for (const e of a.experience.filter((k) => garde(k.perso))) {
+    // Un personnage ne se dévoile qu'une fois tous les jets précédents lancés.
+    const visible = !file || file.ouverte;
     const p = etat.campagne.personnages.find((k) => k.id === e.perso);
     const progressions = a.progressions.filter((r) => r.perso === e.perso).map((r) => (r.case === 'capacite'
-      ? `<li><span class="marque-capacite">Case de capacité ${r.numero}</span> (${r.xp} XP) : ${echapper(r.texte)}</li>`
-      : `<li>Palier ${r.numero} (${r.xp} XP)${r.de ? ` · 2D6 ${r.de.join('+')} = ${r.de[0] + r.de[1]}` : ''} : ${echapper(r.texte)}</li>`)).join('');
-    const choix = a.choix.filter((c) => c.perso === e.perso && c.type !== 'rancon');
-    const traits = a.traitsGagnes.filter((t) => t.perso === e.perso).map((t) => `<li>Trait ${echapper(donnees.traits.find((k) => k.id === t.trait)?.nom)} (${echapper(t.raison)})${t.remplace ? `, à la place de ${echapper(donnees.traits.find((k) => k.id === t.remplace)?.nom)}` : ''}</li>`).join('');
-    return `<div class="perso-xp">
+      ? (!file || file.ouverte ? `<li><span class="marque-capacite">Case de capacité ${r.numero}</span> (${r.xp} XP) : ${echapper(r.texte)}</li>` : '')
+      : lignePalier(etat, r, file))).join('');
+    // Traits et choix du personnage : après ses jets.
+    const finis = !file || file.ouverte;
+    if (!visible) {
+      cachees += 1;
+      continue;
+    }
+    const choix = finis ? a.choix.filter((c) => c.perso === e.perso && c.type !== 'rancon') : [];
+    const traits = finis ? a.traitsGagnes.filter((t) => t.perso === e.perso).map((t) => `<li>Trait ${echapper(donnees.traits.find((k) => k.id === t.trait)?.nom)} (${echapper(t.raison)})${t.remplace ? `, à la place de ${echapper(donnees.traits.find((k) => k.id === t.remplace)?.nom)}` : ''}</li>`).join('') : '';
+    lignes.push(`<div class="perso-xp">
       <p>${nomPerso(etat, e.perso)} <span class="discret">${echapper(p?.metier ?? '')}</span> · XP ${e.avant} → <strong>${e.apres}</strong> <span class="discret">(${e.gains.map((g) => `${echapper(g.raison)} +${g.xp}`).join(', ')})</span></p>
       ${p ? htmlPiste(donnees, p, e.apres, e.avant) : ''}
       ${progressions || traits ? `<ul>${progressions}${traits}</ul>` : ''}
       ${blocChoix(etat, choix)}
-    </div>`;
-  });
-  return `<section><${balise}>Expérience et progression</${balise}>${lignes.join('') || '<p class="discret">Personne ne revient.</p>'}${balise === 'h3' ? `<p class="discret">Piste d'expérience : un jet de progression à chaque palier (bord épais). Suivants : ${textePiste(donnees, {})} Un champion a en plus ses cases de capacité (dorées) : ${textePiste(donnees, { capacites: [] }, 9)}</p>` : ''}</section>`;
+    </div>`);
+  }
+  return `<section><${balise}>Expérience et progression</${balise}>${lignes.join('') || (cachees ? '' : '<p class="discret">Personne ne revient.</p>')}${suiteCachee(cachees)}${balise === 'h3' ? `<p class="discret">Piste d'expérience : un jet de progression à chaque palier (bord épais). Suivants : ${textePiste(donnees, {})} Un champion a en plus ses cases de capacité (dorées) : ${textePiste(donnees, { capacites: [] }, 9)}</p>` : ''}</section>`;
 }
 
-function sectionExploration(etat, donnees) {
+function sectionExploration(etat, donnees, file) {
   const a = etat.apres;
   const ex = a.exploration;
   if (!ex || !ex.des.length) return '<section><h3>Exploration</h3><p class="discret">Personne n\'est resté debout pour fouiller les lieux.</p></section>';
-  // Les lots tombent au hasard sur les ressources : le groupe ne choisit pas et ne voit pas de dés (décision du 7 décembre, 20 h 07).
+  // Les lots tombent au hasard sur les ressources : le groupe ne choisit pas (décision du 7 décembre,
+  // 20 h 07). Depuis le 11 décembre, le groupe lance lui-même les dés de la fouille : un dé par
+  // personnage debout (et les dés en plus), leur somme donne les lots, une série le lieu découvert.
+  const cle = 'exploration';
+  const etatJet = file.jet(cle);
+  if (etatJet === 'attente') return `<section><h3>Exploration</h3>${suiteCachee(1)}</section>`;
+  const jet = htmlJet({ cle, etat: etatJet, faces: ex.des.map((e) => e.de), type: 'Fouille', pour: 'fouille des lieux' });
+  if (etatJet !== 'revele') return `<section><h3>Exploration</h3><p class="ligne-jet">${jet}</p></section>`;
   const valeur = donnees.economie.exploration.valeurDuLot;
   const gains = Object.entries(ex.repartition ?? {}).filter(([, n]) => n).map(([k, n]) => `${n * valeur} ${RESSOURCES[k]}`).join(', ');
-  const lieu = ex.lieu ? `<p>Le groupe découvre : <strong>${echapper(ex.lieu.nom)}</strong> <span class="discret">(${echapper(ex.lieu.texte)})</span>${ex.lieu.notes.length ? `<br><span class="detail">${echapper(ex.lieu.notes.join(' ; '))}</span>` : ''}</p>` : '';
+  const lieu = ex.lieu ? `<p class="${classeResultat(cle)}">Le groupe découvre : <strong>${echapper(ex.lieu.nom)}</strong> <span class="discret">(${echapper(ex.lieu.texte)})</span>${ex.lieu.notes.length ? `<br><span class="detail">${echapper(ex.lieu.notes.join(' ; '))}</span>` : ''}</p>` : '';
   const choix = a.etape === 'partage' ? a.choix.filter((c) => !c.perso && (c.type === 'objet' || (c.type === 'effets' && c.origine === ex.lieu?.nom))) : [];
   return `<section><h3>Exploration</h3>
-    <p>${gains ? `Vous avez gagné ${gains}, versés au stock de la ville.` : 'Rien de plus à rapporter.'}</p>
+    <p class="ligne-jet">${jet} <span class="${classeResultat(cle)}">${gains ? `Vous avez gagné ${gains}, versés au stock de la ville.` : 'Rien de plus à rapporter.'}</span></p>
     ${lieu}${blocChoix(etat, choix)}</section>`;
 }
 
-function sectionRecompense(etat) {
+function sectionRecompense(etat, file) {
   const r = etat.apres.recompense;
+  const notes = etat.apres.notes.map((n) => `<p class="detail">${echapper(n)}</p>`).join('');
+  const cle = 'recompense';
+  const etatJet = file.jet(cle);
+  if (etatJet === 'attente') return `<section><h3>Récompense ou revers</h3>${suiteCachee(1)}${notes}</section>`;
+  const jet = htmlJet({ cle, etat: etatJet, faces: r.des, type: '2D6', pour: 'récompense ou revers' });
+  if (etatJet !== 'revele') return `<section><h3>Récompense ou revers</h3><p class="ligne-jet">${jet}</p>${notes}</section>`;
   const choix = etat.apres.etape === 'partage' ? etat.apres.choix.filter((c) => !c.perso && c.type === 'effets' && c.origine === r.nom) : [];
-  return `<section><h3>Récompense ou revers</h3><p>2D6 ${r.des.join('+')} = ${r.total} : <strong>${echapper(r.nom)}</strong> <span class="discret">(${echapper(r.texte)})</span>${r.notes.length ? `<br><span class="detail">${echapper(r.notes.join(' ; '))}</span>` : ''}</p>${blocChoix(etat, choix)}${etat.apres.notes.map((n) => `<p class="detail">${echapper(n)}</p>`).join('')}</section>`;
+  return `<section><h3>Récompense ou revers</h3><p class="ligne-jet">${jet} <span class="${classeResultat(cle)}">: <strong>${echapper(r.nom)}</strong> <span class="discret">(${echapper(r.texte)})</span>${r.notes.length ? `<br><span class="detail">${echapper(r.notes.join(' ; '))}</span>` : ''}</span></p>${blocChoix(etat, choix)}${notes}</section>`;
 }
 
 function sectionPartage(etat, donnees) {
@@ -226,34 +307,56 @@ function sectionRetour(etat) {
  * L'écran entier. `onglet` : le siège dont on montre l'onglet. `moi` : en partie à plusieurs, les
  * sièges du joueur, seuls à s'ouvrir (en local, null : tous sont ouverts). `noms` : siège → nom du joueur.
  */
-export function htmlApres(etat, donnees, { onglet = null, quartier = null, moi = null, noms = null } = {}) {
+export function htmlApres(etat, donnees, options = {}) {
+  const { onglet = null, quartier = null, moi = null, noms = null } = options;
   const a = etat.apres;
+  // Les dés déjà lancés sont retenus par mission : une autre mission repart de zéro.
+  ouvrirMissionDesDes(signatureApres(a));
+  // Si app.js n'a pas branché les dés, ils savent réécrire l'écran eux-mêmes.
+  retenirRendu(() => htmlApres(etat, donnees, options));
   const sieges = a.sieges ?? [];
   const nom = (n) => echapper(noms?.[n] ?? nomDuSiege(etat, n));
   const etapes = ETAPES.map(([id, nom]) => `<span class="etape ${a.etape === id ? 'active' : ''}">${nom}</span>`).join(' › ');
   let bouton;
   let corps;
-  /** Barre d'onglets et bouton « Terminer » de l'onglet ouvert (onglets des joueurs et marché). */
-  const ongletsDe = () => {
+  // Les jets qui restent à lancer sur cet écran : « Tout lancer » les révèle d'un coup.
+  let jets = [];
+  /**
+   * Barre d'onglets et bouton « Terminer » de l'onglet ouvert (onglets des joueurs et marché).
+   * `contenu(siege)` écrit l'onglet et rend ses jets à lancer : on ne termine qu'une fois les dés lancés.
+   */
+  const ongletsDe = (contenu = null) => {
     // En partie à plusieurs, chacun n'ouvre que ses onglets ; les autres montrent seulement où ils en sont.
     const ouverts = sieges.filter((n) => !moi || moi.includes(n));
     const courant = ouverts.includes(onglet) ? onglet : ouverts.find((n) => !a.termines[n]) ?? ouverts[0] ?? null;
     const reste = a.choix.filter((c) => c.resolu == null && c.perso && siegeDe(etat, c.perso) === courant).length;
+    const page = courant != null && contenu ? contenu(courant) : { html: '', jets: [] };
     const tete = courant == null
       ? '<button type="button" disabled>Pas de siège : prends-en un dans le salon</button>'
       : a.termines[courant]
         ? `<button type="button" disabled>${nom(courant)} a terminé</button>`
-        : `<button type="button" ${reste ? 'disabled' : action({ type: 'terminer', siege: courant })}>${reste ? `Encore ${reste} choix à faire` : `Terminer l'onglet de ${nom(courant)}`}</button>`;
+        : page.jets.length
+          ? boutonJets(page.jets.length)
+          : `<button type="button" ${reste ? 'disabled' : action({ type: 'terminer', siege: courant })}>${reste ? `Encore ${reste} choix à faire` : `Terminer l'onglet de ${nom(courant)}`}</button>`;
     const attente = sieges.filter((n) => !a.termines[n]);
     const ferme = (n) => !ouverts.includes(n);
     const barre = `<nav class="onglets" aria-label="Onglets des joueurs">${sieges.map((n) => `<button type="button" class="onglet ${n === courant ? 'actif' : ''}" data-onglet="${n}" ${ferme(n) ? `disabled title="Onglet de ${nom(n)}"` : ''} style="--joueur-couleur: ${couleurSiege(n)}"><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${nom(n)}${a.termines[n] ? ' ✔' : ''}</button>`).join('')}</nav>
       <p class="discret">${moi ? 'Chacun termine son onglet.' : 'Partie locale : tous les onglets sont ouverts.'} En attente : ${attente.map(nom).join(', ') || 'personne'}.</p>`;
-    return { courant, tete, barre, finis: !attente.length };
+    return { courant, tete, barre, finis: !attente.length, page };
   };
   if (a.etape === 'joueurs') {
-    const { courant, tete, barre } = ongletsDe();
+    const { courant, tete, barre, page } = ongletsDe((siege) => {
+      // Un onglet terminé n'a plus rien à lancer : tout y est montré.
+      const file = a.termines[siege] ? null : creerFile();
+      const blessures = sectionBlessures(etat, donnees, siege, 'h3', file);
+      const experience = sectionExperience(etat, donnees, siege, 'h3', file);
+      // La mort du champion et les autres choix ne se montrent qu'une fois tous les dés lancés.
+      const finis = !file || file.ouverte;
+      return { html: `${finis ? blocPromotion(etat, siege) : ''}${blessures}${experience}${finis ? autresChoix(etat, siege) : ''}`, jets: file ? file.restants() : [] };
+    });
     bouton = tete;
-    corps = courant == null ? barre : `${barre}${blocPromotion(etat, courant)}${sectionBlessures(etat, donnees, courant)}${sectionExperience(etat, donnees, courant)}${autresChoix(etat, courant)}`;
+    jets = page.jets;
+    corps = courant == null ? barre : `${barre}${page.html}`;
   } else if (a.etape === 'marche') {
     const { courant, tete, barre, finis } = ongletsDe();
     bouton = finis ? `<button type="button" ${action({ type: 'etape-suivante' })}>Aller en ville</button>` : tete;
@@ -262,21 +365,29 @@ export function htmlApres(etat, donnees, { onglet = null, quartier = null, moi =
     bouton = `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>`;
     corps = htmlVille(etat, donnees, quartier ?? (siegesSansChampion(etat.campagne).length ? 'Garnison' : null));
   } else if (a.etape === 'recap') {
-    bouton = `<button type="button" ${action({ type: 'etape-suivante' })}>Passer au partage des ressources</button>`;
+    // Le groupe lance la fouille puis la récompense ; les onglets des joueurs sont repris tels quels.
+    const file = creerFile();
+    const groupe = `${sectionExploration(etat, donnees, file)}${sectionRecompense(etat, file)}`;
+    jets = file.restants();
+    bouton = jets.length ? boutonJets(jets.length) : `<button type="button" ${action({ type: 'etape-suivante' })}>Passer au partage des ressources</button>`;
     const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${nom(n)}</h3>
       ${sectionBlessures(etat, donnees, n, 'h4')}${sectionExperience(etat, donnees, n, 'h4')}${lignesEchanges(etat, donnees, n)}</section>`).join('');
     const ensemble = [...a.familiers, ...a.moments, ...etat.campagne.enAttente.filter((e) => e.mission === a.numero).map((e) => `noté pour la suite : ${e.texte}`)].map((l) => `<li>${echapper(l)}</li>`).join('');
-    corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionRetour(etat)}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}`;
+    corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionRetour(etat)}${groupe}`;
   } else {
     const reste = a.choix.filter((c) => c.resolu == null).length;
-    bouton = `<button type="button" ${reste ? 'disabled' : action({ type: 'etape-suivante' })}>${reste ? `Encore ${reste} choix à faire` : 'Valider le partage et ouvrir le marché'}</button>`;
+    // Mêmes clés qu'au récap : ce qui y a été lancé reste lancé.
+    const file = creerFile();
+    const groupe = `${sectionExploration(etat, donnees, file)}${sectionRecompense(etat, file)}`;
+    jets = file.restants();
+    bouton = jets.length ? boutonJets(jets.length) : `<button type="button" ${reste ? 'disabled' : action({ type: 'etape-suivante' })}>${reste ? `Encore ${reste} choix à faire` : 'Valider le partage et ouvrir le marché'}</button>`;
     const autres = a.choix.filter((c) => !c.perso && !c.ville && c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom].includes(c.origine));
-    corps = `${sectionRetour(etat)}${sectionExploration(etat, donnees)}${sectionRecompense(etat)}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
+    corps = `${sectionRetour(etat)}${groupe}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
   }
   return `<header class="apres-tete">
       <h2>Après la mission ${a.numero} : ${a.victoire ? 'victoire' : 'défaite'}</h2>
       <p class="etapes">${etapes}</p>
-      <div class="boutons">${bouton}</div>
+      <div class="boutons">${bouton}${htmlToutLancer(jets)}</div>
     </header>
     ${corps}`;
 }

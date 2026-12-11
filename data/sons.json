@@ -1,6 +1,7 @@
 {
-  "_aide": "Sons du jeu (après la V1, 10 décembre) : de petits effets synthétisés par le navigateur, sans fichier son. « volume » de 0 à 1 ; « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « filtre » (passe-bas, en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js).",
-  "volume": 0.35,
+  "_aide": "Sons du jeu (après la V1, 10 et 11 décembre) : bruitages, ambiances et musique synthétisés par le navigateur, sans fichier son. « volumes » : de 0 à 1, un par famille (bruitages, ambiance, musique) ; le bouton du bandeau coupe tout. « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour ; « fondu » : secondes pour passer d'une ambiance à l'autre. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « attaque » (secondes de montée, 0,01 par défaut), « filtre » (en Hz) avec « passe » (bas par défaut, bande ou haut) et « q » (étroitesse du filtre), « vibrato » (« f » : tremblements par seconde, « ecart » : en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js).",
+  "volumes": { "bruitages": 0.35, "ambiance": 0.4, "musique": 0.4 },
+  "fondu": 3,
   "ecart": 0.09,
   "max": 4,
   "sons": {
@@ -67,6 +68,36 @@
     "cloche": [
       { "type": "sine", "f": [660, 660], "duree": 0.7, "gain": 0.22 },
       { "type": "sine", "f": [990, 990], "duree": 0.5, "gain": 0.08 }
+    ],
+    "corbeau": [
+      { "type": "sawtooth", "f": [590, 450], "duree": 0.24, "gain": 0.7, "attaque": 0.02, "filtre": 1200, "passe": "bande", "q": 1.2, "vibrato": { "f": 70, "ecart": 80 } },
+      { "type": "bruit", "duree": 0.2, "gain": 0.2, "filtre": 1900, "passe": "bande", "q": 2 },
+      { "type": "sawtooth", "f": [570, 430], "debut": 0.4, "duree": 0.24, "gain": 0.65, "attaque": 0.02, "filtre": 1200, "passe": "bande", "q": 1.2, "vibrato": { "f": 70, "ecart": 80 } },
+      { "type": "bruit", "debut": 0.4, "duree": 0.2, "gain": 0.18, "filtre": 1900, "passe": "bande", "q": 2 },
+      { "type": "sawtooth", "f": [560, 400], "debut": 0.82, "duree": 0.3, "gain": 0.55, "attaque": 0.02, "filtre": 1100, "passe": "bande", "q": 1.2, "vibrato": { "f": 64, "ecart": 80 } },
+      { "type": "bruit", "debut": 0.82, "duree": 0.25, "gain": 0.16, "filtre": 1800, "passe": "bande", "q": 2 }
+    ],
+    "cloche-lointaine": [
+      { "type": "sine", "f": [98, 98], "duree": 5, "gain": 0.12, "attaque": 0.02 },
+      { "type": "sine", "f": [196, 196], "duree": 4.5, "gain": 0.22, "attaque": 0.02 },
+      { "type": "sine", "f": [233, 233], "duree": 3.5, "gain": 0.1, "attaque": 0.02 },
+      { "type": "sine", "f": [294, 294], "duree": 2.6, "gain": 0.07, "attaque": 0.02 },
+      { "type": "sine", "f": [392, 391], "duree": 2, "gain": 0.08, "attaque": 0.02 }
+    ],
+    "craquement": [
+      { "type": "bruit", "duree": 0.025, "gain": 0.5, "filtre": 2200, "passe": "bande", "q": 4 },
+      { "type": "bruit", "debut": 0.05, "duree": 0.02, "gain": 0.35, "filtre": 2600, "passe": "bande", "q": 4 },
+      { "type": "bruit", "debut": 0.085, "duree": 0.03, "gain": 0.45, "filtre": 1800, "passe": "bande", "q": 4 },
+      { "type": "bruit", "debut": 0.21, "duree": 0.04, "gain": 0.5, "filtre": 1500, "passe": "bande", "q": 3 },
+      { "type": "sine", "f": [130, 60], "debut": 0.21, "duree": 0.14, "gain": 0.25 }
+    ],
+    "chouette": [
+      { "type": "sine", "f": [430, 390], "duree": 0.38, "gain": 0.22, "attaque": 0.09, "vibrato": { "f": 6, "ecart": 7 } },
+      { "type": "sine", "f": [410, 340], "debut": 0.55, "duree": 0.7, "gain": 0.24, "attaque": 0.12, "vibrato": { "f": 6, "ecart": 7 } }
+    ],
+    "braise": [
+      { "type": "bruit", "duree": 0.014, "gain": 0.4, "filtre": 3200, "passe": "haut" },
+      { "type": "bruit", "debut": 0.03, "duree": 0.01, "gain": 0.2, "filtre": 4200, "passe": "haut" }
     ]
   },
   "evenements": {
@@ -85,5 +116,63 @@
     "chantier": "chantier",
     "reparation": "chantier",
     "evenement-ville": "cloche"
+  },
+  "_aideAmbiances": "Une ambiance tourne en boucle tant que son écran est affiché. « nappes » : des sons tenus ; « type » bruit (du vent, selon le filtre) ou une forme d'onde à la fréquence « f » (un seul nombre), doublée d'une voix désaccordée de « desaccord » centièmes de demi-ton (un battement lent) ; « filtre », « passe » et « q » comme pour les sons ; « houle » : le volume respire, « periode » en secondes et « ampleur » de 0 à 1 (la somme des ampleurs reste sous 1) ; « balayage » : le filtre se déplace, « periode » en secondes et « ecart » en Hz. « epars » : des sons de « sons » tirés au hasard, un toutes les « chaque » [minimum, maximum] secondes ; « gain » et « hauteur » (un nombre ou [minimum, maximum]) changent leur force et leur hauteur à chaque fois ; « cote » de 0 à 1 les place plus ou moins à gauche ou à droite.",
+  "ambiances": {
+    "combat": {
+      "nappes": [
+        { "type": "bruit", "filtre": 520, "passe": "bande", "q": 1.2, "gain": 0.5, "houle": [{ "periode": 7, "ampleur": 0.45 }, { "periode": 17, "ampleur": 0.3 }], "balayage": [{ "periode": 11, "ecart": 220 }, { "periode": 23, "ecart": 120 }] },
+        { "type": "bruit", "filtre": 1700, "passe": "bande", "q": 6, "gain": 0.1, "houle": [{ "periode": 13, "ampleur": 0.9 }], "balayage": [{ "periode": 9, "ecart": 500 }] },
+        { "type": "sawtooth", "f": 49, "desaccord": 14, "filtre": 130, "gain": 0.08, "houle": [{ "periode": 19, "ampleur": 0.5 }] }
+      ],
+      "epars": [
+        { "son": "corbeau", "chaque": [14, 40], "gain": [0.3, 0.8], "hauteur": [0.88, 1.12], "cote": 0.8 },
+        { "son": "cloche-lointaine", "chaque": [35, 90], "gain": [0.3, 0.6], "cote": 0.4 },
+        { "son": "craquement", "chaque": [11, 30], "gain": [0.4, 0.9], "hauteur": [0.8, 1.2], "cote": 0.9 }
+      ]
+    },
+    "calme": {
+      "nappes": [
+        { "type": "bruit", "filtre": 330, "passe": "bande", "q": 0.8, "gain": 0.3, "houle": [{ "periode": 11, "ampleur": 0.4 }, { "periode": 29, "ampleur": 0.2 }], "balayage": [{ "periode": 19, "ecart": 90 }] }
+      ],
+      "epars": [
+        { "son": "braise", "chaque": [0.25, 1.6], "gain": [0.15, 0.8], "cote": 0.3 },
+        { "son": "chouette", "chaque": [30, 80], "gain": [0.4, 0.8], "hauteur": [0.92, 1.06], "cote": 0.8 },
+        { "son": "cloche-lointaine", "chaque": [50, 130], "gain": [0.2, 0.4], "cote": 0.4 }
+      ]
+    }
+  },
+  "_aideMusique": "Un bourdon et une mélodie lente, inventée phrase après phrase : elle ne se répète jamais. « fondamentale » : la note de base, en Hz (146,83 : un ré grave) ; « gamme » : les demi-tons du mode au-dessus d'elle (mineur naturel ; 9 à la place de 8 donne le mode de ré, plus clair) ; « temps » : secondes par temps ; « entree » : secondes avant la première note. « bourdon » : des notes tenues, réglées comme une nappe, sur les « degres » de la gamme (0 : la fondamentale, 4 : sa quinte) à l'« octave » donnée. « melodie » : « etendue » [degré le plus grave, le plus aigu] (7 : l'octave de la fondamentale) ; « pas » : les mouvements possibles d'une note à la suivante, en degrés, tirés au hasard (un pas répété est plus fréquent) ; « durees » : les durées possibles, en temps ; « silence » : chance qu'une note se taise ; « phrase » : nombre de notes [minimum, maximum] ; « repos » : les degrés où une phrase peut finir ; « finale » : durée de la dernière note, en temps ; « respiration » : temps de silence entre deux phrases ; « soutien » : ce qui reste du volume d'une note à la fin de sa durée (de 0 à 1 : près de 0, une corde pincée ; près de 1, une note tenue) ; « tenue » : la note s'éteint sur ce nombre de fois sa durée et déborde sur la suivante ; « attaque » : secondes de montée ; « flou » : secondes de flottement sur le départ de chaque note.",
+  "musique": {
+    "fondamentale": 146.83,
+    "gamme": [0, 2, 3, 5, 7, 8, 10],
+    "temps": 1.15,
+    "entree": 2.5,
+    "bourdon": { "type": "sawtooth", "degres": [0, 4], "octave": -1, "desaccord": 7, "filtre": 320, "gain": 0.07, "houle": [{ "periode": 14, "ampleur": 0.35 }] },
+    "melodie": {
+      "type": "triangle",
+      "octave": 0,
+      "gain": 0.24,
+      "filtre": 1300,
+      "attaque": 0.06,
+      "soutien": 0.35,
+      "tenue": 1.8,
+      "flou": 0.04,
+      "depart": 0,
+      "etendue": [-3, 7],
+      "pas": [-2, -1, -1, -1, 1, 1, 1, 2, 0, -3, 4],
+      "durees": [1, 1, 2, 2, 2, 3],
+      "silence": 0.12,
+      "phrase": [4, 8],
+      "repos": [-3, 0, 2, 4, 7],
+      "finale": [3, 4],
+      "respiration": [2, 5]
+    }
+  },
+  "_aideEcrans": "Ce qu'on entend sur chaque écran du jeu : « combat » (la carte de combat), « carte » (la carte du monde), « apres » (l'après-mission et la ville) ; « ambiance » : un nom de « ambiances » ; « musique » : true ou false.",
+  "ecrans": {
+    "combat": { "ambiance": "combat", "musique": true },
+    "carte": { "ambiance": "calme", "musique": true },
+    "apres": { "ambiance": "calme", "musique": true }
   }
 }

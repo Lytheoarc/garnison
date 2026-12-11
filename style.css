@@ -571,25 +571,6 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .barre-ressources .gain { color: var(--vert); font-size: 0.78rem; }
 .barre-ressources .saison { color: var(--discret); border-left: 1px solid var(--bord); padding-left: 0.9rem; cursor: help; }
 
-/* ---------- Plan de la ville ---------- */
-.plan-ville { width: 100%; max-width: 960px; display: block; }
-.plan-ville .enceinte { fill: none; stroke: var(--bord); stroke-width: 3; stroke-dasharray: 8 6; }
-.plan-ville .enceinte.palissade { stroke: #8a6a3a; stroke-width: 6; stroke-dasharray: none; }
-.plan-ville .nom-ville { fill: var(--accent); font-size: 15px; font-weight: 600; }
-.plan-ville .zone { cursor: pointer; }
-.plan-ville .zone rect:first-child { stroke: var(--bord); stroke-width: 1.5; }
-.plan-ville .zone:hover rect:first-child { stroke: var(--texte); }
-.plan-ville .zone.ouverte rect:first-child { stroke: var(--accent); stroke-width: 3; }
-.plan-ville .nom-zone { fill: var(--texte); font-size: 14px; font-weight: 600; }
-.plan-ville .sous-zone { fill: var(--discret); font-size: 11.5px; }
-.plan-ville .tombe { fill: var(--discret); font-size: 16px; }
-.plan-ville .bat { stroke-width: 1.5; }
-.plan-ville .bat.debout { fill: var(--vert); stroke: var(--vert); }
-.plan-ville .bat.niveau2 { fill: var(--vert); stroke: var(--texte); stroke-width: 2.5; }
-.plan-ville .bat.chantier { fill: none; stroke: var(--accent); stroke-dasharray: 3 2; }
-.plan-ville .bat.possible { fill: none; stroke: var(--texte); }
-.plan-ville .bat.ferme { fill: none; stroke: var(--bord); }
-
 /* ---------- Marché : rayons, objets ---------- */
 .rayons { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.6rem; }
 .rayon ul { list-style: none; padding: 0; margin: 0; }
@@ -628,7 +609,6 @@ ol.trajet li { margin: 0 0 0.3rem; }
 /* ---------- Saisons, événements de ville et chronique (étape 11 bis) ---------- */
 .evenement { border-left: 3px solid var(--accent); padding: 0.2rem 0 0.2rem 0.7rem; margin: 0.5rem 0; }
 .evenement.grand { border-left-color: var(--ennemi); }
-.plan-ville .bat.endommage { fill: var(--ennemi); opacity: 0.8; }
 .plan-monde .offre-ville { fill: var(--accent); stroke: #1b1a16; stroke-width: 0.5; }
 ul.chronique { padding-left: 1rem; }
 ul.chronique > li { margin: 0 0 0.6rem; }
@@ -816,16 +796,16 @@ button.choisi { background: linear-gradient(180deg, #c9a25a, #8a6a32); color: #0
 /* ==========================================================================
    Polices et icônes (étape 12) : Alegreya pour le texte, Alegreya SC pour les
    titres, Grenze Gotisch pour le nom du jeu et les grands titres. Elles sont
-   libres (licence SIL OFL) et viennent d'un CDN ; sans réseau, les polices à
-   empattements de l'ordinateur prennent le relais. Les icônes sont dessinées
+   libres (licence SIL OFL, voir polices/) et rangées dans le dépôt : le jeu
+   n'a besoin d'aucun réseau pour les afficher. Les icônes sont dessinées
    dans src/render/icones.js : elles prennent la couleur du texte.
    ========================================================================== */
-@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya@5/files/alegreya-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya@5/files/alegreya-latin-400-italic.woff2") format("woff2"); }
-@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 700; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya@5/files/alegreya-latin-700-normal.woff2") format("woff2"); }
-@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 700; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sc@5/files/alegreya-sc-latin-700-normal.woff2") format("woff2"); }
-@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 600; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/grenze-gotisch@5/files/grenze-gotisch-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/grenze-gotisch@5/files/grenze-gotisch-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 400; font-display: swap; src: url("polices/alegreya-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya"; font-style: italic; font-weight: 400; font-display: swap; src: url("polices/alegreya-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya"; font-style: normal; font-weight: 700; font-display: swap; src: url("polices/alegreya-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya SC"; font-style: normal; font-weight: 700; font-display: swap; src: url("polices/alegreya-sc-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 600; font-display: swap; src: url("polices/grenze-gotisch-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grenze Gotisch"; font-style: normal; font-weight: 800; font-display: swap; src: url("polices/grenze-gotisch-latin-800-normal.woff2") format("woff2"); }
 
 :root {
   --corps: "Alegreya", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -887,3 +867,62 @@ body { font-size: 1.04rem; }
 .fiche-tete .identite { min-width: 0; }
 .figure-fiche { display: block; width: 9rem; height: 11.25rem; margin: 0 auto 0.3rem; }
 .caractere { text-align: center; font-style: italic; margin: 0 0 0.5rem; }
+
+/* ==========================================================================
+   Interface allégée (étape 12) : fiches compactes, frise avec portraits,
+   fenêtre étroite, écran de chargement.
+   ========================================================================== */
+.fiche .identite { flex: 1; display: flex; flex-direction: column; gap: 0.12rem; }
+.fiche .etat-court { font-size: 0.78rem; }
+/* Le détail (métier, profil, capacités, équipement) s'ouvre au survol ou à la sélection. */
+.fiche .fiche-detail { display: none; margin-top: 0.25rem; }
+.fiche:hover .fiche-detail, .fiche.choisie .fiche-detail { display: block; }
+.fiche .rangee-actions { margin-top: 0.2rem; }
+.vie { display: flex; gap: 2px; height: 6px; max-width: 7rem; }
+.vie span { flex: 1; border: 1px solid #000; background: #2a1d18; border-radius: 1px; }
+.vie.pleine span.reste { background: linear-gradient(#8fbf6a, #4f7a3a); }
+.vie.basse span.reste { background: linear-gradient(#e0a24a, #9a5a22); }
+.vie.vide span { background: #241a16; opacity: 0.6; }
+
+.frise { padding-left: 0; list-style: none; }
+.frise li { display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 3px; }
+.portrait.mini { width: 1.6rem; height: 1.6rem; flex: none; }
+.frise li.en-cours .portrait.mini { outline: 2px solid var(--accent); }
+
+/* Fenêtre étroite : les colonnes rétrécissent, le groupe reste visible ; le journal part en dernier. */
+@media (max-width: 1100px) {
+  .gauche { display: block; width: 12.5rem; padding: 0.5rem; }
+  .cote { width: 15rem; }
+  .fiche:hover:not(.choisie) .fiche-detail { display: none; }
+  .fiche.suivant, .fiche.invocation { margin-left: 0.5rem; }
+}
+@media (max-width: 820px) {
+  .cote { display: none; }
+}
+
+.chargement {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, #2a221a 0%, #0d0b09 75%);
+  transition: opacity 0.5s ease;
+}
+.chargement.fini { opacity: 0; pointer-events: none; }
+.chargement-cadre { text-align: center; }
+.chargement-titre { margin: 0 0 1rem; font-family: var(--gothique); font-size: 3.4rem; color: var(--accent); text-shadow: 0 2px 0 #000; }
+.chargement-barre { width: 14rem; height: 4px; margin: 0 auto; background: #241d16; border: 1px solid #000; overflow: hidden; }
+.chargement-barre span { display: block; width: 40%; height: 100%; background: var(--accent); animation: chargement-va 1.2s ease-in-out infinite alternate; }
+.chargement-etape { margin-top: 0.8rem; font-style: italic; color: var(--discret, #a89a85); }
+@keyframes chargement-va { from { transform: translateX(-60%); } to { transform: translateX(210%); } }
+@media (prefers-reduced-motion: reduce) { .chargement-barre span { animation: none; width: 100%; } }
+/* Barre du haut en fenêtre étroite : le bandeau passe à gauche, les boutons vont à la ligne. */
+@media (max-width: 1100px) {
+  .barre { grid-template-columns: auto 1fr; row-gap: 0.4rem; }
+  .barre .actions { grid-column: 1 / -1; justify-self: stretch; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+  .barre .actions button { padding: 0.25rem 0.5rem; font-size: 0.82rem; }
+}
+@media (max-width: 1100px) {
+  .barre-capacites { overflow-x: auto; }
+}
