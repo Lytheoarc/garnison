@@ -80,7 +80,7 @@ test('nations, Relais des éclaireurs, Ambassade et Murailles (point 11)', () =>
   c.ville = { ...c.ville, niveau: 'ville', batiments: { ...c.ville.batiments, 'relais-des-eclaireurs': 1, ambassade: 1, murailles: 1, palissade: 1 } };
   c.offres = [];
   completerOffres(t, donnees, c);
-  assert.equal(c.offres.length, donnees.monde.offres.nombre + 1, 'le Relais : une mission de plus');
+  assert.equal(c.offres.length, donnees.monde.paliers.liste.length + 1, 'le Relais : une mission de plus');
   assert.ok(c.offres.every((o) => !lieuxFermes(donnees, c).has(o.lieuId)));
 
   // Attaques des nations hostiles et Lettre d'un allié à 500 avec l'Ambassade.

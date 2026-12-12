@@ -486,6 +486,14 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .piste i.cochee { background: var(--discret); }
 .piste i.cochee.nouvelle { background: var(--accent); }
 .piste i.case-capacite.cochee { background: var(--accent); }
+.pistes { display: grid; gap: 0.25rem; margin: 0.25rem 0 0.4rem; }
+.palier-piste { display: grid; grid-template-columns: 6.6rem 1fr; align-items: center; gap: 0.5rem; }
+.palier-piste b { font-size: 0.74rem; font-weight: 600; color: var(--discret); }
+.palier-piste.ouvert b, .palier-piste.plein b { color: var(--accent); }
+.palier-piste .piste { margin: 0; gap: 2px; }
+.palier-piste .piste i { width: 9px; height: 9px; }
+.palier-piste .jauge { display: block; height: 5px; border: 1px solid var(--bord); }
+.palier-piste .jauge i { display: block; height: 100%; background: var(--accent); }
 .marque-capacite { color: var(--accent); }
 .fiche-piste { margin: 0.2rem 0 0.5rem; }
 .fiche-piste p { margin: 0; font-size: 0.8rem; }

@@ -59,6 +59,11 @@ const ETAPES = [
       if (p.base) recalculerProfil(p, regles);
     }
   },
+  // 3 · Les quêtes ont un palier : les missions déjà proposées prennent celui de leur distance.
+  (etat) => {
+    const c = etat.campagne;
+    for (const m of [...(c.offres ?? []), ...(c.voyage?.mission ? [c.voyage.mission] : [])]) m.palier ??= ['novice', 'intermediaire', 'avance'][Math.min(3, m.anneau ?? 1) - 1];
+  },
 ];
 
 /** Le format d'une campagne créée aujourd'hui. */

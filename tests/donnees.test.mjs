@@ -89,17 +89,17 @@ test('niveaux de ville : seuils croissants, bâtiments requis existants', () => 
   }
 });
 
-test('récompenses de mission : une fourchette par anneau, par 100, qui grandit avec la distance', () => {
-  const recompenses = donnees.economie.missions.recompenseParAnneau;
-  let moyennePrecedente = 0;
-  for (const anneau of ['1', '2', '3', '4']) {
-    const { min, max } = recompenses[anneau];
-    assert.ok(min % 100 === 0 && max % 100 === 0, `anneau ${anneau} : par 100`);
-    assert.ok(min > 0 && min < max, `anneau ${anneau} : minimum et maximum`);
-    const moyenne = (min + max) / 2;
-    assert.ok(moyenne > moyennePrecedente, `anneau ${anneau} : la moyenne doit grandir avec la distance`);
-    moyennePrecedente = moyenne;
+test('paliers de quête : ceux des niveaux, menace et récompense qui grandissent ; chaque mission rapporte Bois, Pierre et Fer', () => {
+  const { liste } = donnees.monde.paliers;
+  assert.deepEqual(liste.map((k) => k.id), donnees.apresMission.niveaux.paliers.map((k) => k.id));
+  let avant = { menace: 0, ressources: [0, 0], ecus: 0 };
+  for (const k of liste) {
+    assert.ok(k.menace > avant.menace && k.ecus > avant.ecus, `${k.id} : menace et écus`);
+    assert.ok(k.ressources[0] < k.ressources[1] && k.ressources[0] >= avant.ressources[0], `${k.id} : ressources`);
+    assert.ok(donnees.monde.tas.parPalier[k.id], `${k.id} : tas de matériaux`);
+    avant = k;
   }
+  for (const [id, type] of Object.entries(donnees.monde.types)) if (!id.startsWith('_')) for (const r of ['B', 'P', 'F']) assert.ok(type.ressources[r] > 0, `${id} : ${r}`);
 });
 
 test('la cité demande l\'Arène, le bourg l\'Hôtel de ville', () => {

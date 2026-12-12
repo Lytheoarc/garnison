@@ -38,7 +38,8 @@ import { personneDebout } from '../core/monde.js';
 import { PanneauGroupe } from './groupe.js';
 import { BarreCapacites } from './barre.js';
 import { brancherPotards, htmlPotards } from './potards.js';
-import { productionParBatiment, chantiersEnCours, boisBrule } from '../core/ville.js';
+import { productionParBatiment, chantiersEnCours, boisBrule, NOMS_RESSOURCES } from '../core/ville.js';
+import { materiauxRamenes } from '../core/objectifs.js';
 import { saisonDe, titreSaison, effetsDeSaison } from '../core/saisons.js';
 import { actionParDefaut } from '../core/apres-mission.js';
 import { ConsoleDeDeveloppement } from './console.js';
@@ -788,6 +789,12 @@ function texteBut(etat) {
   return '';
 }
 
+/** Les matériaux chargés pendant ce combat, ou rien. */
+function texteTas(etat) {
+  const q = Object.entries(materiauxRamenes(etat, etat.issue.victoire)).map(([k, n]) => `${n} ${NOMS_RESSOURCES[k]}`);
+  return q.length ? `<p>Matériaux ramenés en ville : ${q.join(', ')}.</p>` : '';
+}
+
 /**
  * La suite d'un combat fini : reprendre la route après un combat en route gagné, sinon
  * l'après-mission. Rend { texte, action }, ou null tant que le combat dure.
@@ -818,6 +825,7 @@ function afficherFin(etat) {
     ${i.victoire && etat.campagne.numero === 1 ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
     <p>Pertes : ${i.pertes.joueurs} dans le groupe, ${i.pertes.ennemis} chez l'ennemi.</p>
     <p><strong>${i.ecus} écus</strong> à répartir : ${i.prime} de récompense, ${i.butin} de butin ramassé en route.</p>
+    ${texteTas(etat)}
     <ul>${groupe}</ul>
     <div class="boutons"><button type="button" id="suite">${suite.texte}</button></div>`;
   $('suite').addEventListener('click', continuer);

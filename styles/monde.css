@@ -160,3 +160,11 @@ svg.plan-monde .echelle-legende { fill: var(--os); stroke: #17110b; font-style: 
 .monde .panneau-monde .offre-mission .but { font-style: italic; }
 .monde .panneau-monde ol.trajet { list-style: none; padding-left: 0.2rem; border-left: 2px dotted var(--bord, #3a2f24); margin-left: 0.5rem; }
 .monde .panneau-monde ol.trajet li { padding-left: 0.5rem; }
+
+/* Les trois paliers de quête : un bandeau en tête de chaque mission proposée. */
+.palier-quete { display: flex; gap: 0.5rem; align-items: baseline; margin: 0 0 0.35rem; font-size: 0.78rem; color: var(--discret); }
+.palier-quete span { font-family: var(--titre); font-size: 0.92rem; letter-spacing: 0.04em; color: var(--quete); }
+.monde .panneau-monde .offre-mission { --quete: #a9b58a; border-left: 4px solid var(--quete); }
+.monde .panneau-monde .offre-mission.palier-intermediaire { --quete: #d9a441; }
+.monde .panneau-monde .offre-mission.palier-avance { --quete: #c4483a; }
+.avis-quete { font-size: 0.84rem; color: var(--quete); }

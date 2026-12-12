@@ -1,8 +1,9 @@
-// La piste d'expérience dessinée comme sur une feuille de bande : une case par point
-// d'expérience, cochée jusqu'à l'expérience du personnage. Les paliers (jet de progression) ont un
+// La piste d'expérience dessinée comme sur une feuille de bande, en trois paliers : une case par
+// point d'expérience, cochée jusqu'à l'expérience du personnage. Les paliers (jet de progression) ont un
 // bord épais ; les cases de capacité d'un champion sont dorées. La piste vient du moteur (pisteDe).
 
 import { pisteDe } from '../core/campagne.js';
+import { paliersDExperience } from '../core/niveaux.js';
 
 /** Les cases à venir d'un personnage : { progression, capacite }, la prochaine de chaque sorte. */
 export function prochainesCases(donnees, perso, xp = perso.xp) {
@@ -11,17 +12,14 @@ export function prochainesCases(donnees, perso, xp = perso.xp) {
 }
 
 /**
- * La piste en HTML, jusqu'aux deux prochaines cases qui donnent quelque chose (douze cases au moins).
- * `avant` : l'expérience d'avant la mission, pour éclairer les cases cochées cette fois-ci.
+ * La piste en HTML, en trois paliers (novice, intermédiaire, avancé). Le palier en cours montre ses
+ * cases ; les autres, une jauge. `avant` : l'expérience d'avant la mission, pour éclairer les cases
+ * cochées cette fois-ci.
  */
 export function htmlPiste(donnees, perso, xp = perso.xp, avant = null) {
-  const piste = pisteDe(donnees, perso);
-  const aVenir = piste.filter((k) => k.xp > xp);
-  const fin = Math.max(12, aVenir[1]?.xp ?? aVenir[0]?.xp ?? xp);
   const parXp = new Map();
-  for (const k of piste) parXp.set(k.xp, [...(parXp.get(k.xp) ?? []), k]);
-  const cases = [];
-  for (let v = 1; v <= fin; v++) {
+  for (const k of pisteDe(donnees, perso)) parXp.set(k.xp, [...(parXp.get(k.xp) ?? []), k]);
+  const une = (v) => {
     const ici = parXp.get(v) ?? [];
     const palier = ici.find((k) => k.type === 'progression');
     const capacite = ici.find((k) => k.type === 'capacite');
@@ -32,9 +30,17 @@ export function htmlPiste(donnees, perso, xp = perso.xp, avant = null) {
       capacite ? 'case-capacite' : '',
     ].filter(Boolean).join(' ');
     const titre = [`${v} XP`, palier ? `palier ${palier.numero} : jet de progression` : '', capacite ? `case de capacité ${capacite.numero}` : ''].filter(Boolean).join(', ');
-    cases.push(`<i class="${classes}" title="${titre}"></i>`);
-  }
-  return `<span class="piste" role="img" aria-label="Piste d'expérience : ${xp} XP">${cases.join('')}</span>`;
+    return `<i class="${classes}" title="${titre}"></i>`;
+  };
+  const segments = paliersDExperience(donnees).map((s) => {
+    const debut = Math.max(1, s.debut);
+    const n = s.fin - debut + 1;
+    const faites = Math.min(n, Math.max(0, xp - debut + 1));
+    const ouvert = (xp >= s.debut && xp <= s.fin) || (avant != null && avant < s.fin && xp >= debut && avant >= s.debut - 1);
+    const contenu = ouvert ? `<span class="piste">${Array.from({ length: n }, (_, i) => une(debut + i)).join('')}</span>` : `<span class="jauge"><i style="width: ${(100 * faites) / n}%"></i></span>`;
+    return `<span class="palier-piste ${ouvert ? 'ouvert' : ''} ${faites === n ? 'plein' : ''}"><b>${s.nom}</b>${contenu}</span>`;
+  });
+  return `<span class="pistes" role="img" aria-label="Piste d'expérience : ${xp} XP">${segments.join('')}</span>`;
 }
 
 /** La piste en texte court, pour les aides : « 2, 3 (capacité), 5, 7… ». */

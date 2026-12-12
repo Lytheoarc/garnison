@@ -307,6 +307,7 @@ export class Plateau {
           t += duree;
           break;
         }
+        case 'tas-charge': texte(etat.combattants.find((u) => u.nom === e.nom)?.id, `+${e.n}`, COULEURS.capacite); t += 200; break;
         case 'repousse': {
           const duree = (e.chemin.length - 1) * MS_PAR_CASE;
           if (duree) this.animations.push({ type: 'glisse', id: e.cible, chemin: e.chemin, debut: maintenant + t, duree });
@@ -583,6 +584,8 @@ export class Plateau {
       this.symbole(k.q, k.r, k.genre === 'coffre' ? '💰' : '📦', k.etat === 'porte' ? 0.7 : 1.1);
     }
 
+    for (const k of trois ? [] : etat.tas ?? []) if (k.etat === 'au-sol') this.symbole(k.q, k.r, { B: '🪵', P: '🪨', F: '⛓' }[k.ressource], 0.9);
+
     // Personnages : en vue inclinée, des figurines debout, dessinées du fond vers l'avant.
     const presents = etat.combattants.filter((u) => u.etat !== 'hors-de-combat' && u.etat !== 'enfui');
     if (trois) this.figurerSurScene(etat, vue, presents, maintenant);
@@ -642,7 +645,7 @@ export class Plateau {
     if (trois) {
       this.scene.tirs(tirs);
       this.scene.marquer(this.marques);
-      this.scene.poser(terrain, etat.objets);
+      this.scene.poser(terrain, etat.objets, etat.tas);
       this.scene.rendre(maintenant);
       this.lancerBoucle();
     }

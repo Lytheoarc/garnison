@@ -24,6 +24,7 @@ test('carte du monde : 3 missions proposées, un trajet case par case, puis le c
   const offres = e.campagne.offres;
   assert.equal(offres.length, 3);
   assert.equal(new Set(offres.map((o) => o.lieuId)).size, 3);
+  assert.deepEqual(offres.map((o) => o.palier), ['novice', 'intermediaire', 'avance'], 'une quête par palier');
   assert.ok(offres.some((o) => o.anneau === 1) && offres.every((o) => o.anneau === 1), 'au camp, seulement l\'anneau 1');
   e = faire(e, { type: 'choisir-mission', offre: offres[0].id });
   const v = e.campagne.voyage;

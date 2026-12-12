@@ -83,7 +83,7 @@ function ressourceUtile(etat) {
   for (const c of cibles(etat)) for (const [r, n] of Object.entries(c.b.cout[c.niveau])) besoins[r] = (besoins[r] ?? 0) + n;
   let meilleure = 'P';
   let manque = 0;
-  for (const r of eco.exploration.ressourcesAuChoix) {
+  for (const r of Object.keys(eco.exploration.poidsDesLots)) {
     const m = (besoins[r] ?? 0) - etat.stock[r];
     if (m > manque) { manque = m; meilleure = r; }
   }
@@ -113,11 +113,12 @@ function anneauPour(etat) {
   return Math.min(4, base + totalRegle(etat.bati, 'anneau'));
 }
 
-// Récompense d'une mission réussie : tirée entre le minimum et le maximum de son anneau,
-// par pas de 100. Dans le jeu, le jeu du groupe place le montant dans la fourchette.
-function recompense(t, anneau) {
-  const { min, max } = eco.missions.recompenseParAnneau[anneau];
-  return t.entre(min / LOT, max / LOT) * LOT;
+// Récompense d'une mission réussie : tirée dans la fourchette de son palier de quête, avec la prime
+// de son anneau. Le groupe est novice jusqu'à la 8e mission, puis intermédiaire, puis avancé.
+function recompense(t, anneau, mission) {
+  const { liste, primeParAnneau } = donnees.monde.paliers;
+  const palier = liste[mission <= 8 ? 0 : mission <= 18 ? 1 : 2];
+  return Math.round((t.entre(...palier.ressources) * (1 + primeParAnneau * (anneau - 1))) / LOT) * LOT;
 }
 
 function produire(stock, bati, saison, bilan) {
@@ -271,7 +272,7 @@ function campagne(numero) {
     if (m === 1) {
       for (const [r, n] of Object.entries(eco.depart)) etat.stock[r] += n;
     } else if (t.entre(1, 100) <= eco.missions.chanceDeReussite) {
-      ajouterLots(etat, recompense(t, anneauPour(etat)) / LOT, t, bilan, 'recompenses', false);
+      ajouterLots(etat, recompense(t, anneauPour(etat), m) / LOT, t, bilan, 'recompenses', false);
     }
     // Exploration : un dé par personnage resté debout (4 joueurs, 85 % debout), lots au choix du groupe.
     let debout = 0;

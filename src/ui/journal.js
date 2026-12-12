@@ -8,6 +8,7 @@ import { CAMPS, resumeIssue } from './textes.js';
 import { echapper } from './forme.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
+import { NOMS_RESSOURCES } from '../core/ville.js';
 
 const ICONES = {
   marche: '🥾', course: '🏃', charge: '⚡', desengagement: '↩️', escalade: '🧗', saut: '⤵️', chute: '🪨',
@@ -195,6 +196,9 @@ export class Journal {
         return;
       case 'caisse-lachee':
         this.ligne(`📦 Caisse lâchée${e.nom ? ` par ${echapper(e.nom)}` : ''}`, 'j-discret');
+        return;
+      case 'tas-charge':
+        this.ligne(`${{ B: '🪵', P: '🪨', F: '⛓' }[e.ressource]} ${echapper(e.nom)} charge ${e.n} ${NOMS_RESSOURCES[e.ressource]} pour la ville`, 'j-fort');
         return;
       case 'coffre-pille':
         this.ligne(`💰 ${echapper(e.nom)} pille un coffre (+${e.ecus} écus)`, 'j-fort');

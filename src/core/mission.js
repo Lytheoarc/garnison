@@ -5,7 +5,7 @@
 import { graine as graineDe, Tirage } from './des.js';
 import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
 import { genererCarte, normaliserTypes, positionsDeploiement, typeCase, hauteurCase } from './carte.js';
-import { toutesLesCases, cle } from './hex.js';
+import { toutesLesCases, cle, distance } from './hex.js';
 import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
 import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capacites.js';
 import { recalculerProfil } from './effets.js';
@@ -296,6 +296,8 @@ export function creerMission(donnees, options = {}) {
   groupe.forEach((p, n) => {
     combattants.push(combattantDeCampagne(t, donnees, regles, options.campagne ? campagne : null, p, placesJoueurs[n], notes));
   });
+  // Les quêtes plus relevées ont des ennemis plus aguerris (monde.json, paliers, renfort).
+  const renfort = atoutsDesCodes(m.ennemis.renfort ?? '').profil;
   const compte = (id) => ennemis.filter((e) => e.id === id).length;
   const numeros = {};
   ennemis.forEach((e, i) => {
@@ -303,7 +305,7 @@ export function creerMission(donnees, options = {}) {
     const nomEnnemi = compte(e.id) > 1 ? `${e.nom} ${numeros[e.id]}` : e.nom;
     combattants.push(combattantDe({
       nom: nomEnnemi, surnom: e.surnom ?? '', archetype: e.id, metier: e.faction,
-      profil: profilDe(e), bonus: null, equipement: lireListe(e.equipement),
+      profil: Object.fromEntries(Object.entries(profilDe(e)).map(([k, v]) => [k, v + (renfort[k] ?? 0)])), bonus: null, equipement: lireListe(e.equipement),
     }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, atouts: { ...atoutsDesCodes(e.codes).atouts, ...e.atouts }, ...(e.rival ? { rival: e.rival } : {}), ...placesEnnemis[i] }));
   });
 
@@ -360,6 +362,15 @@ export function creerMission(donnees, options = {}) {
       if (k) objets.push({ id: `${but.type}${i + 1}`, genre: but.type === 'caisses' ? 'caisse' : 'coffre', q: k.q, r: k.r, etat: but.type === 'caisses' ? 'au-sol' : 'ferme', porteur: null });
     }
   }
+  // Les tas de matériaux à charger en passant, un peu partout entre les deux camps.
+  const tas = [];
+  const cfgTas = donnees.monde.tas;
+  for (let i = m.palier && !m.petit && !m.duel ? fixe(cfgTas.parPalier[m.palier]) : 0; i > 0; i--) {
+    const k = poserSur(toutesLesCases(carte).filter((c) => praticable(c) && !dans(c.r, bandes.joueurs) && ![...objets, ...tas].some((o) => distance(o, c) < cfgTas.ecart)));
+    if (!k) break;
+    const ressource = t.choisir(Object.entries(cfgTas.poids).flatMap(([r, n]) => Array(n).fill(r)));
+    tas.push({ id: `tas${tas.length + 1}`, ressource, n: Math.round(t.entre(...cfgTas.quantites[ressource]) / 10) * 10, q: k.q, r: k.r, etat: 'au-sol' });
+  }
   if (but?.type === 'proie') {
     const chef = combattants.find((u) => u.camp === 'ennemis' && u.rang === 'chef') ?? combattants.find((u) => u.camp === 'ennemis');
     if (chef) chef.proie = true;
@@ -375,7 +386,7 @@ export function creerMission(donnees, options = {}) {
     mission: {
       id: idMission, nom: m.nom, lieu: m.lieu, objectif: m.objectif, difficulte: m.difficulte,
       effectifConseille: m.effectifConseille, recompense: m.recompense,
-      petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null,
+      petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null, palier: m.palier ?? null, xpObjectif: m.xpObjectif ?? 0, partEnDefaite: cfgTas.partEnDefaite,
       bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
       regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
       // L'ennemi juré qui mène la bande, en une phrase.
@@ -383,7 +394,7 @@ export function creerMission(donnees, options = {}) {
       // Palissade niveau 2 en défense de la ville : les assaillants qui chargent perdent leur bonus.
       pieux: Boolean(m.pieux),
     },
-    objectif, but, objets, zoneDepart: bandes.joueurs,
+    objectif, but, objets, tas, zoneDepart: bandes.joueurs,
     regles,
     carte,
     bandes,

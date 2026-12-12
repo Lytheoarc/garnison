@@ -87,6 +87,24 @@ function proie(s, ev) {
   return null;
 }
 
+/** Un personnage debout au contact d'un tas de matériaux le charge pour la ville. */
+function charger(s, ev) {
+  for (const k of (s.tas ?? []).filter((x) => x.etat === 'au-sol')) {
+    const u = debout(s).find((a) => distance(a, k) <= 1);
+    if (!u) continue;
+    k.etat = 'pris';
+    ev.push({ type: 'tas-charge', id: k.id, nom: u.nom, ressource: k.ressource, n: k.n });
+  }
+}
+
+/** Les matériaux chargés pendant le combat et ramenés en ville : { B, P, F }, une part seulement en cas de défaite. */
+export function materiauxRamenes(s, victoire) {
+  const r = {};
+  for (const k of (s.tas ?? []).filter((x) => x.etat === 'pris')) r[k.ressource] = (r[k.ressource] ?? 0) + k.n;
+  if (!victoire) for (const k of Object.keys(r)) r[k] = Math.round((r[k] * (s.mission.partEnDefaite ?? 0)) / 10) * 10;
+  return r;
+}
+
 /** Suit les objectifs après une action : rend une issue si l'un d'eux termine le combat, sinon null. */
 export function suivreObjectifs(s, ev) {
   const o = s.objectif;
@@ -97,6 +115,7 @@ export function suivreObjectifs(s, ev) {
       ev.push({ type: 'objectif-atteint', nom: o.nom, par: qui.nom });
     }
   }
+  charger(s, ev);
   const but = s.but;
   if (!but || s.issue) return null;
   if (but.type === 'caisses') return caisses(s, ev, but);

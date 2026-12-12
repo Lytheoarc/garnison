@@ -24,7 +24,7 @@ import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js'
 import { NOMS_RESSOURCES, sommeCode, aCode, troquer, benir, prixEnVille, qualiteEnVente, familiersEnVente } from './ville.js';
 import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
 import { objectifRempli } from './monde.js';
-import { partDeRecompense } from './objectifs.js';
+import { partDeRecompense, materiauxRamenes } from './objectifs.js';
 import { deplacerObjet } from './inventaire.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
@@ -530,13 +530,12 @@ function explorer(x) {
   repartirLots(x);
 }
 
-/** Répartition par défaut des lots : Bois, Pierre, Fer, Vivres à tour de rôle. */
+/** Chaque lot tombe au hasard sur une ressource : le groupe ne choisit pas (décision du 7 décembre, 20 h 07). */
 function repartirLots(x) {
-  const cfg = x.d.economie.exploration;
-  const total = x.a.exploration.lots + x.a.exploration.lotsEnPlus;
-  const r = Object.fromEntries(cfg.ressourcesAuChoix.map((k) => [k, 0]));
-  // Chaque lot tombe au hasard sur une ressource : le groupe ne choisit pas (décision du 7 décembre, 20 h 07).
-  for (let i = 0; i < total; i++) r[x.t.choisir(cfg.ressourcesAuChoix)] += 1;
+  const poids = Object.entries(x.d.economie.exploration.poidsDesLots);
+  const sac = poids.flatMap(([k, n]) => Array(n).fill(k));
+  const r = Object.fromEntries(poids.map(([k]) => [k, 0]));
+  for (let i = x.a.exploration.lots + x.a.exploration.lotsEnPlus; i > 0; i--) r[x.t.choisir(sac)] += 1;
   x.a.exploration.repartition = r;
 }
 
@@ -588,6 +587,8 @@ export function entrerApresMission(etat, donnees) {
   // des coffres pillés ; double si le camp a été pillé assez tôt.
   const part = partDeRecompense(s, victoire);
   a.ressourcesMission = Object.fromEntries(Object.entries(s.mission.recompense?.ressources ?? {}).map(([k, n]) => [k, Math.round((n * part) / 10) * 10]).filter(([, n]) => n > 0));
+  // Les tas chargés pendant le combat s'y ajoutent.
+  a.materiaux = materiauxRamenes(s, victoire);
   c.voyage = null;
 
   // Les blessures temporaires qui ont servi pendant cette mission s'usent d'une mission.
@@ -711,7 +712,7 @@ export function entrerApresMission(etat, donnees) {
     const abattus = s.tableau?.[id] ?? 0;
     const gains = [{ raison: 'a survécu', xp: cfg.survie }];
     if (abattus) gains.push({ raison: `${abattus} ennemi${abattus > 1 ? 's' : ''} hors de combat`, xp: abattus * cfg.parEnnemi });
-    if (victoire) gains.push({ raison: 'objectif atteint', xp: cfg.objectif });
+    if (victoire) gains.push({ raison: 'objectif atteint', xp: cfg.objectif + (s.mission.xpObjectif ?? 0) });
     if (a.xpBonus[id]) gains.push({ raison: 'blessure grave', xp: a.xpBonus[id] });
     if (a.xpEnRoute?.[id]) gains.push({ raison: 'en route', xp: a.xpEnRoute[id] });
     if (a.xpVille?.[id]) gains.push({ raison: a.xpVille[id].raison, xp: a.xpVille[id].xp });
@@ -824,7 +825,6 @@ export function appliquerApres(etat, action, donnees) {
   if (!donnees) return refus(etat, "les tables de l'après-mission manquent");
   switch (action.type) {
     case 'resoudre': return resoudre(etat, action, donnees);
-    case 'lots': return repartir(etat, action, donnees);
     case 'etape-suivante': return etapeSuivante(etat, donnees);
     case 'terminer': return terminer(etat, action, donnees);
     case 'construire': return enVille(etat, action, donnees, (x) => lancerChantier(donnees, x.c, action.batiment), { type: 'chantier', batiment: action.batiment, nom: donnees.batiments.find((b) => b.id === action.batiment)?.nom });
@@ -962,19 +962,6 @@ function payer(x, montant, notes) {
   notes.push(`payé : ${Object.entries(pris).map(([k, v]) => `${v} ${NOMS_RESSOURCES[k]}`).join(', ')}`);
 }
 
-function repartir(etat, action, donnees) {
-  if (etat.apres.etape !== 'partage') return refus(etat, 'les lots se répartissent au partage');
-  const ex = etat.apres.exploration;
-  const total = (ex?.lots ?? 0) + (ex?.lotsEnPlus ?? 0);
-  const r = action.repartition ?? {};
-  const cles = donnees.economie.exploration.ressourcesAuChoix;
-  if (Object.keys(r).some((k) => !cles.includes(k)) || Object.values(r).some((v) => !Number.isInteger(v) || v < 0)) return refus(etat, 'répartition illisible');
-  if (Object.values(r).reduce((t, v) => t + v, 0) !== total) return refus(etat, `il faut répartir ${total} lot${total > 1 ? 's' : ''}`);
-  const x = ouvrir(etat, donnees);
-  x.a.exploration.repartition = Object.fromEntries(cles.map((k) => [k, r[k] ?? 0]));
-  return fermer(x);
-}
-
 /** Sièges qui reçoivent une part : ceux qui ont encore un personnage vivant. */
 const siegesVivants = (c) => [...new Set(c.personnages.filter(vivant).map((p) => p.siege).filter((n) => n != null))].sort((p, q) => p - q);
 
@@ -1045,7 +1032,7 @@ function ouvrirMarche(etat, donnees) {
   const { c, a } = x;
   const valeur = donnees.economie.exploration.valeurDuLot;
   for (const [k, n] of Object.entries(a.exploration?.repartition ?? {})) c.stock[k] = (c.stock[k] ?? 0) + n * valeur;
-  for (const [k, n] of Object.entries(a.ressourcesMission ?? {})) c.stock[k] = (c.stock[k] ?? 0) + n;
+  for (const gain of [a.ressourcesMission ?? {}, a.materiaux ?? {}]) for (const [k, n] of Object.entries(gain)) c.stock[k] = (c.stock[k] ?? 0) + n;
   for (const [n, v] of Object.entries(a.partage)) c.bourses[n] = (c.bourses[n] ?? 0) + v;
   for (const o of a.objets.filter((k) => !k.attribue)) c.reserve.push(o.objet);
   a.etape = 'marche';

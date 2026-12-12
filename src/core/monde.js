@@ -18,6 +18,7 @@ import { catalogue, affecter, liberer, sommeCode } from './ville.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 import { rivalPourOffre } from './rivaux.js';
+import { palierDuGroupe } from './niveaux.js';
 
 
 function ouvrir(etat, d) {
@@ -72,16 +73,19 @@ const typesDe = (d) => Object.keys(d.monde.types).filter((k) => !k.startsWith('_
 /**
  * Une mission tirée pour un lieu et un type : de quoi créer son combat (voir mission.creerMission).
  * `options` (missions des événements) : budget (multiplicateur), bande, nom, expireDans, siExpire, rival.
- * La menace monte un peu à chaque saison écoulée.
+ * Le palier (novice, intermédiaire, avancé) règle la menace et la récompense ; la menace monte un peu
+ * à chaque saison écoulée.
  */
 function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   const type = d.monde.types[typeId];
+  const palier = d.monde.paliers.liste.find((k) => k.id === options.palier) ?? d.monde.paliers.liste[0];
   const diff = d.monde.difficulte;
   const a = lieu.anneau;
   // La carte du lieu : ses réglages et ses éléments (rivière, forêt, enceinte…), ou ceux de la ville.
   const { nom: _n, element: _e, ...gen } = options.carte ?? d.generationCartes.lieux[lieu.type] ?? {};
-  const fourchette = d.economie.missions.recompenseParAnneau[a] ?? { min: 400, max: 1000 };
-  const total = Math.round(t.entre(fourchette.min, fourchette.max) / 50) * 50;
+  // Plus loin, mieux payé.
+  const prime = 1 + (d.monde.paliers.primeParAnneau ?? 0) * (a - 1);
+  const total = t.entre(...palier.ressources) * prime;
   const poids = type.ressources ?? {};
   const somme = Object.values(poids).reduce((s, v) => s + v, 0) || 1;
   const ressources = {};
@@ -101,21 +105,22 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   const objectifs = os.liste.filter((k) => k.types.includes(typeId));
   const objectifSecondaire = objectifs.length && t.entre(1, 100) <= os.chance ? t.choisir(objectifs) : null;
   // Les chemins piégés d'une nation hostile rendent ses lieux plus dangereux.
-  const budget = diff.budgetDeBase * diff.facteurParAnneau[a - 1] * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons) * menaceDuLieu(d, c, lieu.id);
+  const budget = diff.budgetDeBase * palier.menace * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons) * menaceDuLieu(d, c, lieu.id);
   // Un ennemi juré de cette faction peut mener la bande ; laisser passer sa mission le fait monter en grade.
   const bande = options.bande ?? type.bande;
   const rival = options.rival ?? (options.speciale ? null : rivalPourOffre(t, d, c, bande)?.id ?? null);
   const siExpire = [...(options.siExpire ?? []), ...(rival ? [{ rivalMonte: rival }] : [])];
   return {
-    id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
+    id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, palier: palier.id, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
     nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
-    difficulte: a, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: siExpire.length ? siExpire : null, pieux: Boolean(options.pieux),
+    difficulte: d.monde.paliers.liste.indexOf(palier) + 1, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: siExpire.length ? siExpire : null, pieux: Boolean(options.pieux),
     regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
-    ennemis: { bande, rival, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
+    xpObjectif: palier.xp,
+    ennemis: { bande, rival, renfort: palier.renfort, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { ...gen, deploiement: type.but?.type === 'tenir' ? 'defense' : gen.deploiement ?? 'face' },
     but: type.but ? { ...type.but, texte: type.objectif } : null,
-    recompense: { ecus: diff.ecusParAnneau[a - 1] * (type.ecus ?? 1), butinParEnnemi: 'D6', ressources },
+    recompense: { ecus: Math.round(palier.ecus * (type.ecus ?? 1) * prime), butinParEnnemi: 'D6', ressources },
   };
 }
 
@@ -125,26 +130,39 @@ export function anneauVisible(d, c) {
   return Math.min(dernier, (d.monde.offres.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1) + sommeCode(d, c.ville, 'guet'));
 }
 
-/** Complète les missions proposées (3), sans doublon de lieu ; les offres trop anciennes disparaissent. */
+/**
+ * Complète les missions proposées, sans doublon de lieu : une par palier de quête, plus celles des
+ * bâtiments, au palier du groupe. Les offres trop anciennes disparaissent.
+ */
 export function completerOffres(t, d, c) {
   const cfg = d.monde.offres;
   c.offres = (c.offres ?? []).filter((o) => o.expire > c.numero);
   const monde = carteDuMonde(d);
   const max = anneauVisible(d, c);
   const pris = new Set(c.offres.map((o) => o.lieuId));
-  const ordinaires = () => c.offres.filter((o) => !o.speciale);
   // Le Relais des éclaireurs : une mission de plus. Une nation hostile ferme les routes de ses lieux.
-  const nombre = cfg.nombre + sommeCode(d, c.ville, 'missions');
   const fermes = lieuxFermes(d, c);
-  for (let essai = 0; ordinaires().length < nombre && essai < 60; essai++) {
-    // Toujours au moins une mission proche.
-    const anneau = ordinaires().some((o) => o.anneau === 1) ? t.entre(1, max) : 1;
-    const lieux = monde.lieux.filter((l) => l.anneau === anneau && !pris.has(l.id) && !fermes.has(l.id));
-    if (!lieux.length) continue;
-    const lieu = t.choisir(lieux);
+  const voulus = d.monde.paliers.liste.flatMap((k) => Array(cfg.parPalier).fill(k));
+  const duGroupe = d.monde.paliers.liste.find((k) => k.id === palierDuGroupe(d, partants(c)).id);
+  for (let i = sommeCode(d, c.ville, 'missions'); i > 0; i--) voulus.push(duGroupe);
+  const restent = c.offres.filter((o) => !o.speciale).map((o) => o.palier);
+  for (const palier of voulus) {
+    const deja = restent.indexOf(palier.id);
+    if (deja >= 0) {
+      restent.splice(deja, 1);
+      continue;
+    }
+    // L'anneau de la quête, dans la limite de ce que la ville connaît ; à défaut, le lieu libre le plus proche.
+    const anneau = t.entre(Math.min(palier.anneaux[0], max), Math.min(palier.anneaux[1], max));
+    const libres = monde.lieux.filter((l) => l.anneau <= max && !pris.has(l.id) && !fermes.has(l.id));
+    const lieux = libres.filter((l) => l.anneau === anneau);
+    if (!libres.length) break;
+    const lieu = t.choisir(lieux.length ? lieux : libres);
     pris.add(lieu.id);
-    c.offres.push(missionGeneree(t, d, c, lieu, t.choisir(typesDe(d))));
+    c.offres.push(missionGeneree(t, d, c, lieu, t.choisir(typesDe(d)), { palier: palier.id }));
   }
+  const rang = (o) => (o.speciale ? -1 : d.monde.paliers.liste.findIndex((k) => k.id === o.palier));
+  c.offres.sort((p, q) => rang(p) - rang(q));
 }
 
 /**
@@ -183,7 +201,8 @@ export function offreSpeciale(t, d, c, spec) {
     if (!proches.length) return null;
     lieu = t.choisir(proches);
   }
-  const o = missionGeneree(t, d, c, lieu, spec.type, { ...spec, speciale: true });
+  // Une mission d'événement se règle sur le groupe.
+  const o = missionGeneree(t, d, c, lieu, spec.type, { palier: palierDuGroupe(d, partants(c)).id, ...spec, speciale: true });
   (c.offres ??= []).push(o);
   return o;
 }
@@ -564,11 +583,11 @@ function reprendreTrajet(etat, d) {
   return fermer(x);
 }
 
-/** Ce que ferait le groupe en jeu automatique sur la carte. */
-export function actionParDefautMonde(etat) {
+/** Ce que ferait le groupe en jeu automatique sur la carte (`palier` : la quête qu'il préfère). */
+export function actionParDefautMonde(etat, palier = 'novice') {
   const c = etat.campagne;
   const v = c.voyage;
-  if (!v) return c.offres?.length ? { type: 'choisir-mission', offre: c.offres[0].id } : null;
+  if (!v) return c.offres?.length ? { type: 'choisir-mission', offre: (c.offres.find((o) => o.palier === palier) ?? c.offres[0]).id } : null;
   if (v.route == null) return { type: 'choisir-route', route: 0 };
   if (v.situation) return { type: 'repondre', option: v.situation.choix.find((k) => !k.raison)?.i ?? 0 };
   if (v.duel) {

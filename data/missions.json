@@ -5,6 +5,7 @@
     "lieu": "Ruines du gué",
     "objectif": "Chasser les pillards affamés installés dans les ruines où naîtra l'avant-poste.",
     "difficulte": 1,
+    "palier": "novice",
     "effectifConseille": 4,
     "ennemis": {
       "bande": "affames",
@@ -30,7 +31,8 @@
     },
     "recompense": {
       "ecus": 20,
-      "butinParEnnemi": "D6"
+      "butinParEnnemi": "D6",
+      "ressources": { "B": 400, "P": 400, "F": 200 }
     }
   }
 }

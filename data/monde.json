@@ -34,17 +34,19 @@
     "_aideCarte": "lieuesParCase : une case vaut 1,5 lieue, donc les lieux de l'anneau 1 sont à 5 ou 6 cases de Krähenfurt. Le terrain d'une case vient du lieu le plus proche (terrainDesLieux), brouillé par bruit, en cases."
   },
   "offres": {
-    "nombre": 3,
+    "parPalier": 1,
     "expireApres": 3,
-    "anneauMaxParNiveau": {
-      "camp": 1,
-      "hameau": 2,
-      "village": 3,
-      "bourg": 4,
-      "ville": 4,
-      "cite": 4
-    },
-    "_aide": "3 missions proposées à chaque retour sur la carte ; une offre non prise disparaît au bout de 3 missions. Le niveau de la ville ouvre les anneaux plus lointains."
+    "anneauMaxParNiveau": { "camp": 1, "hameau": 2, "village": 3, "bourg": 4, "ville": 4, "cite": 4 },
+    "_aide": "À chaque retour sur la carte, une mission proposée par palier de quête (paliers), plus celles du Relais des éclaireurs, au palier du groupe. Une offre non prise disparaît au bout de 3 missions. Le niveau de la ville ouvre les anneaux plus lointains : la distance compte pour le trajet et la prime, pas pour la difficulté."
+  },
+  "paliers": {
+    "_aide": "Les trois paliers de quête (décision du 12 décembre), aux mêmes noms que les niveaux des personnages (apres-mission.json, niveaux). N'importe qui peut partir pour n'importe quelle quête. menace : multiplie le budget de la bande ; renfort : ce que chaque ennemi gagne (codes de caractéristiques) ; ressources : le total de Bois, Pierre, Fer et Vivres de la récompense, réparti selon le type ; ecus : la prime ; xp : points d'expérience en plus pour l'objectif ; anneaux : où la quête se tire, dans la limite de ce que la ville connaît. primeParAnneau : ce qu'un anneau de plus ajoute à la récompense.",
+    "primeParAnneau": 0.12,
+    "liste": [
+      { "id": "novice", "menace": 1, "renfort": "", "ressources": [900, 1500], "ecus": 25, "xp": 0, "anneaux": [1, 2], "avis": "Une bande ordinaire." },
+      { "id": "intermediaire", "menace": 1.9, "renfort": "MEL:1 ; SF:1", "ressources": [1600, 2500], "ecus": 45, "xp": 1, "anneaux": [1, 3], "avis": "Des combattants aguerris, plus nombreux." },
+      { "id": "avance", "menace": 3, "renfort": "MEL:1 ; ROB:1 ; SF:1 ; INI:1", "ressources": [2600, 4000], "ecus": 80, "xp": 2, "anneaux": [2, 4], "avis": "Une troupe d'élite. On y perd du monde." }
+    ]
   },
   "types": {
     "recuperation": {
@@ -57,12 +59,7 @@
         "malusMV": 2
       },
       "bande": "brigands",
-      "ressources": {
-        "B": 1,
-        "P": 1.5,
-        "F": 1,
-        "V": 0.5
-      }
+      "ressources": { "B": 1.5, "P": 1.5, "F": 1, "V": 0.5 }
     },
     "chasse": {
       "nom": "Chasse",
@@ -72,10 +69,7 @@
         "type": "proie"
       },
       "bande": "betes-sauvages",
-      "ressources": {
-        "V": 2,
-        "B": 0.5
-      }
+      "ressources": { "V": 1.5, "B": 1.5, "P": 0.5, "F": 0.5 }
     },
     "defense": {
       "nom": "Défense",
@@ -85,11 +79,7 @@
         "type": "tenir"
       },
       "bande": "brigands",
-      "ressources": {
-        "B": 1,
-        "P": 1,
-        "V": 1
-      }
+      "ressources": { "B": 1, "P": 1.5, "F": 1, "V": 0.5 }
     },
     "pillage": {
       "nom": "Pillage",
@@ -103,27 +93,17 @@
       },
       "bande": "brigands",
       "ecus": 2,
-      "ressources": {
-        "F": 1.5,
-        "P": 1,
-        "B": 0.5
-      }
+      "ressources": { "F": 2, "P": 1, "B": 1 }
     },
     "_aide": "Les 4 types de la V1 et leur objectif principal (9 décembre) : caisses à ramener (récupération), proie à abattre (chasse), lieu à tenir (défense, l'ennemi par deux bords), coffres à piller (pillage). Mettre l'ennemi en déroute gagne toujours la mission. Le type change aussi les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
   },
   "difficulte": {
-    "_aideSaisons": "La menace monte de parSaisonPassee (5 %) par saison écoulée depuis le début de la campagne (proposition du 7 décembre, étape 11 bis).",
     "parSaisonPassee": 0.05,
     "budgetDeBase": 290,
-    "reference": {
-      "champions": 4,
-      "suivants": 4
-    },
+    "reference": { "champions": 4, "suivants": 4 },
     "valeurChampion": 1.5,
     "valeurSuivant": 1,
-    "facteurParAnneau": [1, 1.25, 1.5, 1.8],
-    "ecusParAnneau": [20, 30, 40, 55],
-    "_aide": "Budget de menace d'une mission : la base de la mission 1, multipliée par le facteur de son anneau. La récompense en ressources est tirée dans la fourchette de l'anneau (economie.json, missions.recompenseParAnneau), répartie selon le type."
+    "_aide": "Budget de menace d'une mission : la base, multipliée par la menace de son palier (paliers) et par 5 % de plus par saison écoulée (parSaisonPassee), puis ajustée à la taille du groupe."
   },
   "defense": {
     "_aide": "Mission de défense de la ville (événements Attaque, Représailles, cavaliers du margrave) : pas de trajet, carte de travail empruntée à un lieu en attendant la carte de la ville et ses défenses (session des objectifs de mission). L'anneau de difficulté suit le niveau de la ville (offres.anneauMaxParNiveau).",
@@ -345,6 +325,14 @@
       "duel": 1
     },
     "_aide": "Sur chaque trajet, 20 à 50 % des cases n'ont rien (tiré pour chaque mission). Une mission à 6 cases ou moins compte 1 ou 2 petits combats en route ; au-delà, un toutes les 4 cases. À partir de 7 cases, deux routes au choix. Les autres cases se partagent selon les poids. Le retour se fait seul."
+  },
+  "tas": {
+    "_aide": "Tas de matériaux posés sur la carte d'une mission : un personnage debout à leur contact les charge, sans y perdre de temps. Ce qui est chargé revient à la ville en cas de victoire, la moitié sinon. parPalier : combien de tas ; quantites : ce que vaut un tas ; poids : lequel des trois sort.",
+    "parPalier": { "novice": [3, 4], "intermediaire": [3, 5], "avance": [4, 6] },
+    "quantites": { "B": [80, 140], "P": [80, 140], "F": [50, 100] },
+    "poids": { "B": 3, "P": 3, "F": 2 },
+    "partEnDefaite": 0.5,
+    "ecart": 5
   },
   "petitCombat": {
     "partDuBudget": 0.33,

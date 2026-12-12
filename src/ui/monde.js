@@ -12,6 +12,7 @@ import { action, echapper, info, infos, ICONE } from './forme.js';
 import { htmlComposition } from './ville.js';
 import { aCode, sommeCode, NOMS_RESSOURCES } from '../core/ville.js';
 import { lieuxFermes } from '../core/nations.js';
+import { palierDuGroupe } from '../core/niveaux.js';
 import { rivalDe, nomComplet, titreDe, portrait } from '../core/rivaux.js';
 import { glypheDe } from '../render/icones.js';
 import { n as f, alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
@@ -253,26 +254,39 @@ function ligneRival(c, mission, donnees) {
   return `<p class="special rival">${info(ICONE.rival, `<strong>${echapper(nomComplet(r))}</strong>, ${echapper(titreDe(donnees, r))}${cible ? ` · il en veut à ${echapper(cible.nom)}` : ''}`, portrait(donnees, c, r))}</p>`;
 }
 
-function carteOffre(c, o, i, donnees, details = false) {
+/** Le palier d'une quête : { id, nom, niveaux, avis }, du moteur et des données. */
+function palierDe(donnees, id) {
+  const quete = donnees.monde.paliers.liste.find((k) => k.id === id) ?? donnees.monde.paliers.liste[0];
+  return { ...donnees.apresMission.niveaux.paliers.find((k) => k.id === quete.id), avis: quete.avis, xp: quete.xp };
+}
+
+function carteOffre(o, i, etat, donnees, details, groupe) {
   const type = donnees.monde.types[o.typeId];
-  return `<div class="offre-mission">
+  const p = palierDe(donnees, o.palier);
+  const ecart = donnees.apresMission.niveaux.paliers.findIndex((k) => k.id === p.id) - donnees.apresMission.niveaux.paliers.findIndex((k) => k.id === groupe.id);
+  const avis = ecart > 0 ? `<p class="avis-quete">${ecart > 1 ? 'Bien au-dessus' : 'Au-dessus'} du niveau du groupe. ${echapper(p.avis)}</p>` : '';
+  return `<div class="offre-mission palier-${p.id}">
+    <div class="palier-quete"><span>${echapper(p.nom)}</span> niveaux ${p.niveaux[0]} à ${p.niveaux[1]}</div>
     <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
     <p class="but">${echapper(o.objectif)}</p>
-    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, `${echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande)} · anneau ${o.anneau}`, 'Bande ennemie et anneau de difficulté (1 à 4)'))}
-    ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
-    ${details ? ligneDetails(o, donnees) : ''}
-    ${ligneRival(c, o, donnees)}${lignesSpeciales(o, donnees)}
+    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande), 'La bande ennemie'))}
+    ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), p.xp ? info(ICONE.xp, `+${p.xp} XP pour l'objectif`) : '', info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
+    ${avis}${details ? ligneDetails(o, donnees) : ''}
+    ${ligneRival(etat.campagne, o, donnees)}${lignesSpeciales(o, donnees)}
     <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
 }
 
 function panneauOffres(etat, donnees) {
   const c = etat.campagne;
   const details = aCode(donnees, c.ville, 'details');
-  const cartes = (c.offres ?? []).map((o, i) => carteOffre(c, o, i, donnees, details)).join('');
+  const groupe = palierDuGroupe(donnees, partants(c));
+  const cartes = (c.offres ?? []).map((o, i) => carteOffre(o, i, etat, donnees, details, groupe)).join('');
   // Les routes qu'une nation hostile ferme, dites par le Relais des éclaireurs niveau 2.
   const fermes = details ? [...lieuxFermes(donnees, c)].map((id) => carteDuMonde(donnees).lieux.find((l) => l.id === id)?.nom ?? id) : [];
   const avis = details && fermes.length ? `<p class="discret">Routes fermées par une nation hostile : ${fermes.map(echapper).join(', ')}.</p>` : '';
-  return `<section><h3>Missions proposées</h3>${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}${avis}
+  return `<section><h3>Missions proposées</h3>
+    <p class="discret">Le groupe est au niveau ${groupe.moyenne.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} en moyenne : ${echapper(groupe.nom.toLowerCase())}. Il peut tenter n'importe quelle quête.</p>
+    ${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}${avis}
     <p class="discret">Le trajet se fait case par case : explorations, découvertes, objets, rencontres et petits combats en route. Le retour se fait seul.</p></section>
     ${htmlComposition(etat, donnees)}`;
 }

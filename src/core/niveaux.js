@@ -23,3 +23,17 @@ export function niveauDe(donnees, p) {
   const niveau = Math.max(rang(N.experience, p.xp ?? 0), rang(N.caracteristiques, gainsDeProfil(donnees, p)));
   return { niveau, palier: palierDuNiveau(donnees, niveau), prochain: N.experience[niveau] ?? null };
 }
+
+/** Les paliers en expérience : [{ id, nom, niveaux, debut, fin }] (`fin` : la dernière case, ou null). */
+export function paliersDExperience(donnees) {
+  const N = donnees.apresMission.niveaux;
+  const debut = (k) => N.experience[k.niveaux[0] - 1];
+  return N.paliers.map((k, i) => ({ ...k, debut: debut(k), fin: N.paliers[i + 1] ? debut(N.paliers[i + 1]) - 1 : donnees.apresMission.paliers.at(-1) }));
+}
+
+/** Le palier d'un groupe : celui de son niveau moyen. Rend { id, nom, niveaux, moyenne }. */
+export function palierDuGroupe(donnees, persos) {
+  const niveaux = persos.map((p) => niveauDe(donnees, p).niveau);
+  const moyenne = niveaux.length ? niveaux.reduce((t, n) => t + n, 0) / niveaux.length : 1;
+  return { ...palierDuNiveau(donnees, Math.round(moyenne)), moyenne };
+}

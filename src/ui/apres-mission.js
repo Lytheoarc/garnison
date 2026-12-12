@@ -195,7 +195,11 @@ function sectionPartage(etat, donnees) {
     return `<li>${htmlObjet(donnees, o.objet)} <span class="discret">(${echapper(o.origine)})</span>
       <select data-modele="${echapper(JSON.stringify({ type: 'attribuer', objet: o.id }))}" data-champ="perso"><option value="">à la réserve</option>${choixPerso}</select></li>`;
   }).join('');
+  const ressources = (q) => Object.entries(q ?? {}).filter(([, n]) => n).map(([k, n]) => `<strong>${n}</strong> ${NOMS_RESSOURCES[k]}`).join(', ');
+  const pourLaVille = [['Récompense de la mission', ressources(a.ressourcesMission)], ['Chargé pendant le combat', ressources(a.materiaux)]].filter(([, q]) => q)
+    .map(([quoi, q]) => `<li>${quoi} : ${q}</li>`).join('');
   return `<section><h3>Butin et partage</h3>
+    ${pourLaVille ? `<p>Pour la ville :</p><ul class="pour-la-ville">${pourLaVille}</ul>` : ''}
     <p><strong>${a.butin.ecus} écus</strong> à partager entre les joueurs.</p>${lignesButin ? `<ul>${lignesButin}</ul>` : ''}
     ${sieges.length ? `<ul class="parts">${parts}</ul>` : ''}
     ${a.objets.length ? `<h4>Objets trouvés</h4><ul class="objets">${objets}</ul><p class="discret">Un objet laissé à la réserve attend à l'inventaire, au marché et en ville.</p>` : '<p class="discret">Aucun objet trouvé.</p>'}

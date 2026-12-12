@@ -1142,9 +1142,9 @@ export class Scene3D {
 
   // ---------- Ce que la partie pose ----------
 
-  /** Palissades et barricades des capacités, caisses et coffres de la mission. */
-  poser(terrain, objets) {
-    const signature = JSON.stringify([terrain.murs ?? [], terrain.murets ?? [], (objets ?? []).map((k) => [k.genre, k.q, k.r, k.etat])]);
+  /** Palissades et barricades des capacités, caisses et coffres de la mission, tas de matériaux. */
+  poser(terrain, objets, tas) {
+    const signature = JSON.stringify([terrain.murs ?? [], terrain.murets ?? [], (objets ?? []).map((k) => [k.genre, k.q, k.r, k.etat]), (tas ?? []).map((k) => k.etat)]);
     if (signature === this.signaturePose) return;
     this.signaturePose = signature;
     this.liberer(this.pose);
@@ -1179,6 +1179,23 @@ export class Scene3D {
       } else {
         boites.ajouter(this.matrice(p.x + dx, y, p.z + 0.2, t, t, t, 0.4), '#8a6a3c');
         boites.ajouter(this.matrice(p.x + dx, y + t, p.z + 0.2, t * 1.06, t * 0.1, t * 1.06, 0.4), '#6a4e2a');
+      }
+    }
+    // Un tas : des rondins croisés, des blocs taillés ou des barres de fer.
+    for (const k of tas ?? []) {
+      if (k.etat !== 'au-sol') continue;
+      const p = this.monde3d(k.q, k.r);
+      const barre = (dx, dy, dz, l, h, w, lacet, couleur) => boites.ajouter(this.matrice(p.x + dx, p.y + dy, p.z + dz, l, h, w, lacet), couleur);
+      if (k.ressource === 'B') {
+        for (const [i, dz] of [-0.26, 0, 0.26].entries()) barre(0, 0, dz, 1.05, 0.2, 0.2, 0.12, i % 2 ? '#8a6238' : '#75512c');
+        for (const [i, dz] of [-0.13, 0.13].entries()) barre(0.02, 0.2, dz, 1, 0.2, 0.2, 0.12, i ? '#7d582f' : '#94703f');
+        barre(0.02, 0.4, 0, 0.95, 0.18, 0.18, 0.12, '#8a6238');
+      } else if (k.ressource === 'P') {
+        for (const [dx, dz, lacet, c] of [[-0.28, -0.14, 0.1, '#8d8a80'], [0.24, -0.1, -0.2, '#7c7a72'], [0, 0.28, 0.3, '#99958a']]) barre(dx, 0, dz, 0.5, 0.3, 0.36, lacet, c);
+        barre(-0.02, 0.3, -0.02, 0.5, 0.28, 0.36, 0.5, '#a19d92');
+      } else {
+        for (const [i, dz] of [-0.2, -0.07, 0.07, 0.2].entries()) barre(0, 0, dz, 0.95, 0.1, 0.09, 0.25, i % 2 ? '#6d7683' : '#59616d');
+        for (const dx of [-0.14, 0.14]) barre(dx, 0.1, 0, 0.1, 0.1, 0.85, 0.25, '#7b8594');
       }
     }
     for (const l of [pieux, pointes, boites]) l.construire(groupe);
