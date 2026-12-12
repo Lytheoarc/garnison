@@ -33,6 +33,17 @@ test('tir : seuil selon TIR, puis -1 pour longue portée, couvert, tireur qui a 
   assert.equal(Q.detailsTir(abrite, bouge, trouver(abrite, 'e1')).seuil, 6);
 });
 
+test('tir de haut : deux mètres au-dessus de sa cible, le tireur ignore son couvert ; un mètre ne suffit pas', () => {
+  const tirer = (h) => {
+    const carte = cartePlate(30, 30, { '12,15': { type: 'ruine' }, '12,25': { type: 'plancher', h } });
+    const etat = combatDEssai([unite('joueurs', 'tireur', 12, 25), unite('ennemis', 'affame', 12, 15)], { carte });
+    return Q.detailsTir(etat, trouver(etat, 'p1'), trouver(etat, 'e1'));
+  };
+  assert.deepEqual([tirer(1).couvert, tirer(1).surplomb], [true, false]);
+  assert.deepEqual([tirer(2).couvert, tirer(2).surplomb], [false, true]);
+  assert.equal(tirer(1).seuil - tirer(2).seuil, 1);
+});
+
 test('tir : on vise le plus proche, sauf un ennemi plus facile à toucher ; jamais dans un corps à corps', () => {
   const carte = cartePlate(30, 30, { '12,19': { type: 'ruine' } });
   const etat = combatDEssai([unite('joueurs', 'tireur', 12, 25), unite('ennemis', 'affame', 12, 21), unite('ennemis', 'affame', 16, 17)], { carte: carteLarge() });

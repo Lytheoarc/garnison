@@ -14,7 +14,7 @@ import { tirage, hacher, TAU } from './variantes.js';
  */
 export function garnirCase(scene, k) {
   const {
-    murs, toits, blocs, boites, pieux, pointes, troncs, sapins, feuillages, lames, roches, tonneaux, buches, V, R, pierre, nuance, blanchir, neige, glace, couleurSapin, couleurFeuillu, couleurHerbe, lanterne, cheminees, type, h, haut, x, z, v, al, de, autour, c, toitures, bati, gelee,
+    murs, toits, blocs, boites, pieux, pointes, troncs, sapins, feuillages, lames, roches, tonneaux, buches, rebords, V, R, pierre, nuance, blanchir, neige, glace, couleurSapin, couleurFeuillu, couleurHerbe, lanterne, cheminees, type, h, haut, x, z, v, al, de, autour, c, toitures, bati, gelee,
   } = k;
   let volume = 0;
   const pres = (genre) => autour.find((n) => n.type === genre);
@@ -75,6 +75,7 @@ export function garnirCase(scene, k) {
     const ry = vers ? Math.atan2(vers.dx, vers.dz) : 0;
     const [cx, cz] = [Math.sin(ry), Math.cos(ry)];
     for (let i = 0; i < 3; i++) boites.ajouter(scene.matrice(x + cx * (i * 0.34 - 0.2), haut, z + cz * (i * 0.34 - 0.2), 1.25, 0.12 * (i + 1), 0.34, ry), nuance('#8a7f6a', c.q, c.r + i, 4));
+    rebords.ajouter(scene.matrice(x + cx * 0.3, haut + 0.36, z + cz * 0.3, 1.2, 0.025, 0.05, ry), R.hauteurs.echelle);
   } else if (type === 'cheminee') {
     blocs.ajouter(scene.matrice(x, haut, z, 0.62, 0.95, 0.5), nuance('#7a5244', c.q, c.r, 2));
     blocs.ajouter(scene.matrice(x, haut + 0.95, z, 0.74, 0.12, 0.62), nuance('#5a5046', c.q, c.r, 3));

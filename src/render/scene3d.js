@@ -13,6 +13,7 @@ import { toutesLesCases, centre, cle, dansLaCarte, DIRECTIONS } from '../core/he
 import { typeCase, hauteurCase } from '../core/carte.js';
 import { eclaircir, melanger } from './couleurs.js';
 import { maisonsEntieres, couvrirMaison, planDesBatisses, orner } from './batisses3d.js';
+import { couleurDeHauteur } from './hauteurs.js';
 import { garnirCase } from './decors3d.js';
 import { matieres, geometries } from './matieres3d.js';
 import { hacher, tirage, TAU } from './variantes.js';
@@ -358,6 +359,7 @@ export class Scene3D {
       const tapis = type === 'eau' || type === 'eau-profonde' ? (gelee ? sols : eaux) : PAVES.has(type) ? pavages : sols;
       const tour = (hacher(c.q, c.r, 8) % 6) * (Math.PI / 3);
       const autour = voisins(c, x, z);
+      if (h > 0) dessus = eclaircir(dessus, h * R.hauteurs.eclat); // plus c'est haut, plus c'est clair
       const bati = plan.get(cle(c.q, c.r));
       if (h > 0 && type === 'pont') {
         // Une passerelle : des planches en l'air dans le sens où l'on passe, la rue dessous.
@@ -396,12 +398,12 @@ export class Scene3D {
       if (h > 0) for (const n of autour) {
         const chute = h - n.h;
         if (chute < 1) continue;
-        const bord = chute <= R.bati.marche ? R.hauteurs.marche : R.hauteurs.niveaux[Math.min(R.hauteurs.niveaux.length, Math.ceil(h / R.bati.etage)) - 1];
+        const bord = couleurDeHauteur(R, chute <= R.bati.marche ? chute : h);
         lots.rebords.ajouter(this.matrice(x + n.dx * 0.475, haut + 0.005, z + n.dz * 0.475, 1, chute <= R.bati.marche ? 0.035 : 0.06, chute <= R.bati.marche ? 0.06 : 0.1, Math.atan2(n.dx, n.dz)), bord);
       }
 
       // Une échelle contre la case la plus haute ou la plus basse d'à côté.
-      if (carte.acces?.[`${c.q},${c.r}`] === 'echelle') this.dresserEchelle(boites, carte, c, x, haut, z, hm);
+      if (carte.acces?.[`${c.q},${c.r}`] === 'echelle') this.dresserEchelle(lots.rebords, carte, c, x, haut, z, hm);
     });
 
     // Ce qui fait reconnaître une bâtisse de loin : ailes, croix, charpente, enseigne, bannière.
@@ -514,7 +516,7 @@ export class Scene3D {
     }
   }
 
-  dresserEchelle(boites, carte, c, x, haut, z, hm) {
+  dresserEchelle(barreaux, carte, c, x, haut, z, hm) {
     let choix = null;
     for (const [dq, dr] of DIRECTIONS) {
       const n = { q: c.q + dq, r: c.r + dr };
@@ -535,8 +537,17 @@ export class Scene3D {
     const angle = Math.atan2(choix.dx, choix.dz) + Math.PI / 2;
     const cx = Math.cos(angle);
     const sz = -Math.sin(angle);
-    for (const d of [-0.2, 0.2]) boites.ajouter(this.matrice(mx + cx * d, bas, mz + sz * d, 0.06, long, 0.06, angle), '#b89a62');
-    for (let y = 0.2; y < long - 0.05; y += 0.24) boites.ajouter(this.matrice(mx, bas + y, mz, 0.44, 0.045, 0.045, angle), '#a3854f');
+    const teinte = this.R.hauteurs.echelle;
+    for (const d of [-0.2, 0.2]) barreaux.ajouter(this.matrice(mx + cx * d, bas, mz + sz * d, 0.06, long, 0.06, angle), teinte);
+    for (let y = 0.2; y < long - 0.05; y += 0.24) barreaux.ajouter(this.matrice(mx, bas + y, mz, 0.44, 0.045, 0.045, angle), eclaircir(teinte, -0.25));
+    // Deux chevrons au pied : c'est là qu'on monte.
+    const [nx, nz] = [choix.dx * vers, choix.dz * vers];
+    const norme = Math.hypot(nx, nz) || 1;
+    for (const recul of [0.3, 0.5]) for (const cote of [-1, 1]) {
+      const px = mx + (nx / norme) * recul + cx * 0.1 * cote;
+      const pz = mz + (nz / norme) * recul + sz * 0.1 * cote;
+      barreaux.ajouter(this.matrice(px, bas + 0.02, pz, 0.26, 0.02, 0.06, angle + cote * 0.6), teinte);
+    }
   }
 
   // ---------- Caméra ----------

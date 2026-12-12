@@ -111,6 +111,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `decors3d.js` · Ce qui habille chaque case de la scène en 3D : pans de mur, portes, lanternes, lattes, caisses, tombes, arbres, herbes, tonneaux… Un type de case, un…
 - `figures-monstres.js` · Les monstres des traques, un par un (data/monstres.json)
 - `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
+- `hauteurs.js` · Les hauteurs du combat, faciles à lire : une étiquette par plateau (« 4 m ») posée sur la scène, de la couleur de son liseré
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
 - `matieres3d.js` · Les matières et les formes de la scène en 3D : pierre, colombage, brique, planches, terre, pavés, eau, tuiles, peintes sur des canvas
 - `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**

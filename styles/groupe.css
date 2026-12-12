@@ -74,6 +74,9 @@
 
 /* Le menu de la partie et ses potards. */
 .menu-nouvelle h3 { margin: 0 0 0.4rem; font-family: var(--titre); font-size: 0.95rem; color: var(--accent); }
+.menu-case { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.menu-case input { accent-color: var(--accent); }
+.menu-nouvelle #menu-son + h3 { margin-top: 0.9rem; }
 .menu-entrees { display: grid; gap: 0.4rem; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--bord); }
 .menu-nouvelle label.potard, .potard { display: grid; grid-template-columns: 1fr 8rem 3rem; align-items: center; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.9rem; color: var(--texte); }
 .menu-nouvelle .potard input, .potard input { width: 100%; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }

@@ -486,9 +486,10 @@ export function detailsTir(etat, u, cible, options = {}) {
   const sansMalus = Boolean(a?.codes['sans-malus']);
   const modificateurs = [];
   const couvert = carte.aCouvert(vue, etat.regles, u, cible);
-  // Tir d'adresse ignore le couvert ; le faucon, une fois par round.
-  const faucon = couvert && !sansCouvert && !aAtout(u, 'sans-couvert') && aAtout(u, 'faucon') && u.faucon !== etat.round;
-  const ignoreCouvert = sansCouvert || aAtout(u, 'sans-couvert') || faucon;
+  // De haut, on tire par-dessus le couvert. Tir d'adresse l'ignore aussi ; le faucon, une fois par round.
+  const surplomb = couvert && carte.hauteurCase(etat.carte, u.q, u.r) - carte.hauteurCase(etat.carte, cible.q, cible.r) >= regle.surplomb.ecart;
+  const faucon = couvert && !surplomb && !sansCouvert && !aAtout(u, 'sans-couvert') && aAtout(u, 'faucon') && u.faucon !== etat.round;
+  const ignoreCouvert = surplomb || sansCouvert || aAtout(u, 'sans-couvert') || faucon;
   if (couvert && !ignoreCouvert) modificateurs.push({ raison: 'couvert', valeur: regle.modificateursTir.couvert });
   const longue = !percant && !sansLongue && porteeFixe == null && d > portee / 2;
   if (longue && !sansMalus) modificateurs.push({ raison: 'longue portée', valeur: regle.modificateursTir.longuePortee });
@@ -505,7 +506,7 @@ export function detailsTir(etat, u, cible, options = {}) {
   const { blesser: brut, sauvegarde } = force != null ? seuilsContre(etat, force, a, cible) : { blesser: null, sauvegarde: null };
   const blesser = mieuxBlesser(u, cible, brut);
   return {
-    cible: cible.id, arme: a?.id ?? null, distance: d, portee, longue, couvert: couvert && !ignoreCouvert, faucon, seuil, modificateurs, tirs,
+    cible: cible.id, arme: a?.id ?? null, distance: d, portee, longue, couvert: couvert && !ignoreCouvert, surplomb, faucon, seuil, modificateurs, tirs,
     force, blesser, sauvegarde,
     chance: force != null ? 1 - (1 - R.chanceTotale(seuil, blesser, sauvegarde, regle.critique.de)) ** tirs : R.chance(seuil),
   };

@@ -78,6 +78,8 @@ export function descriptionCase(etat, q, r) {
   }
   if (h > 0) {
     lignes.push(`<strong>Étage de ${h} m</strong> : on voit par-dessus les obstacles bas ; y monter sans échelle demande un test d'Initiative, en sauter aussi (une chute fait ${etat.regles.combat.chute.coups} coups de Force ${h}, sans armure).`);
+    const { ecart } = etat.regles.combat.surplomb ?? {};
+    if (h >= ecart) lignes.push(`<strong>Tir de haut</strong> : d'ici, le couvert de ceux qui sont ${ecart} m plus bas ne compte pas.`);
   }
   if (aUneEchelle(etat.carte, q, r)) lignes.push(`<strong>Échelle</strong> : on monte et on descend sans test (${h || etat.regles.etage} m de mouvement).`);
   if (vue.brouillard?.has(`${q},${r}`)) lignes.push('<strong>Fumée</strong> : personne ne voit à travers ni ne tire dedans, sauf au contact.');

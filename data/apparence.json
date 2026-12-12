@@ -85,7 +85,7 @@
     "largeurDeDepart": 24,
     "hauteurParMetre": 0.6,
     "bati": { "marche": 1, "etage": 2 },
-    "hauteurs": { "marche": "#8d8468", "niveaux": ["#d8b25c", "#f0863c", "#f6ead0"] },
+    "hauteurs": { "marche": "#8d8468", "niveaux": ["#d8b25c", "#f0863c", "#f6ead0"], "echelle": "#e2b65e", "eclat": 0.035, "etiquetteDes": 2 },
     "socle": 0.52,
     "socleMonstre": 0.86,
     "marques": 0.6,

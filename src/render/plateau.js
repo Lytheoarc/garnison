@@ -15,6 +15,7 @@
 import { toutesLesCases, centre, depuisPixel, dansLaCarte, cle, coins } from '../core/hex.js';
 import { typeCase, hauteurCase } from '../core/carte.js';
 import { joueursDuGroupe, assombrir, voile, melanger, eclaircir } from './couleurs.js';
+import { Hauteurs } from './hauteurs.js';
 import { tracerIcone, enTete } from './icones.js';
 import { peindreFigure, cleDeFigure, TOILE, hacherTexte } from './figures.js';
 
@@ -126,6 +127,7 @@ export class Plateau {
     this.source = null;
     this.boucle = null;
     this.apparence = apparence;
+    this.hauteurs = new Hauteurs(apparence.trois);
     this.vue = 'dessus';
     this.carte = null;
     // La scène three.js, quand elle est chargée ; les cases qu'elle doit marquer à cette image.
@@ -161,6 +163,7 @@ export class Plateau {
     const ratio = window.devicePixelRatio || 1;
     this.canvas.width = Math.round(rect.width * ratio);
     this.canvas.height = Math.round(rect.height * ratio);
+    this.ratio = ratio;
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     if (this.trois) {
       this.scene.ajuster(carte, rect.width, rect.height, this.canvas.offsetLeft, this.canvas.offsetTop);
@@ -516,6 +519,9 @@ export class Plateau {
   dessiner(etat, vue = {}) {
     const ctx = this.ctx;
     const rect = this.canvas.getBoundingClientRect();
+    // L'échelle se repose à chaque image : le navigateur l'efface s'il perd la carte graphique.
+    const ratio = this.ratio ?? 1;
+    ctx.setTransform?.(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, rect.width, rect.height);
     const maintenant = performance.now();
     const { carte } = etat;
@@ -634,6 +640,7 @@ export class Plateau {
 
     // Vue inclinée : halo de torche sur le groupe, bords plongés dans le noir.
     if (this.incline) this.lumiere(rect, presents, maintenant);
+    if (this.incline) this.etiqueterHauteurs(etat, presents);
 
     // Animations par-dessus
     const tirs = [];
@@ -691,12 +698,21 @@ export class Plateau {
     if (k <= 1 && a.genre !== 'rate') this.impact(a, k);
   }
 
+  /** Les étiquettes « 4 m » des plateaux, en 3D comme en 2D. */
+  etiqueterHauteurs(etat, presents) {
+    this.hauteurs.dessiner(this.ctx, etat.carte, {
+      taille: this.taille, police: this.police, occupees: new Set(presents.map((u) => cle(u.q, u.r))),
+      placeDe: (q, r) => this.pixel(q, r),
+    });
+  }
+
   /**
    * Vue 3D : donne à la scène la place et l'état de chaque personnage, puis trace par-dessus son
    * étiquette, ses effets et ses marques d'état.
    */
   figurerSurScene(etat, vue, presents, maintenant) {
     const R = this.apparence.trois;
+    this.etiqueterHauteurs(etat, presents);
     const groupe = joueursDuGroupe(etat);
     const enCours = (a) => maintenant >= a.debut && maintenant < a.debut + a.duree;
     // Celui qui tombe reste debout jusqu'au coup qui l'abat.

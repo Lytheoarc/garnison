@@ -331,7 +331,7 @@ function construireVue() {
     vue.fleche = { de: s.u, vers: s.cible, possible: s.a.possible, texte: s.a.possible ? `Charge ${s.a.metres} m sur ${s.a.portee}` : s.a.raison };
   } else if (s?.type === 'tir') {
     const d = s.a.details;
-    const texte = d && !d.impossible ? `${d.distance} m sur ${d.portee} · ${d.longue ? 'longue portée' : 'courte portée'}${d.couvert ? ' · couvert' : ''}` : s.a.raison;
+    const texte = d && !d.impossible ? `${d.distance} m sur ${d.portee} · ${d.longue ? 'longue portée' : 'courte portée'}${d.couvert ? ' · couvert' : d.surplomb ? ' · tir de haut, couvert ignoré' : ''}` : s.a.raison;
     vue.fleche = { de: s.u, vers: s.cible, possible: s.a.possible, couleur: s.a.possible ? '#e3c06d' : undefined, texte };
   }
   return vue;
@@ -1316,6 +1316,15 @@ function basculerMenu(ouvrir = $('menu-partie').hidden) {
     $('menu-son').innerHTML = htmlPotards(sons);
   }
 }
+/** Les étiquettes de hauteur sur la carte : touche V, ou la case du menu. */
+function montrerHauteurs(voulu) {
+  plateau.hauteurs.basculer(voulu);
+  $('menu-hauteurs').checked = voulu;
+  redessiner();
+}
+$('menu-hauteurs').checked = plateau.hauteurs.visibles;
+$('menu-hauteurs').addEventListener('change', (e) => montrerHauteurs(e.target.checked));
+
 brancherPotards($('menu-partie'), sons, () => { $('menu-son').innerHTML = htmlPotards(sons); });
 $('bouton-menu').addEventListener('click', () => basculerMenu());
 $('bouton-accueil').addEventListener('click', () => {
@@ -1349,6 +1358,8 @@ document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey) return;
     if ($('deblocage').hidden) deblocage.ouvrir();
     else deblocage.fermer();
+  } else if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    montrerHauteurs(!plateau.hauteurs.visibles);
   } else if (e.key === 'Escape') {
     if (!$('deblocage').hidden) {
       deblocage.fermer();

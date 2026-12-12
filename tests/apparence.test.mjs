@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Plateau } from '../src/render/plateau.js';
 import { toutesLesCases, versAxial } from '../src/core/hex.js';
+import { plateaux, couleurDeHauteur } from '../src/render/hauteurs.js';
 import { garnirCase } from '../src/render/decors3d.js';
 import { orner, planDesBatisses } from '../src/render/batisses3d.js';
 import { tirage } from '../src/render/variantes.js';
@@ -95,6 +96,16 @@ test('three.js rangé dans le dépôt : le fichier est celui dont trois.js atten
   assert.equal(`sha384-${createHash('sha384').update(fichier).digest('base64')}`, attendue);
 });
 
+test('hauteurs : une étiquette par plateau, au milieu, et une couleur de plus en plus claire', () => {
+  const carte = carteDEssai();
+  for (const c of [3, 4, 5]) carte.h[2 * 9 + c] = 2;
+  const liste = plateaux(carte).sort((a, b) => a.h - b.h);
+  const milieu = versAxial(4, 2);
+  assert.deepEqual(liste, [{ h: 2, q: milieu.q, r: milieu.r, cases: 3 }, { h: 3, ...versAxial(4, 4), cases: 1 }]);
+  const R = apparence.trois;
+  assert.equal(new Set([1, 2, 4, 6].map((h) => couleurDeHauteur(R, h))).size, 4);
+});
+
 test('décors en 3D : chaque type de case se dessine, par tous les temps, et chaque bâtisse a son ornement', () => {
   const R = apparence.trois;
   let poses = 0;
@@ -106,7 +117,7 @@ test('décors en 3D : chaque type de case se dessine, par tous les temps, et cha
     A: apparence, V: R.volumes, D: R.decors, R, hm: R.hauteurParMetre, pierre: apparence.palette.pierre,
     nuance: (c) => c, blanchir: (c) => c, couleurSapin: '#2c3823', couleurHerbe: '#4a5230', lanterne: () => { poses++; }, cheminees: [],
   };
-  const noms = ['murs', 'maisons', 'briques', 'bardages', 'toits', 'pignons', 'blocs', 'boites', 'ailes', 'pieux', 'pointes', 'troncs', 'sapins', 'feuillages', 'lames', 'roches', 'tonneaux', 'buches'];
+  const noms = ['murs', 'maisons', 'briques', 'bardages', 'toits', 'pignons', 'blocs', 'boites', 'ailes', 'pieux', 'pointes', 'troncs', 'sapins', 'feuillages', 'lames', 'roches', 'tonneaux', 'buches', 'rebords'];
   const tousLesLots = Object.fromEntries(noms.map((n) => [n, lots[n]]));
   const autour = [{ type: 'chemin', h: 0, dx: 0.9, dz: 1.5 }, { type: 'plancher', h: 2, dx: -1.7, dz: 0 }, { type: 'mur', h: 0, dx: 1.7, dz: 0 }];
   for (const type of Object.keys(regles.cases)) for (let v = 0; v < 12; v++) {
