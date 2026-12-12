@@ -393,7 +393,7 @@ export function creerMission(donnees, options = {}) {
       id: idMission, nom: m.nom, lieu: m.lieu, objectif: m.objectif, difficulte: m.difficulte,
       effectifConseille: m.effectifConseille, recompense: m.recompense,
       petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null, palier: m.palier ?? null, xpObjectif: m.xpObjectif ?? 0, partEnDefaite: cfgTas.partEnDefaite,
-      bande: { id: m.ennemis.bande, nom: bande.nom }, menace: { budget, depense },
+      bande: { id: m.ennemis.bande, nom: bande.nom, deroute: bande.deroute ?? null }, menace: { budget, depense },
       regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
       // L'ennemi juré qui mène la bande, en une phrase.
       rival: rival ? portrait(donnees, campagne, rival) : null,

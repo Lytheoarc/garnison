@@ -55,7 +55,7 @@ test('ennemis : meute, charge du sanglier, araignée grimpeuse, ours qui fait pe
     const ligne = donnees.ennemis.find((e) => e.id === id);
     return unite('ennemis', id, c, l, { atouts: atoutsDesCodes(ligne.codes).atouts, ...reste });
   };
-  for (const e of donnees.ennemis) for (const { code } of lireRegles(e.codes)) assert.ok(['meute', 'charge-force', 'grimpeur', 'peur', 'grande'].includes(code), `${e.id} : code inconnu « ${code} »`);
+  for (const e of donnees.ennemis) for (const { code } of lireRegles(e.codes)) assert.ok(['meute', 'charge-force', 'grimpeur', 'peur', 'grande', 'sans-peur', 'sans-seul', 'sans-ame', 'frenesie'].includes(code), `${e.id} : code inconnu « ${code} »`);
   const coup = (etat, id, premier = false) => Q.detailsCorps(etat, trouver(etat, id), trouver(etat, 'p1'), Q.armesMelee(etat, trouver(etat, id))[0], premier);
   const seul = combatDEssai([heros(5, 5), avec('loup', 5, 6), avec('loup', 5, 12)]);
   const meute = combatDEssai([heros(5, 5), avec('loup', 5, 6), avec('loup', 5, 4)]);

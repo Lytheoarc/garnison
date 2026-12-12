@@ -70,6 +70,13 @@ export function carteDuMonde(d) {
 
 // ---------- Les missions proposées ----------
 
+/** La bande qui tient un lieu : tirée parmi celles de son type (monde.json, bandes), sinon celle du type de mission. */
+function quiTientLeLieu(t, d, lieu, typeId) {
+  const cfg = d.monde.bandes;
+  if (!cfg.types.includes(typeId)) return d.monde.types[typeId].bande;
+  return t.choisir(Object.entries(cfg.parLieu[lieu.type] ?? cfg.defaut).flatMap(([id, poids]) => Array(poids).fill(id)));
+}
+
 const typesDe = (d) => Object.keys(d.monde.types).filter((k) => !k.startsWith('_'));
 
 /**
@@ -112,7 +119,7 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   // Les chemins piégés d'une nation hostile rendent ses lieux plus dangereux.
   const budget = diff.budgetDeBase * palier.menace * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons) * menaceDuLieu(d, c, lieu.id);
   // Un ennemi juré de cette faction peut mener la bande ; laisser passer sa mission le fait monter en grade.
-  const bande = options.bande ?? type.bande;
+  const bande = options.bande ?? (options.speciale ? type.bande : quiTientLeLieu(t, d, lieu, typeId));
   const rival = options.rival ?? (options.speciale ? null : rivalPourOffre(t, d, c, bande)?.id ?? null);
   const siExpire = [...(options.siExpire ?? []), ...(rival ? [{ rivalMonte: rival }] : [])];
   return {

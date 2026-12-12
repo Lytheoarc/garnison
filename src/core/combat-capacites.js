@@ -8,6 +8,7 @@ import * as carte from './carte.js';
 import { refus } from './regles.js';
 import * as Q from './requetes.js';
 import * as K from './capacites.js';
+import { aAtout } from './atouts.js';
 import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, modsDe } from './effets.js';
 import {
   ouvrir, fermer, tourVide, parcourir, seDesengager, chargerUnite, prendreLaFuite, tirerUnite, frapper, attaque,
@@ -205,7 +206,7 @@ const poserTerrain = (x, cle_, objet, evenement) => {
 };
 
 /** Test de Sang-froid de peur ; Regard vide n'a peur de rien. */
-const tientBon = (x, e, nature) => aCapacite(e, 'regard-vide') || testSangFroid(x, e, Q.sangFroid(x.s, e), nature);
+const tientBon = (x, e, nature) => aCapacite(e, 'regard-vide') || aAtout(e, 'sans-ame') || (nature === 'peur' && aAtout(e, 'sans-peur')) || testSangFroid(x, e, Q.sangFroid(x.s, e), nature);
 
 /** Tacticien, Grand-duc : un allié change de place avant que le combat ne commence vraiment. */
 function replacer(x, u, def, a) {

@@ -14,3 +14,13 @@ sanglier	Sanglier	Bêtes sauvages	bête	6	3	0	4	4	1	3	1	6	morsure	30	charge : +1
 araignee-geante	Araignée géante	Bêtes sauvages	bête	4	3	0	4	3	1	4	1	6	morsure	35	grimpe sans test d'Initiative	grimpeur
 ours	Ours	Bêtes sauvages	bête	5	3	0	5	5	2	2	2	7	morsure	80	provoque la peur ; grande cible : +1 pour le toucher au tir	peur ; grande
 champion-arene	Champion de l'arène	Arène	brute	3	4	3	4	3	1	4	1	8	epee, dague, armure-legere	60	adversaire de l'arène (blessure grave « Jeté dans l'arène »), hors des bandes	
+reveilleur	Réveilleur	Morts sans repos	chef	3	3	2	3	3	1	4	1	8	gourdin, dague	45	les morts à 6 m tiennent grâce à lui ; sans lui, ils se défont vite	sans-peur
+chevalier-exhume	Chevalier exhumé	Morts sans repos	brute	2	4	0	4	4	1	2	1	6	epee, bouclier, armure-legere	60	provoque la peur ; un mort n'a peur de rien et ne fuit pas	peur ; sans-peur ; sans-seul ; sans-ame
+mort-sans-repos	Mort sans repos	Morts sans repos	brute	2	2	0	3	3	1	1	1	4	gourdin	15	lent ; n'a peur de rien et ne fuit pas	sans-peur ; sans-seul ; sans-ame
+archer-d-os	Archer d'os	Morts sans repos	tireur	2	2	2	3	3	1	2	1	4	arc-court	20	vise mal, sans se lasser ; ne fuit pas	sans-peur ; sans-seul ; sans-ame
+chien-d-os	Chien d'os	Morts sans repos	bete	6	3	0	3	2	1	3	1	4	morsure	20	le seul des morts qui coure	sans-peur ; sans-seul ; sans-ame
+predicateur	Prédicateur masqué	Cultistes	chef	3	4	3	3	3	1	4	1	9	epee, dague, armure-legere	50	prête son SF aux alliés à 6 m	sans-peur
+elu-au-masque	Élu au masque	Cultistes	brute	3	4	0	4	3	1	3	1	8	arme-lourde	50	frénésie : charge dès qu'il le peut ; provoque la peur	frenesie ; peur ; sans-peur
+fanatique	Fanatique	Cultistes	brute	3	3	0	3	3	1	3	1	8	fleau	30	frénésie : charge dès qu'il le peut	frenesie ; sans-seul
+adepte	Adepte	Cultistes	brute	3	3	2	3	3	1	3	1	6	dague, dague	25	deux dagues : +1 Attaque	
+lanceur-de-lames	Lanceur de lames	Cultistes	tireur	3	3	3	3	3	1	4	1	6	couteaux-de-lancer, dague	30		

@@ -24,6 +24,22 @@
       "surnoms": ["Dent-de-Fer", "le Fossoyeur", "Trois-Doigts", "Vide-Bourse", "la Corneille", "Mange-Suie", "le Pendu", "Cou-de-Taureau", "Sans-Parole", "l'Équarrisseur", "Brise-Huis", "le Borgne"],
       "marques": ["une balafre du front au menton", "une oreille en moins", "un œil crevé sous un bandeau de cuir", "la mâchoire mal recousue", "une main gantée de fer", "un crochet à la place de la main gauche", "le visage brûlé d'un côté", "une jambe raide qui traîne", "le nez cassé trois fois"]
     },
+    "Morts sans repos": {
+      "bande": "morts-sans-repos",
+      "repaire": "recuperation",
+      "titres": ["réveilleur", "gardien des fosses", "maître des morts"],
+      "noms": ["Ansgar", "Mordric", "Veit", "Hagen", "Oswin", "Egbert", "Lothar", "Severin", "Wunibald", "Arnulf"],
+      "surnoms": ["Pelle-d'Argent", "le Veilleur", "Sans-Ombre", "Trois-Tombes", "la Cire", "le Doux", "Compte-les-Os", "l'Insomniaque"],
+      "marques": ["des doigts noirs jusqu'à la deuxième phalange", "un linceul en guise d'écharpe", "une voix qui ne fait plus de buée", "une clochette cousue à la manche", "la moitié du visage sous la cire", "des yeux laiteux", "une main d'os qui n'est pas la sienne"]
+    },
+    "Cultistes": {
+      "bande": "cultistes",
+      "repaire": "pillage",
+      "titres": ["prédicateur", "grand masque", "voix du cercle"],
+      "noms": ["Aldemar", "Ignaz", "Roswitha", "Klothilde", "Balthasar", "Emmeran", "Gisela", "Theobald", "Walburga", "Cyriak"],
+      "surnoms": ["Langue-de-Miel", "le Masque", "Trois-Cierges", "la Braise", "Sans-Visage", "Belle-Parole", "l'Ardent", "Cendre-aux-Lèvres"],
+      "marques": ["un masque fendu en deux et recousu", "une brûlure en forme de cercle sur la paume", "des prières tatouées jusqu'au cou", "un masque neuf, plus souriant que l'ancien", "une oreille offerte au cercle", "des larmes peintes à la cendre", "la voix cassée d'avoir trop prêché"]
+    },
     "Bêtes sauvages": {
       "bande": "betes-sauvages",
       "repaire": "chasse",

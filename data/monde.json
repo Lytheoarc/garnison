@@ -97,6 +97,22 @@
     },
     "_aide": "Les 4 types de la V1 et leur objectif principal (9 décembre) : caisses à ramener (récupération), proie à abattre (chasse), lieu à tenir (défense, l'ennemi par deux bords), coffres à piller (pillage). Mettre l'ennemi en déroute gagne toujours la mission. Le type change aussi les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
   },
+  "bandes": {
+    "_aide": "Qui tient le lieu, pour les missions de ces types (la chasse garde ses bêtes, les missions d'événement leur bande). Chances de chaque bande (poids) : celles du type de lieu, sinon celles du défaut.",
+    "types": ["recuperation", "defense", "pillage"],
+    "defaut": { "brigands": 6, "morts-sans-repos": 2, "cultistes": 3 },
+    "parLieu": {
+      "cimetiere": { "morts-sans-repos": 1 },
+      "champ-de-bataille-oublie": { "morts-sans-repos": 3, "brigands": 1 },
+      "chapelle-en-ruine": { "morts-sans-repos": 2, "cultistes": 3 },
+      "tour-en-ruine": { "cultistes": 2, "brigands": 1 },
+      "foret-petrifiee": { "cultistes": 2, "morts-sans-repos": 1 },
+      "mine-effondree": { "morts-sans-repos": 2, "brigands": 2 },
+      "grotte-de-glace": { "morts-sans-repos": 2, "cultistes": 1 },
+      "camp-de-brigands": { "brigands": 1 },
+      "fort-abandonne": { "brigands": 2, "morts-sans-repos": 1 }
+    }
+  },
   "difficulte": {
     "parSaisonPassee": 0.05,
     "budgetDeBase": 290,
@@ -344,7 +360,9 @@
     "bandeParTerrain": {
       "foret": "betes-sauvages",
       "montagne": "betes-sauvages",
-      "marais": "betes-sauvages"
+      "marais": "betes-sauvages",
+      "lande": "morts-sans-repos",
+      "colline": "cultistes"
     },
     "bande": "brigands",
     "_aide": "Combats en route : un tiers du budget de la mission, 3 rounds au plus, petite carte. Un personnage mis hors de combat en route ne combat plus de tout le trajet et tire sa blessure grave à l'après-mission.",

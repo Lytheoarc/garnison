@@ -1233,7 +1233,9 @@ function exploser(x, etape) {
 
 function doitTesterDeroute(s, camp) {
   const effectif = Q.effectif(s, camp).length;
-  return Q.pertes(s, camp) * 100 >= C(s).deroute[camp] * effectif && Q.presents(s, camp).filter(Q.compte).length > 0;
+  // Certaines bandes tiennent plus longtemps que les autres (bandes.json, deroute).
+  const seuil = (camp === 'ennemis' && s.mission?.bande?.deroute) || C(s).deroute[camp];
+  return Q.pertes(s, camp) * 100 >= seuil * effectif && Q.presents(s, camp).filter(Q.compte).length > 0;
 }
 
 /** Test de déroute au début du tour : 2D6 sous le Sang-froid du meneur, sinon le camp fuit. Vétéran relance. */

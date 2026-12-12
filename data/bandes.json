@@ -1,5 +1,5 @@
 {
-  "_aide": "Listes des bandes ennemies, à la manière d'une bande de figurines : un chef, des héros en nombre limité, une troupe. Le budget de menace de la mission achète d'abord le chef et les minimums, puis des figurines tirées au hasard selon leur poids, dans les limites de chaque type et du total.",
+  "_aide": "Listes des bandes ennemies, à la manière d'une bande de figurines : un chef, des héros en nombre limité, une troupe. Le budget de menace de la mission achète d'abord le chef et les minimums, puis des figurines tirées au hasard selon leur poids, dans les limites de chaque type et du total. deroute (facultatif) : part de pertes, sur 100, à partir de laquelle cette bande teste sa déroute (sinon combat.json, deroute).",
   "affames": {
     "nom": "Les affamés",
     "faction": "Brigands",
@@ -98,6 +98,80 @@
         "min": 2,
         "max": 12,
         "poids": 5
+      }
+    ]
+  },
+  "morts-sans-repos": {
+    "nom": "Morts sans repos",
+    "faction": "Morts sans repos",
+    "maxFigurines": 15,
+    "deroute": 50,
+    "chef": "reveilleur",
+    "types": [
+      {
+        "id": "chevalier-exhume",
+        "role": "heros",
+        "min": 0,
+        "max": 2,
+        "poids": 1
+      },
+      {
+        "id": "archer-d-os",
+        "role": "troupe",
+        "min": 1,
+        "max": 4,
+        "poids": 2
+      },
+      {
+        "id": "chien-d-os",
+        "role": "troupe",
+        "min": 0,
+        "max": 3,
+        "poids": 1
+      },
+      {
+        "id": "mort-sans-repos",
+        "role": "troupe",
+        "min": 4,
+        "max": 12,
+        "poids": 6
+      }
+    ]
+  },
+  "cultistes": {
+    "nom": "Cultistes",
+    "faction": "Cultistes",
+    "maxFigurines": 15,
+    "deroute": 35,
+    "chef": "predicateur",
+    "types": [
+      {
+        "id": "elu-au-masque",
+        "role": "heros",
+        "min": 0,
+        "max": 2,
+        "poids": 1
+      },
+      {
+        "id": "fanatique",
+        "role": "troupe",
+        "min": 1,
+        "max": 5,
+        "poids": 3
+      },
+      {
+        "id": "lanceur-de-lames",
+        "role": "troupe",
+        "min": 1,
+        "max": 3,
+        "poids": 2
+      },
+      {
+        "id": "adepte",
+        "role": "troupe",
+        "min": 1,
+        "max": 10,
+        "poids": 4
       }
     ]
   }
