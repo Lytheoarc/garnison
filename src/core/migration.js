@@ -70,6 +70,13 @@ const ETAPES = [
     const gens = [...etat.campagne.personnages, ...(etat.campagne.garnison ?? []), ...etat.combattants];
     for (const p of gens) for (const profil of [p.profil, p.base]) if (profil?.MV > 0) profil.MV = Math.max(1, profil.MV - 1);
   },
+  // 5 · Les armes de qualité de la Forge deviennent des armes au premier cran.
+  (etat) => {
+    for (const p of [...etat.campagne.personnages, ...(etat.campagne.garnison ?? []), ...etat.combattants]) {
+      for (const id of p.qualite ?? []) if (p.equipement.includes(id)) p.equipement.splice(p.equipement.indexOf(id), 1, `${id}+1`);
+      delete p.qualite;
+    }
+  },
 ];
 
 /** Le format d'une campagne créée aujourd'hui. */

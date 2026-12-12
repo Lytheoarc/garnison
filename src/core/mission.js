@@ -4,6 +4,7 @@
 
 import { graine as graineDe, Tirage } from './des.js';
 import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
+import { baseDe } from './ameliorations.js';
 import { normaliserTypes, typeCase, hauteurCase, chemins } from './carte.js';
 import { genererCarte, positionsDeploiement } from './generation.js';
 import { toutesLesCases, cle, distance } from './hex.js';
@@ -25,7 +26,7 @@ function lireCodes(texte) {
 export function preparerRegles(donnees) {
   const g = donnees.generationCartes;
   const objets = (lignes, champs) => Object.fromEntries(lignes.map((l) => [
-    l.id, { ...Object.fromEntries(champs.map((c) => [c, l[c]])), codes: lireCodes(l.codes) },
+    l.id, { ...Object.fromEntries(champs.map((c) => [c, l[c]])), base: baseDe(l.id), codes: lireCodes(l.codes) },
   ]));
   return {
     combat: donnees.combat,
@@ -180,7 +181,7 @@ export function combattantDeCampagne(t, donnees, regles, campagne, p, place, not
     id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
     ...(p.role === 'suivant' ? { champion: p.champion } : {}),
     ...(capacites ? { capacites } : {}),
-    atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier,
+    atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier,
     ...place,
   });
   if (c.capacites) recalculerProfil(c, regles);

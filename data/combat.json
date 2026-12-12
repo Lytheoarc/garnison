@@ -5,7 +5,6 @@
     "partDesVoix": 0.65,
     "_aide": "Part des joueurs présents qui doivent voter le repli pour que le groupe quitte le combat (arrondie au joueur supérieur : 1 sur 1, 2 sur 2, 2 sur 3, 3 sur 4, 4 sur 5, 4 sur 6)."
   },
-  "armeDeQualite": { "bonusToucher": 1, "_aide": "Arme de qualité (Forge niveau 2) : seuil pour toucher au corps à corps abaissé d'autant." },
   "herbesDeSoin": { "portee": 2, "_aide": "Herbes de soin : relèvent un allié À terre ou Sonné à cette distance (en mètres), une fois par mission." },
   "armureLourdeEtBouclier": { "MV": -1, "_aide": "Une armure lourde portée avec un bouclier change le profil d'autant ; la compétence Jambes solides l'annule." },
   "cache": { "portee": 6, "_aide": "Chat-ombre : au-delà de cette distance (en mètres), on ne peut ni viser ni charger un personnage caché." },

@@ -1,0 +1,45 @@
+{
+  "_aide": "Équipement évolutif (12 décembre). Chaque arme et chaque protection se forge trois fois, à la Forge, entre deux missions : l'objet garde son nom et gagne un cran, montré par ses chevrons et sur le personnage. crans : suite ajoutée au nom, niveau de Forge exigé, écus (bourse du joueur), Fer et Reliques (stock de la ville). effets : ce que chaque cran donne, par famille ; un cran remplace le précédent, il ne s'y ajoute pas. codes : mêmes codes que armes.tsv et armures.tsv (« sauvegarde » s'ajoute à celui de l'arme) ; portee : mètres en plus ; sauvegarde : crans de sauvegarde en mieux. butin : chance sur 100 qu'une arme ou une protection trouvée en mission ait déjà le cran 1, 2 ou 3, selon le palier de la quête.",
+  "crans": [
+    { "suite": "affûtage fin", "forge": 1, "ecus": 15, "F": 100, "R": 0 },
+    { "suite": "main de maître", "forge": 2, "ecus": 40, "F": 300, "R": 0 },
+    { "suite": "pièce de légende", "forge": 2, "ecus": 90, "F": 600, "R": 1 }
+  ],
+  "effets": {
+    "melee": [
+      { "codes": "toucher:1", "texte": "+1 pour toucher" },
+      { "codes": "toucher:1 ; sauvegarde:-1", "texte": "+1 pour toucher, -1 à la sauvegarde d'armure de la cible" },
+      { "codes": "toucher:1 ; sauvegarde:-1 ; blesser:1", "texte": "+1 pour toucher et pour blesser, -1 à la sauvegarde d'armure de la cible" }
+    ],
+    "tir": [
+      { "codes": "", "portee": 4, "texte": "+4 m de portée" },
+      { "codes": "toucher:1", "portee": 4, "texte": "+4 m de portée, +1 pour toucher" },
+      { "codes": "toucher:1 ; sauvegarde:-1", "portee": 4, "texte": "+4 m de portée, +1 pour toucher, -1 à la sauvegarde d'armure de la cible" }
+    ],
+    "armure": [
+      { "codes": "contre-tirs:1", "texte": "+1 à la sauvegarde contre les tirs" },
+      { "codes": "", "sauvegarde": 1, "texte": "+1 à la sauvegarde" },
+      { "codes": "contre-tirs:1", "sauvegarde": 1, "texte": "+1 à la sauvegarde, encore +1 contre les tirs" }
+    ],
+    "bouclier": [
+      { "codes": "contre-tirs:1", "texte": "+1 à la sauvegarde contre les tirs" },
+      { "codes": "bouclier:2", "texte": "améliore la sauvegarde de deux crans au lieu d'un" },
+      { "codes": "bouclier:2 ; contre-tirs:1", "texte": "améliore la sauvegarde de deux crans, d'un troisième contre les tirs" }
+    ],
+    "rondache": [
+      { "codes": "relance-parade", "texte": "relance une parade ratée" },
+      { "codes": "relance-parade ; contre-tirs:1", "texte": "relance une parade ratée ; +1 à la sauvegarde contre les tirs" },
+      { "codes": "relance-parade ; contre-tirs:1 ; parade-de-plus:1", "texte": "relance une parade ratée, une parade de plus par phase ; +1 à la sauvegarde contre les tirs" }
+    ],
+    "casque": [
+      { "codes": "casque:3", "texte": "protège sur 3+" },
+      { "codes": "casque:2", "texte": "protège sur 2+" },
+      { "codes": "casque:2 ; contre-tirs:1", "texte": "protège sur 2+ ; +1 à la sauvegarde contre les tirs" }
+    ]
+  },
+  "butin": {
+    "novice": [12, 0, 0],
+    "intermediaire": [35, 10, 0],
+    "avance": [40, 30, 6]
+  }
+}

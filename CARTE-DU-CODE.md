@@ -50,6 +50,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/core : règles, état, IA, dés : le moteur pur, sans accès à la page
 
+- `ameliorations.js` · Équipement évolutif : chaque arme et chaque protection a trois crans de plus
 - `apres-mission.js` · Après-mission : blessures graves, expérience, progression, exploration, récompenses et revers, partage du butin et marché, puis la mission suivante · **gros**
 - `arene.js` · Jeté dans l'arène (blessure grave) : un duel joué par le moteur de combat, le personnage mené par l'IA du groupe contre le champion de l'arène, sur…
 - `atouts.js` · Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et son équipement changent, en combat comme après la mission
@@ -68,6 +69,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `hex.js` · Grille hexagonale à pointe en haut
 - `ia.js` · Comportements de l'IA
 - `inventaire.js` · Inventaire : l'équipement de chaque personnage et la réserve commune de la garnison
+- `marche.js` · Le marché et la Forge, entre deux missions : offres rares du retour, achats et ventes d'un joueur pour ses personnages, équipement amélioré, objets…
 - `migration.js` · Sauvegardes d'avant : une campagne commencée avec d'anciennes règles se remet au format du jour quand on la charge
 - `mission.js` · Mise en place d'une mission de combat : règles recopiées dans l'état, carte, groupe (un champion par siège de joueur et ses suivants), bande ennemie…
 - `monde.js` · Carte du monde et trajet
@@ -75,6 +77,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `niveaux.js` · Niveaux des personnages, de 1 à 9, en trois paliers (novice, intermédiaire, avancé)
 - `noms.js` · Noms des personnages : un seul nom au départ, que le joueur change quand il veut, et un surnom qui se gagne par un exploit (data/noms.json,…
 - `objectifs.js` · Objectifs de mission
+- `outils-apres.js` · Outils de l'après-mission : la copie de travail d'une action, les personnages et leurs sièges, les objets par leur identifiant
 - `quartiers.js` · Les quartiers en ruine : des rangées de bâtisses séparées par des rues décalées, pour casser les longues lignes de vue, une place avec ses étals, des…
 - `regles.js` · Seuils de dés et chances du combat
 - `renforts.js` · Choix à la connexion et arrivée en cours de mission
@@ -104,6 +107,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**
 - `scene3d.js` · Scène three.js du combat : le terrain en volume (cases hexagonales, étages, murs de pierre, maisons à colombages, palissades, rochers, arbres), les… · **gros**
 - `sons.js` · Sons du jeu : de petits effets synthétisés avec WebAudio, sans aucun fichier son
+- `tenues.js` · Ce que l'équipement change au dessin d'un personnage : sans armure, une classe de joueur n'a que son linge
 - `trois.js` · Chargement de three.js : la bibliothèque 3D (version 0.170.0, licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte…
 
 ### src/ui : écrans, panneaux et textes de la page
@@ -167,6 +171,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `etat.test.mjs` · État de partie : création, actions refusées, dés dans l'état, sauvegarde et boucle locale
 - `figures.test.mjs` · Direction artistique : chaque personnage, chaque ennemi et chaque créature a son skin et se dessine avec son équipement
 - `fin-v1.test.mjs` · Fin de la V1 : cartes variées, objectifs de mission, duel, effets des bâtiments
+- `forge.test.mjs` · Équipement évolutif : un objet forgé est un objet à part entière, la Forge le fait passer d'un cran au suivant, et ses effets comptent au combat
 - `hex.test.mjs` · Grille hexagonale : distances, voisins, conversions, portée
 - `inventaire.test.mjs` · Inventaire : prendre à la réserve, y ranger, donner à un autre personnage, au marché et en ville seulement, chacun pour ses personnages
 - `monde.test.mjs` · Carte du monde et trajet : 5 essais au plus pour l'étape, tous types confondus
@@ -181,4 +186,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

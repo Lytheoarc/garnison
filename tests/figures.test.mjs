@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { donnees } from './outils-combat.mjs';
 import { peindreFigure, peindrePortrait, paletteDe, variationDe, skinDe, ARMES_DESSINEES } from '../src/render/figures.js';
+import { baseDe } from '../src/core/ameliorations.js';
 import { GLYPHES, SIGNES, signesDe, glypheDe } from '../src/render/icones.js';
 
 /** Un contexte de dessin factice : toutes les méthodes existent et ne font rien. */
@@ -17,7 +18,7 @@ const equipementDe = (ligne) => String(ligne.equipement ?? '').split(',').map((x
 test('chaque archétype, ennemi et créature a son skin, ses trente couleurs et se dessine armé', () => {
   const { skins } = donnees;
   const tous = [...donnees.archetypes, ...donnees.ennemis, ...donnees.creatures];
-  const armes = new Set(donnees.armes.map((a) => a.id));
+  const armes = new Set(donnees.armes.map((a) => baseDe(a.id)));
   for (const ligne of tous) {
     const skin = skins.skins[ligne.id];
     assert.ok(skin, `${ligne.id} n'a pas de skin dans data/skins.json`);

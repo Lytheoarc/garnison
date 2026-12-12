@@ -164,30 +164,44 @@ export function armesMelee(etat, u) {
   const liste = u.equipement
     .map((id) => etat.regles.armes[id])
     .filter((a) => a && (a.type === 'mêlée' || a.type === 'naturelle') && !(a.codes['deux-mains'] && aAtout(u, 'une-main')));
-  liste.sort((a, b) => PREFERENCE.indexOf(a.id) - PREFERENCE.indexOf(b.id));
+  // À arme égale, la mieux forgée d'abord.
+  liste.sort((a, b) => PREFERENCE.indexOf(a.base) - PREFERENCE.indexOf(b.base) || b.id.localeCompare(a.id));
   return liste.length ? liste : [etat.regles.armes[aAtout(u, 'pugiliste') ? 'mains-nues' : 'dague']];
 }
 
 export function armeDeTir(etat, u) {
-  return u.equipement.map((id) => etat.regles.armes[id]).find((a) => a && a.type === 'tir') ?? null;
+  const armes = u.equipement.map((id) => etat.regles.armes[id]).filter((a) => a?.type === 'tir');
+  return armes.reduce((m, a) => (m && (a.base !== m.base || a.id <= m.id) ? m : a), null);
 }
 
 export const armures = (etat, u) => u.equipement.map((id) => etat.regles.armures[id]).filter(Boolean);
 export const aCode = (objets, code) => objets.some((o) => o.codes[code]);
 
-/** Sauvegarde d'armure de base : la meilleure armure, un cran de mieux avec un bouclier (6+ seul). */
-export function sauvegardeBase(etat, u) {
+/** Le plus grand nombre donné par un code, parmi des objets ; 0 sans ce code, 1 pour un code sans nombre. */
+const valeurCode = (objets, code) => Math.max(0, ...objets.filter((o) => o.codes[code]).map((o) => Number(o.codes[code][0] ?? 1)));
+
+/**
+ * Sauvegarde d'armure de base : la meilleure armure, un cran de mieux avec un bouclier (6+ seul),
+ * deux s'il est bien forgé. `tir` : les protections forgées contre les tirs comptent.
+ */
+export function sauvegardeBase(etat, u, tir = false) {
   if (aEffet(u, 'sans-armure')) return null;
   let base = null;
-  for (const a of armures(etat, u)) if (a.sauvegarde) base = base == null ? a.sauvegarde : Math.min(base, a.sauvegarde);
-  if (aCode(armures(etat, u), 'bouclier')) base = base == null ? 6 : base - 1;
+  const protections = armures(etat, u);
+  for (const a of protections) if (a.sauvegarde) base = base == null ? a.sauvegarde : Math.min(base, a.sauvegarde);
+  const bouclier = valeurCode(protections, 'bouclier');
+  if (bouclier) base = (base ?? 7) - bouclier;
   // Peau d'écailles, Pied ferme : +1 à la sauvegarde, 6+ sans armure.
-  const plus = effet(u, 'armure')?.valeur ?? 0;
+  const plus = (effet(u, 'armure')?.valeur ?? 0) + (tir ? valeurCode(protections, 'contre-tirs') : 0);
   if (plus) base = base == null ? 7 - plus : base - plus;
   return base;
 }
 
-export const aCasque = (etat, u) => aCode(armures(etat, u), 'casque');
+/** Le jet du casque contre un coup qui sonne : 4+, mieux s'il est bien forgé ; null sans casque. */
+export function seuilDuCasque(etat, u) {
+  const seuils = armures(etat, u).filter((a) => a.codes.casque).map((a) => Number(a.codes.casque[0] ?? C(etat).casque.seuil));
+  return seuils.length ? Math.min(...seuils) : null;
+}
 
 /** Attaques au corps à corps : +1 avec deux armes et la main libre (ni bouclier, ni rondache, ni arme à deux mains). */
 export function nombreAttaques(etat, u) {
@@ -201,7 +215,7 @@ export function nombreAttaques(etat, u) {
   if (atout(u, 'attaque-plusieurs') && ennemisAuContact(etat, u).length >= 2) n += atout(u, 'attaque-plusieurs');
   if (atout(u, 'ruines') && dansLesRuines(etat, u)) n += atout(u, 'ruines');
   if (u.tour?.charge && u.tour?.engage) n += atout(u, 'charge-att');
-  if (armesMelee(etat, u)[0].id === 'mains-nues') n += atout(u, 'pugiliste');
+  if (armesMelee(etat, u)[0].base === 'mains-nues') n += atout(u, 'pugiliste');
   return n;
 }
 
@@ -213,12 +227,13 @@ export function nombreAttaques(etat, u) {
 export function parade(etat, u) {
   const armes = armesMelee(etat, u);
   const seule = Boolean(armes[0].codes.seule);
-  const epee = !seule && (aCode(armes, 'parade') || (aAtout(u, 'parade-hache') && armes.some((a) => a.id === 'hache')));
+  const epee = !seule && (aCode(armes, 'parade') || (aAtout(u, 'parade-hache') && armes.some((a) => a.base === 'hache')));
   const rondache = !seule && aCode(armures(etat, u), 'rondache');
   const riposte = aEffet(u, 'riposte');
   const peut = (epee || rondache || riposte);
-  const max = peut ? 1 + (riposte ? 1 : 0) + (aCapacite(u, 'maitre-d-escrime') ? 1 : 0) : 0;
-  return { peut, relance: epee && rondache, max, restantes: Math.max(0, max - (u.parades ?? 0)) };
+  const protections = armures(etat, u);
+  const max = peut ? 1 + (riposte ? 1 : 0) + (aCapacite(u, 'maitre-d-escrime') ? 1 : 0) + (rondache ? valeurCode(protections, 'parade-de-plus') : 0) : 0;
+  return { peut, relance: rondache && (epee || aCode(protections, 'relance-parade')), max, restantes: Math.max(0, max - (u.parades ?? 0)) };
 }
 
 const modSauvegarde = (arme) => Number(arme.codes.sauvegarde?.[0] ?? 0);
@@ -425,7 +440,7 @@ export function seuilsContre(etat, force, arme, cible, { sansArmure = false, ble
   const regle = C(etat);
   return {
     blesser: blesserSur ?? R.seuilBlesser(regle, force, cible.profil.ROB),
-    sauvegarde: sansArmure ? null : R.seuilSauvegarde(regle, sauvegardeBase(etat, cible), force, arme ? modSauvegarde(arme) : 0),
+    sauvegarde: sansArmure ? null : R.seuilSauvegarde(regle, sauvegardeBase(etat, cible, !arme || arme.type === 'tir'), force, arme ? modSauvegarde(arme) : 0),
   };
 }
 
@@ -468,12 +483,13 @@ export function detailsTir(etat, u, cible, options = {}) {
   if (u.tour.bouge && !u.tour.grappin && !sansMalus) modificateurs.push({ raison: 'a bougé', valeur: regle.modificateursTir.tireurABouge });
   if (aAtout(cible, 'grande')) modificateurs.push({ raison: 'grande cible', valeur: regle.modificateursTir.grandeCible });
   modificateurs.push(...bonusContre(etat, u, cible, { tir: true }));
+  if (a?.codes.toucher) modificateurs.push({ raison: 'arme bien forgée', valeur: Number(a.codes.toucher[0]) });
   if (nuit?.tir) modificateurs.push({ raison: nuit.nom.toLowerCase(), valeur: nuit.tir });
   if (bonus) modificateurs.push({ raison: bonus > 0 ? 'tir visé' : 'volée', valeur: bonus });
   const seuil = R.borner(base - modificateurs.reduce((s, m) => s + m.valeur, 0));
   let tirs = options.tirs ?? (a?.codes.tirs && d <= Number(a.codes.tirs[1]) ? Number(a.codes.tirs[0]) : 1);
-  if (options.tirs == null && a && (ARCS.has(a.id) || a.id === 'arbalete') && atout(u, 'tir-rapide')) tirs = Math.max(tirs, atout(u, 'tir-rapide'));
-  const force = forceFixe ?? (a ? R.forceArme(a, u.profil.FOR) + (ARCS.has(a.id) ? atout(u, 'force-arc') : 0) + (a.codes.poudre ? atout(u, 'force-poudre') : 0) : null);
+  if (options.tirs == null && a && (ARCS.has(a.base) || a.base === 'arbalete') && atout(u, 'tir-rapide')) tirs = Math.max(tirs, atout(u, 'tir-rapide'));
+  const force = forceFixe ?? (a ? R.forceArme(a, u.profil.FOR) + (ARCS.has(a.base) ? atout(u, 'force-arc') : 0) + (a.codes.poudre ? atout(u, 'force-poudre') : 0) : null);
   const { blesser: brut, sauvegarde } = force != null ? seuilsContre(etat, force, a, cible) : { blesser: null, sauvegarde: null };
   const blesser = mieuxBlesser(u, cible, brut);
   return {
@@ -521,20 +537,19 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
     const bonus = bonusContre(etat, u, cible).reduce((s, b) => s + b.valeur, 0);
     // Charge irrésistible et Hardi : +1 MÊL au round où il charge ; Combattant de fosse dans les ruines.
     const mel = u.profil.MEL + (u.tour?.charge && premierRound ? atout(u, 'charge-mel') : 0) + (atout(u, 'ruines') && dansLesRuines(etat, u) ? atout(u, 'ruines') : 0);
-    // Arme de qualité de la Forge : +1 pour toucher.
-    const qualite = (u.qualite ?? []).includes(arme.id) ? regle.armeDeQualite?.bonusToucher ?? 1 : 0;
-    toucher = R.borner(R.seuilToucherMelee(regle, mel, cible.profil.MEL) - bonus - bonusToucher - qualite);
+    const forge = Number(arme.codes.toucher?.[0] ?? 0);
+    toucher = R.borner(R.seuilToucherMelee(regle, mel, cible.profil.MEL) - bonus - bonusToucher - forge);
   }
   // Un pugiliste frappe de toute sa Force à mains nues.
-  let force = arme.id === 'mains-nues' && aAtout(u, 'pugiliste') ? u.profil.FOR : R.forceArme(arme, u.profil.FOR);
+  let force = arme.base === 'mains-nues' && aAtout(u, 'pugiliste') ? u.profil.FOR : R.forceArme(arme, u.profil.FOR);
   if (arme.codes['force-premier-round'] && !premierRound && !aAtout(u, 'fleau-toujours')) force = u.profil.FOR;
   // Coup puissant ; Endurci aux coups retire de la Force aux coups qu'il reçoit.
   // Le sanglier frappe plus fort au round où il charge.
   const elan = u.tour?.charge && premierRound ? atout(u, 'charge-force') : 0;
   force = Math.max(1, force + forceEnPlus + elan + atout(u, 'force-melee') - atout(cible, 'force-recue-melee'));
   const seuils = seuilsContre(etat, force, arme, cible, { sansArmure, blesserSur });
-  // Huile d'affûtage : +1 pour blesser au corps à corps.
-  const tranchant = effet(u, 'tranchant')?.valeur ?? 0;
+  // Huile d'affûtage, arme de légende : +1 pour blesser au corps à corps.
+  const tranchant = (effet(u, 'tranchant')?.valeur ?? 0) + Number(arme.codes.blesser?.[0] ?? 0);
   const brut = mieuxBlesser(u, cible, seuils.blesser);
   const blesser = blesserSur ?? (brut != null && tranchant ? Math.max(2, brut - tranchant) : brut);
   const { sauvegarde } = seuils;

@@ -1,7 +1,6 @@
 {
   "_aide": "Chiffres de l'économie de la ville. Les ressources se comptent par 50 ou 100. Pourcentages en nombres entiers. Les récompenses de mission sont des fourchettes : le montant tombe entre min et max selon le jeu du groupe, et la moyenne des deux donne l'ordre de grandeur visé.",
   "lotDeTroc": 100,
-  "armeDeQualite": { "prixFois": 2, "_aide": "Prix d'une arme de qualité de la Forge (niveau 2) : prix ordinaire multiplié d'autant." },
   "benediction": { "effets": { "SF": 1 }, "missions": 1, "_aide": "Bénédiction de la Chapelle : effet pour la prochaine mission ; le prix est dans batiments.tsv (code benediction)." },
   "_aideTroc": "Troc du Marché : un lot vaut 100 de ressource ; « troc:2:1 » (bâtiments) échange 2 lots contre 1.",
   "ressources": {

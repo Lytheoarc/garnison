@@ -662,7 +662,7 @@ export function tirerUnite(x, u, d, extra = {}) {
   const arme = d.arme ? s.regles.armes[d.arme] : null;
   // Lanceur de couteaux : il garde la main tant qu'il lui reste des lancers.
   u.tour.lancers = (u.tour.lancers ?? 0) + 1;
-  u.tour.tire = !(d.arme === 'couteaux-de-lancer' && !extra.capacite && u.tour.lancers < atout(u, 'couteaux'));
+  u.tour.tire = !(s.regles.armes[d.arme]?.base === 'couteaux-de-lancer' && !extra.capacite && u.tour.lancers < atout(u, 'couteaux'));
   if (arme?.codes.recharge) u.coupDeFeu = s.round;
   x.auteur = u.id;
   if (d.faucon) u.faucon = s.round;
@@ -889,7 +889,7 @@ function attaqueDe(x, u, cibleVisee, arme, options = {}) {
   } else {
     // Fine lame : il relance ses coups ratés à l'épée au round où il charge ; Rancune : contre la
     // faction haïe, ou le personnage qu'un ennemi juré est venu chercher.
-    const fineLame = aAtout(u, 'fine-lame') && arme.id === 'epee' && u.tour.charge && u.tour.engage;
+    const fineLame = aAtout(u, 'fine-lame') && arme.base === 'epee' && u.tour.charge && u.tour.engage;
     const haine = (aAtout(u, 'haine') && cible.metier === u.atouts.haine) || (aAtout(u, 'rancune') && cible.id === u.atouts.rancune);
     e.toucher = jetPourToucher(x, u, fuiteHabile && gratuit ? fuiteHabile : d.toucher, { relanceRate: fineLame || haine });
     if (!e.toucher.ok || esquiver(x, cible)) return e;
@@ -1033,9 +1033,10 @@ function infliger(x, u, blessures, { melee = false, assommant = false, bonusBles
       resultat = resultatDe(jet.relance);
       jet.resultat = resultat;
     }
-    if (resultat === 'sonne' && Q.aCasque(s, u)) {
+    const casque = Q.seuilDuCasque(s, u);
+    if (resultat === 'sonne' && casque) {
       jet.casque = t.d6();
-      if (jet.casque >= C(s).casque.seuil) resultat = 'a-terre';
+      if (jet.casque >= casque) resultat = 'a-terre';
       jet.resultat = resultat;
     }
     // Endurant : une fois par mission, Sonné devient À terre ; Relevé éclair : il ignore À terre.

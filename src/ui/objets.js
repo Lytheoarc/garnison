@@ -3,7 +3,11 @@
 // l'inventaire, aux fiches du groupe, au butin et à la réserve.
 
 import { echapper } from './forme.js';
+import { baseDe, cranDe } from '../core/ameliorations.js';
 import { GLYPHES, svgIcone } from '../render/icones.js';
+
+/** Le cran d'un objet forgé, en chiffres romains. */
+export const CHIFFRES_DE_CRAN = ['', 'I', 'II', 'III'];
 
 const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
@@ -45,6 +49,8 @@ export function nomObjet(donnees, id) {
 /** L'icône, puis le nom en gras, avec ce que fait l'objet au survol. */
 export function htmlObjet(donnees, id) {
   const icone = ligneObjet(donnees, id)?.icone;
-  const dessin = GLYPHES[icone] ? svgIcone(icone, 'icone icone-objet') : '';
-  return `<b class="objet" title="${echapper(descriptionObjet(donnees, id))}">${dessin}${echapper(nomObjet(donnees, id))}</b>`;
+  const cran = cranDe(id);
+  // Un objet forgé : son icône porte ses chevrons, son nom reste celui de l'objet de base.
+  const dessin = GLYPHES[icone] ? `<span class="case-icone${cran ? ` cran-${cran}` : ''}">${svgIcone(icone, 'icone icone-objet')}</span>` : '';
+  return `<b class="objet${cran ? ` forge-${cran}` : ''}" title="${echapper(descriptionObjet(donnees, id))}">${dessin}${echapper(nomObjet(donnees, baseDe(id)))}${cran ? ` <span class="cran">${CHIFFRES_DE_CRAN[cran]}</span>` : ''}</b>`;
 }

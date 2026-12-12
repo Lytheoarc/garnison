@@ -49,7 +49,7 @@ test('ennemis : profils entiers, équipement connu, menace par 5', () => {
 test('armes et armures : prix entiers, portée pour les armes de tir', () => {
   for (const a of donnees.armes) {
     assert.ok(Number.isInteger(a.prix) && a.prix >= 0, `${a.id} : prix`);
-    assert.ok(a.rarete === 'commune' || Number.isInteger(a.rarete), `${a.id} : rareté`);
+    assert.ok(a.rarete === 'commune' || a.cran || Number.isInteger(a.rarete), `${a.id} : rareté`);
     if (a.type === 'tir') assert.ok(Number.isInteger(a.portee) && a.portee > 0, `${a.id} : portée`);
   }
   for (const a of donnees.armures) assert.ok(Number.isInteger(a.prix) && a.prix >= 0, `${a.id} : prix`);
@@ -57,7 +57,7 @@ test('armes et armures : prix entiers, portée pour les armes de tir', () => {
 
 test('bâtiments : palier connu, coûts par 50 et au plus 3 000 par ressource (Reliques à l\'unité)', () => {
   const paliers = new Set(donnees.economie.niveaux.map((n) => n.id));
-  const codes = new Set(['entretien', 'recrutement', 'rares', 'guilde', 'bonus', 'troc', 'compte', 'garnison', 'hiver', 'anneau', 'pertes', 'ajout', 'lotsChasse', 'vente', 'remedes', 'defense', 'pieux', 'qualite', 'archetype', 'remise', 'benediction', 'benedictionRelance', 'relique', 'relanceEvenement', 'guet', 'annonce', 'recruesProgression', 'missions', 'details', 'relations', 'apres-v1']);
+  const codes = new Set(['entretien', 'recrutement', 'rares', 'guilde', 'bonus', 'troc', 'compte', 'garnison', 'hiver', 'anneau', 'pertes', 'ajout', 'lotsChasse', 'vente', 'remedes', 'defense', 'pieux', 'forge', 'archetype', 'remise', 'benediction', 'benedictionRelance', 'relique', 'relanceEvenement', 'guet', 'annonce', 'recruesProgression', 'missions', 'details', 'relations', 'apres-v1']);
   const ressources = new Set(Object.keys(donnees.economie.ressources));
   for (const b of donnees.batiments) {
     assert.ok(paliers.has(b.palier), `${b.id} : palier inconnu « ${b.palier} »`);
@@ -152,8 +152,8 @@ test('génération des cartes : densités entre 0 et 1, au plus 30 % de cases bl
 });
 
 test('codes des armes et armures : tous connus du moteur de combat', () => {
-  const connusArmes = new Set(['sauvegarde', 'assommant', 'parade', 'premier', 'deux-mains', 'dernier', 'force-premier-round', 'naturelle', 'tirs', 'sans-malus', 'lente', 'poudre', 'recharge', 'seule']);
-  const connusArmures = new Set(['casque', 'lourde', 'bouclier', 'parade', 'rondache']);
+  const connusArmes = new Set(['sauvegarde', 'assommant', 'parade', 'premier', 'deux-mains', 'dernier', 'force-premier-round', 'naturelle', 'tirs', 'sans-malus', 'lente', 'poudre', 'recharge', 'seule', 'toucher', 'blesser']);
+  const connusArmures = new Set(['casque', 'lourde', 'bouclier', 'parade', 'rondache', 'contre-tirs', 'relance-parade', 'parade-de-plus']);
   for (const a of donnees.armes) {
     for (const { code } of lireRegles(a.codes)) assert.ok(connusArmes.has(code), `${a.id} : code inconnu « ${code} »`);
     if (a.type === 'tir') assert.ok(Number.isInteger(a.portee) && a.portee > 0, `${a.id} : portée manquante`);

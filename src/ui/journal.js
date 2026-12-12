@@ -19,7 +19,7 @@ const ICONES = {
   capacite: '✨', fin: '⌛', garde: '🛡️', riposte: '🤺', piege: '🪤', chien: '🐕', hurlement: '🌕',
   mur: '🧱', brouillard: '🌫️', retour: '🕯️', repousse: '🔨', esquive: '💨', bulle: '🫧', garrot: '🩹', soin: '❤️',
   attire: '⛓️', recul: '↩️', permutation: '🔀', explosion: '💥', potion: '🧪', touche: '💥',
-  muret: '🪵', chausse: '📍', charge: '💣', nuage: '☁️', apres: '🏕️', achat: '🛒', vente: '💰', fait: '✔️', frenesie: '😡', stupidite: '😵',
+  muret: '🪵', chausse: '📍', charge: '💣', nuage: '☁️', apres: '🏕️', achat: '🛒', vente: '💰', forge: '🔨', fait: '✔️', frenesie: '😡', stupidite: '😵',
 };
 
 /** Icônes des déplacements particuliers des capacités. */
@@ -185,6 +185,9 @@ export class Journal {
       case 'promotion':
         this.ligne(`${ICONES.apres} ${echapper(e.nom)} devient champion : classe ${echapper(e.classe)}, ${e.capacites} capacités`, 'j-fort');
         return;
+      case 'forge':
+        this.ligne(`${ICONES.forge} ${n(e.perso)} fait forger : ${echapper(e.nom)} (${echapper(e.texte)}), ${e.prix} écus`);
+        break;
       case 'vente':
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
         return;

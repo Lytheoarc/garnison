@@ -5,7 +5,9 @@
 // personnages du même type. Rien n'est copié d'un jeu existant : tout est tracé ici.
 // Aucune règle : seulement du dessin.
 
+import { baseDe, cranDe } from '../core/ameliorations.js';
 import { nuancer, melanger } from './couleurs.js';
+import { habiller, couleursDuCran } from './tenues.js';
 
 const ENCRE = '#0e0c0a';
 const OS = '#cfc3a8';
@@ -335,19 +337,36 @@ function squelette(s) {
   return { g, a, t, torse, H, E, T, ep: g.epaules, k: Math.max(0.6, torse / 34), ecart: (s.posture === 'campe' ? 13 : s.posture === 'penche' ? 11 : 8) + (POSE === 'attaque' ? 6 : 0) };
 }
 
-function humanoide(ctx, s, c, equipement) {
+/** Une arme forgée : un fer plus clair, des garnitures dorées, un halo au dernier cran. */
+function armeForgee(ctx, tenue, { id, cran }, c, sol) {
+  const couleurs = cran ? couleursDuCran(tenue, c, cran) : c;
+  if (cran === 3) {
+    ctx.save();
+    ctx.shadowColor = tenue.lueur;
+    ctx.shadowBlur = 14;
+    arme(ctx, id, couleurs, sol);
+    ctx.restore();
+  }
+  arme(ctx, id, couleurs, sol);
+}
+
+function humanoide(ctx, skins, skinDeBase, couleurs, equipement) {
+  const { tenue } = skins;
+  const { skin: s, couleurs: c, casque } = habiller(skins, skinDeBase, couleurs, equipement);
+  const porte = (id) => equipement.find((k) => baseDe(k) === id);
   const q = squelette(s);
   const { t, H, E, ep, k, ecart, torse } = q;
   const extras = new Set(s.extras ?? []);
-  const armes = equipement.filter((id) => id !== 'morsure' && !PROTECTIONS.has(id)).map((id) => s.armes?.[id] ?? id);
-  const principale = armes[0] ?? null;
-  const seconde = armes[1] ?? null;
+  const armes = equipement.map((k) => ({ id: baseDe(k), cran: cranDe(k) })).filter(({ id }) => id !== 'morsure' && !PROTECTIONS.has(id)).map((a) => ({ ...a, id: s.armes?.[a.id] ?? a.id }));
+  const principale = armes[0]?.id ?? null;
+  const seconde = armes[1]?.id ?? null;
   const deuxDagues = principale === 'dague' && seconde === 'dague';
-  const bouclier = equipement.includes('bouclier') ? 'bouclier' : equipement.includes('rondache') ? 'rondache' : null;
-  const lourde = equipement.includes('armure-lourde') || equipement.includes('maille-de-fer-roc');
-  const legere = equipement.includes('armure-legere');
-  const tenue = principale ? TENUES[principale] ?? 'melee' : 'rien';
-  const nu = ['gladiateur', 'pagne', 'haillons'].includes(s.habit);
+  const bouclier = porte('bouclier') ? 'bouclier' : porte('rondache') ? 'rondache' : null;
+  const pave = couleursDuCran(tenue, c, bouclier ? cranDe(porte(bouclier)) : 0);
+  const lourde = porte('armure-lourde') || porte('maille-de-fer-roc');
+  const legere = porte('armure-legere');
+  const prise = principale ? TENUES[principale] ?? 'melee' : 'rien';
+  const nu = ['gladiateur', 'pagne', 'haillons', 'linge'].includes(s.habit);
   const manche = nu ? c.peau : c.tissu;
   const lm = 6 * Math.sqrt(ep / 30);
   const epAv = [E[0] + ep * 0.4, E[1] + 4];
@@ -359,8 +378,8 @@ function humanoide(ctx, s, c, equipement) {
     membre(ctx, [[H[0] - 4, H[1] + 4], [-24, H[1] + 18], [-40, -9]], 9, c.peau);
     membre(ctx, [[-40, -9], [-53, -13]], 4.5, c.peau);
   }
-  if (extras.has('cape')) forme(ctx, poly(ctx, [[E[0] - ep * 0.5, E[1] + 1], [E[0] + ep * 0.3, E[1] + 1], [H[0] - ep * 0.15, -20], [H[0] - ep * 0.72, -15], [H[0] - ep, -9], [H[0] - ep * 0.78, H[1]]]), melanger(c.accent, ENCRE, 0.3));
-  if (extras.has('cape-courte')) forme(ctx, poly(ctx, [[E[0] - ep * 0.5, E[1] + 1], [E[0] + ep * 0.2, E[1] + 1], [H[0] - ep * 0.3, H[1] + 6], [H[0] - ep * 0.95, H[1] - 1]]), c.accent);
+  if (extras.has('cape')) forme(ctx, poly(ctx, [[E[0] - ep * 0.5, E[1] + 1], [E[0] + ep * 0.3, E[1] + 1], [H[0] - ep * 0.15, -20], [H[0] - ep * 0.72, -15], [H[0] - ep, -9], [H[0] - ep * 0.78, H[1]]]), melanger(c.cape ?? c.accent, ENCRE, 0.3));
+  if (extras.has('cape-courte')) forme(ctx, poly(ctx, [[E[0] - ep * 0.5, E[1] + 1], [E[0] + ep * 0.2, E[1] + 1], [H[0] - ep * 0.3, H[1] + 6], [H[0] - ep * 0.95, H[1] - 1]]), c.cape ?? c.accent);
   if (extras.has('carquois')) {
     ctx.save();
     ctx.translate(epAr[0] - 2, epAr[1] + 8);
@@ -383,20 +402,20 @@ function humanoide(ctx, s, c, equipement) {
   }
 
   // 2. Le bras du fond et ce qu'il tient.
-  const mainAr = tenue === 'tir' ? [epAv[0] + 5 * k, E[1] + 14 * k] : deuxDagues ? [epAr[0] - 9 * k, epAr[1] + 19 * k] : [epAr[0] + 2, epAr[1] + 25 * k];
+  const mainAr = prise === 'tir' ? [epAv[0] + 5 * k, E[1] + 14 * k] : deuxDagues ? [epAr[0] - 9 * k, epAr[1] + 19 * k] : [epAr[0] + 2, epAr[1] + 25 * k];
   if (deuxDagues) {
     ctx.save();
     ctx.translate(mainAr[0], mainAr[1]);
     ctx.rotate(-0.7);
-    arme(ctx, 'dague', c);
+    armeForgee(ctx, tenue, armes[1], c);
     ctx.restore();
   }
   membre(ctx, [epAr, [epAr[0] - 3 * k, epAr[1] + 13 * k], mainAr], lm, manche);
   forme(ctx, ell(ctx, mainAr[0], mainAr[1], 3.4, 3.4), c.peau, { ombre: 0, trait: 1.8 });
 
   // 3. Les jambes et les bottes.
-  const jambe = nu && s.habit !== 'haillons' ? c.peau : c.jambes;
-  const botte = s.gabarit === 'lezard' ? c.peau : s.habit === 'gladiateur' ? c.metal : c.cuir;
+  const jambe = lourde ? melanger(c.metal, ENCRE, 0.25) : nu && s.habit !== 'haillons' ? c.peau : c.jambes;
+  const botte = s.gabarit === 'lezard' || s.habit === 'linge' ? c.peau : lourde || s.habit === 'gladiateur' ? c.metal : c.cuir;
   const pieds = [[-ecart, H[0] - ep * 0.14, 1], [ecart * 0.9 + 2, H[0] + ep * 0.14, 3]];
   for (const [fx, hx, genou] of pieds) {
     if (s.habit !== 'robe') membre(ctx, [[hx, H[1]], [(hx + fx) / 2 + genou, H[1] / 2], [fx, -5]], 7.5 * Math.sqrt(ep / 30), jambe);
@@ -459,6 +478,14 @@ function humanoide(ctx, s, c, equipement) {
       forme(ctx, corps(0.38, 0.47, H[1] + 16, true), c.tissu);
       filet(ctx, [[E[0] - 5, E[1] + 9], [E[0] + 1, E[1] + 15]], 1.3);
       ceinture(H[1] - 1, 0.38);
+      break;
+    case 'linge':
+      // Une chemise de lin déchirée, serrée d'une corde : tout ce que possède un nouveau venu.
+      forme(ctx, corps(0.36, 0.42, H[1] + 10, true), c.tissu);
+      filet(ctx, [[E[0] - 5, E[1]], [E[0] + 1, E[1] + 12], [E[0] + 5, E[1]]], 1.3);
+      filet(ctx, [[E[0] - ep * 0.3, E[1] + torse * 0.55], [E[0] - ep * 0.12, E[1] + torse * 0.7]], 1.3);
+      filet(ctx, [[H[0] - 0.37 * ep, H[1] - 1], [H[0] + 0.37 * ep, H[1] - 1]], 4);
+      filet(ctx, [[H[0] - 0.37 * ep, H[1] - 1], [H[0] + 0.37 * ep, H[1] - 1]], 1.8, OS);
       break;
     case 'cuir':
       forme(ctx, corps(0.38, 0.43, H[1] + 7), c.tissu);
@@ -560,50 +587,50 @@ function humanoide(ctx, s, c, equipement) {
   if (bouclier === 'bouclier') {
     const bx = E[0] - ep * 0.5;
     const by = E[1] + torse * 0.6;
-    forme(ctx, poly(ctx, [[bx - 9, by - 13], [bx + 9, by - 13], [bx + 9, by + 2], [bx, by + 14], [bx - 9, by + 2]]), c.accent, { decal: 3.4, trait: 2.8 });
-    filet(ctx, [[bx, by - 12], [bx, by + 12]], 2.4, c.metal);
-    filet(ctx, [[bx - 8, by - 4], [bx + 8, by - 4]], 2.4, c.metal);
+    forme(ctx, poly(ctx, [[bx - 9, by - 13], [bx + 9, by - 13], [bx + 9, by + 2], [bx, by + 14], [bx - 9, by + 2]]), pave.accent, { decal: 3.4, trait: 2.8 });
+    filet(ctx, [[bx, by - 12], [bx, by + 12]], 2.4, pave.metal);
+    filet(ctx, [[bx - 8, by - 4], [bx + 8, by - 4]], 2.4, pave.metal);
   } else if (bouclier === 'rondache') {
     const bx = E[0] - ep * 0.52;
     const by = E[1] + torse * 0.62;
-    forme(ctx, ell(ctx, bx, by, 9.5, 9.5), c.metal, { decal: 3, trait: 2.6 });
-    forme(ctx, ell(ctx, bx, by, 3.4, 3.4), c.accent, { ombre: 0, trait: 1.6 });
+    forme(ctx, ell(ctx, bx, by, 9.5, 9.5), pave.metal, { decal: 3, trait: 2.6 });
+    forme(ctx, ell(ctx, bx, by, 3.4, 3.4), pave.accent, { ombre: 0, trait: 1.6 });
   }
   if (seconde && !deuxDagues) {
     ctx.save();
     ctx.translate(H[0] - ep * 0.16, H[1] + 1);
     ctx.rotate(Math.PI * 0.86);
     ctx.scale(0.8, 0.8);
-    arme(ctx, TENUES[seconde] ? 'dague' : seconde, c);
+    armeForgee(ctx, tenue, TENUES[seconde] ? { id: 'dague', cran: 0 } : armes[1], c);
     ctx.restore();
   }
 
   // 7. La tête.
-  tete(ctx, s, c, q, equipement.includes('casque'), extras);
+  tete(ctx, s, casque ? couleursDuCran(tenue, c, casque) : c, q, casque != null, extras);
 
   // 8. Le bras de devant et l'arme tenue.
-  let mainAv = { melee: [epAv[0] + 13 * k, epAv[1] + 9 * k], hampe: [epAv[0] + 11 * k, epAv[1] + 11 * k], arc: [epAv[0] + 15 * k, epAv[1] + 7 * k], tir: [epAv[0] + 13 * k, epAv[1] + 9 * k], rien: [epAv[0] + 4, epAv[1] + 25 * k] }[tenue];
-  let angle = { melee: principale === 'arme-lourde' ? 0.28 : 0.5, hampe: 0.05, arc: 0.08, tir: -0.06, rien: 0 }[tenue];
+  let mainAv = { melee: [epAv[0] + 13 * k, epAv[1] + 9 * k], hampe: [epAv[0] + 11 * k, epAv[1] + 11 * k], arc: [epAv[0] + 15 * k, epAv[1] + 7 * k], tir: [epAv[0] + 13 * k, epAv[1] + 9 * k], rien: [epAv[0] + 4, epAv[1] + 25 * k] }[prise];
+  let angle = { melee: principale === 'arme-lourde' ? 0.28 : 0.5, hampe: 0.05, arc: 0.08, tir: -0.06, rien: 0 }[prise];
   let coude = [epAv[0] + 2 * k, epAv[1] + 13 * k];
   let sol = -mainAv[1];
-  if (POSE === 'attaque' && tenue !== 'arc' && tenue !== 'tir') {
+  if (POSE === 'attaque' && prise !== 'arc' && prise !== 'tir') {
     // Le bras se tend vers l'avant, l'arme s'abat ou pique.
-    mainAv = tenue === 'hampe' ? [epAv[0] + 17 * k, epAv[1] + 3 * k] : tenue === 'rien' ? [epAv[0] + 19 * k, epAv[1] + 1 * k] : [epAv[0] + 20 * k, epAv[1] - 2 * k];
-    angle = tenue === 'hampe' ? 1.2 : principale === 'arme-lourde' ? 1.15 : 1.35;
+    mainAv = prise === 'hampe' ? [epAv[0] + 17 * k, epAv[1] + 3 * k] : prise === 'rien' ? [epAv[0] + 19 * k, epAv[1] + 1 * k] : [epAv[0] + 20 * k, epAv[1] - 2 * k];
+    angle = prise === 'hampe' ? 1.2 : principale === 'arme-lourde' ? 1.15 : 1.35;
     coude = [epAv[0] + 10 * k, epAv[1] + 5 * k];
     sol = 30;
   } else if (POSE === 'blesse') {
     // Le bras retombe, l'arme pend.
     mainAv = [epAv[0] + 8 * k, epAv[1] + 19 * k];
     coude = [epAv[0] + 6 * k, epAv[1] + 10 * k];
-    angle += tenue === 'hampe' ? 0.3 : 0.7;
+    angle += prise === 'hampe' ? 0.3 : 0.7;
     sol = 30;
   }
   if (principale) {
     ctx.save();
     ctx.translate(mainAv[0], mainAv[1]);
     ctx.rotate(angle);
-    arme(ctx, principale, c, sol);
+    armeForgee(ctx, tenue, armes[0], c, sol);
     ctx.restore();
   }
   membre(ctx, [epAv, coude, mainAv], lm, manche);
@@ -916,10 +943,10 @@ function mannequin(ctx, c) {
 
 // ---------- Entrées ----------
 
-function peindre(ctx, skin, c, equipement) {
+function peindre(ctx, skins, skin, c, equipement) {
   if (skin.genre === 'bete') return skin.espece === 'araignee' ? araignee(ctx, skin, c) : quadrupede(ctx, skin, c);
   if (skin.genre === 'mannequin') return mannequin(ctx, c);
-  return humanoide(ctx, skin, c, equipement);
+  return humanoide(ctx, skins, skin, c, equipement);
 }
 
 /**
@@ -947,7 +974,7 @@ export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = f
     ctx.translate(POSE === 'attaque' ? 7 : -5, POSE === 'attaque' ? -3 : 0);
     ctx.rotate(POSE === 'attaque' ? -0.16 : 0.13);
   }
-  peindre(ctx, skin, c, u.equipement ?? []);
+  peindre(ctx, skins, skin, c, u.equipement ?? []);
   ctx.restore();
   SENS = 1;
   POSE = 'repos';
@@ -962,7 +989,7 @@ export function peindrePortrait(ctx, skins, u, cote) {
   ctx.beginPath();
   ctx.rect(0, 0, 0, 0);
   ctx.clip();
-  const { tete: T } = peindre(ctx, skin, c, u.equipement ?? []);
+  const { tete: T } = peindre(ctx, skins, skin, c, u.equipement ?? []);
   ctx.restore();
   const zoom = cote / (T.r * (skin.genre === 'humanoide' ? 4.6 : 4));
   ctx.save();
@@ -973,6 +1000,6 @@ export function peindrePortrait(ctx, skins, u, cote) {
   ctx.scale(zoom, zoom);
   ctx.translate(-T.x - T.r * 0.15, -T.y - T.r * (skin.genre === 'humanoide' ? 0.35 : 0));
   SENS = 1;
-  peindre(ctx, skin, c, u.equipement ?? []);
+  peindre(ctx, skins, skin, c, u.equipement ?? []);
   ctx.restore();
 }

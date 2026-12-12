@@ -18,6 +18,7 @@ import { catalogue, affecter, liberer, sommeCode } from './ville.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 import { rivalPourOffre } from './rivaux.js';
+import { baseDe } from './ameliorations.js';
 import { palierDuGroupe } from './niveaux.js';
 
 
@@ -286,7 +287,7 @@ function manque(d, c, req) {
   if (!req) return null;
   const gens = enRoute(c);
   const ok = (req.classe && gens.some((p) => req.classe.includes(p.classeChampion) || req.classe.includes(p.archetype)))
-    || (req.objet && gens.some((p) => p.equipement.includes(req.objet)))
+    || (req.objet && gens.some((p) => p.equipement.some((id) => baseDe(id) === req.objet)))
     || (req.competence && gens.some((p) => p.competences.includes(req.competence)))
     || (req.peuple && gens.some((p) => p.peuple === req.peuple));
   return ok ? null : `il faut dans le groupe : ${nomsDe(d, req)}`;

@@ -29,6 +29,8 @@
 <p>Chaque skin de <code>data/skins.json</code>, dessiné avec l'équipement de départ de son archétype. Changer une couleur ou un accessoire dans le fichier, recharger la page : le résultat est là. En bas, les trente variations de couleurs du skin choisi.</p>
 <h2>Le groupe</h2>
 <div class="grille" id="joueurs"></div>
+<h2>La tenue, de rien au dernier cran <label>de la classe <select id="choix-tenue"></select></label></h2>
+<div class="grille" id="tenues"></div>
 <h2>Les ennemis et les créatures</h2>
 <div class="grille" id="ennemis"></div>
 <h2>Les trente variations <label>du skin <select id="choix"></select></label></h2>
@@ -77,6 +79,18 @@ for (const a of archetypes) {
   fiches[a.id] = { archetype: a.id, camp: 'joueurs', nom: a.nom, equipement: Array.isArray(a.equipement) ? a.equipement : equipementDe(a.equipement) };
   document.getElementById('joueurs').append(carte(fiches[a.id], skins.skins[a.id]));
 }
+// La même classe, du linge au troisième cran de la Forge.
+const TENUES_MONTREES = [['Sans rien', ''], ['Armure légère', 'armure-legere'], ['Légère I, casque I', 'armure-legere+1, casque+1'], ['Légère II, casque II', 'armure-legere+2, casque+2, bouclier+2'],
+  ['Légère III', 'armure-legere+3, casque+3, bouclier+3'], ['Armure lourde', 'armure-lourde, casque'], ['Lourde II', 'armure-lourde+2, casque+2, bouclier+2'], ['Lourde III', 'armure-lourde+3, casque+3, bouclier+3']];
+const choixTenue = document.getElementById('choix-tenue');
+choixTenue.append(...archetypes.map((a) => new Option(a.nom, a.id)));
+const montrerTenues = () => document.getElementById('tenues').replaceChildren(...TENUES_MONTREES.map(([nom, tenue], i) => {
+  const arme = fiches[choixTenue.value].equipement.find((id) => !['casque', 'bouclier', 'rondache', 'armure-legere'].includes(id));
+  const cran = Math.max(0, ...[...tenue.matchAll(/\+(\d)/g)].map((m) => Number(m[1])));
+  return carte({ ...fiches[choixTenue.value], nom, equipement: [`${arme}${cran ? `+${cran}` : ''}`, ...equipementDe(tenue)] }, { caractere: i ? '' : 'Son linge et son arme.' });
+}));
+choixTenue.addEventListener('change', montrerTenues);
+montrerTenues();
 for (const a of [...ennemis, ...creatures]) {
   fiches[a.id] = { archetype: a.id, camp: 'ennemis', nom: a.nom, equipement: Array.isArray(a.equipement) ? a.equipement : equipementDe(a.equipement) };
   document.getElementById('ennemis').append(carte(fiches[a.id], skins.skins[a.id]));

@@ -7,14 +7,16 @@
 
 import { joueursDuGroupe, couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
-import { siegeDe } from '../core/apres-mission.js';
+import { siegeDe } from '../core/outils-apres.js';
 import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
 import { sectionInventaire } from './inventaire.js';
 import { action, echapper, info, ICONE } from './forme.js';
-import { htmlObjet, nomObjet } from './objets.js';
+import { htmlObjet, nomObjet, CHIFFRES_DE_CRAN } from './objets.js';
+import { cranSuivant } from '../core/ameliorations.js';
+import { verrouDeForge } from '../core/marche.js';
 import { creerFile, htmlJet, htmlToutLancer, classeResultat, ouvrirMissionDesDes, signatureApres, retenirRendu } from './des-apres.js';
-import { NOMS_RESSOURCES, catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, qualiteEnVente, familiersEnVente } from '../core/ville.js';
+import { NOMS_RESSOURCES, catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, familiersEnVente } from '../core/ville.js';
 
 const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché'], ['ville', 'Ville']];
 
@@ -213,6 +215,24 @@ const RAYONS = [
   ['Objets', (o) => o.genre === 'objet'],
 ];
 
+/** La Forge : chaque arme et chaque protection portée, son cran, et ce que donne le suivant. */
+function sectionForge(etat, donnees, vivants, ferme) {
+  const c = etat.campagne;
+  const lignes = vivants.map((p) => {
+    const objets = p.equipement.map((id) => [id, cranSuivant(donnees, id)]).filter(([, cran]) => cran);
+    if (!objets.length) return '';
+    const boutons = objets.map(([id, cran]) => {
+      const verrou = verrouDeForge(donnees, c, p.siege, cran);
+      const prix = [`${cran.ecus} écus`, cran.F ? `${cran.F} Fer` : '', cran.R ? `${cran.R} Relique` : ''].filter(Boolean).join(', ');
+      return `<li>${htmlObjet(donnees, id)} <button type="button" class="secondaire mini-texte" ${ferme || verrou ? 'disabled' : action({ type: 'ameliorer', perso: p.id, objet: id })} title="${echapper(verrou ?? cran.suite)}">Cran ${CHIFFRES_DE_CRAN[cran.cran]} · ${prix}</button> <span class="detail">${echapper(cran.texte)}</span></li>`;
+    }).join('');
+    return `<div class="rayon"><h4>${nomPerso(etat, p.id)}</h4><ul>${boutons}</ul></div>`;
+  }).join('');
+  if (!lignes) return '';
+  const forge = c.ville?.batiments?.forge ? '' : ' <span class="rarete">il vous manque la Forge</span>';
+  return `<h4>Forge <span class="discret">(l'objet gagne un cran, et cela se voit sur le personnage)</span>${forge}</h4><div class="rayons rayons-forge">${lignes}</div>`;
+}
+
 /** Le marché d'un joueur : tout le catalogue, grisé là où il manque un bâtiment, les offres rares du retour, la vente. */
 function sectionMarche(etat, donnees, siege) {
   const a = etat.apres;
@@ -230,9 +250,7 @@ function sectionMarche(etat, donnees, siege) {
     const verrou = verrouMarchandise(donnees, c, o);
     if (verrou) return `<li class="verrou">${htmlObjet(donnees, o.id)} · ${prix} écus <span class="detail">${echapper(verrou)}</span></li>`;
     const rarete = typeof o.rarete === 'number' ? ` <span class="rarete">${String(o.vendu_par).endsWith(':2') ? 'très rare' : 'rare'}</span>` : '';
-    // Forge niveau 2 : la même arme, de qualité (+1 pour toucher), au double du prix.
-    const qualite = qualiteEnVente(donnees, c, o) ? ` ${bouton({ type: 'acheter', objet: o.id, qualite: true }, prixEnVille(donnees, c, o, { qualite: true }), 'De qualité')}` : '';
-    return `<li>${htmlObjet(donnees, o.id)}${rarete}${prix < o.prix ? ' <span class="rarete">remise</span>' : ''} ${bouton({ type: 'acheter', objet: o.id }, prix)}${qualite}</li>`;
+    return `<li>${htmlObjet(donnees, o.id)}${rarete}${prix < o.prix ? ' <span class="rarete">remise</span>' : ''} ${bouton({ type: 'acheter', objet: o.id }, prix)}</li>`;
   };
   const familiers = familiersEnVente(donnees, c).map((f) => `<li>${htmlObjet(donnees, f.id)} <span class="discret">(familier)</span> ${bouton({ type: 'acheter-familier', familier: f.id }, f.prix)}</li>`).join('');
   const tout = catalogue(donnees);
@@ -247,6 +265,7 @@ function sectionMarche(etat, donnees, siege) {
     ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : ''}
     <div class="rayons">${rayons}</div>
     ${familiers ? `<h4>Familiers en vente</h4><ul>${familiers}</ul>` : ''}
+    ${sectionForge(etat, donnees, vivants, ferme)}
     <h4>Vendre (moitié prix)</h4><ul class="ventes">${ventes}</ul>
   </section>`;
 }
@@ -254,7 +273,7 @@ function sectionMarche(etat, donnees, siege) {
 /** Ce qu'un joueur a acheté et vendu, pour le récap. */
 function lignesEchanges(etat, donnees, siege) {
   const lignes = (etat.apres.echanges ?? []).filter((k) => siegeDe(etat, k.perso) === Number(siege))
-    .map((k) => `<li>${nomPerso(etat, k.perso)} ${k.type === 'achat' ? 'achète' : 'vend'} ${htmlObjet(donnees, k.objet)} (${k.prix} écus)</li>`).join('');
+    .map((k) => `<li>${nomPerso(etat, k.perso)} ${{ achat: 'achète', vente: 'vend', forge: 'fait forger' }[k.type]} ${htmlObjet(donnees, k.objet)} (${k.prix} écus)</li>`).join('');
   return lignes ? `<section><h4>Marché</h4><ul>${lignes}</ul></section>` : '';
 }
 

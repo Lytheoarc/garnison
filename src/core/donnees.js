@@ -1,8 +1,10 @@
 // Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/.
 // Le même code sert au navigateur, aux tests et aux outils.
 
+import { deplierAmeliorations } from './ameliorations.js';
+
 const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'capacites', 'actions', 'creatures', 'competences', 'traits', 'familiers', 'objets'];
-const FICHIERS_JSON = ['economie', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'rivaux', 'sons', 'apparence', 'skins'];
+const FICHIERS_JSON = ['economie', 'ameliorations', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'rivaux', 'sons', 'apparence', 'skins'];
 export const CARACTERISTIQUES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
 /** Les mêmes, telles qu'on les écrit à l'écran. */
 export const NOMS_CARAC = { ...Object.fromEntries(CARACTERISTIQUES.map((c) => [c, c])), MEL: 'MÊL' };
@@ -82,5 +84,6 @@ export async function chargerDonnees(lire) {
       throw new Error(`data/${nom}.json : ${erreur.message}`);
     }
   }
+  deplierAmeliorations(donnees);
   return donnees;
 }

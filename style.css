@@ -796,6 +796,18 @@ body { font-size: 1.04rem; }
 .ressource .icone, .saison .icone { color: var(--accent); }
 #journal .icone { color: var(--discret); width: 0.95em; height: 0.95em; }
 .icone-capacite .icone { width: 1.4em; height: 1.4em; color: var(--accent); }
+/* Objet forgé : ses chevrons sous l'icône, son cran en chiffres romains. */
+.case-icone { position: relative; display: inline-block; }
+.case-icone::after { position: absolute; left: 0; right: 0.25em; bottom: -0.45em; text-align: center; font-size: 0.55em; line-height: 1; letter-spacing: -0.08em; }
+.cran-1::after { content: '▴'; color: #b3bac1; }
+.cran-2::after { content: '▴▴'; color: #d9a53a; }
+.cran-3::after { content: '▴▴▴'; color: #f0902e; }
+.objet .cran { font-size: 0.8em; }
+.forge-1 .cran { color: #b3bac1; }
+.forge-2, .forge-2 .cran { color: #d9a53a; }
+.forge-3, .forge-3 .cran { color: #f0902e; }
+.rayons-forge li { margin-bottom: 0.35rem; }
+.rayons-forge .detail { display: block; }
 .objet .icone-objet { margin-right: 0.25em; color: var(--accent); }
 .info-icone .icone { color: var(--accent); }
 

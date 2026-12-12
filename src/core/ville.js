@@ -256,11 +256,11 @@ export function changerALaGuilde(t, d, regles, c, persoId, valeur) {
 
 // ---------- Marchandises : ce qui se vend selon les bâtiments construits ----------
 
-/** Toutes les marchandises : armes (sauf naturelles), armures et objets, avec leur genre. */
+/** Toutes les marchandises : armes (sauf naturelles), armures et objets, avec leur genre ; les crans se font à la Forge. */
 export function catalogue(d) {
   return [
-    ...d.armes.filter((a) => a.type !== 'naturelle').map((a) => ({ ...a, genre: 'arme' })),
-    ...d.armures.map((a) => ({ ...a, genre: 'armure' })),
+    ...d.armes.filter((a) => a.type !== 'naturelle' && !a.cran).map((a) => ({ ...a, genre: 'arme' })),
+    ...d.armures.filter((a) => !a.cran).map((a) => ({ ...a, genre: 'armure' })),
     ...(d.objets ?? []).map((o) => ({ ...o, genre: 'objet' })),
   ];
 }
@@ -300,20 +300,16 @@ export const aCode = (d, ville, code, arg = null) => reglesDeVille(d, ville).som
 
 /**
  * Le prix d'un objet en ville : remises des bâtiments (« remise:armure-legere:25 » de la Tannerie,
- * « remedes:50 » de l'Herboriste), double pour une arme de qualité de la Forge.
+ * « remedes:50 » de l'Herboriste).
  */
-export function prixEnVille(d, c, o, { qualite = false } = {}) {
+export function prixEnVille(d, c, o) {
   let prix = o.prix ?? 0;
   for (const r of reglesDeVille(d, c.ville)) {
     if (r.code === 'remise' && r.args[0] === o.id) prix = Math.round((prix * (100 - Number(r.args[1]))) / 100);
     if (r.code === 'remedes' && String(o.vendu_par ?? '').startsWith('herboriste')) prix = Math.round((prix * (100 - Number(r.args[0]))) / 100);
   }
-  prix = prixDesNations(d, c, o, prix);
-  return Math.max(1, qualite ? prix * (d.economie.armeDeQualite?.prixFois ?? 2) : prix);
+  return Math.max(1, prixDesNations(d, c, o, prix));
 }
-
-/** Une arme de mêlée peut-elle se vendre « de qualité » (+1 pour toucher) : Forge niveau 2. */
-export const qualiteEnVente = (d, c, o) => o.genre === 'arme' && o.type === 'mêlée' && aCode(d, c.ville, 'qualite');
 
 /** Le troc du Marché : [donne, reçoit] par centaine, ou null sans Marché. */
 export function tauxDeTroc(d, ville) {

@@ -11,7 +11,7 @@ herboriste	Herboriste	Sanctuaire	camp	300 B	600 B				remedes:50 ; archetype:hosp
 palissade	Palissade	Remparts	camp	800 B	1200 B			defense:1	defense:1 ; pieux	couvert léger ; milice +1 en défense automatique	pieux : les assaillants qui chargent perdent leur bonus	oui
 ferme	Ferme	Fermes	hameau	600 B, 200 P	1000 B, 400 P	300 V	500 V			+300 V par mission	+500 V	oui
 boucherie	Boucherie	Fermes	hameau	400 B, 200 P	800 B, 300 P	200 V	350 V	hiver:100	hiver:100	+200 V par mission ; le double en hiver (salaisons)	+350 V ; le double en hiver	non
-forge	Forge	Artisans	hameau	500 B, 300 P, 100 F	900 B, 600 P, 300 F				qualite ; archetype:nain-prospecteur	armes de mêlée en vente	armes de qualité : +1 pour toucher, prix doublé ; Nain prospecteur possible	oui
+forge	Forge	Artisans	hameau	500 B, 300 P, 100 F	900 B, 600 P, 300 F			forge:1	forge:2 ; archetype:nain-prospecteur	forge le premier cran des armes et des protections	forge jusqu'au troisième cran ; Nain prospecteur possible	oui
 tannerie	Tannerie	Artisans	hameau	400 B	800 B				remise:armure-legere:25	armure légère et casque en vente	armures légères -25 %	oui
 caserne	Caserne	Militaire	hameau	600 B, 400 P	1200 B, 800 P			garnison:16	garnison:20 ; recruesProgression ; archetype:ogre	garnison portée à 16 places	20 places ; recrues proposées avec 1 progression ; Ogre possible	oui
 chapelle	Chapelle	Sanctuaire	hameau	600 P	1500 P, 2 R			benediction:10 ; archetype:penitent	benediction:10 ; benedictionRelance ; relique:1 ; archetype:frere-d-armes	bénédiction avant mission : +1 SF pour 10 écus ; Pénitent possible	Temple : +1 R par saison ; bénédiction qui relance une blessure grave sauf la mort ; Frère d'armes possible	oui

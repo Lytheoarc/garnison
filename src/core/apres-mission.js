@@ -12,51 +12,28 @@
 // « mission-suivante ». Un joueur
 // n'agit que dans son onglet ; en essai, tous les sièges sont au même joueur (retour du 7 décembre).
 
-import { Tirage } from './des.js';
+
 import { refus, fermer } from './regles.js';
 import { CARACTERISTIQUES, NOMS_CARAC } from './donnees.js';
 import * as Q from './requetes.js';
 import { tablesAtouts, atoutsDe, meilleurAtout } from './atouts.js';
 import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
-import { creerMission } from './mission.js';
+
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
-import { NOMS_RESSOURCES, sommeCode, aCode, troquer, benir, prixEnVille, qualiteEnVente, familiersEnVente } from './ville.js';
-import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, catalogue, marchandise, verrouMarchandise, raresEnPlus, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
+import { NOMS_RESSOURCES, sommeCode, troquer, benir } from './ville.js';
+import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
 import { objectifRempli } from './monde.js';
 import { partDeRecompense, materiauxRamenes } from './objectifs.js';
-import { deplacerObjet } from './inventaire.js';
+import { ouvrir, perso, lancer, vivant, libre, siegeDe, horsDeSonOnglet, participantsLibres, nomObjet, genreObjet } from './outils-apres.js';
+import { remplirMarche, acheter, acheterFamilier, inventaire, vendre, ameliorer } from './marche.js';
+import { forgeeParfois } from './ameliorations.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
 import { gagnerSurnom } from './noms.js';
 import { suivreRivaux, oublierLesMorts } from './rivaux.js';
-import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
+import { saisonDe, titreSaison, noter, compterBande } from './saisons.js';
 
-
-/** Copie de travail : tout est cloné sauf la carte et les règles. */
-function ouvrir(etat, donnees) {
-  const { carte, regles, ...reste } = etat;
-  const s = structuredClone(reste);
-  s.carte = carte;
-  s.regles = regles;
-  return { s, t: new Tirage(etat.alea), ev: [], d: donnees, c: s.campagne, a: s.apres };
-}
-
-const perso = (x, id) => x.c.personnages.find((p) => p.id === id);
-const lancer = (x, expr) => (typeof expr === 'number' ? expr : x.t.lancer(String(expr)));
-const vivant = (p) => p && (p.etat === 'actif' || p.etat === 'captif');
-const libre = (p) => p && p.etat === 'actif';
-/** Le siège d'un personnage, vivant ou tombé pendant cette mission. */
-/** Le siège du joueur d'un personnage, vivant ou mort. */
-export const siegeDe = (etat, id) => (etat.campagne.personnages.find((p) => p.id === id) ?? etat.campagne.cimetiere.find((p) => p.id === id))?.siege ?? null;
-/** Vrai si l'action vient d'un autre joueur que celui du siège (une action sans joueur vient de l'hôte). */
-function horsDeSonOnglet(etat, action, siege) {
-  const s = etat.campagne.sieges.find((k) => k.numero === Number(siege));
-  return Boolean(action.joueur && s && s.joueur !== action.joueur);
-}
-
-/** Les participants vivants et libres, pour « un personnage teste… » ou « gagne un trait ». */
-const participantsLibres = (x) => x.a.participants.map((id) => perso(x, id)).filter(libre);
 
 /** Objets de l'équipement de la V1, pour les trouvailles et le marché. */
 function equipementV1(d, genre) {
@@ -66,10 +43,6 @@ function equipementV1(d, genre) {
   if (genre === 'armure') return armures;
   return [...armes, ...armures];
 }
-
-const objetDe = (d, id) => d.armes.find((a) => a.id === id) ?? d.armures.find((a) => a.id === id) ?? (d.objets ?? []).find((o) => o.id === id) ?? null;
-const nomObjet = (d, id) => objetDe(d, id)?.nom ?? d.familiers.find((f) => f.id === id)?.nom ?? id;
-const genreObjet = (d, id) => (d.armes.some((a) => a.id === id) ? 'arme' : d.armures.some((a) => a.id === id) ? 'armure' : (d.objets ?? []).some((o) => o.id === id) ? 'objet' : 'familier');
 
 // ---------- Choix ----------
 
@@ -268,7 +241,7 @@ function ajouterObjet(x, sorte, ctx) {
     a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: ctx.origine ?? 'trouvaille', attribue: null });
     ligne(ctx.notes, nomObjet(d, id));
   };
-  if (sorte === 'arme' || sorte === 'armure') return poser(x.t.choisir(equipementV1(d, sorte)).id);
+  if (sorte === 'arme' || sorte === 'armure') return poser(forgeeParfois(x.t, d, x.t.choisir(equipementV1(d, sorte)).id, x.s.mission?.palier));
   if (sorte === 'arme-au-choix' || sorte === 'armure-au-choix' || sorte === 'rare') {
     const liste = sorte === 'rare' ? (objetsRares(d).length ? objetsRares(d) : equipementV1(d)) : equipementV1(d, sorte === 'arme-au-choix' ? 'arme' : 'armure');
     creerChoix(x, {
@@ -825,27 +798,6 @@ function enterrer(x, p, cause) {
   c.personnages = c.personnages.filter((k) => k.id !== p.id);
 }
 
-/**
- * Les offres limitées du marché : les objets communs sont toujours en vente une fois débloqués ;
- * les rares n'arrivent qu'ici, sur un test de 2D6 au moins égal à leur rareté (Débrouillard).
- */
-function remplirMarche(x) {
-  const { d, a, c } = x;
-  const cfg = d.apresMission.marche;
-  const tables = tablesAtouts(d);
-  const libres = participantsLibres(x);
-  // La Foire de l'été rend les objets rares plus faciles à trouver toute la saison.
-  const foire = effetsDeSaison(c, saisonDe(d, c.numero)).reduce((t, e) => t + (e.rarete ?? 0), 0);
-  const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0)) + foire;
-  // Un colporteur peut apporter un objet rare que le Marché n'a pas encore débloqué.
-  const pool = catalogue(d).filter((o) => typeof o.rarete === 'number' && String(o.vendu_par).startsWith('marche') && verrouMarchandise(d, c, o) && o.v1 === 'oui');
-  const essais = cfg.raresEssayes + raresEnPlus(d, c.ville);
-  for (let i = 0; i < essais && pool.length; i++) {
-    const o = pool.splice(x.t.entre(0, pool.length - 1), 1)[0];
-    if (x.t.d6() + x.t.d6() + bonus >= o.rarete) a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: o.id, prix: o.prix, origine: 'objet rare' });
-  }
-}
-
 // ---------- Actions de l'après-mission ----------
 
 export function appliquerApres(etat, action, donnees) {
@@ -885,6 +837,7 @@ export function appliquerApres(etat, action, donnees) {
     case 'attribuer': return attribuer(etat, action, donnees);
     case 'acheter': return acheter(etat, action, donnees);
     case 'vendre': return vendre(etat, action, donnees);
+    case 'ameliorer': return ameliorer(etat, action, donnees);
     case 'acheter-familier': return acheterFamilier(etat, action, donnees);
     case 'troquer': return enVille(etat, action, donnees, (x) => troquer(donnees, x.c, action.donne, action.recoit, action.fois), { type: 'troc', donne: action.donne, recoit: action.recoit });
     case 'benir': {
@@ -1089,108 +1042,6 @@ function attribuer(etat, action, donnees) {
     if (o.genre === 'familier') q.familier = o.objet;
     else q.equipement.push(o.objet);
   }
-  return fermer(x);
-}
-
-/** Le marché est dans l'onglet de chaque joueur, pour son champion et ses suivants. */
-function marcheOuvert(etat, action, p) {
-  if (etat.apres.etape !== 'marche') return 'le marché ouvre après le partage';
-  if (horsDeSonOnglet(etat, action, p.siege)) return "ce n'est pas ton personnage";
-  if (etat.apres.termines[p.siege]) return 'cet onglet est terminé';
-  return null;
-}
-
-/** Acheter : un objet commun débloqué (action.objet), ou une offre rare du marché (action.offre). */
-function acheter(etat, action, donnees) {
-  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
-  if (!vivant(p)) return refus(etat, 'personnage inconnu');
-  const ferme = marcheOuvert(etat, action, p);
-  if (ferme) return refus(etat, ferme);
-  let offre = action.offre ? etat.apres.marche.offres.find((o) => o.id === action.offre) : null;
-  if (action.offre && !offre) return refus(etat, 'offre inconnue');
-  const o = marchandise(donnees, offre?.objet ?? action.objet);
-  if (!o) return refus(etat, 'objet inconnu');
-  if (!offre) {
-    const verrou = verrouMarchandise(donnees, etat.campagne, o);
-    if (verrou) return refus(etat, `${o.nom} : ${verrou}`);
-  }
-  const x = ouvrir(etat, donnees);
-  const q = perso(x, p.id);
-  const qualite = Boolean(action.qualite) && !offre;
-  if (qualite && !qualiteEnVente(donnees, etat.campagne, o)) return refus(etat, 'arme de qualité : il faut la Forge niveau 2');
-  let prix = offre?.prix ?? prixEnVille(donnees, etat.campagne, o, { qualite });
-  const notes = [];
-  // Marchandage : -2D6 écus sur un objet, une fois par après-mission.
-  const marchandage = atoutsDe(q, tablesAtouts(donnees)).atouts.marchandage;
-  if (marchandage && !x.a.marche.marchandage.includes(q.id)) {
-    const remise = lancer(x, marchandage);
-    prix = Math.max(1, prix - remise);
-    x.a.marche.marchandage.push(q.id);
-    notes.push(`marchandage : -${remise} écus`);
-  }
-  if ((x.c.bourses[q.siege] ?? 0) < prix) return refus(etat, `pas assez d'écus : ${prix} pour ${x.c.bourses[q.siege] ?? 0}`);
-  x.c.bourses[q.siege] -= prix;
-  q.equipement.push(o.id);
-  if (qualite) q.qualite = [...(q.qualite ?? []), o.id];
-  if (offre) x.a.marche.offres = x.a.marche.offres.filter((k) => k.id !== offre.id);
-  x.a.echanges.push({ type: 'achat', perso: q.id, objet: o.id, prix });
-  x.ev.push({ type: 'achat', perso: q.id, objet: o.id, nom: qualite ? `${o.nom} de qualité` : o.nom, prix, notes });
-  return fermer(x);
-}
-
-/** Acheter un familier vendu en ville (chien de chasse de la Cabane, niveau 2). */
-function acheterFamilier(etat, action, donnees) {
-  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
-  if (!vivant(p)) return refus(etat, 'personnage inconnu');
-  const ferme = marcheOuvert(etat, action, p);
-  if (ferme) return refus(etat, ferme);
-  const vente = familiersEnVente(donnees, etat.campagne).find((k) => k.id === action.familier);
-  if (!vente) return refus(etat, "ce familier n'est pas en vente");
-  if (p.familier) return refus(etat, `${p.nom} a déjà un familier`);
-  if ((etat.campagne.bourses[p.siege] ?? 0) < vente.prix) return refus(etat, `pas assez d'écus : ${vente.prix}`);
-  const x = ouvrir(etat, donnees);
-  const q = perso(x, p.id);
-  x.c.bourses[q.siege] -= vente.prix;
-  q.familier = vente.id;
-  x.ev.push({ type: 'achat', perso: q.id, objet: vente.id, nom: vente.nom, prix: vente.prix, notes: [] });
-  return fermer(x);
-}
-
-
-/**
- * L'inventaire, au marché et en ville : prendre un objet à la réserve (gratuit), l'y ranger, ou le
- * donner à un autre de ses personnages. Les règles du déplacement sont dans src/core/inventaire.js.
- */
-function inventaire(etat, action, donnees) {
-  if (!['marche', 'ville'].includes(etat.apres.etape)) return refus(etat, "l'inventaire s'ouvre au marché, après le partage");
-  const de = action.type === 'prendre' ? null : action.perso;
-  const vers = { prendre: action.perso, ranger: null, donner: action.a }[action.type];
-  for (const id of [de, vers]) {
-    const p = id && etat.campagne.personnages.find((k) => k.id === id);
-    if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton personnage");
-  }
-  const x = ouvrir(etat, donnees);
-  const raison = deplacerObjet(donnees, x.c, { objet: action.objet, de, vers });
-  if (raison) return refus(etat, raison);
-  const type = { prendre: 'prise', ranger: 'rangement', donner: 'don' }[action.type];
-  x.ev.push({ type, perso: de ?? vers, a: action.type === 'donner' ? vers : null, objet: action.objet, nom: nomObjet(donnees, action.objet) });
-  return fermer(x);
-}
-
-function vendre(etat, action, donnees) {
-  const p = etat.campagne.personnages.find((k) => k.id === action.perso);
-  if (!vivant(p) || !p.equipement.includes(action.objet)) return refus(etat, "il n'a pas cet objet");
-  const ferme = marcheOuvert(etat, action, p);
-  if (ferme) return refus(etat, ferme);
-  const objet = objetDe(donnees, action.objet);
-  if (!objet || objet.type === 'naturelle') return refus(etat, 'cela ne se vend pas');
-  const x = ouvrir(etat, donnees);
-  const q = perso(x, p.id);
-  q.equipement.splice(q.equipement.indexOf(action.objet), 1);
-  const prix = Math.floor(objet.prix * donnees.apresMission.marche.venteAuPrixDe);
-  x.c.bourses[q.siege] = (x.c.bourses[q.siege] ?? 0) + prix;
-  x.a.echanges.push({ type: 'vente', perso: q.id, objet: action.objet, prix });
-  x.ev.push({ type: 'vente', perso: q.id, objet: action.objet, prix });
   return fermer(x);
 }
 
