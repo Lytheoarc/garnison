@@ -174,7 +174,7 @@ export class SessionClient {
         this.accueil = null;
         connexion.fermer();
         break;
-      case 'maj':
+      case 'maj': {
         if (this.statut !== 'connecte' || this.attendResync) break;
         if (m.rev !== this.rev + 1) {
           // Une mise à jour manque : on redemande tout plutôt que de diverger sans le savoir.
@@ -182,12 +182,15 @@ export class SessionClient {
           connexion.envoyer({ t: 'resync', v, rev: this.rev });
           break;
         }
-        // La différence s'applique à l'état connu (sans toucher à la carte ni aux règles) ; ou l'état entier.
-        this.etat = m.patch ? appliquerDifference(this.etat, m.patch) : { ...m.etat };
-        this.etat = { ...this.etat, carte: m.carte ?? m.etat?.carte ?? this.etat.carte, regles: m.regles ?? m.etat?.regles ?? this.etat.regles };
+        // La différence s'applique à l'état connu ; ou l'état entier. La carte et les règles ne viennent
+        // que si elles ont changé : sinon on garde celles d'avant, même quand l'état entier est envoyé.
+        const { carte, regles } = this.etat;
+        const recu = m.patch ? appliquerDifference(this.etat, m.patch) : m.etat;
+        this.etat = { ...recu, carte: m.carte ?? recu.carte ?? carte, regles: m.regles ?? recu.regles ?? regles };
         this.rev = m.rev;
         this.prevenir(m.evenements ?? []);
         break;
+      }
       case 'etat':
         if (this.statut !== 'connecte') break;
         this.etat = m.etat;

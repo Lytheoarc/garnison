@@ -153,6 +153,19 @@ test('une mission entière à quatre : message perdu, déconnexion et retour, to
   hote.fermer();
 });
 
+test('un état entier envoyé sans carte ni règles : le client garde celles qu\'il a', async () => {
+  const { reseau, hote, clients } = await salonAQuatre('etat-entier');
+  const envois = [];
+  const diffuser = hote.diffuser.bind(hote);
+  hote.diffuser = (m) => { if (m.t === 'maj') envois.push(m); diffuser(m); };
+  // Sans référence, il n'y a pas de différence à calculer : l'hôte envoie l'état entier, comme après un gros changement.
+  hote.reference = null;
+  hote.envoyer({ type: 'pret', joueur: 'j1' });
+  await reseau.calme();
+  assert.ok(envois[0].etat && !envois[0].patch && !envois[0].carte && !envois[0].regles, 'la mise à jour doit être un état entier, sans carte ni règles');
+  for (const c of clients) assert.deepEqual(json(c.etat), json(hote.etat));
+});
+
 test('l\'hôte décide : pas d\'action pour un autre, pas de déroulement ni de console chez un client, versions comparées', async () => {
   const { reseau, hote, clients, code } = await salonAQuatre('reseau-securite');
   const [bea, cid] = clients;
