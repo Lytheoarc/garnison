@@ -31,10 +31,6 @@
   "hiver": {
     "boisBruleParMission": 300
   },
-  "chantiers": {
-    "limite": null,
-    "dureeEnMissions": 1
-  },
   "niveaux": [
     {
       "id": "camp",
@@ -106,8 +102,7 @@
       "F": 10,
       "V": 20
     },
-    "chanceDeReussite": 80,
-    "orParPersonnage": "2D6"
+    "chanceDeReussite": 80
   },
   "exploration": {
     "valeurDuLot": 100,

@@ -393,11 +393,15 @@ export function porteeDeTir(etat, u) {
 /** Les arcs, pour Tir rapide et Arc lourd ; l'arbalète compte pour Tir rapide. */
 const ARCS = new Set(['arc-court', 'arc', 'arc-long']);
 
+/** Les loups : un autre membre de la meute est au contact de la même cible. */
+const enMeute = (etat, u, cible) => ennemisAuContact(etat, cible).some((v) => v.id !== u.id && aAtout(v, 'meute'));
+
 /**
  * Modificateurs pour toucher d'une attaque de u contre cible : marque, malus du tireur ou du
- * frappeur (Lumière aveuglante, Poivre), effroi, Curée, Feu follet ; au tir, Petit et vif.
+ * frappeur (Lumière aveuglante, Poivre), effroi, Curée, Feu follet ; au tir, Petit et vif ; au
+ * corps à corps, la meute.
  */
-function bonusContre(u, cible, { tir = false } = {}) {
+function bonusContre(etat, u, cible, { tir = false } = {}) {
   const bonus = [];
   if (aEffet(cible, 'marque')) bonus.push({ raison: 'cible marquée', valeur: 1 });
   const malus = effet(u, 'malus-toucher');
@@ -406,6 +410,7 @@ function bonusContre(u, cible, { tir = false } = {}) {
   if (aCapacite(u, 'curee') && aEffet(cible, 'saigne')) bonus.push({ raison: 'curée', valeur: 1 });
   if (aAtout(cible, 'lueur') && distance(u, cible) <= atout(cible, 'lueur')) bonus.push({ raison: 'ébloui par le feu follet', valeur: -1 });
   if (tir && aCapacite(cible, 'petit-et-vif')) bonus.push({ raison: 'petit et vif', valeur: -1 });
+  if (!tir && aAtout(u, 'meute') && enMeute(etat, u, cible)) bonus.push({ raison: 'en meute', valeur: atout(u, 'meute') });
   return bonus;
 }
 
@@ -458,7 +463,8 @@ export function detailsTir(etat, u, cible, options = {}) {
   const longue = !percant && !sansLongue && porteeFixe == null && d > portee / 2;
   if (longue && !sansMalus) modificateurs.push({ raison: 'longue portée', valeur: regle.modificateursTir.longuePortee });
   if (u.tour.bouge && !u.tour.grappin && !sansMalus) modificateurs.push({ raison: 'a bougé', valeur: regle.modificateursTir.tireurABouge });
-  modificateurs.push(...bonusContre(u, cible, { tir: true }));
+  if (aAtout(cible, 'grande')) modificateurs.push({ raison: 'grande cible', valeur: regle.modificateursTir.grandeCible });
+  modificateurs.push(...bonusContre(etat, u, cible, { tir: true }));
   if (nuit?.tir) modificateurs.push({ raison: nuit.nom.toLowerCase(), valeur: nuit.tir });
   if (bonus) modificateurs.push({ raison: bonus > 0 ? 'tir visé' : 'volée', valeur: bonus });
   const seuil = R.borner(base - modificateurs.reduce((s, m) => s + m.valeur, 0));
@@ -509,7 +515,7 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
   if (cible.etat === 'sonne') toucher = 'hors-de-combat';
   else if (cible.etat === 'a-terre') toucher = 'auto';
   else {
-    const bonus = bonusContre(u, cible).reduce((s, b) => s + b.valeur, 0);
+    const bonus = bonusContre(etat, u, cible).reduce((s, b) => s + b.valeur, 0);
     // Charge irrésistible et Hardi : +1 MÊL au round où il charge ; Combattant de fosse dans les ruines.
     const mel = u.profil.MEL + (u.tour?.charge && premierRound ? atout(u, 'charge-mel') : 0) + (atout(u, 'ruines') && dansLesRuines(etat, u) ? atout(u, 'ruines') : 0);
     // Arme de qualité de la Forge : +1 pour toucher.
@@ -520,7 +526,9 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
   let force = arme.id === 'mains-nues' && aAtout(u, 'pugiliste') ? u.profil.FOR : R.forceArme(arme, u.profil.FOR);
   if (arme.codes['force-premier-round'] && !premierRound && !aAtout(u, 'fleau-toujours')) force = u.profil.FOR;
   // Coup puissant ; Endurci aux coups retire de la Force aux coups qu'il reçoit.
-  force = Math.max(1, force + forceEnPlus + atout(u, 'force-melee') - atout(cible, 'force-recue-melee'));
+  // Le sanglier frappe plus fort au round où il charge.
+  const elan = u.tour?.charge && premierRound ? atout(u, 'charge-force') : 0;
+  force = Math.max(1, force + forceEnPlus + elan + atout(u, 'force-melee') - atout(cible, 'force-recue-melee'));
   const seuils = seuilsContre(etat, force, arme, cible, { sansArmure, blesserSur });
   // Venin noir : +1 pour blesser au corps à corps.
   const venin = effet(u, 'venin')?.valeur ?? 0;

@@ -7,8 +7,8 @@ import { appliquer, creerPartie } from '../src/core/etat.js';
 import * as Q from '../src/core/requetes.js';
 import * as K from '../src/core/capacites.js';
 import { lireRegles, CARACTERISTIQUES } from '../src/core/donnees.js';
-import { preparerRegles, combattantDeCampagne } from '../src/core/mission.js';
-import { tablesAtouts, atoutsDe, meilleurAtout } from '../src/core/atouts.js';
+import { preparerRegles, combattantDeCampagne, creerMission } from '../src/core/mission.js';
+import { tablesAtouts, atoutsDe, atoutsDesCodes, meilleurAtout } from '../src/core/atouts.js';
 import { Tirage } from '../src/core/des.js';
 import { donnees, combatDEssai, unite, pos, aleaPour, trouver, avancerJusqua } from './outils-combat.mjs';
 
@@ -48,6 +48,30 @@ test('données : chaque code actif est lu par le moteur, chaque action a sa déf
       }
     }
   }
+});
+
+test('ennemis : meute, charge du sanglier, araignée grimpeuse, ours qui fait peur et grande cible', () => {
+  const avec = (id, c, l, reste = {}) => {
+    const ligne = donnees.ennemis.find((e) => e.id === id);
+    return unite('ennemis', id, c, l, { atouts: atoutsDesCodes(ligne.codes).atouts, ...reste });
+  };
+  for (const e of donnees.ennemis) for (const { code } of lireRegles(e.codes)) assert.ok(['meute', 'charge-force', 'grimpeur', 'peur', 'grande'].includes(code), `${e.id} : code inconnu « ${code} »`);
+  const coup = (etat, id, premier = false) => Q.detailsCorps(etat, trouver(etat, id), trouver(etat, 'p1'), Q.armesMelee(etat, trouver(etat, id))[0], premier);
+  const seul = combatDEssai([heros(5, 5), avec('loup', 5, 6), avec('loup', 5, 12)]);
+  const meute = combatDEssai([heros(5, 5), avec('loup', 5, 6), avec('loup', 5, 4)]);
+  assert.equal(coup(meute, 'e1').toucher, coup(seul, 'e1').toucher - 1);
+  const charge = combatDEssai([heros(5, 5), avec('sanglier', 5, 6)]);
+  trouver(charge, 'e1').tour.charge = true;
+  assert.equal(coup(charge, 'e1', true).force, coup(charge, 'e1').force + 1);
+  assert.equal(Q.optionsDeMarche(avec('araignee-geante', 5, 5)).grimpeur, true);
+  const chasse = combatDEssai([heros(5, 5, { equipement: ['arc'], profil: { TIR: 4 } }), avec('ours', 5, 12), avec('loup', 8, 12)], { phase: 'tir' });
+  const seuil = (id) => Q.detailsTir(chasse, trouver(chasse, 'p1'), trouver(chasse, id)).seuil;
+  assert.equal(seuil('e1'), seuil('e2') - 1);
+  // En mission, les codes du tableau arrivent bien sur le combattant.
+  const m1 = donnees.missions['mission-1'];
+  const definition = { ...m1, id: 'betes', ennemis: { ...m1.ennemis, bande: 'betes-sauvages' } };
+  const { combattants } = creerMission(donnees, { graine: 'meute', champions: 2, definition });
+  assert.ok(combattants.filter((u) => u.archetype === 'loup').every((u) => u.atouts.meute === 1));
 });
 
 test('corps à corps : frénésie, réflexes, désarmement, coup de grâce, sonneur, poursuite, mains nues', () => {

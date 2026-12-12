@@ -31,7 +31,6 @@
     "recompense": {
       "ecus": 20,
       "butinParEnnemi": "D6"
-    },
-    "auDernierRound": "victoire si l'ennemi a perdu plus de combattants que le groupe"
+    }
   }
 }

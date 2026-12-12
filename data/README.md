@@ -6,7 +6,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | --- | --- |
 | [`archetypes.tsv`](archetypes.tsv) | profils des 11 archétypes (5 communs, 6 rares), équipement de départ, bourse, arrivée |
 | [`maximums.tsv`](maximums.tsv) | maximums des caractéristiques par peuple |
-| [`ennemis.tsv`](ennemis.tsv) | profils des Brigands et des Bêtes sauvages, comportement, coût en budget de menace |
+| [`ennemis.tsv`](ennemis.tsv) | profils des Brigands et des Bêtes sauvages, comportement, coût en budget de menace, `codes` de leurs règles : `meute:1`, `charge-force:1` (au round où il charge), `grimpeur`, `peur`, `grande` (grande cible : `combat.json`, `modificateursTir`) |
 | [`bandes.json`](bandes.json) | listes des bandes ennemies : chef, héros et troupe, minimum, maximum et poids de chaque type, 15 figurines au plus |
 | [`rivaux.json`](rivaux.json) | ennemis jurés : les chefs de bande qui survivent (combien à la fois, chances, absence), leurs grades et avantages (codes des compétences, menace en points), leurs noms, titres et marques par faction, la prime de leur défaite. Dans `evenements.json` : `exige.rival`, `offre.rival`, `rivalMonte` |
 | [`capacites.tsv`](capacites.tsv) | les 96 capacités des seize classes de champion, six par classe : moment, cible, portée, limite, durée, valeur, codes, effet |

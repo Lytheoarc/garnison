@@ -11,6 +11,7 @@ import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capac
 import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
 import { saisonDe } from './saisons.js';
+import { atoutsDesCodes } from './atouts.js';
 import { joueursDesPersonnages } from './sieges.js';
 import { rivalDe, ligneDuRival, portrait } from './rivaux.js';
 
@@ -304,7 +305,7 @@ export function creerMission(donnees, options = {}) {
     combattants.push(combattantDe({
       nom: nomEnnemi, surnom: e.surnom ?? '', archetype: e.id, metier: e.faction,
       profil: profilDe(e), bonus: null, equipement: lireListe(e.equipement),
-    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, ...(e.rival ? { rival: e.rival, atouts: e.atouts } : {}), ...placesEnnemis[i] }));
+    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, atouts: { ...atoutsDesCodes(e.codes).atouts, ...e.atouts }, ...(e.rival ? { rival: e.rival } : {}), ...placesEnnemis[i] }));
   });
 
   // Règle spéciale de la mission : la boue ou le gel ralentissent tous les combattants.

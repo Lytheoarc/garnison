@@ -39,7 +39,6 @@
       { "id": "rare", "nom": "rare", "chance": 12 },
       { "id": "tres-rare", "nom": "très rare", "chance": 3 }
     ],
-    "parPersonnage": 1,
     "mortSiMaitreHorsDeCombat": 1,
     "_aide": "Un familier meurt sur un 1 au D6 quand son maître est mis hors de combat."
   },
