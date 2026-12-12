@@ -301,6 +301,7 @@ button.choisi { background: var(--accent); color: var(--fond); }
   line-height: 1.45;
 }
 .fiche-modale .fiche-entete { display: flex; align-items: center; gap: 0.6rem; }
+.fiche-modale .fiche-entete .fermer-fiche { order: 9; }
 .fiche-modale .fiche-entete h2 { margin: 0; font-size: 1.25rem; flex: 1; }
 .fiche-modale h3 { margin: 0.9rem 0 0.3rem; font-size: 0.95rem; color: var(--accent); }
 .fiche-modale ul { margin: 0.2rem 0; padding-left: 1.2rem; }
