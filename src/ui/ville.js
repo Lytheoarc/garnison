@@ -5,7 +5,8 @@
 // (cimetière). L'écran lit l'état et envoie des actions ; les règles viennent du moteur
 // (src/core/ville.js), le tracé de src/ui/ville-dessin.js.
 
-import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, rolesDeChampion, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
+import { archetypesDeChampion } from '../core/mission.js';
+import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
 import { effetsDesNations } from '../core/nations.js';
@@ -122,11 +123,10 @@ const STATS = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'INI', 'ATT', 'SF'];
 const profilCourt = (p) => STATS.map((k) => `${k === 'MEL' ? 'MÊL' : k} ${p.profil[k]}`).join(' ');
 const bouton = (a, texte, { raison = null, classe = 'secondaire mini-texte' } = {}) => `<button type="button" class="${classe}" ${raison ? 'disabled' : action(a)} title="${echapper(raison ?? '')}">${texte}</button>`;
 
-/** Une carte de personnage, compacte : nom, métier, classe, XP, profil, équipement, puis ses boutons. */
+/** Une carte de personnage, compacte : nom, classe, XP, profil, équipement, puis ses boutons. */
 function cartePerso(donnees, p, gestes = '') {
-  const classe = p.classe ? donnees.classes.find((k) => k.id === p.classe)?.nom : null;
   return `<li class="carte-perso"><div class="ligne-titre"><strong>${echapper(p.nom)}</strong> <span class="discret">${echapper(p.surnom ?? '')}</span></div>
-    ${infos(info(ICONE.role, echapper(p.metier)), classe && info(ICONE.classe, echapper(classe)), info(ICONE.xp, `${p.xp ?? 0} XP`))}
+    ${infos(info(ICONE.classe, echapper(p.metier)), info(ICONE.xp, `${p.xp ?? 0} XP`))}
     <div class="profil-court">${profilCourt(p)}</div>
     ${p.equipement?.length ? `<div class="discret">${p.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</div>` : ''}
     ${gestes ? `<div class="gestes">${gestes}</div>` : ''}</li>`;
@@ -213,36 +213,22 @@ function panneauBenediction(etat, donnees) {
     <ul>${lignes}</ul></section>`;
 }
 
-/** La Guilde (Conseil) : changer la classe d'un personnage ou le rôle d'un champion, en écus. */
+/** La Guilde (Conseil) : un champion change de classe, en écus. */
 function panneauGuilde(etat, donnees) {
   const c = etat.campagne;
   if (!(c.ville.batiments.guilde > 0) || c.ville.endommages?.guilde) return '';
-  const roles = rolesDeChampion(donnees, etat.regles);
-  const classes = (c.classesOuvertes ?? []).map((id) => donnees.classes.find((k) => k.id === id)).filter(Boolean);
-  const gens = c.personnages.filter((p) => p.etat === 'actif' && p.siege != null).sort((a, b) => a.siege - b.siege || (a.role === 'champion' ? -1 : 1));
-  const lignes = gens.map((p) => {
+  const classes = archetypesDeChampion(donnees, etat.regles);
+  const prix = prixGuilde(donnees, c);
+  const lignes = c.personnages.filter((p) => p.etat === 'actif' && p.siege != null && p.role === 'champion').sort((a, b) => a.siege - b.siege).map((p) => {
     const bourse = c.bourses[p.siege] ?? 0;
-    const classe = p.classe ? donnees.classes.find((k) => k.id === p.classe)?.nom : null;
-    let gestes = '';
-    if (p.classe) {
-      const prix = prixGuilde(donnees, c, p, 'classe');
-      const id = `guilde-classe-${p.id}`;
-      gestes += `<div class="gestes"><select id="${id}">${classes.filter((k) => k.id !== p.classe).map((k) => `<option value="${k.id}">${echapper(k.nom)}</option>`).join('')}</select>
-        <button type="button" class="secondaire mini-texte" ${bourse < prix ? 'disabled' : action({ type: 'changer-classe', perso: p.id })} data-avec="${id}" data-cle="classe">Changer de classe · ${prix ? `${prix} écus` : 'gratuit'}</button></div>`;
-    }
-    if (p.role === 'champion') {
-      const prix = prixGuilde(donnees, c, p, 'role');
-      const id = `guilde-role-${p.id}`;
-      const actuel = p.classeChampion ?? p.archetype;
-      gestes += `<div class="gestes"><select id="${id}">${roles.filter((k) => k.id !== actuel).map((k) => `<option value="${k.id}">${echapper(k.nom)}</option>`).join('')}</select>
-        <button type="button" class="secondaire mini-texte" ${bourse < prix ? 'disabled' : action({ type: 'changer-role', perso: p.id })} data-avec="${id}" data-cle="role">Changer de rôle · ${prix} écus</button></div>`;
-    }
-    return `<li class="carte-perso"><div class="ligne-titre"><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> <strong>${echapper(p.nom)}</strong> <span class="discret">${p.role === 'champion' ? 'champion' : 'suivant'}</span></div>
-      ${infos(info(ICONE.role, echapper(p.metier)), info(ICONE.classe, classe ? echapper(classe) : 'pas encore de classe'), info(ICONE.ecus, `${bourse} écus`, 'Bourse de son joueur'))}
-      ${gestes}</li>`;
+    const id = `guilde-${p.id}`;
+    return `<li class="carte-perso"><div class="ligne-titre"><span class="pastille-siege" style="background: ${couleurSiege(p.siege)}"></span> <strong>${echapper(p.nom)}</strong></div>
+      ${infos(info(ICONE.classe, echapper(p.metier)), info(ICONE.ecus, `${bourse} écus`, 'Bourse de son joueur'))}
+      <div class="gestes"><select id="${id}">${classes.filter((k) => k.id !== (p.classeChampion ?? p.archetype)).map((k) => `<option value="${k.id}">${echapper(k.nom)}</option>`).join('')}</select>
+        <button type="button" class="secondaire mini-texte" ${bourse < prix ? 'disabled' : action({ type: 'changer-classe', perso: p.id })} data-avec="${id}" data-cle="classe">Changer de classe · ${prix} écus</button></div></li>`;
   }).join('');
   return `<section><h3>${ICONE.classe} Guilde</h3>
-    <p class="discret">Changer la classe d'un personnage, ou le rôle d'un champion : sa classe de champion et ses capacités, avec autant de capacités débloquées qu'avant, tirées au hasard. Son joueur paie en écus.</p>
+    <p class="discret">Un champion change de classe et de capacités, avec autant de capacités débloquées qu'avant, tirées au hasard. Son joueur paie en écus.</p>
     <ul class="cartes-perso">${lignes}</ul></section>`;
 }
 

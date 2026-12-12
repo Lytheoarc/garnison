@@ -408,19 +408,13 @@ function offrirCompetence(x, p, rec) {
   return undefined;
 }
 
-/** Un palier de la piste : le jet de 2D6 de la table de progression ; la classe à la première progression. */
+/** Un palier de la piste : le jet de 2D6 de la table de progression. */
 function progresser(x, p, palier) {
   const { d, a } = x;
   const cfg = d.apresMission;
   p.progressions += 1;
   const rec = { perso: p.id, case: 'progression', numero: p.progressions, xp: palier.xp, de: null, texte: '' };
   a.progressions.push(rec);
-  if (p.progressions === 1 && !p.classe && x.c.classesOuvertes.length) {
-    creerChoix(x, {
-      type: 'classe', perso: p.id, titre: `${p.nom} : sa classe (première progression)`,
-      options: x.c.classesOuvertes.map((id) => d.classes.find((k) => k.id === id)).filter(Boolean).map((k) => ({ valeur: k.id, libelle: `${k.nom} : ${k.bonus}`, court: `classe ${k.nom}` })),
-    });
-  }
   const de = [x.t.d6(), x.t.d6()];
   rec.de = de;
   const total = de[0] + de[1];
@@ -757,18 +751,9 @@ export function entrerApresMission(etat, donnees) {
   a.recompense = { des, total, id: r.id, nom: r.nom, texte: r.texte, notes: [] };
   appliquerEffets(x, r.effets, { perso: null, notes: a.recompense.notes, origine: r.nom, titre: r.nom });
 
-  // Classe et familier qui rapportent au retour : Artisan, Pie voleuse.
+  // Le familier qui rapporte au retour : la Pie voleuse.
   const tables = tablesAtouts(d);
   const libres = participantsLibres(x);
-  const artisan = libres.find((p) => atoutsDe(p, tables).atouts.artisan);
-  if (artisan) {
-    const n = Number(atoutsDe(artisan, tables).atouts.artisan);
-    creerChoix(x, {
-      type: 'effets', titre: `${artisan.nom}, artisan : +${n} au retour`, perso: artisan.id,
-      options: [{ valeur: 0, libelle: `+${n} Bois` }, { valeur: 1, libelle: `+${n} Pierre` }],
-      effets: [[{ ressource: { B: n } }], [{ ressource: { P: n } }]], origine: 'Artisan',
-    });
-  }
   for (const p of libres) {
     const pie = atoutsDe(p, tables).atouts['ecus-retour'];
     if (!pie) continue;
@@ -814,20 +799,19 @@ function enterrer(x, p, cause) {
 
 /**
  * Les offres limitées du marché : les objets communs sont toujours en vente une fois débloqués ;
- * les rares n'arrivent qu'ici, sur un test de 2D6 au moins égal à leur rareté (Débrouillard, Intendant).
+ * les rares n'arrivent qu'ici, sur un test de 2D6 au moins égal à leur rareté (Débrouillard).
  */
 function remplirMarche(x) {
   const { d, a, c } = x;
   const cfg = d.apresMission.marche;
   const tables = tablesAtouts(d);
   const libres = participantsLibres(x);
-  const intendant = libres.some((p) => atoutsDe(p, tables).atouts['offre-marche']) ? cfg.parIntendant : 0;
   // La Foire de l'été rend les objets rares plus faciles à trouver toute la saison.
   const foire = effetsDeSaison(c, saisonDe(d, c.numero)).reduce((t, e) => t + (e.rarete ?? 0), 0);
   const bonus = Math.max(0, ...libres.map((p) => Number(atoutsDe(p, tables).atouts.rarete) || 0)) + foire;
   // Un colporteur peut apporter un objet rare que le Marché n'a pas encore débloqué.
   const pool = catalogue(d).filter((o) => typeof o.rarete === 'number' && String(o.vendu_par).startsWith('marche') && verrouMarchandise(d, c, o) && o.v1 === 'oui');
-  const essais = cfg.raresEssayes + intendant + raresEnPlus(d, c.ville);
+  const essais = cfg.raresEssayes + raresEnPlus(d, c.ville);
   for (let i = 0; i < essais && pool.length; i++) {
     const o = pool.splice(x.t.entre(0, pool.length - 1), 1)[0];
     if (x.t.d6() + x.t.d6() + bonus >= o.rarete) a.marche.offres.push({ id: `m${a.prochainObjet++}`, objet: o.id, prix: o.prix, origine: 'objet rare' });
@@ -863,15 +847,12 @@ export function appliquerApres(etat, action, donnees) {
       if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton suivant");
       return enVille(etat, action, donnees, (x) => liberer(x.c, action.suivant), { type: 'suivant-rendu', nom: p?.nom });
     }
-    // Guilde : changer la classe d'un personnage ou le rôle d'un champion, contre des écus.
-    case 'changer-classe':
-    case 'changer-role': {
+    // Guilde : un champion change de classe, contre des écus.
+    case 'changer-classe': {
       const p = etat.campagne.personnages.find((k) => k.id === action.perso);
       if (p && horsDeSonOnglet(etat, action, p.siege)) return refus(etat, "ce n'est pas ton personnage");
-      const quoi = action.type === 'changer-classe' ? 'classe' : 'role';
-      const valeur = action[quoi];
-      const nouveau = quoi === 'classe' ? donnees.classes.find((k) => k.id === valeur)?.nom : donnees.archetypes.find((k) => k.id === valeur)?.nom;
-      return enVille(etat, action, donnees, (x) => changerALaGuilde(x.t, donnees, x.s.regles, x.c, action.perso, quoi, valeur), { type: 'guilde', quoi, nom: p?.nom, nouveau });
+      const nouveau = donnees.archetypes.find((k) => k.id === action.classe)?.nom;
+      return enVille(etat, action, donnees, (x) => changerALaGuilde(x.t, donnees, x.s.regles, x.c, action.perso, action.classe), { type: 'guilde', nom: p?.nom, nouveau });
     }
     case 'partager': return partager(etat, action, donnees);
     case 'attribuer': return attribuer(etat, action, donnees);
@@ -944,7 +925,6 @@ function resoudre(etat, action, donnees) {
       break;
     }
     case 'stat': p.profil[option.valeur] += 1; break;
-    case 'classe': p.classe = option.valeur; break;
     case 'objet': x.a.objets.push({ id: `o${x.a.prochainObjet++}`, objet: option.valeur, genre: genreObjet(x.d, option.valeur), origine: k.origine ?? 'trouvaille', attribue: null }); break;
     case 'effets': appliquerEffets(x, k.effets[option.valeur], { perso: p, notes, origine: k.origine ?? k.titre, titre: k.titre }); break;
     case 'rancon': {
@@ -1234,7 +1214,6 @@ function missionSuivante(etat, donnees) {
 /** Le choix que ferait le groupe en jeu automatique. */
 function optionParDefaut(etat, choix) {
   if (choix.type === 'rancon') return choix.options.some((o) => o.valeur === 'payer') ? 'payer' : 'attendre';
-  if (choix.type === 'classe') return choix.options.find((o) => o.valeur === 'porte-etendard')?.valeur ?? choix.options[0].valeur;
   if (choix.type === 'competence') {
     const p = etat.campagne.personnages.find((k) => k.id === choix.perso);
     return choix.options.find((o) => !p?.competences.includes(o.valeur))?.valeur ?? choix.options[0].valeur;

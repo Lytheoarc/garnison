@@ -293,7 +293,6 @@ function debutPhase(x) {
       for (const c of s.terrain.charges ?? []) if (c.explose.round <= s.round) s.file.push({ type: 'explosion', q: c.q, r: c.r });
     }
     if (doitTesterDeroute(s, camp)) s.file.push({ type: 'deroute', camp });
-    for (const u of miens) if (aEffet(u, 'saigne') || aEffet(u, 'poison')) s.file.push({ type: 'saignement', id: u.id });
     for (const u of miens) if (u.fuite || u.etat !== 'debout') s.file.push({ type: 'recuperation', id: u.id });
     for (const u of miens) if (aAtout(u, 'stupidite')) s.file.push({ type: 'stupidite', id: u.id });
   } else if (s.phase === 'charges') {
@@ -366,7 +365,6 @@ function ordreIA(s, unites) {
 function executer(x, etape) {
   switch (etape.type) {
     case 'deroute': return testDeroute(x, etape.camp);
-    case 'saignement': return saigner(x, Q.combattant(x.s, etape.id));
     case 'explosion': return exploser(x, etape);
     case 'recuperation': return recuperer(x, Q.combattant(x.s, etape.id));
     case 'fuite': {
@@ -608,7 +606,6 @@ function fuir(x, u) {
 
 /** Panique au contact : chaque adversaire debout au contact porte un coup d'office, puis le personnage fuit. */
 export function prendreLaFuite(x, u) {
-  if (aEffet(u, 'sans-fuite')) return;
   for (const e of Q.ennemisAuContact(x.s, u).filter(Q.actif)) {
     if (!Q.surCarte(u)) break;
     attaque(x, e, u, Q.armesMelee(x.s, e)[0], { gratuit: true });
@@ -699,7 +696,7 @@ export function tirerUnite(x, u, d, extra = {}) {
   return touches;
 }
 
-/** Le mannequin du leurre est détruit au premier coup ou tir qui le touche. */
+/** Le cadavre planté est détruit au premier coup ou tir qui le touche. */
 function detruireLeurre(x, u) {
   u.etat = 'hors-de-combat';
   x.ev.push({ type: 'hors-de-combat', id: u.id, raison: 'leurre' });
@@ -828,9 +825,9 @@ function poursuivre(x, u) {
 
 /**
  * Toutes les attaques d'un personnage ; si sa cible tombe, il frappe un autre ennemi au contact.
- * `attaquesEnPlus` (Frénésie), `forceEnPlus` (Châtiment).
+ * `attaquesEnPlus` (Frénésie), `forceEnPlus` (Châtiment), `bonusToucher` et `imparable` (Feinte).
  */
-export function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0, imparable = false, saignement = null } = {}) {
+export function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 0, imparable = false, bonusToucher = 0 } = {}) {
   const { s } = x;
   const base = Q.nombreAttaques(s, u);
   // Frappe vive : un seul coup, mais porté plus tôt.
@@ -838,7 +835,6 @@ export function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 
   const armes = Q.armesMelee(s, u);
   const deuxArmes = n > 1 && base > u.profil.ATT && armes.length > 1;
   let cible = cibleChoisie;
-  let saigne = false;
   for (let i = 0; i < n; i++) {
     if (!Q.actif(u) || !Q.surCarte(u)) break;
     if (!cible || !Q.surCarte(cible) || distance(cible, u) !== 1) {
@@ -847,12 +843,7 @@ export function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 
       cible = choisirCibleMelee(s, u, autres);
     }
     const arme = deuxArmes && i === n - 1 ? armes[1] : armes[0];
-    const e = attaque(x, u, cible, arme, { numero: i + 1, sur: n, forceEnPlus, imparable });
-    // Entaille : la première attaque qui blesse fait aussi saigner.
-    if (saignement && !saigne && e?.blessures && Q.surCarte(Q.combattant(s, e.cible))) {
-      saigne = true;
-      alterer(x, Q.combattant(s, e.cible), 'saigne', saignement.force, saignement.tours, saignement.source);
-    }
+    attaque(x, u, cible, arme, { numero: i + 1, sur: n, forceEnPlus, imparable, bonusToucher });
   }
   poursuivre(x, u);
 }
@@ -891,7 +882,7 @@ function attaqueDe(x, u, cibleVisee, arme, options = {}) {
   }
   // Insaisissable : même un coup d'opportunité doit toucher ; Fuite habile : sur 4+.
   const fuiteHabile = gratuit ? atout(cible, 'fuite-habile') : 0;
-  if (d.toucher === 'auto' || (gratuit && !aCapacite(cible, 'insaisissable') && !fuiteHabile)) {
+  if (d.toucher === 'auto' || (gratuit && !fuiteHabile)) {
     e.toucher = { auto: true, ok: true };
     if (esquiver(x, cible)) return e;
   } else {
@@ -1068,13 +1059,15 @@ function infliger(x, u, blessures, { melee = false, assommant = false, bonusBles
 
 export function horsDeCombat(x, u, raison) {
   const { s, t, ev } = x;
-  // Garrot : au lieu d'être mis hors de combat, il reste à terre (une fois).
-  const garrot = u.camp === 'joueurs' && effet(u, 'garrot');
-  if (garrot) {
-    retirerEffet(u, garrot, s.regles);
+  // Garrot, Vieille connaissance : au lieu d'être mis hors de combat, il reste à terre (une fois).
+  const garrot = u.camp === 'joueurs' ? effet(u, 'garrot') : null;
+  const sursis = !garrot && aCapacite(u, 'vieille-connaissance') && !u.sursis;
+  if (garrot || sursis) {
+    if (garrot) retirerEffet(u, garrot, s.regles);
+    else u.sursis = true;
     u.etat = 'a-terre';
     u.pv = 0;
-    ev.push({ type: 'garrot', id: u.id });
+    ev.push({ type: 'garrot', id: u.id, ...(sursis ? { source: 'vieille-connaissance' } : {}) });
     return;
   }
   u.etat = 'hors-de-combat';
@@ -1161,7 +1154,7 @@ function testsSeulContrePlusieurs(x) {
   const protegesParLaFoi = (u) => foi && Q.presents(s, u.camp).some((a) => Q.actif(a) && aCapacite(a, foi.id) && distance(a, u) <= foi.valeur);
   for (const u of Q.presents(s, s.camp)) {
     if (!Q.actif(u) || !Q.surCarte(u) || u.leurre) continue;
-    if (aCapacite(u, 'regard-vide') || aEffet(u, 'sans-fuite') || aAtout(u, 'sans-seul')) continue;
+    if (aCapacite(u, 'regard-vide') || aAtout(u, 'sans-seul')) continue;
     const contre = Q.ennemisAuContact(s, u).filter(Q.actif);
     if (contre.length < regle.seulContrePlusieurs.ennemis) continue;
     const allies = Q.presents(s, u.camp).filter((a) => a.id !== u.id && Q.actif(a) && distance(a, u) <= regle.seulContrePlusieurs.porteeAllie);
@@ -1220,38 +1213,6 @@ function recuperer(x, u) {
       u.tour.inactif = true;
     }
   }
-}
-
-/** Saignement et poison : au début de son tour, une touche sans armure par altération. */
-function saigner(x, u) {
-  if (!u) return;
-  // Fiole d'antidote : le porteur se guérit du poison, une fois par mission.
-  if (effetsDe(u).some((f) => f.type === 'poison') && u.equipement?.includes('antidote') && !(u.consommes ?? []).includes('antidote')) {
-    for (const e of effetsDe(u).filter((f) => f.type === 'poison')) retirerEffet(u, e, x.s.regles);
-    u.consommes = [...(u.consommes ?? []), 'antidote'];
-    x.ev.push({ type: 'antidote', id: u.id });
-  }
-  for (const e of effetsDe(u).filter((f) => f.type === 'saigne' || f.type === 'poison')) {
-    x.auteur = e.par ?? null;
-    if (!Q.surCarte(u)) {
-      retirerEffet(u, e, x.s.regles);
-      continue;
-    }
-    const seuil = R.seuilBlesser(C(x.s), e.force, u.profil.ROB);
-    const de = x.t.d6();
-    const ok = seuil != null && de >= seuil;
-    e.restant -= 1;
-    x.ev.push({ type: 'saignement', id: u.id, nature: e.type, force: e.force, seuil, de, ok, restant: e.restant });
-    if (e.restant <= 0) retirerEffet(u, e, x.s.regles);
-    if (ok) infliger(x, u, 1);
-  }
-}
-
-/** Saignement ou poison posé sur un personnage ; Nez fin ne craint pas le poison. */
-export function alterer(x, u, type, force, tours, source) {
-  if (!Q.surCarte(u) || u.leurre) return;
-  if (type === 'poison' && aCapacite(u, 'nez-fin')) return;
-  poserEffet(x, u, { type, source, force, restant: tours, ...(x.auteur ? { par: x.auteur } : {}) });
 }
 
 /** Charge de poudre : au début du tour des joueurs, une touche à chacun dans la zone, amis compris. */

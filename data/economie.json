@@ -23,7 +23,7 @@
     "_aideVivres": "Décision du 7 décembre (19 h 19) : les vivres ne servent qu'à recruter. Une recrue coûte la base, plus pour un archétype rare et pour chaque progression ; la Cantine retire 25 % puis 50 % (code recrutement). L'entretien par saison n'est plus utilisé que par l'outil de simulation du rythme, à revoir.",
     "suivantsParChampion": 2, "siegesMax": 6, "_aideSieges": "Après la V1 (10 décembre) : un joueur sans personnage prend un suivant disponible de la garnison, qui devient le champion d'un nouveau siège (classe de champion tirée au hasard). Six sièges au plus. En pleine mission, il entre par la zone de départ au début du tour suivant des joueurs.",
     "_aideRecrues": "Décision du 8 décembre : la garnison sépare les recrues à recruter (proposées à chaque retour, payées en Vivres) des suivants disponibles (engagés, sans champion). Avant chaque mission, en ville ou sur la carte du monde, chaque champion prend jusqu'à 2 suivants parmi les disponibles et peut en rendre : les suivants passent d'un joueur à l'autre selon la mission. La garnison commence avec « disponiblesAuDepart » suivants offerts, au premier passage en ville.",
-    "guilde": { "_aide": "Guilde (village) : changer la classe d'un personnage ou le rôle d'un champion (sa classe de champion et ses capacités), payé en écus par son joueur. Au niveau 2, le changement de classe est gratuit une fois par saison et par personnage.", "classe": 30, "role": 60 },
+    "guilde": { "_aide": "Guilde (village) : un champion change de classe, payé en écus par son joueur ; « prix » : au niveau 1, puis au niveau 2 du bâtiment.", "prix": [60, 30] },
     "entretienParPersonnageEtParSaison": {
       "V": 100
     }

@@ -1,5 +1,5 @@
-// Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et sa
-// classe changent, en combat comme après la mission. Ils se calculent à la création d'un combat à
+// Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et son
+// équipement changent, en combat comme après la mission. Ils se calculent à la création d'un combat à
 // partir de la campagne et se rangent sur le combattant (u.atouts) : le moteur de combat lit ces
 // codes sans avoir besoin des tables.
 
@@ -19,7 +19,6 @@ export function tablesAtouts(donnees) {
     traits: index(donnees.traits),
     familiers: index(donnees.familiers),
     sequelles: index(donnees.blessuresGraves?.sequelles),
-    classes: index(donnees.classes),
     objets: index((donnees.objets ?? []).filter((o) => o.v1 === 'oui')),
   };
 }
@@ -62,7 +61,6 @@ export function atoutsDe(perso, tables) {
     if (s.id === 'haine') ajouter(r, def?.codes, s.faction ?? 'Brigands');
     else ajouter(r, def?.codes);
   }
-  if (perso.classe) ajouter(r, tables.classes[perso.classe]?.codes);
   for (const id of perso.equipement ?? []) ajouter(r, tables.objets?.[id]?.codes);
   return r;
 }

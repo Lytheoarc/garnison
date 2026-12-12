@@ -9,7 +9,7 @@ export const action = (a) => `data-action="${echapper(JSON.stringify(a))}"`;
 /** Les icônes partagées par les écrans. */
 export const ICONE = {
   lieu: '📍', distance: '🧭', ennemis: '⚔️', recompense: '💰', delai: '⏳', regle: '✦', objectif: '🎯',
-  effet: '⚙️', suite: '⬆️', xp: '⭐', vivres: '🍞', ecus: '🪙', groupe: '👥', classe: '🎓', role: '🛡️',
+  effet: '⚙️', suite: '⬆️', xp: '⭐', vivres: '🍞', ecus: '🪙', groupe: '👥', classe: '🎓',
   retour: '🛤️', ville: '🏘️', grand: '🌟', nouvelle: '📜', blesse: '🩹', trouve: '🎒', places: '🏠', rival: '☠️', chapitre: '📖',
 };
 

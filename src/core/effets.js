@@ -1,6 +1,6 @@
 // Effets à durée posés par les capacités (étape 6 bis) : bonus et malus de caractéristiques,
-// marque, défi, garde, riposte, entrave, saignement. Un effet tient jusqu'au début du tour d'un
-// camp, à un round donné (`fin`) ; le saignement compte ses tours (`restant`).
+// marque, défi, garde, riposte, entrave. Un effet tient jusqu'au début du tour d'un camp, à un
+// round donné (`fin`).
 // Le profil utilisé par les règles (`profil`) est le profil de base (`base`), plus les passives
 // débloquées qui donnent des caractéristiques, plus les effets en cours.
 

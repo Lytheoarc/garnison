@@ -102,27 +102,6 @@ test('récompenses de mission : une fourchette par anneau, par 100, qui grandit 
   }
 });
 
-test('classes : chacune ouverte d\'office ou par un bâtiment existant, au bon palier', () => {
-  const paliers = donnees.economie.niveaux.map((n) => n.id);
-  const batiments = new Map(donnees.batiments.map((b) => [b.id, b]));
-  idsUniques(donnees.classes, 'classes');
-  let dOffice = 0;
-  for (const c of donnees.classes) {
-    if (c.ouverte_par === 'd-office') {
-      dOffice++;
-      assert.equal(c.palier, 'camp', `${c.id} : une classe d'office s'ouvre au camp`);
-      continue;
-    }
-    const [id, niveau] = c.ouverte_par.split(':');
-    const b = batiments.get(id);
-    assert.ok(b, `${c.id} : bâtiment inconnu « ${id} »`);
-    const attendu = paliers[paliers.indexOf(b.palier) + (niveau === '2' ? 1 : 0)];
-    assert.equal(c.palier, attendu, `${c.id} : palier ${c.palier}, attendu ${attendu}`);
-  }
-  assert.equal(dOffice, 3, 'trois classes ouvertes d\'office');
-  assert.ok(batiments.get('guilde')?.palier === 'village', 'la Guilde, pour changer de classe, est au village');
-});
-
 test('la cité demande l\'Arène, le bourg l\'Hôtel de ville', () => {
   const niveaux = new Map(donnees.economie.niveaux.map((n) => [n.id, n]));
   assert.deepEqual(niveaux.get('cite').requis, ['arene']);
@@ -213,7 +192,7 @@ test('bandes : chef et types connus, minimums dans les maximums, 15 figurines au
   }
 });
 
-test('capacités : seize classes de champion, six capacités chacune, deux au départ, phases et cibles connues', () => {
+test('capacités : quinze classes de champion, six capacités chacune, deux au départ, phases et cibles connues', () => {
   const phases = ['joueurs', 'charges', 'mouvement', 'tir', 'corps-a-corps', 'passive'];
   const cibles = ['soi', 'allies', 'ennemis', 'allie', 'ennemi', 'unite', 'ennemi-contact', 'tous', 'aucune', 'case', 'charge'];
   const parArchetype = new Map();
@@ -228,12 +207,12 @@ test('capacités : seize classes de champion, six capacités chacune, deux au d�
     assert.ok(!c.description.includes('\u2014'), `${c.id} : pas de tiret cadratin`);
     parArchetype.set(c.archetype, [...(parArchetype.get(c.archetype) ?? []), c]);
   }
-  assert.equal(parArchetype.size, 16, 'seize classes de champion');
+  assert.equal(parArchetype.size, 15, 'quinze classes de champion');
   for (const [a, liste] of parArchetype) {
     assert.equal(liste.length, 6, `${a} : six capacités`);
     assert.equal(liste.filter((c) => c.depart === 'oui').length, 2, `${a} : deux au départ`);
   }
-  for (const id of ['terrier', 'leurre']) assert.ok(donnees.creatures.some((c) => c.id === id), `${id} : un profil de créature`);
+  for (const id of ['limier', 'mort-debout', 'leurre']) assert.ok(donnees.creatures.some((c) => c.id === id), `${id} : un profil de créature`);
 });
 
 test('noms des recrues : assez de prénoms, des surnoms à gagner, sans doublon', () => {

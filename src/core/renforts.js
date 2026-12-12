@@ -1,7 +1,6 @@
 // Choix à la connexion et arrivée en cours de mission (après la V1, 10 décembre). Un joueur sans
 // personnage voit la garnison et prend un suivant disponible : il devient le champion d'un nouveau
-// siège, avec une classe de champion tirée au hasard, comme une promotion. Entre deux missions, il
-// part avec le groupe à la mission suivante ; en pleine mission, il entre par la zone de départ au
+// siège, comme une promotion. Entre deux missions, il part avec le groupe à la mission suivante ; en pleine mission, il entre par la zone de départ au
 // début du tour suivant des joueurs (combat.js, entrerRenforts).
 
 import { Tirage } from './des.js';

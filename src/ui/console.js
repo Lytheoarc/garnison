@@ -131,7 +131,7 @@ export class ConsoleDeDeveloppement {
           break;
         }
         case 'importer':
-          session.remplacer(importer(ligne.slice(ligne.indexOf(' ') + 1)));
+          session.remplacer(importer(ligne.slice(ligne.indexOf(' ') + 1), this.commandes.donnees));
           this.ecrire('Sauvegarde chargée.');
           break;
         default:

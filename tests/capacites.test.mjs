@@ -105,15 +105,15 @@ test('Charge de poudre : elle saute au début du tour suivant des joueurs et tou
   assert.equal(apres.terrain.charges.length, 0);
 });
 
-test('Leurre : l\'ennemi le charge, et il vole en éclats au premier coup, sans butin, sans perte ni déroute', () => {
-  const etat = combatDEssai([champion('halfelin', 12, 22), unite('ennemis', 'affame', 12, 10)]);
-  const avecLeurre = reussir(utiliser(etat, 'p1', 'leurre', pos(12, 18))).etat;
+test('Cadavre planté : l\'ennemi le charge, et il tombe au premier coup, sans butin, sans perte ni déroute', () => {
+  const etat = combatDEssai([champion('fossoyeur', 12, 22), unite('ennemis', 'affame', 12, 10)]);
+  const avecLeurre = reussir(utiliser(etat, 'p1', 'cadavre-plante', pos(12, 18))).etat;
   const leurre = avecLeurre.combattants.find((u) => u.leurre);
   assert.ok(leurre && leurre.role === 'invocation');
   const { etat: apres, evenements } = derouler(avecLeurre, mainEnPhase('mouvement', 2));
-  assert.ok(evenements.some((e) => e.type === 'charge' && e.cible === leurre.id), 'l\'ennemi charge le mannequin');
+  assert.ok(evenements.some((e) => e.type === 'charge' && e.cible === leurre.id), 'l\'ennemi charge le cadavre');
   assert.equal(trouver(apres, leurre.id).etat, 'hors-de-combat');
-  assert.ok(!evenements.some((e) => e.type === 'coup' && e.id === leurre.id), 'un mannequin ne frappe pas');
+  assert.ok(!evenements.some((e) => e.type === 'coup' && e.id === leurre.id), 'un cadavre ne frappe pas');
   assert.equal(apres.butin, 0);
   assert.ok(!evenements.some((e) => e.type === 'deroute'));
 });
@@ -142,8 +142,8 @@ test('Régénération : sonné, le guerrier homme-lézard se relève sur 4+ et g
   assert.ok(!lezard.tour.demi, 'il garde tout son mouvement');
 });
 
-test('Danse des lames : au coup de l\'écorcheuse, une attaque contre chaque ennemi au contact', () => {
-  const etat = combatDEssai([champion('ecorcheuse', 12, 20), unite('ennemis', 'affame', 12, 19), unite('ennemis', 'affame', 13, 20)]);
+test('Danse des lames : au coup du spadassin, une attaque contre chaque ennemi au contact', () => {
+  const etat = combatDEssai([champion('spadassin', 12, 20), unite('ennemis', 'affame', 12, 19), unite('ennemis', 'affame', 13, 20)]);
   const { etat: auCoup } = derouler(etat, (e) => e.attente === 'choix' && e.choix.id === 'p1');
   assert.ok(auCoup.choix.capacites.includes('danse-des-lames'));
   const { etat: apres, evenements } = reussir(appliquer(auCoup, { type: 'choisir', joueur: 'j1', capacite: 'danse-des-lames' }));
@@ -180,9 +180,9 @@ test('jeu automatique : six champions avec toutes leurs capacités, chaque comba
 });
 
 test('pureté : une capacité ne touche pas à l\'état reçu, et une partie exportée rejoue à l\'identique', () => {
-  const etat = combatDEssai([champion('ratier', 12, 20), champion('nain-prospecteur', 6, 20), immobile(12, 12)]);
+  const etat = combatDEssai([champion('fossoyeur', 12, 20), champion('nain-prospecteur', 6, 20), immobile(12, 12)]);
   const avant = JSON.stringify(etat);
-  const r1 = reussir(utiliser(etat, 'p1', 'chausse-trappes', K.cibles(etat, trouver(etat, 'p1'), 'chausse-trappes').cases[0]));
+  const r1 = reussir(utiliser(etat, 'p1', 'grilles-rouillees', K.cibles(etat, trouver(etat, 'p1'), 'grilles-rouillees').cases[0]));
   const lieu = K.cibles(r1.etat, trouver(r1.etat, 'p2'), 'barricade').cases[0];
   const r2 = reussir(utiliser(r1.etat, 'p2', 'barricade', lieu));
   assert.equal(JSON.stringify(etat), avant);

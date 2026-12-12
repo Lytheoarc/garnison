@@ -136,14 +136,13 @@ export function meneur(etat, camp) {
 
 /**
  * Sang-froid pour un test : le sien, ou celui du meneur s'il est à portée et meilleur (Voix de
- * commandement allonge la portée) ; +1 près d'un porte-étendard allié.
+ * commandement allonge la portée).
  */
 export function sangFroid(etat, u) {
   const m = meneur(etat, u.camp);
   let sf = u.profil.SF;
   const portee = Math.max(C(etat).meneur.portee, Number(atout(m, 'commandement')) || 0);
   if (m && m.id !== u.id && distance(m, u) <= portee) sf = Math.max(sf, m.profil.SF);
-  if (presents(etat, u.camp).some((a) => a.id !== u.id && actif(a) && aAtout(a, 'porte-etendard') && distance(a, u) <= atout(a, 'porte-etendard'))) sf += 1;
   return sf;
 }
 
@@ -217,7 +216,7 @@ export function parade(etat, u) {
   const epee = !seule && (aCode(armes, 'parade') || (aAtout(u, 'parade-hache') && armes.some((a) => a.id === 'hache')));
   const rondache = !seule && aCode(armures(etat, u), 'rondache');
   const riposte = aEffet(u, 'riposte');
-  const peut = (epee || rondache || riposte) && !aEffet(u, 'sans-parade');
+  const peut = (epee || rondache || riposte);
   const max = peut ? 1 + (riposte ? 1 : 0) + (aCapacite(u, 'maitre-d-escrime') ? 1 : 0) : 0;
   return { peut, relance: epee && rondache, max, restantes: Math.max(0, max - (u.parades ?? 0)) };
 }
@@ -246,7 +245,7 @@ export function pourquoiImmobile(etat, u) {
   if (u.etat === 'a-terre') return 'à terre';
   if (u.etat === 'sonne') return 'sonné';
   if (u.fuite) return 'en fuite';
-  if (u.leurre) return "un mannequin n'agit pas";
+  if (u.leurre) return "un cadavre n'agit pas";
   if (u.tour.arrive) return "vient d'arriver";
   if (u.tour.inactif) return u.tour.hebete ? 'hébété (stupidité)' : 'vient de se reprendre';
   if (aEffet(u, 'entrave')) return 'entravé';
@@ -259,7 +258,7 @@ export function pourquoiImmobile(etat, u) {
  * passent arbres, ruines et murets pour 1 m ; Bouc des montagnes : des mètres offerts en terrain difficile.
  */
 export function optionsDeMarche(u) {
-  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), leger: aCapacite(u, 'coureur-d-egouts') || Boolean(u.tour?.bond), remise: atout(u, 'montagne') };
+  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), leger: Boolean(u.tour?.bond), remise: atout(u, 'montagne') };
 }
 
 export const peutBouger = (etat, u) => pourquoiImmobile(etat, u) === null;
@@ -398,8 +397,7 @@ const enMeute = (etat, u, cible) => ennemisAuContact(etat, cible).some((v) => v.
 
 /**
  * Modificateurs pour toucher d'une attaque de u contre cible : marque, malus du tireur ou du
- * frappeur (Lumière aveuglante, Poivre), effroi, Curée, Feu follet ; au tir, Petit et vif ; au
- * corps à corps, la meute.
+ * frappeur (Lumière aveuglante), effroi, Curée, Feu follet ; au corps à corps, la meute.
  */
 function bonusContre(etat, u, cible, { tir = false } = {}) {
   const bonus = [];
@@ -407,15 +405,19 @@ function bonusContre(etat, u, cible, { tir = false } = {}) {
   const malus = effet(u, 'malus-toucher');
   if (malus) bonus.push({ raison: 'gêné', valeur: malus.valeur ?? -1 });
   if (effet(u, 'effroi')?.par === cible.id) bonus.push({ raison: 'effroi', valeur: -1 });
-  if (aCapacite(u, 'curee') && aEffet(cible, 'saigne')) bonus.push({ raison: 'curée', valeur: 1 });
+  if (aCapacite(u, 'curee') && (cible.etat !== 'debout' || aEffet(cible, 'entrave') || aEffet(cible, 'sans-tir'))) bonus.push({ raison: 'curée', valeur: 1 });
   if (aAtout(cible, 'lueur') && distance(u, cible) <= atout(cible, 'lueur')) bonus.push({ raison: 'ébloui par le feu follet', valeur: -1 });
-  if (tir && aCapacite(cible, 'petit-et-vif')) bonus.push({ raison: 'petit et vif', valeur: -1 });
   if (!tir && aAtout(u, 'meute') && enMeute(etat, u, cible)) bonus.push({ raison: 'en meute', valeur: atout(u, 'meute') });
   return bonus;
 }
 
 /** Œil exercé : +1 pour blesser un ennemi marqué ou entravé. */
-const mieuxBlesser = (u, cible, seuil) => (seuil != null && aCapacite(u, 'oeil-exerce') && (aEffet(cible, 'marque') || aEffet(cible, 'entrave')) ? Math.max(2, seuil - 1) : seuil);
+function mieuxBlesser(u, cible, seuil) {
+  if (seuil == null) return seuil;
+  const exerce = aCapacite(u, 'oeil-exerce') && (aEffet(cible, 'marque') || aEffet(cible, 'entrave')) ? 1 : 0;
+  const bonus = exerce + (effet(cible, 'condamne')?.valeur ?? 0);
+  return bonus ? Math.max(2, seuil - bonus) : seuil;
+}
 
 /** Seuils pour blesser et sauvegarder contre une cible, pour une Force et une arme données. */
 export function seuilsContre(etat, force, arme, cible, { sansArmure = false, blesserSur = null } = {}) {
@@ -530,10 +532,10 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
   const elan = u.tour?.charge && premierRound ? atout(u, 'charge-force') : 0;
   force = Math.max(1, force + forceEnPlus + elan + atout(u, 'force-melee') - atout(cible, 'force-recue-melee'));
   const seuils = seuilsContre(etat, force, arme, cible, { sansArmure, blesserSur });
-  // Venin noir : +1 pour blesser au corps à corps.
-  const venin = effet(u, 'venin')?.valeur ?? 0;
+  // Huile d'affûtage : +1 pour blesser au corps à corps.
+  const tranchant = effet(u, 'tranchant')?.valeur ?? 0;
   const brut = mieuxBlesser(u, cible, seuils.blesser);
-  const blesser = blesserSur ?? (brut != null && venin ? Math.max(2, brut - venin) : brut);
+  const blesser = blesserSur ?? (brut != null && tranchant ? Math.max(2, brut - tranchant) : brut);
   const { sauvegarde } = seuils;
   let chance;
   if (toucher === 'hors-de-combat') chance = 1;

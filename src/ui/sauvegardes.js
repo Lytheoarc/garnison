@@ -10,7 +10,9 @@ const CLES = { 1: 'garnison-combat', 2: 'garnison-combat-2' };
 const CLE_REGISTRE = 'garnison-emplacements';
 
 export class Sauvegardes {
-  constructor(stockage = globalThis.localStorage) {
+  /** `donnees` : les tables du jour, pour remettre à niveau une partie d'avant. */
+  constructor(donnees, stockage = globalThis.localStorage) {
+    this.donnees = donnees;
     this.stockage = stockage;
   }
 
@@ -47,7 +49,7 @@ export class Sauvegardes {
   lire(n = this.actif) {
     const texte = this.lireCle(CLES[n]);
     if (!texte) return null;
-    try { return importer(texte); } catch { return null; }
+    try { return importer(texte, this.donnees); } catch { return null; }
   }
 
   occupe(n) {
@@ -81,8 +83,8 @@ export function fichierTexte(etat, legende = '') {
 }
 
 /** Relit un fichier texte, avec ou sans sa ligne lisible (les fichiers d'avant la V2 n'en ont pas). */
-export function lireFichier(texte) {
-  return importer(String(texte).split('\n').filter((l) => !l.startsWith('#')).join('\n').trim());
+export function lireFichier(texte, donnees) {
+  return importer(String(texte).split('\n').filter((l) => !l.startsWith('#')).join('\n').trim(), donnees);
 }
 
 /** Propose le fichier au téléchargement. */

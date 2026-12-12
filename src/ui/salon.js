@@ -194,7 +194,7 @@ export class EcranSalon {
     const plein = etat.campagne.sieges.length >= this.api.siegesMax();
     const enMission = (etat.mode ?? 'combat') === 'combat';
     return `<h4>Garnison</h4>
-      <p class="discret">Pas de siège libre ? Prends un suivant qui attend à la garnison : il devient ton champion, sur un nouveau siège, avec une classe de champion tirée au hasard.${enMission ? ' En pleine mission, il entre par la zone de départ au prochain tour des joueurs.' : ''}</p>
+      <p class="discret">Pas de siège libre ? Prends un suivant qui attend à la garnison : il devient ton champion, sur un nouveau siège.${enMission ? ' En pleine mission, il entre par la zone de départ au prochain tour des joueurs.' : ''}</p>
       ${arrivee}
       <ul class="salon-garnison">${liste.map((p) => `<li><span><strong>${echapper(p.nom)}</strong> <span class="discret">${echapper(p.metier)}</span></span> <button type="button" class="petit" data-salon="garnison" data-perso="${echapper(p.id)}" ${plein ? `disabled title="${this.api.siegesMax()} sièges au plus"` : ''}>Prendre comme champion</button></li>`).join('')}</ul>`;
   }

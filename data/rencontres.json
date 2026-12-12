@@ -58,14 +58,14 @@
      }
     },
     {
-     "texte": "Le ratier se glisse par les trous",
+     "texte": "Le fossoyeur descend par la cave",
      "effets": {
       "objet": "rare",
       "resultat": "Il remonte un objet de prix."
      },
      "requiert": {
       "classe": [
-       "ratier"
+       "fossoyeur"
       ]
      }
     },
@@ -249,14 +249,13 @@
      }
     },
     {
-     "texte": "L'apothicaire trie les bonnes plantes",
+     "texte": "L'hospitalière trie les bonnes plantes",
      "effets": {
       "objet": "racine-amere",
       "resultat": "Une racine amère, bonne contre l'étourdissement."
      },
      "requiert": {
       "classe": [
-       "apothicaire",
        "hospitaliere"
       ]
      }
@@ -553,15 +552,16 @@
      }
     },
     {
-     "texte": "L'éclaireur trouve le chemin",
+     "texte": "Le veneur trouve le chemin",
      "effets": {
       "xp": 1,
       "qui": "hasard",
       "resultat": "Il mène le groupe sans faux pas."
      },
      "requiert": {
-      "classeVille": [
-       "eclaireur"
+      "classe": [
+       "chasseur",
+       "rodeur-elfe"
       ]
      }
     }
@@ -690,14 +690,15 @@
      }
     },
     {
-     "texte": "Le ratier se faufile et sème la pagaille",
+     "texte": "Le rôdeur elfe se faufile et sème la pagaille",
      "effets": {
       "budget": 0.8,
-      "resultat": "Une partie de l'ennemi court après les rats."
+      "resultat": "Une partie de l'ennemi court après une ombre."
      },
      "requiert": {
       "classe": [
-       "ratier"
+       "rodeur-elfe",
+       "chasseur"
       ]
      }
     },
@@ -769,14 +770,15 @@
    "texte": "Des pièges grossiers barrent l'approche.",
    "choix": [
     {
-     "texte": "Le sapeur les désarme",
+     "texte": "Le nain les désarme",
      "effets": {
       "budget": 0.9,
       "resultat": "Les pièges servent maintenant au groupe."
      },
      "requiert": {
-      "classeVille": [
-       "sapeur"
+      "classe": [
+       "nain-prospecteur",
+       "chasseur"
       ]
      }
     },
@@ -989,15 +991,17 @@
      }
     },
     {
-     "texte": "Le halfelin dirige la cueillette",
+     "texte": "L'ogre secoue les arbres",
      "effets": {
       "ressource": {
        "V": 250
       },
-      "resultat": "Il connaît chaque variété, et la meilleure façon de toutes les manger."
+      "resultat": "Tout tombe d'un coup. Il en laisse même un peu aux autres."
      },
      "requiert": {
-      "peuple": "halfelin"
+      "classe": [
+       "ogre"
+      ]
      }
     }
    ],

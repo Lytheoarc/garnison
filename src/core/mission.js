@@ -178,7 +178,7 @@ export function combattantDeCampagne(t, donnees, regles, campagne, p, place, not
     id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
     ...(p.role === 'suivant' ? { champion: p.champion } : {}),
     ...(capacites ? { capacites } : {}),
-    atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier, classe: p.classe,
+    atouts, xp: p.xp, competences: [...p.competences], traits: [...p.traits], qualite: [...(p.qualite ?? [])], sequelles: p.sequelles.map((k) => ({ ...k })), familier: p.familier,
     ...place,
   });
   if (c.capacites) recalculerProfil(c, regles);

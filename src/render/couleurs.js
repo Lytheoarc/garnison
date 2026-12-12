@@ -1,4 +1,4 @@
-// Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (terrier, mannequin)
+// Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (limier, cadavre planté)
 // partagent la même, pour voir d'un coup d'œil à qui appartient chaque personnage. Dessin
 // seulement : aucune règle ne lit ces couleurs.
 

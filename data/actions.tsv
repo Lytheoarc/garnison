@@ -8,4 +8,4 @@ bond	competence	Bond	🐆	non	mouvement	soi	0	0	0	0	deplace	D6 m de plus pour so
 tacticien	competence	Tacticien	🚩	non	joueurs	allie	60	combat:3	0	0	soi ; replace ; premier-round ; meneur ; hors-tour	Meneur seulement, au premier round : replace jusqu'à trois personnages sur une case libre de la zone de départ.
 grand-duc	familier	Grand-duc	👁️	non	joueurs	allie	60	combat	0	0	soi ; replace ; premier-round ; hors-tour	Il a survolé le terrain : au premier round, replace un personnage sur une case libre de la zone de départ.
 filet-leste	objet	Filet lesté	🥅	non	tir	ennemi	4	combat	1	0	jet ; sans-degats ; effets:entrave ; consomme	Lancé à 4 m : la cible touchée est entravée jusqu'à son prochain tour. Le filet est perdu.
-venin-noir	objet	Venin noir	🩸	non	joueurs	soi	0	combat	0	1	effets:venin ; consomme	Enduit ses lames : +1 pour blesser au corps à corps jusqu'à la fin du combat. La dose est perdue.
+huile-d-affutage	objet	Huile d'affûtage	🪨	non	joueurs	soi	0	combat	0	1	effets:tranchant ; consomme	Enduit ses lames : +1 pour blesser au corps à corps jusqu'à la fin du combat. La dose est perdue.

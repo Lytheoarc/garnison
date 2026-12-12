@@ -317,7 +317,7 @@ const GABARITS = {
   maigre: { h: 98, epaules: 25, tete: 11, jambes: 44 },
   brute: { h: 112, epaules: 42, tete: 12, jambes: 40 },
   nain: { h: 72, epaules: 37, tete: 12.5, jambes: 22 },
-  halfelin: { h: 62, epaules: 24, tete: 11.5, jambes: 22 },
+  ogre: { h: 122, epaules: 56, tete: 13.5, jambes: 42 },
   elfe: { h: 106, epaules: 26, tete: 10.5, jambes: 48 },
   lezard: { h: 102, epaules: 34, tete: 12, jambes: 40 },
 };
@@ -354,7 +354,7 @@ function humanoide(ctx, s, c, equipement) {
   const epAr = [E[0] - ep * 0.42, E[1] + 4];
   const sombre = melanger(c.tissu, ENCRE, 0.35);
 
-  // 1. Derrière le corps : queue, cape, carquois, pioche.
+  // 1. Derrière le corps : queue, cape, carquois, pioche, pelle.
   if (extras.has('queue')) {
     membre(ctx, [[H[0] - 4, H[1] + 4], [-24, H[1] + 18], [-40, -9]], 9, c.peau);
     membre(ctx, [[-40, -9], [-53, -13]], 4.5, c.peau);
@@ -375,6 +375,11 @@ function humanoide(ctx, s, c, equipement) {
   if (extras.has('pioche')) {
     membre(ctx, [[epAr[0] - 12, E[1] + 28], [epAr[0] + 1, E[1] - 12]], 2.8, BOIS);
     forme(ctx, poly(ctx, [[epAr[0] - 12, E[1] - 9], [epAr[0], E[1] - 17], [epAr[0] + 13, E[1] - 13], [epAr[0] + 1, E[1] - 12]]), c.metal, { decal: 1.6, trait: 2 });
+  }
+
+  if (extras.has('pelle')) {
+    membre(ctx, [[epAr[0] - 13, H[1] + 6], [epAr[0] + 2, E[1] - 14]], 2.8, BOIS);
+    forme(ctx, poly(ctx, [[epAr[0] - 4, E[1] - 16], [epAr[0] + 7, E[1] - 13], [epAr[0] + 10, E[1] - 25], [epAr[0] + 5, E[1] - 33], [epAr[0] - 2, E[1] - 28]]), c.metal, { decal: 2, trait: 2 });
   }
 
   // 2. Le bras du fond et ce qu'il tient.
@@ -480,30 +485,6 @@ function humanoide(ctx, s, c, equipement) {
       forme(ctx, poly(ctx, [[H[0] - ep * 0.36, H[1] - 2], [H[0] + ep * 0.36, H[1] - 2], [H[0] + ep * 0.2, H[1] + 16], [H[0] - ep * 0.24, H[1] + 13]]), c.tissu, { decal: 2 });
       ceinture(H[1] - 2, 0.37);
       break;
-    case 'bicolore': {
-      const tracer = corps(0.38, 0.5, H[1] + 13, true);
-      forme(ctx, tracer, c.tissu, { trait: 0 });
-      ctx.save();
-      tracer();
-      ctx.clip();
-      ctx.fillStyle = c.accent;
-      ctx.fillRect(E[0] + 1, -200, 100, 300);
-      for (const [x, y, couleur] of [[-6, 0.3, c.accent], [-6, 0.7, c.accent], [8, 0.5, c.tissu], [8, 0.9, c.tissu]]) {
-        const cy = E[1] + 4 + (H[1] + 13 - E[1]) * y;
-        P(ctx, [[E[0] + x, cy - 5], [E[0] + x + 3.4, cy], [E[0] + x, cy + 5], [E[0] + x - 3.4, cy]]);
-        ctx.fillStyle = couleur;
-        ctx.fill();
-      }
-      ctx.fillStyle = 'rgba(8, 6, 5, 0.3)';
-      ctx.fillRect(E[0] + ep * 0.22, -200, 100, 300);
-      ctx.restore();
-      tracer();
-      ctx.strokeStyle = ENCRE;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-      ceinture(H[1] - 1, 0.38);
-      break;
-    }
     case 'tunique':
     default:
       forme(ctx, corps(0.38, 0.48, H[1] + 13), c.tissu);
@@ -531,7 +512,6 @@ function humanoide(ctx, s, c, equipement) {
     const a = [E[0] - ep * 0.42, E[1] + 5];
     const b = [H[0] + ep * 0.36, H[1] - 3];
     membre(ctx, [a, b], 3, c.cuir);
-    if (extras.has('fioles')) [0.3, 0.52, 0.74].forEach((f, i) => forme(ctx, poly(ctx, [[a[0] + (b[0] - a[0]) * f - 2, a[1] + (b[1] - a[1]) * f - 1], [a[0] + (b[0] - a[0]) * f + 2, a[1] + (b[1] - a[1]) * f - 1], [a[0] + (b[0] - a[0]) * f + 2.4, a[1] + (b[1] - a[1]) * f + 7], [a[0] + (b[0] - a[0]) * f - 2.4, a[1] + (b[1] - a[1]) * f + 7]]), [c.accent, '#a3302a', '#d9b23e'][i], { ombre: 0, trait: 1.4 }));
   }
   if (extras.has('chaine-office')) {
     for (const [l, couleur] of [[4.4, ENCRE], [2, c.accent]]) {
@@ -600,15 +580,6 @@ function humanoide(ctx, s, c, equipement) {
 
   // 7. La tête.
   tete(ctx, s, c, q, equipement.includes('casque'), extras);
-  if (extras.has('rat')) {
-    const rx = epAr[0] - 1;
-    const ry = epAr[1] - 5;
-    filet(ctx, [[rx - 5, ry + 1], [rx - 11, ry + 4], [rx - 14, ry]], 1.5, '#b08a7a');
-    forme(ctx, ell(ctx, rx, ry, 6, 4.2), '#6a625a', { decal: 1.6, trait: 1.8 });
-    forme(ctx, ell(ctx, rx + 5.4, ry - 1.6, 3, 2.6), '#6a625a', { ombre: 0, trait: 1.6 });
-    point(ctx, rx + 4, ry - 4.4, 1.6, '#b08a7a');
-    point(ctx, rx + 6.6, ry - 2, 0.7);
-  }
 
   // 8. Le bras de devant et l'arme tenue.
   let mainAv = { melee: [epAv[0] + 13 * k, epAv[1] + 9 * k], hampe: [epAv[0] + 11 * k, epAv[1] + 11 * k], arc: [epAv[0] + 15 * k, epAv[1] + 7 * k], tir: [epAv[0] + 13 * k, epAv[1] + 9 * k], rien: [epAv[0] + 4, epAv[1] + 25 * k] }[tenue];
@@ -691,10 +662,6 @@ function tete(ctx, s, c, q, casqueEquipe, extras) {
       forme(ctx, poly(ctx, [[x - t * 0.9, y + t * 0.05], [x + t * 1.25, y + t * 0.1], [x + t * 0.5, y + t * 1.25], [x - t * 0.8, y + t * 0.9]]), c.accent, { decal: 2, trait: 1.8 });
       forme(ctx, poly(ctx, [[x - t * 0.98, y - t * 0.7], [x + t * 0.9, y - t * 0.55], [x + t * 0.88, y - t * 0.3], [x - t, y - t * 0.4]]), feutre, { decal: 1.6, trait: 1.8 });
       break;
-    case 'tresses':
-      for (let i = 0; i < 5; i++) forme(ctx, ell(ctx, x + t * 0.5 - i * 0.6, y + t * (1.05 + i * 0.42), t * 0.24, t * 0.28), c.cheveux, { ombre: 0, trait: 1.5 });
-      forme(ctx, poly(ctx, [[x - t * 0.95, y - t * 0.6], [x + t * 0.88, y - t * 0.48], [x + t * 0.86, y - t * 0.3], [x - t * 0.97, y - t * 0.4]]), c.accent, { ombre: 0, trait: 1.6 });
-      break;
     case 'oreilles':
       forme(ctx, poly(ctx, [[x - t * 0.35, y - t * 0.1], [x - t * 1.35, y - t * 0.85], [x - t * 0.5, y + t * 0.3]]), c.peau, { decal: 1.4, trait: 1.6 });
       filet(ctx, [[x - t * 0.9, y - t * 0.52], [x + t * 0.86, y - t * 0.4]], 2, c.accent);
@@ -765,18 +732,6 @@ function tete(ctx, s, c, q, casqueEquipe, extras) {
       forme(ctx, poly(ctx, [[x - t * 1.75, y - t * 0.5], [x - t * 0.7, y - t * 1.45], [x + t * 0.5, y - t * 1.3], [x + t * 1.85, y - t * 0.78], [x + t * 0.9, y - t * 0.42], [x - t * 0.8, y - t * 0.4]]), feutre, { decal: 3 });
       filet(ctx, [[x - t * 1.6, y - t * 0.56], [x - t * 0.68, y - t * 1.32], [x + t * 0.48, y - t * 1.18], [x + t * 1.7, y - t * 0.76]], 1.6, c.accent);
       break;
-    case 'bonnet-grelots':
-      for (const [dx, couleur] of [[-1, c.tissu], [1, c.accent]]) {
-        forme(ctx, () => {
-          ctx.beginPath();
-          ctx.moveTo(x, y - t * 0.55);
-          ctx.quadraticCurveTo(x + dx * t * 0.4, y - t * 2, x + dx * t * 1.9, y - t * 1.3);
-          ctx.quadraticCurveTo(x + dx * t * 1.3, y - t * 1.1, x + dx * t * 0.95, y - t * 0.5);
-          ctx.closePath();
-        }, couleur, { decal: 2.4 });
-        forme(ctx, ell(ctx, x + dx * t * 1.95, y - t * 1.22, t * 0.22, t * 0.22), '#e6c24a', { ombre: 0, trait: 1.5 });
-      }
-      break;
     case 'casque':
       forme(ctx, () => {
         ctx.beginPath();
@@ -820,17 +775,6 @@ function tete(ctx, s, c, q, casqueEquipe, extras) {
       filet(ctx, [[x + t * 0.1, y - t * 0.12], [x + t * 1.08, y - t * 0.08]], 2.4);
       for (const [dx, dy] of [[0.45, 0.35], [0.75, 0.35], [0.45, 0.65], [0.75, 0.65]]) point(ctx, x + t * dx, y + t * dy, 1);
       break;
-    case 'calotte-lunettes':
-      forme(ctx, () => {
-        ctx.beginPath();
-        ctx.ellipse(x - t * 0.08, y - t * 0.2, t * 1.02, t * 1.02, 0, Math.PI * 0.95, TAU * 0.99);
-        ctx.closePath();
-      }, c.cuir, { decal: 3 });
-      forme(ctx, poly(ctx, [[x - t * 0.75, y + t * 0.2], [x + t * 1.28, y + t * 0.22], [x + t * 0.6, y + t * 1.2], [x - t * 0.7, y + t * 0.95]]), c.tissu, { decal: 2, trait: 1.8 });
-      filet(ctx, [[x - t * 0.95, y - t * 0.12], [x + t * 0.9, y - t * 0.1]], 2.2, c.cuir);
-      forme(ctx, ell(ctx, x + t * 0.55, y - t * 0.1, t * 0.36, t * 0.36), c.accent, { ombre: 0, trait: 2.2 });
-      forme(ctx, ell(ctx, x - t * 0.2, y - t * 0.12, t * 0.3, t * 0.33), c.accent, { ombre: 0, trait: 2.2 });
-      break;
     case 'lezard': {
       membre(ctx, [[q.E[0], q.E[1] + 2], [x - t * 0.4, y + t * 0.5]], t * 0.8, c.peau);
       for (let i = 0; i < 4; i++) forme(ctx, poly(ctx, [[x - t * (1.0 - i * 0.42), y - t * 0.6], [x - t * (1.15 - i * 0.42), y - t * 1.5 + i * t * 0.12], [x - t * (0.55 - i * 0.42), y - t * 0.75]]), c.accent, { ombre: 0, trait: 1.6 });
@@ -858,7 +802,7 @@ function tete(ctx, s, c, q, casqueEquipe, extras) {
 const ESPECES = {
   loup: { L: 60, H: 34, corps: 12.5, tete: 9.5, museau: 13, cou: 0.55, patte: 4.6, queue: 'touffue', oreille: 'pointue', criniere: true, crocs: true },
   chien: { L: 52, H: 30, corps: 9.5, tete: 8.5, museau: 10, cou: 0.9, patte: 3.6, queue: 'fine', oreille: 'tombante', cotes: true, crocs: true },
-  terrier: { L: 34, H: 19, corps: 8, tete: 7.5, museau: 7, cou: 1.15, patte: 3.4, queue: 'dressee', oreille: 'pointue', collier: true },
+  limier: { L: 48, H: 30, corps: 10.5, tete: 9, museau: 11, cou: 1.05, patte: 3.9, queue: 'dressee', oreille: 'tombante', collier: true },
   sanglier: { L: 60, H: 30, corps: 17, tete: 13, museau: 13, cou: -0.25, patte: 5, queue: 'courte', oreille: 'pointue', defenses: true, crete: true },
   ours: { L: 74, H: 44, corps: 23, tete: 14, museau: 9, cou: 0.12, patte: 8.5, queue: 'courte', oreille: 'ronde', bosse: true, crocs: true },
 };

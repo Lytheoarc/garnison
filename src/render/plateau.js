@@ -324,7 +324,6 @@ export class Plateau {
         case 'riposte': texte(e.id, 'Riposte', COULEURS.cibleTir); t += 200; break;
         case 'renverse': texte(e.cible, e.ok ? 'Renversé' : 'Tient bon', e.ok ? COULEURS.rouge : COULEURS.survol); t += 350; break;
         case 'piege': texte(e.id, 'Piège !', COULEURS.rouge); t += 400; break;
-        case 'saignement': texte(e.id, 'Saigne', COULEURS.rouge); t += 300; break;
         case 'invocation': texte(e.id, 'Arrive', COULEURS.cibleOk); t += 300; break;
         case 'esquive': texte(e.id, e.ok ? 'Esquive' : 'Touché', e.ok ? COULEURS.cibleOk : COULEURS.rouge); t += 250; break;
         case 'bulle': texte(e.id, 'Bulle', COULEURS.capacite); t += 250; break;
@@ -841,7 +840,7 @@ export class Plateau {
 
   /**
    * Un personnage. Groupe : la couleur de son joueur ; le champion en grand, cerclé de clair,
-   * ses suivants en petit, ce qu'il appelle encore plus petit, le mannequin en pointillés.
+   * ses suivants en petit, ce qu'il appelle encore plus petit, le cadavre planté en pointillés.
    */
   personnage(u, vue, maintenant, nom, regles, teinte = COULEURS.joueur) {
     const ctx = this.ctx;
@@ -1404,7 +1403,7 @@ export class Plateau {
       ctx.fillRect(-w * 0.5, -H * 0.2, w, H * 0.07);
       return;
     }
-    const tete = ['capuche', 'casque', 'chapeau'][hacherTexte(u.archetype ?? u.metier ?? u.classe ?? u.nom) % 3];
+    const tete = ['capuche', 'casque', 'chapeau'][hacherTexte(u.archetype ?? u.metier ?? u.nom) % 3];
     // L'arme, tenue à droite (à gauche pour les ennemis), derrière le corps.
     const cote = joueur ? 1 : -1;
     ctx.lineCap = 'round';

@@ -67,7 +67,7 @@ test('bande : au plus 15 figurines, même avec un budget énorme, et les minimum
 });
 
 test('corps à corps : deux armes et une main libre donnent une attaque de plus, numérotée dans l\'événement', () => {
-  const etat = combatDEssai([unite('joueurs', 'jeune-loup', 12, 20, { profil: { INI: 5 } }), unite('ennemis', 'affame', 12, 19)], { alea: aleaPour([1, 1, 1]) });
+  const etat = combatDEssai([unite('joueurs', 'fossoyeur', 12, 20, { profil: { INI: 5, MEL: 3 }, equipement: ['hache', 'dague'] }), unite('ennemis', 'affame', 12, 19)], { alea: aleaPour([1, 1, 1]) });
   assert.equal(Q.nombreAttaques(etat, trouver(etat, 'p1')), 2);
   const r = avancerJusqua(jouer(etat, { type: 'pret', joueur: 'j1' }).etat, (e) => e.camp === 'ennemis');
   const coups = r.evenements.filter((e) => e.type === 'coup' && e.id === 'p1');
@@ -117,11 +117,11 @@ test('champions et suivants : champions à capacités, suivants de tout archéty
 });
 
 test('champions choisis : la liste d\'archétypes est suivie, « hasard » tire au sort', () => {
-  const etat = creerPartie(donnees, { graine: 'choix', champions: 'sergent, hasard, ratier', suivants: 2 });
+  const etat = creerPartie(donnees, { graine: 'choix', champions: 'sergent, hasard, ogre', suivants: 2 });
   const champions = Q.duCamp(etat, 'joueurs').filter((u) => u.role === 'champion');
   assert.equal(champions[0].archetype, 'sergent');
-  assert.equal(champions[2].archetype, 'ratier');
-  assert.ok(!['sergent', 'ratier'].includes(champions[1].archetype));
+  assert.equal(champions[2].archetype, 'ogre');
+  assert.ok(!['sergent', 'ogre'].includes(champions[1].archetype));
   assert.equal(Q.duCamp(etat, 'joueurs').length, 9);
   const toutes = creerPartie(donnees, { graine: 'choix', champions: ['tireur'], toutes: true });
   assert.ok(toutes.combattants[0].capacites.every((c) => c.debloquee));

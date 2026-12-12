@@ -253,7 +253,6 @@ const enRoute = (c) => partants(c);
 
 function nomsDe(d, req) {
   if (req.classe) return req.classe.map((id) => d.archetypes.find((a) => a.id === id)?.nom ?? id).join(' ou ');
-  if (req.classeVille) return req.classeVille.map((id) => d.classes.find((k) => k.id === id)?.nom ?? id).join(' ou ');
   if (req.objet) return catalogue(d).find((o) => o.id === req.objet)?.nom ?? req.objet;
   if (req.competence) return d.competences.find((k) => k.id === req.competence)?.nom ?? req.competence;
   if (req.peuple) return req.peuple;
@@ -265,7 +264,6 @@ function manque(d, c, req) {
   if (!req) return null;
   const gens = enRoute(c);
   const ok = (req.classe && gens.some((p) => req.classe.includes(p.classeChampion) || req.classe.includes(p.archetype)))
-    || (req.classeVille && gens.some((p) => req.classeVille.includes(p.classe)))
     || (req.objet && gens.some((p) => p.equipement.includes(req.objet)))
     || (req.competence && gens.some((p) => p.competences.includes(req.competence)))
     || (req.peuple && gens.some((p) => p.peuple === req.peuple));

@@ -296,6 +296,7 @@ function condition(etat, u, def) {
   if (def.phase === 'charges') return Q.pourquoiPasDeCharge(etat, u);
   if (def.phase === 'tir') return Q.pourquoiPasDeTir(etat, u, { sansArme: !(a(def, 'tir') || a(def, 'arme')) });
   if (def.id === 'exaltation' && u.pv < 2) return 'il lui faut 2 PV';
+  if (a(def, 'blesse') && u.pv >= u.profil.PV) return 'il n\'a rien perdu';
   if (a(def, 'premier-round') && (etat.round !== 1 || !etat.zoneDepart)) return 'seulement au premier round';
   if (a(def, 'meneur') && Q.meneur(etat, u.camp)?.id !== u.id) return 'réservé au meneur du groupe';
   if (a(def, 'deux-mains') && !Q.armesMelee(etat, u)[0].codes['deux-mains']) return 'il lui faut une arme à deux mains';

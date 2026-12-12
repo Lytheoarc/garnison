@@ -15,9 +15,9 @@ const ICONES = {
   aTerre: '⬇️', sonne: '💫', horsDeCombat: '💀', butin: '💰', releve: '⬆️',
   fuite: '🏳️', ralliement: '🚩', seul: '😨', enfui: '🚪', deroute: '🏳️', ordre: '⚖️', choix: '👉',
   repli: '↩️', console: '🛠️', victoire: '🏆', defaite: '☠️', refus: '⛔', jet: '🎲',
-  capacite: '✨', fin: '⌛', garde: '🛡️', riposte: '🤺', piege: '🪤', saigne: '🩸', chien: '🐕', hurlement: '🌕',
+  capacite: '✨', fin: '⌛', garde: '🛡️', riposte: '🤺', piege: '🪤', chien: '🐕', hurlement: '🌕',
   mur: '🧱', brouillard: '🌫️', retour: '🕯️', repousse: '🔨', esquive: '💨', bulle: '🫧', garrot: '🩹', soin: '❤️',
-  attire: '⛓️', recul: '↩️', permutation: '🔀', explosion: '💥', potion: '🧪', poison: '☠️', touche: '💥',
+  attire: '⛓️', recul: '↩️', permutation: '🔀', explosion: '💥', potion: '🧪', touche: '💥',
   muret: '🪵', chausse: '📍', charge: '💣', nuage: '☁️', apres: '🏕️', achat: '🛒', vente: '💰', fait: '✔️', frenesie: '😡', stupidite: '😵',
 };
 
@@ -205,9 +205,6 @@ export class Journal {
       case 'proie-fuit':
         this.ligne(`🏹 ${echapper(e.nom)}, blessée, fuit vers le bord`, 'j-fort');
         return;
-      case 'antidote':
-        this.ligne('🧪 Antidote : le poison est guéri', 'j-discret');
-        return;
       case 'troc':
         this.ligne(`${ICONES.apres} Troc au Marché`, 'j-discret');
         return;
@@ -224,7 +221,7 @@ export class Journal {
         this.ligne(`${ICONES.apres} ${echapper(e.nom)} retourne à la garnison`, 'j-discret');
         return;
       case 'guilde':
-        this.ligne(`${ICONES.apres} Guilde : ${echapper(e.nom)} ${e.quoi === 'classe' ? 'prend la classe' : 'prend le rôle'} ${echapper(e.nouveau ?? '')}`, 'j-discret');
+        this.ligne(`${ICONES.apres} Guilde : ${echapper(e.nom)} devient ${echapper(e.nouveau ?? '')}`, 'j-discret');
         return;
       case 'evenement-ville':
         this.ligne(`${ICONES.apres} ${e.grand ? 'Grand événement de fin de saison' : 'En ville'} : ${echapper(e.nom)}`, 'j-fort');
@@ -321,14 +318,9 @@ export class Journal {
       case 'repousse':
         this.ligne(`${ICONES.repousse} ${n(e.id)} repousse ${n(e.cible)} de ${e.chemin.length - 1} m`, 'j-discret');
         return;
-      case 'saignement': {
-        const poison = e.nature === 'poison';
-        this.derniere = { cible: e.id, li: this.ligne(`${poison ? ICONES.poison : ICONES.saigne} ${n(e.id)} ${poison ? 'souffre du poison' : 'saigne'} · F${e.force} ${ICONES.blesser}${e.seuil ?? '-'}+ ${de(e.de, e.ok)}${e.restant ? '' : ' <span class="j-petit">(dernier tour)</span>'}`) };
-        return;
-      }
       case 'invocation': {
         const u = etat.combattants.find((c) => c.id === e.id);
-        this.ligne(`${u?.leurre ? '🎭' : u?.archetype === 'terrier' ? '🐀' : ICONES.chien} ${n(e.id)} arrive`, 'j-fort');
+        this.ligne(`${u?.leurre ? '🎎' : u?.archetype === 'mort-debout' ? '💀' : ICONES.chien} ${n(e.id)} arrive`, 'j-fort');
         return;
       }
       case 'esquive':
@@ -410,7 +402,7 @@ export class Journal {
       }
       case 'hors-de-combat':
         if (e.raison === 'leurre') {
-          this.suite(e.id, '→ le mannequin vole en éclats');
+          this.suite(e.id, '→ ce n\'était qu\'un cadavre planté là');
           return;
         }
         if (e.raison === 'se rend' || e.raison === 'mis aux fers') {

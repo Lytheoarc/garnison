@@ -34,7 +34,7 @@ export function personnageDe(t, donnees, regles, recrue, { id, siege, joueur, ro
     id, siege, joueur, role, champion,
     nom: recrue.nom, surnom: recrue.surnom, visage: recrue.visage, archetype: recrue.archetype, metier: recrue.metier, peuple: archetype?.peuple ?? 'humain',
     bonus: recrue.bonus, profil: { ...recrue.profil }, equipement: [...recrue.equipement],
-    xp: 0, progressions: 0, competences: [], traits, sequelles: [], temporaires: [], familier: null, classe: null, yeuxPerdus: 0,
+    xp: 0, progressions: 0, competences: [], traits, sequelles: [], temporaires: [], familier: null, yeuxPerdus: 0,
     missions: 0, victoires: 0, abattus: 0, etat: 'actif',
   };
   if (role === 'champion') p.capacites = capacitesDeDepart(regles, recrue.archetype, toutes).map(({ id: c, debloquee }) => ({ id: c, debloquee }));
@@ -69,7 +69,6 @@ export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1
     joueurs: joueurs.map((j) => ({ id: j.id, nom: j.nom })),
     bourses,
     stock: { B: 0, P: 0, F: 0, V: 0, R: 0, ...depart },
-    classesOuvertes: donnees.classes.filter((c) => c.ouverte_par === 'd-office').map((c) => c.id),
     ville: { batiments: {}, chantiers: [], niveau: 'camp' },
     garnison: [],
     cimetiere: [],

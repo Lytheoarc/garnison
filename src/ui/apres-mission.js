@@ -268,7 +268,7 @@ function blocPromotion(etat, siege) {
   const suivants = c.personnages.filter((p) => p.siege === Number(siege) && p.role === 'suivant' && p.etat === 'actif');
   if (!suivants.length) return '';
   return `<section class="promotion"><h3>Le champion du joueur ${siege} est mort</h3>
-    <p>Un de ses suivants peut devenir le nouveau champion : il reçoit une classe de champion tirée au hasard, avec ses capacités, et les autres suivants le suivent. En ville, un suivant disponible de la garnison peut aussi être promu.</p>
+    <p>Un de ses suivants peut devenir le nouveau champion : il garde sa classe, en gagne les capacités, et les autres suivants le suivent. En ville, un suivant disponible de la garnison peut aussi être promu.</p>
     <div class="options">${suivants.map((p) => `<button type="button" class="secondaire option" ${action({ type: 'promouvoir', perso: p.id, siege: Number(siege) })}>Promouvoir ${echapper(p.nom)} (${echapper(p.metier)}, ${p.xp} XP)</button>`).join('')}</div></section>`;
 }
 

@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Un jet de dés, un seuil | `src/core/regles.js` | `src/ui/textes.js` (chances affichées) | `combat.json` |
 | Le déroulé du combat (tours, phases, charge, tir, mêlée) | `src/core/combat.js`, lectures dans `src/core/requetes.js` | `src/ui/app.js` (barre, choix de cible), `src/ui/journal.js` | `combat.json` |
-| Une capacité, un effet à durée | `src/core/capacites.js`, `src/core/effets.js` | `src/ui/fiche.js`, `src/ui/textes.js` | `capacites.tsv`, `classes.tsv` |
+| Une capacité, un effet à durée | `src/core/capacites.js`, `src/core/effets.js` | `src/ui/fiche.js`, `src/ui/textes.js` | `capacites.tsv`, `archetypes.tsv` |
 | Un ennemi, une bande, l'IA | `src/core/ia.js`, `src/core/mission.js` | `src/render/figures.js` (dessin) | `ennemis.tsv`, `bandes.json`, `skins.json` |
 | Une mission, une carte de combat, un objectif | `src/core/mission.js`, `src/core/carte.js`, `src/core/objectifs.js` | `src/render/scene3d.js`, `src/render/plateau.js` | `missions.json`, `generation-cartes.json` (vérifier avec `node tools/banc-cartes.mjs`) |
 | L'après-mission (blessures, expérience, exploration, marché) | `src/core/apres-mission.js`, `src/core/atouts.js`, `src/core/campagne.js` | `src/ui/apres-mission.js`, `src/ui/des-apres.js`, `src/ui/piste.js` | `apres-mission.json`, `blessures-graves.json`, `exploration.json`, `competences.tsv` |
@@ -52,7 +52,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 - `apres-mission.js` · Après-mission : blessures graves, expérience, progression, exploration, récompenses et revers, partage du butin et marché, puis la mission suivante · **gros**
 - `arene.js` · Jeté dans l'arène (blessure grave) : un duel joué par le moteur de combat, le personnage mené par l'IA du groupe contre le champion de l'arène, sur…
-- `atouts.js` · Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et sa classe changent, en combat comme après la mission
+- `atouts.js` · Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et son équipement changent, en combat comme après la mission
 - `autojeu.js` · Jeu automatique du groupe : l'IA joue les personnages des joueurs avec le style « joueur »
 - `campagne.js` · Campagne : ce qui dure d'une mission à l'autre
 - `capacites.js` · Capacités des champions
@@ -61,7 +61,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `combat.js` · Moteur du combat : tours des deux camps, phases, déplacements, charges, tir, corps à corps, blessures, moral, capacités des champions et fin du combat · **gros**
 - `des.js` · Dés à graine
 - `donnees.js` · Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/
-- `effets.js` · Effets à durée posés par les capacités : bonus et malus de caractéristiques, marque, défi, garde, riposte, entrave, saignement
+- `effets.js` · Effets à durée posés par les capacités : bonus et malus de caractéristiques, marque, défi, garde, riposte, entrave
 - `etat.js` · État de partie
 - `evenements.js` · Événements de ville et grand événement de fin de saison
 - `hex.js` · Grille hexagonale à pointe en haut
@@ -95,7 +95,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/render : dessin du combat (three.js et surcouche 2D), personnages, icônes, couleurs, sons
 
-- `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (terrier, mannequin) partagent la même, pour voir d'un coup d'œil à qui…
+- `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (limier, cadavre planté) partagent la même, pour voir d'un coup d'œil à qui…
 - `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
 - `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**
@@ -178,4 +178,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `classes.tsv`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

@@ -272,7 +272,7 @@ export class EcranAccueil {
 
   async importer(fichier, n) {
     try {
-      const etat = lireFichier(await fichier.text());
+      const etat = lireFichier(await fichier.text(), this.api.donnees);
       this.api.sauvegardes.choisir(n);
       this.api.remplacer(etat);
       this.message = `Campagne importée dans l'emplacement ${n} : elle est en cours.`;

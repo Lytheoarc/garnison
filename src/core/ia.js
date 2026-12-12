@@ -160,13 +160,12 @@ const adversairesActifs = (etat, u) => Q.presents(etat, Q.campAdverse(u.camp)).f
 const procheDUnEnnemi = (etat, a, metres) => adversairesActifs(etat, a).some((e) => distance(e, a) <= metres);
 const plusProche = (etat, u, c) => Math.min(99, ...adversairesActifs(etat, u).map((e) => distance(e, c)));
 const menacePour = (etat, a) => Q.auContact(etat, a) || adversairesActifs(etat, a).some((e) => distance(e, a) <= Q.porteeDeCharge(etat, e) + 1);
-const ALTERATIONS = ['saigne', 'poison', 'entrave'];
-const altere = (a) => (a.effets ?? []).some((e) => ALTERATIONS.includes(e.type));
+const altere = (a) => (a.effets ?? []).some((e) => e.type === 'entrave');
 
 /** Capacités laissées aux joueurs : déplacements, terrain délicat, sacrifices. */
 const LAISSEES = new Set([
-  'grappin', 'galerie', 'clignement', 'pirouette', 'bond-de-la-bete', 'pas-de-l-ombre', 'barricade', 'mur-de-boucliers',
-  'brume', 'permutation', 'repli-elfique', 'fouet-de-penitence', 'potion-douteuse', 'penitence-partagee',
+  'grappin', 'galerie', 'clignement', 'bond-de-la-bete', 'pas-de-l-ombre', 'barricade', 'mur-de-boucliers',
+  'brume', 'permutation', 'repli-elfique', 'fouet-de-penitence', 'penitence-partagee',
   'tacticien', 'grand-duc', 'bond',
 ]);
 
@@ -182,10 +181,10 @@ function noterCapacite(etat, u, def) {
     case 'imposition-des-mains': case 'dernier-sacrement': case 'sels':
       return { note: ids.length ? 9 : 0, action: act({ cible: ids[0] }) };
     case 'pansement': case 'prendre-sur-soi': {
-      const besoin = ids.filter((id) => altere(un(id)) || (def.id === 'pansement' && un(id).pv < un(id).profil.PV));
+      const besoin = ids.filter((id) => altere(un(id)) || (def.id === 'pansement' && (un(id).etat === 'a-terre' || un(id).pv < un(id).profil.PV)));
       return { note: besoin.length ? 6 : 0, action: act({ cible: besoin[0] }) };
     }
-    case 'hopital-de-campagne': case 'ragout': {
+    case 'hopital-de-campagne': {
       const n = c.touches.filter((id) => un(id).etat === 'a-terre').length;
       return { note: n ? 4 + 2 * n : 0, action: act() };
     }
@@ -195,26 +194,23 @@ function noterCapacite(etat, u, def) {
       return { note: exposes.length ? 4 : 0, action: act({ cible: exposes[0] }) };
     }
     case 'frappe-vive': return { note: Q.nombreAttaques(etat, u) === 1 && menacePour(etat, u) ? 2 : 0, action: act() };
-    case 'venin-noir': return { note: Q.auContact(etat, u) && adversairesActifs(etat, u).some(important) ? 4 : 0, action: act() };
+    case 'casse-croute': return { note: 5, action: act() };
+    case 'huile-d-affutage': return { note: Q.auContact(etat, u) && adversairesActifs(etat, u).some(important) ? 4 : 0, action: act() };
     case 'metamorphose': return { note: Q.auContact(etat, u) || Q.ciblesCharge(etat, u).length ? 5 : 0, action: act() };
     case 'exaltation': return { note: u.pv >= 2 && Q.auContact(etat, u) ? 4 : 0, action: act() };
-    case 'leurre': case 'terrier': case 'charge-de-poudre': case 'piege-a-loup': case 'chausse-trappes': {
+    case 'cadavre-plante': case 'limier': case 'mort-debout': case 'charge-de-poudre': case 'piege-a-loup': case 'grilles-rouillees': {
       if (c.type !== 'cases' || !c.cases.length || !procheDUnEnnemi(etat, u, 12)) return { note: 0 };
       let lieux = c.cases;
       if (def.id === 'charge-de-poudre') lieux = lieux.filter((x) => !Q.presents(etat, u.camp).some((a) => distance(a, x) <= K.rayon(def) + 1));
       if (!lieux.length) return { note: 0 };
       const lieu = lieux.reduce((m, x) => (plusProche(etat, u, x) < plusProche(etat, u, m) ? x : m));
-      return { note: def.id === 'terrier' ? 6 : 3, action: act({ q: lieu.q, r: lieu.r }) };
+      return { note: ['limier', 'mort-debout'].includes(def.id) ? 6 : 3, action: act({ q: lieu.q, r: lieu.r }) };
     }
-    case 'gaz-soporifique': case 'sac-de-rats': case 'fiole-de-miasmes': case 'volee': {
+    case 'volee': {
       if (c.type !== 'cases') return { note: 0 };
-      let mieux = null;
-      for (const x of c.cases) {
-        const amis = def.id === 'fiole-de-miasmes' ? K.presentsDansZone(etat, def, x).filter((v) => v.camp === u.camp).length : 0;
-        const score = K.ennemisDansZone(etat, u, def, x).length - 2 * amis;
-        if (!mieux || score > mieux.score) mieux = { score, x };
-      }
-      return { note: mieux && mieux.score >= 2 ? 2 * mieux.score : 0, action: mieux && act({ q: mieux.x.q, r: mieux.x.r }) };
+      const note = (x) => K.ennemisDansZone(etat, u, def, x).length;
+      const mieux = c.cases.reduce((m, x) => (m && note(m) >= note(x) ? m : x), null);
+      return { note: mieux && note(mieux) >= 2 ? 2 * note(mieux) : 0, action: mieux && act({ q: mieux.q, r: mieux.r }) };
     }
     default: break;
   }
@@ -271,10 +267,11 @@ export function deciderCoup(etat, u, choix) {
       'danse-des-lames': cibles.length >= 2,
       'coup-de-queue': cibles.length >= 2,
       'coup-de-bouclier': cibles.length >= 2,
-      poivre: cibles.length >= 2,
+      bourrade: cibles.length >= 2 || important(visee),
+      'arracher-l-armure': important(visee) && Q.sauvegardeBase(etat, visee) != null,
       menottes: true,
       matraque: true,
-      entaille: true,
+      feinte: true,
       'pic-perce-armure': Q.sauvegardeBase(etat, visee) != null,
       chatiment: important(visee),
       machoire: important(visee) || cibles.length === 1,

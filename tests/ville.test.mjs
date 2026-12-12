@@ -20,30 +20,32 @@ function jusquALaVille(etat) {
 }
 
 test('trois bâtiments achetés en ville : le camp devient un hameau tout de suite, ils produisent au retour', () => {
-  let e = jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine: 'ville-1', champions: 2, suivants: 1 })).etat);
-  e = structuredClone(e);
-  Object.assign(e.campagne.stock, { B: 2000, P: 1000, V: 1000 });
-  assert.equal(e.campagne.ville.niveau, 'camp');
-  assert.equal(appliquer(e, { type: 'construire', batiment: 'ferme' }, donnees).evenements[0].type, 'refus', 'la Ferme attend le hameau');
-  for (const id of ['bucheron', 'cabane-de-chasseur', 'puits']) e = faire(e, { type: 'construire', batiment: id });
-  assert.equal(e.campagne.stock.B, 2000 - 400 - 300);
-  assert.equal(e.campagne.ville.niveau, 'hameau', 'construits tout de suite');
-  const bois = e.campagne.stock.B;
-  // Une recrue proposée rejoint un champion qui n'a qu'un suivant.
-  const champion = e.campagne.personnages.find((p) => p.role === 'champion' && p.etat === 'actif');
-  const recrue = e.campagne.garnison[0];
-  e = faire(e, { type: 'recruter', recrue: recrue.id, champion: champion.id });
-  e = jusquAuCombat(faire(e, { type: 'mission-suivante' }), faire, actionParDefaut, jouerJusquALaFin);
-  assert.ok(e.combattants.some((u) => u.id === recrue.id && u.champion === champion.id) || e.campagne.voyage.tombes.includes(recrue.id), 'la recrue part en mission avec son champion');
+  let bois, champion, recrue;
+  // Un premier voyage peut mal tourner : on prend un essai où la recrue arrive au combat de la mission.
+  const e = essaiQui('ville', (graine) => {
+    let k = structuredClone(jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine, champions: 2, suivants: 1 })).etat));
+    Object.assign(k.campagne.stock, { B: 2000, P: 1000, V: 1000 });
+    assert.equal(k.campagne.ville.niveau, 'camp');
+    assert.equal(appliquer(k, { type: 'construire', batiment: 'ferme' }, donnees).evenements[0].type, 'refus', 'la Ferme attend le hameau');
+    for (const id of ['bucheron', 'cabane-de-chasseur', 'puits']) k = faire(k, { type: 'construire', batiment: id });
+    assert.equal(k.campagne.stock.B, 2000 - 400 - 300);
+    assert.equal(k.campagne.ville.niveau, 'hameau', 'construits tout de suite');
+    bois = k.campagne.stock.B;
+    // Une recrue proposée rejoint un champion qui n'a qu'un suivant.
+    champion = k.campagne.personnages.find((p) => p.role === 'champion' && p.etat === 'actif');
+    recrue = k.campagne.garnison[0];
+    if (!champion || !recrue) return null;
+    k = faire(k, { type: 'recruter', recrue: recrue.id, champion: champion.id });
+    return jusquAuCombat(faire(k, { type: 'mission-suivante' }), faire, actionParDefaut, jouerJusquALaFin);
+  }, (k) => k?.combattants.some((u) => u.id === recrue.id && u.champion === champion.id));
   const retour = faire(jouerJusquALaFin(e).etat, { type: 'apres-mission' });
   const v = retour.campagne.ville;
   assert.deepEqual(Object.keys(v.batiments).sort(), ['bucheron', 'cabane-de-chasseur', 'puits']);
   assert.equal(v.niveau, 'hameau');
   assert.ok(retour.campagne.stock.B >= bois + 200, 'le Bûcheron a produit au retour');
-  assert.ok(retour.campagne.classesOuvertes.includes('maitre-des-betes'), 'la Cabane de chasseur ouvre le Maître des bêtes');
 });
 
-test('champion mort : un suivant est promu avec une classe de champion ; une recrue se paie en vivres', () => {
+test('champion mort : un suivant est promu avec les capacités de sa classe ; une recrue se paie en vivres', () => {
   const vivants = (etat) => etat.campagne.personnages.filter((p) => p.siege === 1 && p.etat === 'actif').length === 2;
   let e = structuredClone(essaiQui('ville', (graine) => jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine, champions: 2, suivants: 1 })).etat), vivants));
   const c = e.campagne;

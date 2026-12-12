@@ -19,12 +19,12 @@ const OBJETS = ids('armes', 'armures', 'objets');
 const couples = (o) => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => [[k, v], ...couples(v)]) : []);
 const fini = jouerJusquALaFin(creerPartie(donnees, { graine: 'contenu', champions: 2, suivants: 1 })).etat;
 
-test('contenu : bâtiments, nations, traits, objets, métiers et faits cités existent', () => {
+test('contenu : bâtiments, nations, traits, objets, classes et faits cités existent', () => {
   const connus = {
     batiment: ids('batiments'), sansBatiment: ids('batiments'), traitPrecis: ids('traits'),
     nation: new Set([...donnees.monde.nations.map((n) => n.id), '{nationId}']),
     competence: ids('competences'), peuple: new Set(donnees.archetypes.map((a) => a.peuple)),
-    classe: ids('archetypes'), classeVille: ids('classes'),
+    classe: ids('archetypes'),
   };
   const sortes = new Set(['arme', 'armure', 'arme-au-choix', 'armure-au-choix', 'commun', 'rare']);
   const { ville, retour, grands } = donnees.evenements;

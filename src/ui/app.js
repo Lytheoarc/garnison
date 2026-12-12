@@ -98,7 +98,7 @@ function sonDArrivee(infos) {
 }
 
 // ---------- Sauvegarde automatique dans le navigateur : deux emplacements (src/ui/sauvegardes.js) ----------
-const sauvegardes = new Sauvegardes();
+const sauvegardes = new Sauvegardes(donnees);
 
 /** Tous les sièges à ce joueur : en local, un seul joueur mène tout le groupe. */
 function aMoiSeul(etat) {
@@ -194,6 +194,7 @@ const consoleDev = new ConsoleDeDeveloppement({
   panneau: $('console'), sortie: $('console-sortie'), formulaire: $('console-formulaire'), saisie: $('console-saisie'),
 }, session, {
   nouvelle: (options) => session.remplacer(nouvellePartie(options), 'nouvelle-partie'),
+  donnees,
   basculerAuto: () => { ui.auto = !ui.auto; planifier(0); return ui.auto; },
 });
 
@@ -310,8 +311,8 @@ function vueCapacite(etat) {
 
 /** Ceux qu'une capacité de zone toucherait autour de la case visée (amis compris pour les fioles et la poudre). */
 function touchesDeZone(etat, u, def, c) {
-  if (['fiole-de-miasmes', 'charge-de-poudre'].includes(def.id)) return K.presentsDansZone(etat, def, c);
-  if (['volee', 'gaz-soporifique', 'sac-de-rats'].includes(def.id)) return K.ennemisDansZone(etat, u, def, c);
+  if (def.id === 'charge-de-poudre') return K.presentsDansZone(etat, def, c);
+  if (def.id === 'volee') return K.ennemisDansZone(etat, u, def, c);
   return null;
 }
 
@@ -662,6 +663,7 @@ function afficherFrise(etat) {
 function optionsDuCoup(def) {
   if (!def) return { options: {}, enPlus: 0 };
   if (def.id === 'chatiment') return { options: { forceEnPlus: def.valeur }, enPlus: 0 };
+  if (def.id === 'feinte') return { options: { imparable: true, bonusToucher: def.valeur }, enPlus: 0 };
   if (def.id === 'griffe') return { options: { imparable: true }, enPlus: 0 };
   if (def.id === 'coup-de-grace' || def.id === 'sonneur') return { options: { forceEnPlus: def.valeur, bonusToucher: K.nb(def, 'toucher'), uneSeule: true }, enPlus: 0 };
   if (def.id === 'pic-perce-armure' || def.id === 'matraque') return { options: { sansArmure: def.id === 'pic-perce-armure', uneSeule: true }, enPlus: 0 };
@@ -670,7 +672,7 @@ function optionsDuCoup(def) {
 }
 
 /** Coups spéciaux qui ne frappent pas : on montre leur effet plutôt que les chances de blesser. */
-const SANS_FRAPPE = new Set(['desarmement', 'coup-de-bouclier', 'poivre', 'menottes', 'penitence-partagee']);
+const SANS_FRAPPE = new Set(['desarmement', 'coup-de-bouclier', 'bourrade', 'arracher-l-armure', 'menottes', 'penitence-partagee']);
 
 function afficherChoix(etat) {
   const panneau = $('choix');
@@ -1438,7 +1440,7 @@ function remplacerCampagne(etat) {
   session.remplacer(session.role === 'hote' ? etat : aMoiSeul(etat), 'chargement');
 }
 
-const importerCampagne = (texte) => remplacerCampagne(lireFichier(texte));
+const importerCampagne = (texte) => remplacerCampagne(lireFichier(texte, donnees));
 
 const ecranSalon = new EcranSalon({ panneau: $('salon'), bouton: $('bouton-salon'), temoin: $('bouton-menu') }, {
   session: () => session,

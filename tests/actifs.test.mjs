@@ -198,13 +198,13 @@ test('de la campagne au combat : actions des suivants, replacement, objets conso
   e.alea = aleaPour([4]);
   e = agir(e, { type: 'capacite', id: 'p1', capacite: 'bond' }).etat;
   assert.equal(Math.max(...[...Q.casesDeplacement(e, trouver(e, 'p1')).values()].map((n) => n.cout)), avant + 4);
-  // Venin noir : la dose quitte l'équipement, le seuil pour blesser gagne un point.
-  let v = combatDEssai([heros(5, 5, { equipement: ['epee', 'venin-noir'] }), brute(5, 6)]);
+  // Huile d'affûtage : la dose quitte l'équipement, le seuil pour blesser gagne un point.
+  let v = combatDEssai([heros(5, 5, { equipement: ['epee', 'huile-d-affutage'] }), brute(5, 6)]);
   const blesser = (s) => Q.detailsCorps(s, trouver(s, 'p1'), trouver(s, 'e1'), Q.armesMelee(s, trouver(s, 'p1'))[0]).blesser;
   const sans = blesser(v);
-  v = agir(v, { type: 'capacite', id: 'p1', capacite: 'venin-noir' }).etat;
+  v = agir(v, { type: 'capacite', id: 'p1', capacite: 'huile-d-affutage' }).etat;
   assert.equal(blesser(v), sans - 1);
-  assert.deepEqual(trouver(v, 'p1').consommes, ['venin-noir']);
+  assert.deepEqual(trouver(v, 'p1').consommes, ['huile-d-affutage']);
   // En campagne : le furet et le chat de grange comptent pour tout le groupe.
   assert.equal(meilleurAtout(donnees, [p, { ...p, familier: 'furet' }], 'fouille'), 1);
   assert.equal(meilleurAtout(donnees, [{ ...p, familier: 'chat-de-grange' }], 'vivres-gardes'), 25);

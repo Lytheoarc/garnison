@@ -87,7 +87,8 @@ export function exporter(etat) {
   return JSON.stringify(etat);
 }
 
-export function importer(texte) {
+/** Relit une partie ; `donnees` : les tables du jour, pour remettre à niveau une partie d'avant. */
+export function importer(texte, donnees = null) {
   let etat;
   try {
     etat = JSON.parse(texte);
@@ -97,5 +98,5 @@ export function importer(texte) {
   if (etat?.version !== VERSION_ETAT || !etat.carte || !Array.isArray(etat.combattants) || !Number.isInteger(etat.alea)) {
     throw new Error('sauvegarde incompatible');
   }
-  return migrer(etat);
+  return migrer(etat, donnees);
 }

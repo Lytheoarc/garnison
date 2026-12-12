@@ -1,7 +1,7 @@
 // Ville et garnison (étape 10) : bâtiments à deux niveaux, chantiers payés sur le stock de la ville
-// et finis au retour de la mission suivante, production à chaque retour, niveau de la ville, classes
-// ouvertes par les bâtiments, places de garnison et recrues proposées comme suivants. Les chiffres
-// viennent des données : batiments.tsv, classes.tsv, economie.json (niveaux, garnison).
+// et finis au retour de la mission suivante, production à chaque retour, niveau de la ville, places
+// de garnison et recrues proposées comme suivants. Les chiffres viennent des données :
+// batiments.tsv, economie.json (niveaux, garnison).
 
 import { lireQuantites, lireRegles } from './donnees.js';
 import { creerRecrue, archetypesDeChampion } from './mission.js';
@@ -78,16 +78,6 @@ export function placesDeGarnison(d, ville) {
   return places;
 }
 
-/** Classes ouvertes : celles d'office et celles des bâtiments construits (« chapelle:2 » : au niveau 2). */
-export function classesOuvertes(d, ville) {
-  return d.classes.filter((k) => {
-    if (k.v1 === 'non') return false;
-    if (k.ouverte_par === 'd-office') return true;
-    const [id, niveau = '1'] = String(k.ouverte_par).split(':');
-    return (ville.batiments[id] ?? 0) >= Number(niveau);
-  }).map((k) => k.id);
-}
-
 /**
  * Le retour en ville, au début de l'après-mission : les bâtiments déjà debout produisent, puis les
  * chantiers lancés avant cette mission se terminent. Change la campagne en place ; rend le résumé.
@@ -112,7 +102,6 @@ export function retourEnVille(d, c) {
   for (const k of finis) ville.batiments[k.id] = k.niveau;
   ville.chantiers = ville.chantiers.filter((k) => k.lance >= c.numero);
   ville.niveau = niveauDe(d, ville);
-  c.classesOuvertes = classesOuvertes(d, ville);
   return { production, brule, froid, finis: finis.map((k) => ({ id: k.id, niveau: k.niveau })), avant, apres: ville.niveau };
 }
 
@@ -126,7 +115,6 @@ export function lancerChantier(d, c, id) {
   c.ville.batiments[id] = e.prochain;
   (c.ville.recents ??= []).push({ id, niveau: e.prochain, lance: c.numero });
   c.ville.niveau = niveauDe(d, c.ville);
-  c.classesOuvertes = classesOuvertes(d, c.ville);
   return null;
 }
 
@@ -140,7 +128,6 @@ export function annulerChantier(d, c, id) {
   else c.ville.batiments[id] = 1;
   c.ville.recents = c.ville.recents.filter((x) => x !== k);
   c.ville.niveau = niveauDe(d, c.ville);
-  c.classesOuvertes = classesOuvertes(d, c.ville);
   return null;
 }
 
@@ -228,55 +215,34 @@ export function liberer(c, suivantId) {
   return null;
 }
 
-// ---------- Guilde : changer de classe ou de rôle ----------
+// ---------- Guilde : un champion change de classe ----------
 
 const niveauGuilde = (c) => (c.ville?.endommages?.guilde ? 0 : c.ville?.batiments?.guilde ?? 0);
 
-/** Le prix d'un changement à la Guilde, en écus du joueur : au niveau 2, la classe change gratuitement une fois par saison. */
-export function prixGuilde(d, c, p, quoi) {
-  if (quoi === 'classe' && niveauGuilde(c) >= 2 && p.guildeSaison !== saisonDe(d, c.numero + 1).index) return 0;
-  return d.economie.garnison.guilde[quoi];
-}
+/** Le prix d'un changement de classe à la Guilde, en écus du joueur, selon le niveau du bâtiment. */
+export const prixGuilde = (d, c) => d.economie.garnison.guilde.prix[Math.max(0, niveauGuilde(c) - 1)];
 
-/** Les rôles de champion possibles : les classes de champion, chacune avec ses capacités. */
-export const rolesDeChampion = (d, regles) => archetypesDeChampion(d, regles);
-
-/** Pourquoi ce changement est impossible à la Guilde, ou null. `quoi` : classe ou role. */
-function pourquoiPasGuilde(d, regles, c, p, quoi, valeur) {
+/** Pourquoi ce champion ne peut pas prendre cette classe, ou null. */
+function pourquoiPasGuilde(d, regles, c, p, valeur) {
   if (!niveauGuilde(c)) return 'il faut une Guilde en état';
   if (!p || p.etat !== 'actif') return 'personnage absent';
-  if (!p.siege) return "un suivant disponible change à la Guilde une fois qu'un champion l'a pris";
-  if (quoi === 'classe') {
-    if (!p.classe) return 'pas encore de classe : elle se choisit à la première progression';
-    if (valeur === p.classe) return "c'est déjà sa classe";
-    if (!(c.classesOuvertes ?? []).includes(valeur)) return 'classe pas encore ouverte en ville';
-  } else {
-    if (p.role !== 'champion') return 'seul un champion a un rôle';
-    if (valeur === (p.classeChampion ?? p.archetype)) return "c'est déjà son rôle";
-    if (!rolesDeChampion(d, regles).some((a) => a.id === valeur)) return 'rôle inconnu';
-  }
-  const prix = prixGuilde(d, c, p, quoi);
-  const bourse = c.bourses[p.siege] ?? 0;
-  if (bourse < prix) return `il manque ${prix - bourse} écus (${prix} demandés)`;
-  return null;
+  if (p.role !== 'champion' || !p.siege) return 'seul un champion change de classe';
+  if (valeur === (p.classeChampion ?? p.archetype)) return "c'est déjà sa classe";
+  if (!archetypesDeChampion(d, regles).some((a) => a.id === valeur)) return 'classe inconnue';
+  const manque = prixGuilde(d, c) - (c.bourses[p.siege] ?? 0);
+  return manque > 0 ? `il manque ${manque} écus (${prixGuilde(d, c)} demandés)` : null;
 }
 
 /**
- * Change à la Guilde la classe d'un personnage, ou le rôle d'un champion : sa classe de champion et
- * ses capacités, avec autant de capacités débloquées qu'avant, tirées au hasard. Rend un refus, ou null.
+ * Change à la Guilde la classe d'un champion et ses capacités, avec autant de capacités débloquées
+ * qu'avant, tirées au hasard. Rend un refus, ou null.
  */
-export function changerALaGuilde(t, d, regles, c, persoId, quoi, valeur) {
+export function changerALaGuilde(t, d, regles, c, persoId, valeur) {
   const p = c.personnages.find((k) => k.id === persoId);
-  const raison = pourquoiPasGuilde(d, regles, c, p, quoi, valeur);
+  const raison = pourquoiPasGuilde(d, regles, c, p, valeur);
   if (raison) return raison;
-  const prix = prixGuilde(d, c, p, quoi);
-  c.bourses[p.siege] -= prix;
-  if (quoi === 'classe') {
-    if (!prix) p.guildeSaison = saisonDe(d, c.numero + 1).index;
-    p.classe = valeur;
-    return null;
-  }
-  const classe = rolesDeChampion(d, regles).find((a) => a.id === valeur);
+  c.bourses[p.siege] -= prixGuilde(d, c);
+  const classe = d.archetypes.find((a) => a.id === valeur);
   const avant = (p.capacites ?? []).filter((k) => k.debloquee).length;
   Object.assign(p, { classeChampion: classe.id, metier: classe.nom });
   p.capacites = capacitesDeDepart(regles, classe.id, false).map(({ id, debloquee }) => ({ id, debloquee }));
@@ -447,9 +413,9 @@ export function siegesSansChampion(c) {
 }
 
 /**
- * Promotion : le champion d'un joueur est mort ; un de ses suivants devient son champion et reçoit
- * une classe de champion tirée au hasard (décision du 7 décembre, 19 h 19). Les cases de capacité
- * déjà passées sur sa nouvelle piste débloquent autant de capacités, au hasard. Rend un refus ou null.
+ * Promotion : le champion d'un joueur est mort ; un de ses suivants devient son champion et gagne les
+ * capacités de sa propre classe. Les cases de capacité déjà passées sur sa piste en débloquent
+ * autant, au hasard. Rend un refus ou null.
  */
 export function promouvoir(t, d, regles, c, persoId, siege = null) {
   const p = c.personnages.find((k) => k.id === persoId);
@@ -458,10 +424,9 @@ export function promouvoir(t, d, regles, c, persoId, siege = null) {
   const n = p.champion ? p.siege : Number(siege);
   if (p.champion && c.personnages.some((k) => k.id === p.champion && (k.etat === 'actif' || k.etat === 'captif'))) return 'ce suivant a encore son champion';
   if (!siegesSansChampion(c).includes(n)) return 'ce joueur a encore son champion';
-  const classe = t.choisir(archetypesDeChampion(d, regles));
   const joueur = c.sieges.find((k) => k.numero === n)?.joueur ?? p.joueur;
-  Object.assign(p, { role: 'champion', champion: null, siege: n, joueur, classeChampion: classe.id, ancienMetier: p.metier, metier: classe.nom });
-  p.capacites = capacitesDeDepart(regles, classe.id, false).map(({ id, debloquee }) => ({ id, debloquee }));
+  Object.assign(p, { role: 'champion', champion: null, siege: n, joueur });
+  p.capacites = capacitesDeDepart(regles, p.classeChampion ?? p.archetype, false).map(({ id, debloquee }) => ({ id, debloquee }));
   const passees = pisteDe(d, p).filter((k) => k.type === 'capacite' && k.xp <= p.xp).length;
   for (let i = 0; i < passees; i++) {
     const verrouillees = p.capacites.filter((k) => !k.debloquee);
@@ -518,7 +483,6 @@ export function endommager(t, d, c, cible, jusqua = 'reparation') {
   if (!id) return null;
   ville.endommages = { ...(ville.endommages ?? {}), [id]: jusqua };
   ville.niveau = niveauDe(d, ville);
-  c.classesOuvertes = classesOuvertes(d, ville);
   return d.batiments.find((b) => b.id === id)?.nom ?? id;
 }
 
@@ -541,7 +505,6 @@ export function reparer(d, c, id) {
   for (const [k, v] of Object.entries(cout)) c.stock[k] -= v;
   delete ville.endommages[id];
   ville.niveau = niveauDe(d, ville);
-  c.classesOuvertes = classesOuvertes(d, ville);
   return null;
 }
 

@@ -158,9 +158,7 @@ export function ficheHtml(etat, donnees, u) {
     }
     const familier = source.familier ? donnees.familiers.find((k) => k.id === source.familier) : null;
     if (familier) sections.push(`<h3>Familier</h3><p><strong>${echapper(familier.nom)}</strong> : ${echapper(familier.effet)}${familier.v1 === 'oui' ? '' : ' <span class="discret">(effet à venir)</span>'}</p>`);
-    const classe = source.classe ? donnees.classes.find((k) => k.id === source.classe) : null;
-    sections.push(`<h3>Classe</h3><p>${classe ? `<strong>${echapper(classe.nom)}</strong> : ${echapper(classe.bonus)}` : '<span class="discret">Aucune encore : elle se choisit à la première progression.</span>'}</p>`);
-    if (modele?.point_fort) sections.push(`<h3>Archétype</h3><p>${echapper(maj(modele.point_fort))}. Bourse de départ : ${echapper(modele.bourse)} écus.</p>`);
+    if (modele?.point_fort) sections.push(`<h3>${echapper(modele.nom)}</h3><p>${echapper(maj(modele.point_fort))}. Bourse de départ : ${echapper(modele.bourse)} écus.</p>`);
   } else {
     const regles = modele?.regles;
     sections.push(`<h3>Particularités</h3><p class="${regles ? '' : 'discret'}">${regles ? echapper(maj(regles)) : 'Aucune.'}</p>`);
