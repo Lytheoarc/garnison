@@ -1,0 +1,44 @@
+/* Les traques : la barre du monstre au-dessus du plateau, son avis de prime, ses sections de fiche. */
+.barre-monstre {
+  position: absolute;
+  z-index: 4;
+  top: 0.6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(34rem, calc(100% - 2rem));
+  padding: 0.45rem 0.8rem 0.5rem;
+  border: 1px solid var(--sang);
+  background: rgba(16, 11, 9, 0.88);
+  box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  pointer-events: none;
+}
+.barre-monstre[hidden] { display: none; }
+.barre-monstre .nom-monstre {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--texte);
+  font: 700 1.15rem var(--titre);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.barre-monstre .nom-monstre:hover { color: var(--accent); }
+.barre-monstre p { margin: 0.35rem 0 0; font-size: 0.84rem; line-height: 1.35; }
+.barre-monstre .coup-annonce { color: #ffb8a4; }
+.barre-monstre .coup-annonce strong, .menace, .j-menace { color: #ff7a5c; }
+.vie-monstre { position: relative; height: 1.05rem; margin-top: 0.3rem; border: 1px solid #000; background: #2a1512; }
+.vie-monstre b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#c0402f, #7a1f18); transition: width 0.5s; }
+.vie-monstre span { position: absolute; inset: 0; font-size: 0.75rem; line-height: 1.05rem; font-weight: 700; text-shadow: 0 1px 2px #000; }
+/* Un cran par partie : plein tant qu'elle tient, creux une fois brisée. */
+.vie-monstre .cran { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #f0d27a; pointer-events: auto; cursor: help; }
+.vie-monstre .cran.brise { background: #5a4d3c; }
+
+.avis-de-prime { display: flex; gap: 0.7rem; align-items: center; margin: 0.5rem 0; padding: 0.5rem; border: 1px solid var(--sang); background: rgba(120, 30, 22, 0.14); }
+.avis-de-prime canvas { flex: none; width: 4.5rem; height: 4.5rem; border: 1px solid #000; background: #2a211a; }
+.avis-de-prime p { margin: 0 0 0.3rem; font-size: 0.88rem; line-height: 1.4; }
+.avis-de-prime p:last-child { margin: 0; }
+.fiche-modale li.perdu { color: var(--discret); text-decoration: line-through; }

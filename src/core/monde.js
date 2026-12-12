@@ -20,6 +20,7 @@ import { secourir } from './secours.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 import { rivalPourOffre } from './rivaux.js';
+import { monstrePour } from './monstres.js';
 
 import { palierDuGroupe } from './niveaux.js';
 import { tirerSituation, pourquoiPas, trancher } from './rencontres.js';
@@ -73,7 +74,8 @@ export function carteDuMonde(d) {
 // ---------- Les missions proposées ----------
 
 /** La bande qui tient un lieu : tirée parmi celles de son type (monde.json, bandes), sinon celle du type de mission. */
-function quiTientLeLieu(t, d, lieu, typeId) {
+function quiTientLeLieu(t, d, c, lieu, typeId, palier) {
+  if (typeId === 'traque') return monstrePour(t, d, c, lieu, palier);
   const cfg = d.monde.bandes;
   if (!cfg.types.includes(typeId)) return d.monde.types[typeId].bande;
   return t.choisir(Object.entries(cfg.parLieu[lieu.type] ?? cfg.defaut).flatMap(([id, poids]) => Array(poids).fill(id)));
@@ -121,19 +123,23 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   // Les chemins piégés d'une nation hostile rendent ses lieux plus dangereux.
   const budget = diff.budgetDeBase * palier.menace * (options.budget ?? 1) * (1 + (diff.parSaisonPassee ?? 0) * saisons) * menaceDuLieu(d, c, lieu.id);
   // Un ennemi juré de cette faction peut mener la bande ; laisser passer sa mission le fait monter en grade.
-  const bande = options.bande ?? (options.speciale ? type.bande : quiTientLeLieu(t, d, lieu, typeId));
+  const bande = options.bande ?? (options.speciale ? type.bande : quiTientLeLieu(t, d, c, lieu, typeId, palier.id));
   const rival = options.rival ?? (options.speciale ? null : rivalPourOffre(t, d, c, bande)?.id ?? null);
+  // Une traque porte le nom du monstre.
+  const monstre = d.monstres.liste[bande] ?? null;
+  const texteObjectif = type.objectif.replace('{monstre}', monstre?.titre ?? 'le monstre');
   const siExpire = [...(options.siExpire ?? []), ...(rival ? [{ rivalMonte: rival }] : [])];
   return {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, palier: palier.id, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
-    nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, quartier: quartier?.nom ?? null, objectif: `${type.objectif}`,
+    nom: `${options.nom ?? (monstre ? d.ennemis.find((e) => e.id === bande).nom : type.nom)} · ${lieu.nom}`, lieu: lieu.nom, quartier: quartier?.nom ?? null, objectif: texteObjectif,
     difficulte: d.monde.paliers.liste.indexOf(palier) + 1, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: siExpire.length ? siExpire : null, pieux: Boolean(options.pieux),
     regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
     xpObjectif: palier.xp,
     ennemis: { bande, rival, renfort: palier.renfort, budget: Math.round(budget), reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { ...gen, deploiement: type.but?.type === 'tenir' ? 'defense' : gen.deploiement ?? 'face' },
-    but: type.but ? { ...type.but, texte: type.objectif } : null,
+    but: type.but ? { ...type.but, texte: texteObjectif } : null,
+    ...(monstre ? { roundsMax: d.monstres.roundsMax } : {}),
     recompense: { ecus: Math.round(palier.ecus * (type.ecus ?? 1) * prime), butinParEnnemi: 'D6', ressources },
   };
 }

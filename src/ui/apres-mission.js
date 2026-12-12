@@ -319,6 +319,7 @@ function blocPromotion(etat, siege) {
 function sectionRetour(etat) {
   const a = etat.apres;
   const lignes = [];
+  if (a.trophee) lignes.push(`<div class="avis-de-prime"><canvas data-portrait-ennemi="${a.trophee.monstre}" width="96" height="96" aria-hidden="true"></canvas><p><strong>Trophée : ${echapper(a.trophee.nom)}</strong>. Sa dépouille est pendue en ville.${a.trophee.notes.length ? ` ${echapper(a.trophee.notes.join(' ; '))}.` : ''}</p></div>`);
   const o = a.objectifSecondaire;
   if (o) lignes.push(`<p>${info(ICONE.objectif, `<strong>Objectif secondaire, ${echapper(o.nom)}</strong> : ${o.reussi ? 'rempli' : 'manqué'}${o.reussi && o.notes.length ? ` · ${echapper(o.notes.join(' ; '))}, +1 XP chacun` : ''}`)}</p>`);
   if (a.saison) lignes.push(`<p>${info(a.saison.icone || ICONE.nouvelle, `<strong>Changement de saison</strong> : ${echapper(a.saison.fin)} › ${echapper(a.saison.debut)}`)}</p>`);

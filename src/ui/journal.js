@@ -364,6 +364,18 @@ export class Journal {
       case 'touche':
         this.derniere = { cible: e.id, li: this.ligne(`${ICONES.touche} ${n(e.id)} encaisse une touche F${e.force}${e.source ? ` <span class="j-petit">${echapper(capacite(etat, e.source)?.nom ?? '')}</span>` : ''} · ${etapesAttaque(e)}`) };
         return;
+      case 'menace':
+        this.ligne(`${ICONES.piege} <b class="j-menace">${echapper(e.nom)}</b> se prépare : ${n(e.id)} ${echapper(e.signe)}. Cases rouges touchées au prochain tour ennemi`, 'j-fort');
+        return;
+      case 'menace-levee':
+        this.ligne(`${ICONES.esquive} ${n(e.id)} rate son coup (${echapper(e.nom)})${e.raison === 'entrave' ? ' : entravé' : ''}`, 'j-fort');
+        return;
+      case 'coup-monstre':
+        this.ligne(`${ICONES.explosion} <b class="j-menace">${echapper(e.nom)}</b> de ${n(e.id)} : ${e.forme === 'appel' ? `${e.cases.length - e.bouches} renfort${e.cases.length - e.bouches > 1 ? 's' : ''}${e.bouches ? `, ${e.bouches} trou${e.bouches > 1 ? 's' : ''} bouché${e.bouches > 1 ? 's' : ''}` : ''}` : e.touches.length ? e.touches.map(n).join(', ') : 'personne dessous'}`, 'j-fort');
+        return;
+      case 'partie-brisee':
+        this.ligne(`${ICONES.sonne} <b class="j-menace">${echapper(e.partie[0].toUpperCase() + e.partie.slice(1))}</b> : ${echapper(e.texte)} ${ICONES.butin} ${e.ecus} écus`, 'j-fort');
+        return;
       case 'rallie':
         this.ligne(`${ICONES.ralliement} ${n(e.id)} se reprend`);
         return;

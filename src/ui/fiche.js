@@ -11,6 +11,7 @@ import { joueursDuGroupe } from '../render/couleurs.js';
 import { htmlPiste, prochainesCases } from './piste.js';
 import { echapper, ICONE } from './forme.js';
 import { rivalDe, portrait } from '../core/rivaux.js';
+import { ficheMonstre } from './monstre.js';
 
 const COMPORTEMENTS = {
   brute: 'brute : charge le plus proche',
@@ -160,6 +161,7 @@ export function ficheHtml(etat, donnees, u) {
     if (familier) sections.push(`<h3>Familier</h3><p><strong>${echapper(familier.nom)}</strong> : ${echapper(familier.effet)}${familier.v1 === 'oui' ? '' : ' <span class="discret">(effet à venir)</span>'}</p>`);
     if (modele?.point_fort) sections.push(`<h3>${echapper(modele.nom)}</h3><p>${echapper(maj(modele.point_fort))}. Bourse de départ : ${echapper(modele.bourse)} écus.</p>`);
   } else {
+    if (u.monstre) sections.push(ficheMonstre(etat, donnees, u));
     const regles = modele?.regles;
     sections.push(`<h3>Particularités</h3><p class="${regles ? '' : 'discret'}">${regles ? echapper(maj(regles)) : 'Aucune.'}</p>`);
     const rival = rivalDe(etat.campagne, u.rival);

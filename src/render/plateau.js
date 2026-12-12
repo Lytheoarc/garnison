@@ -55,6 +55,8 @@ const COULEURS = {
   capacite: '#b98ee8',
   zoneCapacite: 'rgba(185, 142, 232, 0.22)',
   zoneVisee: 'rgba(185, 142, 232, 0.55)',
+  menace: 'rgba(206, 52, 36, 0.5)',
+  menaceBord: '#ff6a4a',
   champion: '#e9d9a6',
 };
 
@@ -294,7 +296,7 @@ export class Plateau {
       return u ? { q: u.q, r: u.r } : null;
     };
     // Les mots qui comptent (une blessure, une chute) s'écrivent en grand.
-    const FORTS = new Set(['-1 PV', 'À terre', 'Sonné', 'Hors de combat', 'Renversé', 'Chute']);
+    const FORTS = new Set(['-1 PV', 'Brisé !', 'À terre', 'Sonné', 'Hors de combat', 'Renversé', 'Chute']);
     const texte = (id, mot, couleur, decalage = 0) => {
       const p = position(id);
       if (p) this.animations.push({ type: 'texte', ...p, mot, couleur, debut: maintenant + t + decalage, duree: FORTS.has(mot) ? 1200 : 900, fort: FORTS.has(mot) });
@@ -344,6 +346,17 @@ export class Plateau {
         case 'explosion': {
           this.animations.push({ type: 'impact', q: e.q, r: e.r, debut: maintenant + t, duree: 500, genre: 'feu', fort: true, son: 'explosion' });
           t += 500;
+          break;
+        }
+        case 'menace': texte(e.id, e.nom, COULEURS.rouge); t += 900; break;
+        case 'menace-levee': texte(e.id, 'Coup manqué', COULEURS.cibleOk); t += 500; break;
+        case 'partie-brisee': texte(e.id, 'Brisé !', COULEURS.capacite); t += 900; break;
+        case 'coup-monstre': {
+          const p = position(e.id);
+          if (p && e.centre) this.animations.push({ type: 'elan', id: e.id, vers: e.centre, debut: maintenant + t, duree: 420 });
+          const genre = { cone: 'feu', bond: 'feu' }[e.forme] ?? 'poussiere';
+          e.cases.forEach((c, i) => this.animations.push({ type: 'impact', q: c.q, r: c.r, debut: maintenant + t + 160 + (i % 5) * 40, duree: 460, genre, fort: i === 0, ...(i ? {} : { son: e.forme === 'appel' ? null : 'explosion' }) }));
+          t += 760;
           break;
         }
         case 'rallie': texte(e.id, 'Se reprend', COULEURS.cibleOk); t += 200; break;
@@ -564,6 +577,9 @@ export class Plateau {
       ctx.restore();
     }
 
+    // Les cases où va tomber le coup annoncé d'un monstre.
+    for (const m of terrain.menaces ?? []) for (const c of m.cases) this.hexagone(c.q, c.r, COULEURS.menace, COULEURS.menaceBord, 2.5);
+
     // Portée de déplacement
     for (const [k, n] of portee) {
       const [q, r] = k.split(',').map(Number);
@@ -690,7 +706,7 @@ export class Plateau {
       const joueur = u.camp === 'joueurs';
       const chef = u.comportement === 'chef' || u.rang === 'chef';
       const F = R.figures;
-      const echelle = !joueur ? (chef ? F.chef : F.ennemi) : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
+      const echelle = u.monstre ? F.monstre : !joueur ? (chef ? F.chef : F.ennemi) : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
       const anneaux = [];
       if (vue.selection === u.id) anneaux.push({ couleur: COULEURS.selection, rayon: 0.86, pulse: true });
       if (vue.montre === u.id) anneaux.push({ couleur: COULEURS.survol, rayon: 0.98, pulse: true });
@@ -1321,7 +1337,7 @@ export class Plateau {
     const joueur = u.camp === 'joueurs';
     const fait = u.tour && (u.tour.bouge || u.tour.tire);
     const chef = u.comportement === 'chef' || u.rang === 'chef';
-    const echelle = !joueur ? (chef ? F.chef : F.ennemi) : u.leurre ? F.suivant : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
+    const echelle = u.monstre ? F.monstre : !joueur ? (chef ? F.chef : F.ennemi) : u.leurre ? F.suivant : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
     const marque = joueur ? teinte : A.palette.sang;
     const couleur = fait ? melanger(marque, encre, 0.42) : marque;
     const couche = u.etat === 'a-terre' || u.etat === 'sonne';

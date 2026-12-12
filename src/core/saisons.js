@@ -44,7 +44,8 @@ export function noter(d, c, numero, texte) {
 
 /** Une bande combattue, comptée par saison : les ennemis récurrents nourrissent le grand événement. */
 export function compterBande(d, c, numero, bande) {
-  if (!bande) return;
+  // Un monstre n'est pas une bande : il ne revient pas, et n'a pas de compte à régler.
+  if (!bande || d.monstres.liste[bande]) return;
   const t = (chronique(c).bandes[saisonDe(d, numero).index] ??= {});
   t[bande] = (t[bande] ?? 0) + 1;
 }

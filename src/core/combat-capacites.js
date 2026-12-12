@@ -120,10 +120,10 @@ function soigner(x, a, source) {
 }
 
 /** Pied ferme, Montagne de chair : rien ne le renverse ni ne le repousse. */
-const inebranlable = (u) => aEffet(u, 'inebranlable') || aCapacite(u, 'montagne-de-chair');
+const inebranlable = (u) => aAtout(u, 'colosse') || aEffet(u, 'inebranlable') || aCapacite(u, 'montagne-de-chair');
 
 /** Renverse une cible debout sur un D6 au seuil donné ; rien ne renverse celui qui a Pied ferme. */
-function renverser(x, u, cible, seuil, source) {
+export function renverser(x, u, cible, seuil, source) {
   if (!Q.surCarte(cible) || cible.etat !== 'debout' || inebranlable(cible)) return;
   const de = x.t.d6();
   const ok = de >= seuil;
@@ -132,18 +132,23 @@ function renverser(x, u, cible, seuil, source) {
 }
 
 /** Déplace une cible case par case le long d'une suite de cases, jusqu'à un obstacle, une hauteur ou un combattant. */
-function pousserLeLong(x, u, cible, cases, metres, type) {
+export function pousserLeLong(x, u, cible, cases, metres, type) {
   if (inebranlable(cible)) return;
   const chemin = [{ q: cible.q, r: cible.r }];
   const vue = Q.carteDe(x.s);
+  let vide = 0;
   for (const suivante of cases.slice(0, metres)) {
     const p = carte.pas(vue, x.s.regles, cible, suivante);
-    if (!p || p.hauteur !== 0 || !Q.caseLibre(x.s, suivante.q, suivante.r, cible.id)) break;
+    if (!p || p.hauteur > 0 || !Q.caseLibre(x.s, suivante.q, suivante.r, cible.id)) break;
     cible.q = suivante.q;
     cible.r = suivante.r;
     chemin.push(suivante);
+    vide = -p.hauteur;
+    if (vide) break;
   }
   x.ev.push({ type, id: u.id, cible: cible.id, chemin });
+  // Poussé du bord d'un toit, il tombe.
+  if (vide >= 2) chute(x, cible, vide);
 }
 
 /** Repousse une cible au contact droit devant. */

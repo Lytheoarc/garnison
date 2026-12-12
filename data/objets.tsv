@@ -6,11 +6,11 @@ cape-de-brume	Cape de brume	60	10	marche	sauvegarde spéciale de 6+ contre les t
 fleches-de-chasse	Flèches de chasse	20	8	cabane-de-chasseur	+1 FOR au tir à l'arc	force-arc:1	oui	carquois
 racine-amere	Racine amère	22	8	herboriste	une fois par mission, un résultat Sonné devient À terre	sonne-terre:1	oui	racine
 herbes-de-soin	Herbes de soin	18	commune	herboriste	une fois par mission, relève un allié À terre ou Sonné à 2 m, au début de son tour		oui	feuille
-lanterne	Lanterne	8	commune		la nuit ou dans le brouillard, voit 4 m plus loin ; repère les ennemis cachés 4 m plus loin	lanterne:4	oui	lanterne
+lanterne	Lanterne	8	commune		la nuit ou dans le brouillard, voit 4 m plus loin ; repère les ennemis cachés 4 m plus loin ; blesse mieux (+1) ce qui craint le feu	lanterne:4 ; feu	oui	lanterne
 filet-leste	Filet lesté	7	commune		une fois : lancé à 4 m, la cible est entravée jusqu'à son prochain tour	action	oui	filet
-tresse-d-ail	Tresse d'ail	2	commune		tient à distance les mangeurs de sang		non	ail
-eau-consacree	Eau consacrée	9	6	chapelle	une fiole lancée à 4 m : une blessure assurée sur un mort sans repos		non	eauBenite
-relique	Relique de chapelle	16	8	chapelle	réussit d'office son premier test de Sang-froid de la mission	premier-sf	oui	chapelet
+tresse-d-ail	Tresse d'ail	2	commune		blesse mieux (+1) ce qui boit le sang, au premier rang la Strige	ail	oui	ail
+eau-consacree	Eau consacrée	9	6	chapelle	bénit les armes : blesse mieux (+1) les morts sans repos et ce qui craint le sacré	sacre	oui	eauBenite
+relique	Relique de chapelle	16	8	chapelle	réussit d'office son premier test de Sang-froid de la mission ; blesse mieux (+1) ce qui craint le sacré	premier-sf ; sacre	oui	chapelet
 huile-d-affutage	Huile d'affûtage	28	10	marche	une dose : enduit ses lames, +1 pour blesser au corps à corps pendant un combat	action	oui	goutte
 poudre-fine	Poudre fine	26	11	marche:2	+1 FOR aux armes à poudre	force-poudre:1	oui	poudre
 biere-des-montagnes	Bière des montagnes	24	9	marche	une gorgée avant la mission : ne craint plus la peur	sans-peur	oui	chope

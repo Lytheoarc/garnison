@@ -10,6 +10,7 @@ import { lireRegles, CARACTERISTIQUES } from '../src/core/donnees.js';
 import { preparerRegles, combattantDeCampagne, creerMission } from '../src/core/mission.js';
 import { tablesAtouts, atoutsDe, atoutsDesCodes, meilleurAtout } from '../src/core/atouts.js';
 import { Tirage } from '../src/core/des.js';
+import { CRAINTES } from '../src/core/monstres.js';
 import { donnees, combatDEssai, unite, pos, aleaPour, trouver, avancerJusqua } from './outils-combat.mjs';
 
 const regles = preparerRegles(donnees);
@@ -55,7 +56,8 @@ test('ennemis : meute, charge du sanglier, araignée grimpeuse, ours qui fait pe
     const ligne = donnees.ennemis.find((e) => e.id === id);
     return unite('ennemis', id, c, l, { atouts: atoutsDesCodes(ligne.codes).atouts, ...reste });
   };
-  for (const e of donnees.ennemis) for (const { code } of lireRegles(e.codes)) assert.ok(['meute', 'charge-force', 'grimpeur', 'peur', 'grande', 'sans-peur', 'sans-seul', 'sans-ame', 'frenesie'].includes(code), `${e.id} : code inconnu « ${code} »`);
+  for (const e of donnees.ennemis) for (const { code } of lireRegles(e.codes)) assert.ok(['meute', 'charge-force', 'grimpeur', 'peur', 'grande', 'sans-peur', 'sans-seul', 'sans-ame', 'frenesie', 'colosse', 'craint', 'regenere', 'sangsue', 'vol', 'brume', 'cuirasse', 'pugiliste'].includes(code), `${e.id} : code inconnu « ${code} »`);
+  for (const e of donnees.ennemis) for (const { code, args } of lireRegles(e.codes)) if (code === 'craint') assert.ok(CRAINTES.includes(args[0]), `${e.id} craint ${args[0]}`);
   const coup = (etat, id, premier = false) => Q.detailsCorps(etat, trouver(etat, id), trouver(etat, 'p1'), Q.armesMelee(etat, trouver(etat, id))[0], premier);
   const seul = combatDEssai([heros(5, 5), avec('loup', 5, 6), avec('loup', 5, 12)]);
   const meute = combatDEssai([heros(5, 5), avec('loup', 5, 6), avec('loup', 5, 4)]);

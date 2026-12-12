@@ -40,6 +40,8 @@ const RAISONS = {
   'caisses-rentrees': 'toutes les caisses sont rentrées',
   'camp-pille': 'le camp ennemi est pillé',
   'proie-abattue': 'la bête est abattue',
+  'monstre-abattu': 'le monstre est tombé',
+  'monstre-parti': 'le monstre s\'en va, blessé mais vivant',
   'proie-enfuie': 'la bête s\'est enfuie',
   'lieu-tenu': 'le lieu a tenu jusqu\'au dernier round',
   console: 'console de l\'hôte',

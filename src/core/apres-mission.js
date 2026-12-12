@@ -661,6 +661,15 @@ export function entrerApresMission(etat, donnees) {
     noter(d, c, c.numero, texte);
   }
   if (a.ville.brule) a.nouvelles.push(`L'hiver a brûlé ${a.ville.brule} Bois${a.ville.froid ? ' : il n\'en reste plus' : ''}`);
+  // Une traque gagnée : le trophée du monstre rentre en ville, avec sa récompense.
+  const monstre = d.monstres.liste[s.mission.bande?.id];
+  if (monstre && victoire) {
+    const { nom } = s.mission.bande;
+    (c.trophees ??= []).push({ monstre: s.mission.bande.id, nom, mission: c.numero, lieu: s.mission.lieu });
+    a.trophee = { monstre: s.mission.bande.id, nom, notes: [] };
+    appliquerEffets(x, d.monstres.recompense, { perso: null, notes: a.trophee.notes, origine: `trophée : ${nom}`, titre: nom });
+    noter(d, c, c.numero, `Traque réussie, ${monstre.titre} : sa dépouille est pendue en ville`);
+  }
   // Objectif secondaire : rempli ou non d'après la fin du combat ; sa récompense, puis +1 XP chacun.
   const os = s.mission.objectifSecondaire;
   if (os) {

@@ -17,6 +17,8 @@ import { lieuxFermes } from '../core/nations.js';
 import { palierDuGroupe } from '../core/niveaux.js';
 import { rivalDe, nomComplet, titreDe, portrait } from '../core/rivaux.js';
 import { glypheDe } from '../render/icones.js';
+import { bandeDe } from '../core/monstres.js';
+import { avisDePrime } from './monstre.js';
 import { htmlSecours } from './secours.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { n as f, alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
@@ -274,9 +276,9 @@ function carteOffre(o, i, etat, donnees, details, groupe, personne) {
     <div class="palier-quete"><span>${echapper(p.nom)}</span> niveaux ${p.niveaux[0]} à ${p.niveaux[1]}</div>
     <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
     <p class="but">${echapper(o.objectif)}</p>
-    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(o.quartier ?? donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`, 'Où l\'on se bat'), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande), 'La bande ennemie'))}
+    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(o.quartier ?? donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`, 'Où l\'on se bat'), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, echapper(bandeDe(donnees, o.ennemis.bande)?.nom ?? o.ennemis.bande), 'Qui on affronte'))}
     ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), p.xp ? info(ICONE.xp, `+${p.xp} XP pour l'objectif`) : '', info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
-    ${avis}${details ? ligneDetails(o, donnees) : ''}
+    ${avisDePrime(donnees, o.ennemis.bande)}${avis}${details ? ligneDetails(o, donnees) : ''}
     ${ligneRival(etat.campagne, o, donnees)}${lignesSpeciales(o, donnees)}
     <button type="button" ${personne ? 'disabled title="Personne ne peut partir"' : action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
 }

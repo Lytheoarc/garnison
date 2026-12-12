@@ -12,6 +12,7 @@ import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
 import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capacites.js';
 import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
+import { bandeDe, budgetDEscorte, profilDuMonstre, etatDuMonstre, reglesDesMonstres } from './monstres.js';
 import { saisonDe } from './saisons.js';
 import { atoutsDesCodes, atout, aAtout } from './atouts.js';
 import { joueursDesPersonnages } from './sieges.js';
@@ -38,6 +39,7 @@ export function preparerRegles(donnees) {
     armes: objets(donnees.armes, ['id', 'nom', 'type', 'portee', 'force', 'regles']),
     armures: objets(donnees.armures, ['id', 'nom', 'sauvegarde', 'bonus', 'regles']),
     objets: objets(donnees.objets ?? [], ['id', 'nom', 'effet']),
+    monstres: reglesDesMonstres(donnees),
     capacites: preparerCapacites([...(donnees.capacites ?? []), ...(donnees.actions ?? [])]),
     creatures: Object.fromEntries((donnees.creatures ?? []).map((c) => [
       c.id, { id: c.id, nom: c.nom, profil: profilDe(c), equipement: lireListe(c.equipement), regles: c.regles },
@@ -277,12 +279,12 @@ export function creerMission(donnees, options = {}) {
   const champions = groupe.filter((p) => p.role === 'champion').length;
 
   // La bande ennemie, payée sur un budget de menace qui suit la valeur du groupe.
-  const bande = donnees.bandes[m.ennemis.bande];
+  const bande = bandeDe(donnees, m.ennemis.bande);
   if (!bande) throw new Error(`bande inconnue : ${m.ennemis.bande}`);
   const budget = budgetDeMenace(m, { champions, suivants: groupe.length - champions });
   // Un duel : le meneur de la bande, seul.
   const rival = m.petit ? null : rivalDe(campagne, m.ennemis.rival);
-  const { ennemis, depense } = m.duel ? duelliste(donnees, bande) : composerBande(t, donnees, bande, budget, rival && ligneDuRival(donnees, rival));
+  const { ennemis, depense } = m.duel ? duelliste(donnees, bande) : composerBande(t, donnees, bande, bande.monstre ? budgetDEscorte(donnees, bande.monstre, budget) : budget, rival && ligneDuRival(donnees, rival));
 
   // Déploiement : face à face, ou en défense le groupe au centre et l'ennemi par deux bords.
   const placesJoueurs = bandes.ennemis2
@@ -304,12 +306,15 @@ export function creerMission(donnees, options = {}) {
   const compte = (id) => ennemis.filter((e) => e.id === id).length;
   const numeros = {};
   ennemis.forEach((e, i) => {
+    const colosse = bande.monstre === e.id;
+    const profil = colosse ? profilDuMonstre(donnees, e, profilDe(e), budget, renfort, m.palier)
+      : Object.fromEntries(Object.entries(profilDe(e)).map(([k, v]) => [k, v + (renfort[k] ?? 0)]));
     numeros[e.id] = (numeros[e.id] ?? 0) + 1;
     const nomEnnemi = compte(e.id) > 1 ? `${e.nom} ${numeros[e.id]}` : e.nom;
     combattants.push(combattantDe({
       nom: nomEnnemi, surnom: e.surnom ?? '', archetype: e.id, metier: e.faction,
-      profil: Object.fromEntries(Object.entries(profilDe(e)).map(([k, v]) => [k, v + (renfort[k] ?? 0)])), bonus: null, equipement: lireListe(e.equipement),
-    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, atouts: { ...atoutsDesCodes(e.codes).atouts, ...e.atouts }, ...(e.rival ? { rival: e.rival } : {}), ...placesEnnemis[i] }));
+      profil, bonus: null, equipement: lireListe(e.equipement),
+    }, { id: `e${i + 1}`, camp: 'ennemis', joueur: null, comportement: sansAccent(e.comportement), rang: e.rang, atouts: { ...atoutsDesCodes(e.codes).atouts, ...e.atouts }, ...(e.rival ? { rival: e.rival } : {}), ...(colosse ? { monstre: etatDuMonstre(donnees, e.id, profil.PV, m.palier) } : {}), ...placesEnnemis[i] }));
   });
 
   // Règle spéciale de la mission : la boue ou le gel ralentissent tous les combattants.
@@ -393,7 +398,7 @@ export function creerMission(donnees, options = {}) {
       id: idMission, nom: m.nom, lieu: m.lieu, objectif: m.objectif, difficulte: m.difficulte,
       effectifConseille: m.effectifConseille, recompense: m.recompense,
       petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null, palier: m.palier ?? null, xpObjectif: m.xpObjectif ?? 0, partEnDefaite: cfgTas.partEnDefaite,
-      bande: { id: m.ennemis.bande, nom: bande.nom, deroute: bande.deroute ?? null }, menace: { budget, depense },
+      bande: { id: m.ennemis.bande, nom: bande.nom, deroute: bande.deroute ?? null, ...(bande.monstre ? { monstre: bande.monstre } : {}) }, menace: { budget, depense },
       regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
       // L'ennemi juré qui mène la bande, en une phrase.
       rival: rival ? portrait(donnees, campagne, rival) : null,

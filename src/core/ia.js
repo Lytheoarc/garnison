@@ -58,8 +58,13 @@ function deciderCharge(etat, u, style) {
 }
 
 function deciderMouvement(etat, u, style) {
-  // L'IA ne se désengage jamais : elle reste au corps à corps.
-  if (Q.retenu(etat, u)) return null;
+  // L'IA ne se désengage jamais : elle reste au corps à corps. Sauf un membre du groupe fragile, quand
+  // un monstre arme un gros coup : il peut s'écarter sans risque.
+  if (Q.retenu(etat, u)) {
+    const m = style === 'joueur' ? Q.menaceSur(etat, u) : null;
+    const force = m ? etat.regles.monstres?.liste[Q.combattant(etat, m.par)?.monstre?.id]?.coups.find((c) => c.id === m.coup)?.force ?? 0 : 0;
+    if (force < 4 || u.pv > 1 || Q.ennemisAuContact(etat, u).some((e) => Q.actif(e) && !Q.armeUnCoup(etat, e))) return null;
+  }
   const portee = Q.casesDeplacement(etat, u);
   if (!portee.size) return null;
   // Les ennemis ne voient pas les pièges ; ils ne marchent pas non plus dans le brouillard exprès.
@@ -118,6 +123,7 @@ const NOTES = {
   // Cherche une cible sans courir, à l'abri des charges.
   tireur: (etat, u, n, ctx) => {
     if (n.mode === 'course') return -1000;
+    if (Q.menaceSur(etat, n)) return -60;
     return cibleDepuis(etat, u, n) * 20 - (enDanger(etat, ctx, n) ? 8 : 0) - distanceChamp(ctx, n) * 0.05 - n.tests * 3;
   },
   // Le groupe en jeu automatique : approche sans entrer dans la portée de charge des ennemis
@@ -125,7 +131,7 @@ const NOTES = {
   joueur: (etat, u, n, ctx) => {
     if (ctx.tireur) return NOTES.tireur(etat, u, n, ctx);
     const danger = enDangerDeCharge(etat, ctx, n);
-    return (danger ? -50 : 0) - distanceChamp(ctx, n) - n.tests * 3 - n.cout * 0.01;
+    return (danger ? -50 : 0) - (Q.menaceSur(etat, n) ? 60 : 0) - distanceChamp(ctx, n) - n.tests * 3 - n.cout * 0.01;
   },
 };
 NOTES.bete = NOTES.brute;

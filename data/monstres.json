@@ -1,0 +1,206 @@
+{
+  "_aide": "Les monstres des traques : une seule créature énorme, quelques suivants. Son profil est dans ennemis.tsv (faction Monstres). Règles communes : il ne tombe jamais à terre ; ses « coups » s'annoncent au sol un tour à l'avance (les cases menacées), puis frappent tout ce qui s'y trouve, les siens compris ; pendant qu'il arme un coup, on quitte son contact sans risque ; l'entraver fait rater le coup. Ses « parties » se brisent quand il ne lui reste plus que cette part de ses points de vie (« a ») : il perd des caractéristiques (mods), un coup (coup) ou un atout (atout), et laisse des écus.",
+  "_aideCoups": "forme : cercle (rayon autour de lui), cible (rayon autour d'une case, jusqu'à portee), cone et ligne (portee), bond (il saute jusqu'à portee et retombe sur la zone), appel (des renforts sortent des cases marquées, sauf si quelqu'un s'y tient). chaque : un coup tous les n rounds. sol : ne touche pas ceux qui sont au moins 2 m plus haut que lui. avance : il court au bout de la ligne. force, sansArmure, renverse (seuil sur un D6), repousse (mètres, et on peut tomber d'un toit), entrave, malus (pour toucher). parPalier : selon la quête, ses points de vie sont multipliés par pv, et la Force de ses coups annoncés augmente de force.",
+  "budgetDeReference": 290,
+  "puissancePV": 0.75,
+  "parPalier": { "novice": { "pv": 1.15, "force": 0 }, "intermediaire": { "pv": 0.95, "force": 0 }, "avance": { "pv": 1.5, "force": 1 } },
+  "partEscorte": 0.22,
+  "renfort": ["MEL", "INI"],
+  "roundsMax": 12,
+  "ecusParPartie": 8,
+  "recompense": [{ "objet": "rare" }],
+  "craintes": {
+    "feu": "le feu : qui porte une lanterne le blesse mieux (+1)",
+    "sacre": "le sacré : qui porte une relique ou une eau consacrée le blesse mieux (+1)",
+    "ail": "l'ail : qui porte une tresse d'ail le blesse mieux (+1)"
+  },
+  "liste": {
+    "ogre-des-moulins": {
+      "titre": "l'Ogre des moulins", "paliers": ["novice", "intermediaire"], "lieux": ["moulin-abandonne", "village-pille", "relais-de-poste"],
+      "avis": "Trois meuniers en un mois. Il a gardé les moulins.", "conseil": "Sa meule roule tout droit : ne restez jamais alignés.",
+      "escorte": [{ "id": "affame", "max": 6, "poids": 3 }, { "id": "chien-errant", "max": 4, "poids": 1 }],
+      "coups": [
+        { "id": "balayage", "nom": "Revers de bras", "signe": "ramène son bras loin derrière lui", "forme": "cercle", "rayon": 1, "force": 4, "repousse": 2, "sol": true, "chaque": 2 },
+        { "id": "meule", "nom": "Meule lancée", "signe": "soulève une meule de moulin", "forme": "ligne", "portee": 8, "force": 5, "renverse": 3, "chaque": 3 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "la panse", "texte": "Sa panse s'ouvre, il perd son souffle.", "mods": { "MV": -1 } },
+        { "a": 0.3, "nom": "le bras de meule", "texte": "Son bras pend : plus de meule.", "mods": { "ATT": -1 }, "coup": "meule" }
+      ]
+    },
+    "mere-des-toiles": {
+      "titre": "la Mère des toiles", "paliers": ["novice", "intermediaire"], "lieux": ["mine-effondree", "foret-petrifiee", "aqueduc-en-ruine", "tour-en-ruine"],
+      "avis": "Les arbres sont cousus entre eux. On entend pleurer à l'intérieur.", "conseil": "Tenez-vous sur ses œufs : rien n'éclot sous une botte.",
+      "escorte": [{ "id": "araigneau", "max": 6, "poids": 1 }],
+      "coups": [
+        { "id": "toile", "nom": "Nappe de toile", "signe": "lève l'abdomen et vise", "forme": "cible", "portee": 9, "rayon": 1, "entrave": true, "chaque": 2 },
+        { "id": "ponte", "nom": "Ponte", "signe": "dépose des œufs qui remuent déjà", "forme": "appel", "rayon": 3, "appelle": "araigneau", "nombre": "D3", "maximum": 6, "chaque": 3 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "deux pattes", "texte": "Deux pattes cassent net.", "mods": { "MV": -2 } },
+        { "a": 0.3, "nom": "la poche à œufs", "texte": "La poche crève : plus de ponte.", "coup": "ponte" }
+      ]
+    },
+    "roi-des-rats": {
+      "titre": "le Roi des rats", "paliers": ["novice", "intermediaire"], "lieux": ["village-pille", "saline", "fort-abandonne", "village-sur-pilotis"],
+      "avis": "Le grenier est vide, le chat aussi. Quelque chose de couronné dort dessous.", "conseil": "Ne laissez pas sa cour grossir : bouchez les trous en vous tenant dessus.",
+      "escorte": [{ "id": "gros-rat", "max": 8, "poids": 1 }],
+      "coups": [
+        { "id": "maree", "nom": "Marée grise", "signe": "siffle, et le sol se met à bouger", "forme": "cone", "portee": 5, "force": 3, "chaque": 2 },
+        { "id": "cour", "nom": "Appel de la cour", "signe": "gratte : ça répond sous les pavés", "forme": "appel", "rayon": 3, "appelle": "gros-rat", "nombre": "D3", "maximum": 8, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "la couronne", "texte": "Sa couronne de clous roule au sol.", "mods": { "ATT": -1 } },
+        { "a": 0.3, "nom": "les queues nouées", "texte": "Le nœud des queues se défait : la cour n'obéit plus.", "coup": "cour" }
+      ]
+    },
+    "grand-cornu": {
+      "titre": "le Grand Cornu", "paliers": ["novice", "intermediaire"], "lieux": ["lisiere-de-foret", "domaine-de-chasse", "col-de-montagne", "foret-petrifiee"],
+      "avis": "Le seigneur voulait sa tête au mur. C'est l'inverse qui est arrivé.", "conseil": "Il charge tout droit : un mur, un toit, et il passe à côté.",
+      "escorte": [{ "id": "loup", "max": 4, "poids": 1 }],
+      "coups": [
+        { "id": "ruee", "nom": "Ruée", "signe": "baisse la tête et gratte la terre", "forme": "ligne", "portee": 8, "force": 4, "renverse": 3, "sol": true, "avance": true, "chaque": 2 },
+        { "id": "brame", "nom": "Brame", "signe": "gonfle le cou", "forme": "cercle", "rayon": 3, "malus": -1, "chaque": 3 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "un bois", "texte": "Un de ses bois casse, long comme un homme.", "mods": { "FOR": -1 } },
+        { "a": 0.3, "nom": "le jarret", "texte": "Il boite : finies les ruées.", "mods": { "MV": -2 }, "coup": "ruee" }
+      ]
+    },
+    "basilic-des-caves": {
+      "titre": "le Basilic des caves", "paliers": ["novice", "intermediaire"], "lieux": ["chapelle-en-ruine", "vignoble-en-terrasses", "grotte-de-glace", "saline"],
+      "avis": "La cave est pleine de statues. Personne ici n'est sculpteur.", "conseil": "Son regard part en éventail : mettez un mur entre lui et vous, ou passez dans son dos.",
+      "escorte": [{ "id": "gros-rat", "max": 4, "poids": 1 }],
+      "coups": [
+        { "id": "regard", "nom": "Regard de pierre", "signe": "relève lentement les paupières", "forme": "cone", "portee": 7, "entrave": true, "malus": -1, "chaque": 2 },
+        { "id": "queue", "nom": "Coup de queue", "signe": "ramasse sa queue sous lui", "forme": "cercle", "rayon": 1, "force": 4, "repousse": 1, "sol": true, "chaque": 2 },
+        { "id": "fiel", "nom": "Jet de fiel", "signe": "a la gorge qui enfle", "forme": "cible", "portee": 8, "rayon": 1, "force": 3, "sansArmure": true, "chaque": 3 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "un œil", "texte": "Un œil crevé : son regard ne fige plus personne.", "coup": "regard" },
+        { "a": 0.3, "nom": "la crête", "texte": "La crête arrachée, il vacille.", "mods": { "MEL": -1, "ATT": -1 } }
+      ]
+    },
+    "troll-des-gravats": {
+      "titre": "le Troll des gravats", "paliers": ["intermediaire", "avance"], "lieux": ["pont", "fort-abandonne", "aqueduc-en-ruine", "col-de-montagne"],
+      "avis": "Il a pris le pont, le péage et le péagiste.", "conseil": "Ses plaies se referment à chaque tour, sauf celles qui l'ont brisé : frappez tous ensemble.",
+      "escorte": [{ "id": "pillard", "max": 5, "poids": 2 }, { "id": "archer-brigand", "max": 2, "poids": 1 }],
+      "coups": [
+        { "id": "porte", "nom": "Coup de porte", "signe": "lève sa porte à deux mains", "forme": "cercle", "rayon": 1, "force": 5, "repousse": 2, "sol": true, "chaque": 2 },
+        { "id": "gravats", "nom": "Pluie de gravats", "signe": "arrache un pan de mur", "forme": "cible", "portee": 9, "rayon": 1, "force": 4, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.65, "nom": "le genou", "texte": "Son genou lâche.", "mods": { "MV": -1 } },
+        { "a": 0.35, "nom": "l'épaule", "texte": "L'épaule est démise : il ne lance plus rien.", "mods": { "ATT": -1 }, "coup": "gravats" }
+      ]
+    },
+    "strige": {
+      "titre": "la Strige", "paliers": ["intermediaire", "avance"], "lieux": ["cimetiere", "tour-en-ruine", "chapelle-en-ruine"],
+      "avis": "Le bétail est pâle le matin. Les bergers aussi.", "conseil": "Elle se nourrit de chaque blessure qu'elle fait. L'ail lui retourne le ventre.",
+      "escorte": [{ "id": "chien-d-os", "max": 3, "poids": 1 }, { "id": "mort-sans-repos", "max": 4, "poids": 2 }],
+      "coups": [
+        { "id": "pique", "nom": "Piqué", "signe": "monte et replie les ailes", "forme": "bond", "portee": 9, "rayon": 1, "force": 4, "chaque": 2 },
+        { "id": "cri", "nom": "Cri aigu", "signe": "ouvre une bouche trop grande", "forme": "cone", "portee": 6, "malus": -1, "force": 2, "sansArmure": true, "chaque": 3 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "une aile", "texte": "L'aile est déchirée : elle ne vole plus.", "mods": { "MV": -2 }, "atout": "vol", "coup": "pique" },
+        { "a": 0.3, "nom": "les crocs", "texte": "Les crocs brisés, elle ne boit plus.", "atout": "sangsue" }
+      ]
+    },
+    "veuve-de-brume": {
+      "titre": "la Veuve de brume", "paliers": ["intermediaire", "avance"], "lieux": ["marais", "cimetiere", "gue", "champ-de-bataille-oublie"],
+      "avis": "Elle demande son mari à tous ceux qui passent. Personne ne lui ressemble assez.", "conseil": "Au-delà de 6 m, on ne la voit pas. Une lanterne aide, une relique la brûle.",
+      "escorte": [{ "id": "mort-sans-repos", "max": 6, "poids": 2 }, { "id": "archer-d-os", "max": 2, "poids": 1 }],
+      "coups": [
+        { "id": "plainte", "nom": "Plainte", "signe": "reprend son souffle, elle qui n'en a pas", "forme": "cercle", "rayon": 2, "force": 3, "sansArmure": true, "chaque": 2 },
+        { "id": "voile", "nom": "Voile froid", "signe": "lance son voile devant elle", "forme": "cible", "portee": 10, "rayon": 1, "force": 3, "sansArmure": true, "malus": -1, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "le voile", "texte": "Son voile se déchire : on la voit enfin de loin.", "atout": "brume", "coup": "voile" },
+        { "a": 0.3, "nom": "l'alliance", "texte": "L'alliance tombe et sonne sur la pierre.", "mods": { "ATT": -1, "MEL": -1 } }
+      ]
+    },
+    "vieux-tortu": {
+      "titre": "le Vieux Tortu", "paliers": ["intermediaire", "avance"], "lieux": ["foret-petrifiee", "lisiere-de-foret", "domaine-de-chasse", "marais"],
+      "avis": "La forêt a avancé de cent pas depuis l'automne. Un arbre surtout.", "conseil": "Il marche à peine, mais ses racines vont loin. Apportez du feu.",
+      "escorte": [{ "id": "sanglier", "max": 2, "poids": 1 }, { "id": "loup", "max": 5, "poids": 2 }],
+      "coups": [
+        { "id": "racines", "nom": "Racines", "signe": "enfonce ses doigts dans la terre", "forme": "cible", "portee": 10, "rayon": 2, "force": 3, "entrave": true, "sol": true, "chaque": 2 },
+        { "id": "branches", "nom": "Chute de branches", "signe": "craque de haut en bas", "forme": "cercle", "rayon": 2, "force": 4, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.6, "nom": "l'écorce", "texte": "L'écorce se fend : on voit l'aubier.", "mods": { "ROB": -1 } },
+        { "a": 0.3, "nom": "la maîtresse branche", "texte": "La plus grosse branche s'abat pour rien.", "mods": { "ATT": -1 }, "coup": "branches" }
+      ]
+    },
+    "vouivre-des-clochers": {
+      "titre": "la Vouivre des clochers", "paliers": ["intermediaire", "avance"], "lieux": ["chapelle-en-ruine", "tour-en-ruine", "village-pille", "col-de-montagne"],
+      "avis": "Elle a fait son nid dans le clocher. On ne sonne plus la messe.", "conseil": "Elle prend les toits avant vous. Brisez une aile, et elle redevient un gros lézard.",
+      "escorte": [{ "id": "coupe-jarret", "max": 3, "poids": 1 }, { "id": "chien-errant", "max": 4, "poids": 2 }],
+      "coups": [
+        { "id": "soufre", "nom": "Haleine de soufre", "signe": "inspire, les naseaux rouges", "forme": "cone", "portee": 7, "force": 4, "sansArmure": true, "chaque": 2 },
+        { "id": "pique", "nom": "Serres en avant", "signe": "s'élève d'un coup d'aile", "forme": "bond", "portee": 10, "rayon": 1, "force": 4, "renverse": 4, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.65, "nom": "une aile", "texte": "L'aile casse : la vouivre est clouée au sol.", "mods": { "MV": -2 }, "atout": "vol", "coup": "pique" },
+        { "a": 0.3, "nom": "la gorge", "texte": "Sa gorge fume et s'éteint.", "coup": "soufre" }
+      ]
+    },
+    "sonneur-de-bronze": {
+      "titre": "le Sonneur de bronze", "paliers": ["intermediaire", "avance"], "lieux": ["chapelle-en-ruine", "fort-abandonne", "champ-de-bataille-oublie", "mine-effondree"],
+      "avis": "Le fondeur voulait une cloche qui marche. Il a réussi.", "conseil": "Son glas s'entend à 3 m à la ronde, armure ou pas. Frappez entre deux coups de cloche.",
+      "escorte": [{ "id": "adepte", "max": 4, "poids": 2 }, { "id": "fanatique", "max": 2, "poids": 1 }],
+      "coups": [
+        { "id": "glas", "nom": "Glas", "signe": "balance lentement", "forme": "cercle", "rayon": 3, "force": 3, "sansArmure": true, "chaque": 2 },
+        { "id": "battant", "nom": "Coup de battant", "signe": "décroche son battant", "forme": "ligne", "portee": 6, "force": 5, "renverse": 3, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.65, "nom": "la robe", "texte": "La robe de bronze se fêle.", "atout": "cuirasse" },
+        { "a": 0.3, "nom": "le battant", "texte": "Le battant tombe : il sonne creux.", "mods": { "ATT": -1 }, "coup": "battant" }
+      ]
+    },
+    "hydre-des-marais": {
+      "titre": "l'Hydre des marais", "paliers": ["avance"], "lieux": ["marais", "village-sur-pilotis", "gue", "bac-sur-la-riviere"],
+      "avis": "Le passeur en comptait trois. Son frère, cinq. Ils ne sont plus là pour en discuter.", "conseil": "Chaque tête coupée est une attaque de moins. Elle se soigne entre deux, jamais d'une tête.",
+      "escorte": [{ "id": "gros-rat", "max": 5, "poids": 1 }, { "id": "araignee-geante", "max": 3, "poids": 1 }],
+      "coups": [
+        { "id": "crachat", "nom": "Crachat noir", "signe": "a une gorge qui se gonfle", "forme": "cible", "portee": 9, "rayon": 1, "force": 3, "sansArmure": true, "chaque": 1 },
+        { "id": "fauchage", "nom": "Fauchage", "signe": "couche tous ses cous d'un côté", "forme": "cercle", "rayon": 1, "force": 4, "repousse": 2, "sol": true, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.75, "nom": "la première tête", "texte": "Une tête tombe, et continue de mordre un moment.", "mods": { "ATT": -1 } },
+        { "a": 0.5, "nom": "la deuxième tête", "texte": "Une autre tête roule dans la vase.", "mods": { "ATT": -1 }, "coup": "crachat" },
+        { "a": 0.25, "nom": "la troisième tête", "texte": "Il n'en reste qu'une, et elle a peur.", "mods": { "ATT": -1, "MEL": -1 } }
+      ]
+    },
+    "geant-aveugle": {
+      "titre": "le Géant aveugle", "paliers": ["avance"], "lieux": ["col-de-montagne", "village-pille", "vignoble-en-terrasses", "champ-de-bataille-oublie"],
+      "avis": "Il cherche sa maison à tâtons. Il en a déjà essayé onze.", "conseil": "Il frappe au bruit, en large. Ne restez jamais groupés, et guettez ses genoux.",
+      "escorte": [{ "id": "pillard", "max": 5, "poids": 2 }, { "id": "coupe-jarret", "max": 4, "poids": 1 }],
+      "coups": [
+        { "id": "pietinement", "nom": "Piétinement", "signe": "lève un pied grand comme une barque", "forme": "cercle", "rayon": 2, "force": 4, "renverse": 5, "sol": true, "chaque": 2 },
+        { "id": "toit", "nom": "Toit arraché", "signe": "décolle un toit entier", "forme": "cible", "portee": 11, "rayon": 2, "force": 3, "chaque": 3 }
+      ],
+      "parties": [
+        { "a": 0.75, "nom": "le pied", "texte": "Son pied est percé : il traîne la jambe.", "mods": { "MV": -1 } },
+        { "a": 0.5, "nom": "le genou", "texte": "Il tombe sur un genou : vous voilà à sa hauteur.", "mods": { "ROB": -1 }, "coup": "pietinement" },
+        { "a": 0.25, "nom": "la main", "texte": "Il ne referme plus la main.", "mods": { "ATT": -1 }, "coup": "toit" }
+      ]
+    },
+    "chimere-du-cirque": {
+      "titre": "la Chimère du cirque", "paliers": ["avance"], "lieux": ["foire-aux-bestiaux", "relais-de-poste", "domaine-de-chasse", "camp-de-brigands"],
+      "avis": "Le cirque est reparti sans elle. Le dompteur aussi, en plusieurs fois.", "conseil": "Trois têtes, trois humeurs : regardez laquelle se tourne vers vous.",
+      "escorte": [{ "id": "chien-errant", "max": 4, "poids": 1 }, { "id": "coupe-jarret", "max": 3, "poids": 1 }],
+      "coups": [
+        { "id": "rugissement", "nom": "Rugissement", "signe": "tourne sa tête de lion", "forme": "cercle", "rayon": 2, "malus": -1, "repousse": 1, "chaque": 3 },
+        { "id": "flamme", "nom": "Haleine de braise", "signe": "tourne sa tête de bouc, les yeux rouges", "forme": "cone", "portee": 6, "force": 3, "sansArmure": true, "chaque": 2 },
+        { "id": "venin", "nom": "Dard de la queue", "signe": "dresse sa queue de serpent", "forme": "ligne", "portee": 5, "force": 3, "entrave": true, "chaque": 2 }
+      ],
+      "parties": [
+        { "a": 0.7, "nom": "la queue", "texte": "La queue est tranchée, elle siffle encore.", "coup": "venin" },
+        { "a": 0.45, "nom": "la tête de bouc", "texte": "La tête de bouc pend, éteinte.", "mods": { "ATT": -1 }, "coup": "flamme" },
+        { "a": 0.2, "nom": "la crinière", "texte": "La crinière en sang, elle recule.", "mods": { "MEL": -1 } }
+      ]
+    }
+  }
+}

@@ -1394,7 +1394,7 @@ export class Scene3D {
       f.groupe.position.set(d.x, d.y, d.z);
       f.pivot.position.set(dx, 0.07 + dy, dz);
       f.pivot.rotation.set(-(R.redressement * Math.PI) / 180, this.lacet, 0);
-      const rs = R.socle * Math.min(1.12, d.echelle) * (skin.genre === 'bete' ? 1.15 : 1);
+      const rs = R.socle * (skin.genre === 'monstre' ? R.socleMonstre : Math.min(1.12, d.echelle) * (skin.genre === 'bete' ? 1.15 : 1));
       f.socle.scale.set(rs / 0.5, 1, rs / 0.5);
       f.bord.scale.set((rs / 0.5) * 1.12, 0.6, (rs / 0.5) * 1.12);
       f.socle.material.color.set(d.fait ? melanger(d.couleur, this.encre, 0.5) : d.couleur);

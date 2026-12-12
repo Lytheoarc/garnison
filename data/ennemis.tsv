@@ -15,12 +15,28 @@ araignee-geante	Araignée géante	Bêtes sauvages	bête	4	3	0	4	3	1	4	1	6	morsur
 ours	Ours	Bêtes sauvages	bête	5	3	0	5	5	2	2	2	7	morsure	80	provoque la peur ; grande cible : +1 pour le toucher au tir	peur ; grande
 champion-arene	Champion de l'arène	Arène	brute	3	4	3	4	3	1	4	1	8	epee, dague, armure-legere	60	adversaire de l'arène (blessure grave « Jeté dans l'arène »), hors des bandes	
 reveilleur	Réveilleur	Morts sans repos	chef	3	3	2	3	3	1	4	1	8	gourdin, dague	45	les morts à 6 m tiennent grâce à lui ; sans lui, ils se défont vite	sans-peur
-chevalier-exhume	Chevalier exhumé	Morts sans repos	brute	2	4	0	4	4	1	2	1	6	epee, bouclier, armure-legere	60	provoque la peur ; un mort n'a peur de rien et ne fuit pas	peur ; sans-peur ; sans-seul ; sans-ame
-mort-sans-repos	Mort sans repos	Morts sans repos	brute	2	2	0	3	3	1	1	1	4	gourdin	15	lent ; n'a peur de rien et ne fuit pas	sans-peur ; sans-seul ; sans-ame
-archer-d-os	Archer d'os	Morts sans repos	tireur	2	2	2	3	3	1	2	1	4	arc-court	20	vise mal, sans se lasser ; ne fuit pas	sans-peur ; sans-seul ; sans-ame
-chien-d-os	Chien d'os	Morts sans repos	bete	6	3	0	3	2	1	3	1	4	morsure	20	le seul des morts qui coure	sans-peur ; sans-seul ; sans-ame
+chevalier-exhume	Chevalier exhumé	Morts sans repos	brute	2	4	0	4	4	1	2	1	6	epee, bouclier, armure-legere	60	provoque la peur ; un mort n'a peur de rien et ne fuit pas	peur ; sans-peur ; sans-seul ; sans-ame ; craint:sacre
+mort-sans-repos	Mort sans repos	Morts sans repos	brute	2	2	0	3	3	1	1	1	4	gourdin	15	lent ; n'a peur de rien et ne fuit pas	sans-peur ; sans-seul ; sans-ame ; craint:sacre
+archer-d-os	Archer d'os	Morts sans repos	tireur	2	2	2	3	3	1	2	1	4	arc-court	20	vise mal, sans se lasser ; ne fuit pas	sans-peur ; sans-seul ; sans-ame ; craint:sacre
+chien-d-os	Chien d'os	Morts sans repos	bete	6	3	0	3	2	1	3	1	4	morsure	20	le seul des morts qui coure	sans-peur ; sans-seul ; sans-ame ; craint:sacre
 predicateur	Prédicateur masqué	Cultistes	chef	3	4	3	3	3	1	4	1	9	epee, dague, armure-legere	50	prête son SF aux alliés à 6 m	sans-peur
 elu-au-masque	Élu au masque	Cultistes	brute	3	4	0	4	3	1	3	1	8	arme-lourde	50	frénésie : charge dès qu'il le peut ; provoque la peur	frenesie ; peur ; sans-peur
 fanatique	Fanatique	Cultistes	brute	3	3	0	3	3	1	3	1	8	fleau	30	frénésie : charge dès qu'il le peut	frenesie ; sans-seul
 adepte	Adepte	Cultistes	brute	3	3	2	3	3	1	3	1	6	dague, dague	25	deux dagues : +1 Attaque	
 lanceur-de-lames	Lanceur de lames	Cultistes	tireur	3	3	3	3	3	1	4	1	6	couteaux-de-lancer, dague	30		
+ogre-des-moulins	Ogre des moulins	Monstres	brute	4	3	0	4	4	8	2	3	7	mains-nues	170	énorme ; ses coups s'annoncent au sol un tour à l'avance	colosse ; grande ; sans-peur ; sans-seul ; pugiliste
+mere-des-toiles	Mère des toiles	Monstres	bete	5	3	0	4	4	7	4	2	7	morsure	150	grimpe partout ; pond des araigneaux ; craint le feu	colosse ; grande ; grimpeur ; sans-peur ; sans-seul ; craint:feu
+roi-des-rats	Roi des rats	Monstres	bete	5	3	0	3	3	8	5	3	7	morsure	140	appelle sa cour à chaque occasion	colosse ; grande ; sans-peur ; sans-seul
+grand-cornu	Grand Cornu	Monstres	bete	7	4	0	4	4	7	4	2	7	morsure	160	charge : +1 Force au round où il charge	colosse ; grande ; charge-force:1 ; sans-peur ; sans-seul
+basilic-des-caves	Basilic des caves	Monstres	bete	4	3	0	4	4	7	3	2	7	morsure	155	son regard fige sur place	colosse ; grande ; sans-peur ; sans-seul
+troll-des-gravats	Troll des gravats	Monstres	brute	4	3	0	5	4	7	2	3	7	mains-nues	200	ses plaies se referment : 1 PV par tour ; craint le feu	colosse ; grande ; regenere:1 ; sans-peur ; sans-seul ; craint:feu ; pugiliste
+strige	Strige	Monstres	bete	6	4	0	4	3	8	6	2	8	morsure	200	vole ; reprend 1 PV à chaque blessure qu'elle fait ; craint l'ail	colosse ; grande ; vol ; sangsue:1 ; sans-peur ; sans-seul ; craint:ail
+veuve-de-brume	Veuve de brume	Monstres	brute	5	3	0	3	4	7	4	2	9	mains-nues	190	flotte ; on ne la voit pas au-delà de 6 m ; provoque la peur ; craint le sacré	colosse ; vol ; brume:6 ; peur ; sans-peur ; sans-seul ; sans-ame ; craint:sacre ; pugiliste
+vieux-tortu	Vieux Tortu	Monstres	brute	2	3	0	5	5	7	1	2	9	mains-nues	210	lent, mais ses racines vont loin ; craint le feu	colosse ; grande ; sans-peur ; sans-seul ; craint:feu ; pugiliste
+vouivre-des-clochers	Vouivre des clochers	Monstres	bete	7	4	0	4	4	9	4	2	8	morsure	230	vole de toit en toit	colosse ; grande ; vol ; sans-peur ; sans-seul
+sonneur-de-bronze	Sonneur de bronze	Monstres	brute	3	3	0	4	5	6	1	2	10	mains-nues	220	robe de bronze : sauvegarde de 5+	colosse ; grande ; cuirasse:5 ; sans-peur ; sans-seul ; sans-ame ; pugiliste
+hydre-des-marais	Hydre des marais	Monstres	bete	4	3	0	4	4	11	3	4	8	morsure	250	quatre têtes, quatre attaques ; se soigne de 1 PV par tour ; craint le feu	colosse ; grande ; regenere:1 ; sans-peur ; sans-seul ; craint:feu
+geant-aveugle	Géant aveugle	Monstres	brute	4	2	0	5	4	10	1	2	8	mains-nues	270	frappe au bruit, en large ; provoque la peur	colosse ; grande ; peur ; sans-peur ; sans-seul ; pugiliste
+chimere-du-cirque	Chimère du cirque	Monstres	bete	6	3	0	4	4	10	4	3	8	morsure	240	trois têtes, trois humeurs	colosse ; grande ; sans-peur ; sans-seul
+gros-rat	Gros rat	Monstres	bete	5	2	0	3	2	1	4	1	4	morsure	10	la cour du Roi des rats	
+araigneau	Araigneau	Monstres	bete	5	2	0	3	2	1	4	1	4	morsure	10	grimpe sans test d'Initiative	grimpeur

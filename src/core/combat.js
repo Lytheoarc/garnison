@@ -24,6 +24,7 @@ import { capacite, employer, poserEffet, relever, COUPS_SPECIAUX } from './comba
 import { effet, effetsDe, aEffet, aCapacite, retirerEffet, retirerEffetsEchus, recalculerProfil } from './effets.js';
 import { decider, choisirCibleMelee } from './ia.js';
 import { atout, aAtout } from './atouts.js';
+import { annoncerCoup, frapperAnnonce, refermerPlaies, boire, suivreMonstres } from './monstres.js';
 import { suivreObjectifs, issueObjectifAuDernierRound } from './objectifs.js';
 import { nomDuJoueur } from './sieges.js';
 
@@ -284,6 +285,9 @@ function debutPhase(x) {
   if (s.phase === 'recuperation' && camp === 'joueurs') entrerRenforts(x);
   const miens = Q.presents(s, camp);
   if (s.phase === 'recuperation') {
+    // Les coups annoncés par un monstre tombent avant tout le reste.
+    if (camp === 'ennemis') for (const m of s.terrain.menaces ?? []) s.file.push({ type: 'coup-annonce', id: m.par });
+    for (const u of miens) if (aAtout(u, 'regenere')) s.file.push({ type: 'plaies', id: u.id });
     for (const u of s.combattants) {
       u.capaciteCeTour = false;
       if (u.camp === camp) u.tour = tourVide();
@@ -308,6 +312,7 @@ function debutPhase(x) {
   } else if (s.phase === 'tir') {
     if (camp === 'joueurs') s.file.push({ type: 'main' });
     else for (const u of ordreIA(s, miens)) if (Q.armeDeTir(s, u)) s.file.push({ type: 'ia', id: u.id, passe: 'tir' });
+    for (const u of miens) if (u.monstre) s.file.push({ type: 'annonce', id: u.id });
   } else {
     for (const u of s.combattants) u.parades = 0;
     s.file = ordreDesCoups(x);
@@ -378,6 +383,9 @@ function executer(x, etape) {
     case 'coup': return executerCoup(x, etape);
     case 'seuls': return testsSeulContrePlusieurs(x);
     case 'stupidite': return stupidite(x, Q.combattant(x.s, etape.id));
+    case 'coup-annonce': return frapperAnnonce(x, Q.combattant(x.s, etape.id));
+    case 'plaies': return refermerPlaies(x, Q.combattant(x.s, etape.id));
+    case 'annonce': return annoncerCoup(x, Q.combattant(x.s, etape.id));
     case 'frenesie': return frenesie(x, Q.combattant(x.s, etape.id));
     default: return undefined;
   }
@@ -513,7 +521,7 @@ function declencherPiege(x, u) {
 }
 
 /** Chute : D3 coups d'une Force égale à la hauteur en mètres, sans sauvegarde d'armure. */
-function chute(x, u, hauteur) {
+export function chute(x, u, hauteur) {
   // Acrobate : un test d'Initiative, et il retombe sur ses pieds.
   if (atout(u, 'acrobate') >= hauteur && testInitiative(x, u, 'acrobate')) return;
   const coups = x.t.lancer(C(x.s).chute.coups);
@@ -534,7 +542,7 @@ function chute(x, u, hauteur) {
  * Rend vrai si le personnage est encore debout et peut partir.
  */
 export function seDesengager(x, u) {
-  const adversaires = Q.ennemisAuContact(x.s, u).filter(Q.actif);
+  const adversaires = Q.ennemisAuContact(x.s, u).filter((e) => Q.actif(e) && !Q.armeUnCoup(x.s, e));
   if (!adversaires.length) return true;
   u.tour.desengage = true;
   x.ev.push({ type: 'desengagement', id: u.id, ennemis: adversaires.map((e) => e.id) });
@@ -971,7 +979,7 @@ function proteger(x, u) {
 }
 
 export function sonner(x, u, source) {
-  if (!Q.surCarte(u) || u.etat === 'sonne') return;
+  if (!Q.surCarte(u) || u.etat === 'sonne' || aAtout(u, 'colosse')) return;
   const avant = u.etat;
   u.etat = 'sonne';
   x.ev.push({ type: 'etat', id: u.id, avant, apres: 'sonne', source });
@@ -1001,6 +1009,14 @@ function infliger(x, u, blessures, { melee = false, assommant = false, bonusBles
   if (u.rang === 'chef' && x.auteur) u.blessePar = x.auteur;
   const avant = u.pv;
   u.pv = Math.max(0, u.pv - blessures);
+  const bourreau = x.auteur ? Q.combattant(s, x.auteur) : null;
+  if (aAtout(bourreau, 'sangsue') && bourreau.camp !== u.camp) boire(x, bourreau);
+  // Un colosse ne tombe pas à terre : il tient jusqu'à son dernier point de vie.
+  if (aAtout(u, 'colosse')) {
+    ev.push({ type: 'blessure', id: u.id, pv: u.pv, jets: [] });
+    if (!u.pv) horsDeCombat(x, u, 'blessure');
+    return;
+  }
   const jets = avant > 0 ? Math.max(0, blessures - avant + 1) : blessures;
   const e = { type: 'blessure', id: u.id, pv: u.pv, jets: [] };
   ev.push(e);
@@ -1080,12 +1096,13 @@ export function horsDeCombat(x, u, raison) {
   ev.push({ type: 'hors-de-combat', id: u.id, raison, ...(auteur ? { par: auteur.id } : {}) });
   if (auteur) {
     s.abattus = { ...(s.abattus ?? {}), [u.id]: auteur.id };
-    if (u.camp === 'ennemis' && auteur.camp === 'joueurs') {
+    if (u.camp === 'ennemis' && u.role !== 'invocation' && auteur.camp === 'joueurs') {
       const credit = auteur.role === 'invocation' ? auteur.champion : auteur.id;
       s.tableau = { ...(s.tableau ?? {}), [credit]: (s.tableau?.[credit] ?? 0) + 1 };
     }
   }
-  if (u.camp === 'ennemis') {
+  // Ce qu'un monstre appelle en route ne rapporte ni butin ni gloire.
+  if (u.camp === 'ennemis' && u.role !== 'invocation') {
     // Flair du filon : un écu de plus par nain prospecteur présent.
     const filon = Q.presents(s, 'joueurs').filter((p) => aCapacite(p, 'flair-du-filon')).length * (K.definition(s, 'flair-du-filon')?.valeur ?? 0);
     const ecus = t.lancer(s.mission.recompense.butinParEnnemi) + filon;
@@ -1265,6 +1282,7 @@ function testDeroute(x, camp) {
 function verifierFin(x) {
   const { s } = x;
   if (s.issue) return;
+  suivreMonstres(x);
   // Objectifs de la mission (caisses, coffres, proie, case de l'objectif secondaire).
   const parObjectif = suivreObjectifs(s, x.ev);
   if (parObjectif) {

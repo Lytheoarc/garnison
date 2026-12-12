@@ -56,6 +56,7 @@
     "invocation": 0.7,
     "ennemi": 1.0,
     "chef": 1.15,
+    "monstre": 1.8,
     "corps": "#1a1612",
     "corpsEnnemi": "#2a1512"
   },
@@ -83,6 +84,7 @@
     "hauteurParMetre": 0.48,
     "bati": { "marche": 1, "etage": 2 },
     "socle": 0.52,
+    "socleMonstre": 0.86,
     "marques": 0.6,
     "trait": 0.035,
     "figures": {
@@ -92,6 +94,7 @@
       "invocation": 1.0,
       "ennemi": 1.0,
       "chef": 1.12,
+      "monstre": 1.55,
       "fait": 0.6
     },
     "volumes": {

@@ -87,6 +87,12 @@ function proie(s, ev) {
   return null;
 }
 
+/** Une traque finit avec le monstre. */
+function monstre(s) {
+  const m = s.combattants.find((u) => u.monstre);
+  return m && !Q.surCarte(m) ? { vainqueur: 'joueurs', raison: 'monstre-abattu' } : null;
+}
+
 /** Un personnage debout au contact d'un tas de matériaux le charge pour la ville. */
 function charger(s, ev) {
   for (const k of (s.tas ?? []).filter((x) => x.etat === 'au-sol')) {
@@ -121,11 +127,13 @@ export function suivreObjectifs(s, ev) {
   if (but.type === 'caisses') return caisses(s, ev, but);
   if (but.type === 'coffres') return coffres(s, ev, but);
   if (but.type === 'proie') return proie(s, ev);
+  if (but.type === 'monstre') return monstre(s);
   return null;
 }
 
 /** Au dernier round : en défense, le lieu est tenu tant qu'un allié est debout. */
 export function issueObjectifAuDernierRound(s) {
+  if (s.but?.type === 'monstre') return { vainqueur: 'ennemis', raison: 'monstre-parti' };
   if (s.but?.type !== 'tenir') return null;
   return Q.presents(s, 'joueurs').filter(Q.compte).length ? { vainqueur: 'joueurs', raison: 'lieu-tenu' } : null;
 }
@@ -141,5 +149,8 @@ export function partDeRecompense(s, victoire) {
     const faits = s.objets.filter((k) => k.etat === 'rentre' || k.etat === 'pille').length;
     part = faits / s.objets.length;
   }
+  // Un monstre qu'on n'a pas fini : les parties brisées se vendent quand même.
+  const monstre = but?.type === 'monstre' && !victoire && s.combattants.find((u) => u.monstre);
+  if (monstre) part = (0.6 * monstre.monstre.brisees) / monstre.monstre.seuils.length;
   return part * (s.pillageDouble ? 2 : 1);
 }

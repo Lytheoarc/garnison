@@ -66,6 +66,8 @@ export function surcouts(etat, u) {
  */
 function porteeDeCache(etat, u) {
   if (aEffet(u, 'camoufle')) return effet(u, 'camoufle').valeur ?? 6;
+  // La Veuve de brume : toujours, tant que son voile tient.
+  if (aAtout(u, 'brume')) return atout(u, 'brume');
   const { tire, charge, metres = 0 } = u.tour ?? {};
   return aAtout(u, 'ombre') && !tire && !charge && metres <= atout(u, 'ombre') ? C(etat).cache.portee : null;
 }
@@ -108,6 +110,11 @@ export const auContact = (etat, u) => ennemisAuContact(etat, u).length > 0;
 
 /** Retenu au contact : un ennemi debout et qui ne fuit pas l'empêche de s'éloigner. */
 export const retenu = (etat, u) => ennemisAuContact(etat, u).some(actif);
+
+/** Un monstre qui arme un coup annoncé (terrain.menaces) ne retient personne. */
+export const armeUnCoup = (etat, u) => (etat.terrain?.menaces ?? []).some((m) => m.par === u.id);
+/** Le coup annoncé qui menace cette case, ou null. */
+export const menaceSur = (etat, c) => (etat.terrain?.menaces ?? []).find((m) => m.cases.some((k) => k.q === c.q && k.r === c.r)) ?? null;
 
 /** Clés des cases occupées par un combattant présent, sauf `sauf`. */
 export function occupees(etat, sauf = null) {
@@ -186,7 +193,7 @@ const valeurCode = (objets, code) => Math.max(0, ...objets.filter((o) => o.codes
  */
 export function sauvegardeBase(etat, u, tir = false) {
   if (aEffet(u, 'sans-armure')) return null;
-  let base = null;
+  let base = atout(u, 'cuirasse') || null; // la robe du Sonneur de bronze
   const protections = armures(etat, u);
   for (const a of protections) if (a.sauvegarde) base = base == null ? a.sauvegarde : Math.min(base, a.sauvegarde);
   const bouclier = valeurCode(protections, 'bouclier');
@@ -273,7 +280,7 @@ export function pourquoiImmobile(etat, u) {
  * passent arbres, ruines et murets pour 1 m ; Bouc des montagnes : des mètres offerts en terrain difficile.
  */
 export function optionsDeMarche(u) {
-  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), leger: Boolean(u.tour?.bond), remise: atout(u, 'montagne') };
+  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), sauteur: aAtout(u, 'vol'), leger: Boolean(u.tour?.bond), remise: atout(u, 'montagne') };
 }
 
 export const peutBouger = (etat, u) => pourquoiImmobile(etat, u) === null;
@@ -320,7 +327,7 @@ function cheminDeCharge(etat, u, e, budget, { sauteur = false } = {}) {
   const interdites = casesAuContact(etat, campAdverse(u.camp));
   for (const k of contact) interdites.delete(k);
   const res = carte.chemins(carteDe(etat), etat.regles, u, budget, {
-    bloquees: occupees(etat, u.id), interdites, arretSeulement: contact, ...optionsDeMarche(u), sauteur, surcouts: surcouts(etat, u),
+    bloquees: occupees(etat, u.id), interdites, arretSeulement: contact, ...optionsDeMarche(u), ...(sauteur ? { sauteur } : {}), surcouts: surcouts(etat, u),
   });
   let meilleure = null;
   for (const k of contact) {
@@ -434,7 +441,9 @@ function bonusContre(etat, u, cible, { tir = false } = {}) {
 function mieuxBlesser(u, cible, seuil) {
   if (seuil == null) return seuil;
   const exerce = aCapacite(u, 'oeil-exerce') && (aEffet(cible, 'marque') || aEffet(cible, 'entrave')) ? 1 : 0;
-  const bonus = exerce + (effet(cible, 'condamne')?.valeur ?? 0);
+  // Le feu, le sacré, l'ail : ce qu'un monstre craint, porté par celui qui frappe.
+  const craint = aAtout(cible, 'craint') && aAtout(u, atout(cible, 'craint')) ? 1 : 0;
+  const bonus = exerce + craint + (effet(cible, 'condamne')?.valeur ?? 0);
   return bonus ? Math.max(2, seuil - bonus) : seuil;
 }
 

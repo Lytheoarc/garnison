@@ -81,6 +81,22 @@
       "bande": "brigands",
       "ressources": { "B": 1, "P": 1.5, "F": 1, "V": 0.5 }
     },
+    "traque": {
+      "nom": "Traque",
+      "icone": "🐾",
+      "objectif": "abattre {monstre}",
+      "but": {
+        "type": "monstre"
+      },
+      "bande": "monstre",
+      "ecus": 2,
+      "ressources": {
+        "V": 1,
+        "B": 1,
+        "P": 1,
+        "F": 1
+      }
+    },
     "pillage": {
       "nom": "Pillage",
       "icone": "🔥",
@@ -95,7 +111,7 @@
       "ecus": 2,
       "ressources": { "F": 2, "P": 1, "B": 1 }
     },
-    "_aide": "Les 4 types de la V1 et leur objectif principal (9 décembre) : caisses à ramener (récupération), proie à abattre (chasse), lieu à tenir (défense, l'ennemi par deux bords), coffres à piller (pillage). Mettre l'ennemi en déroute gagne toujours la mission. Le type change aussi les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
+    "_aide": "Les 4 types de la V1 et leur objectif principal (9 décembre) : caisses à ramener (récupération), proie à abattre (chasse), lieu à tenir (défense, l'ennemi par deux bords), coffres à piller (pillage), monstre à abattre (traque, 12 décembre : les créatures sont dans monstres.json). Mettre l'ennemi en déroute gagne toujours la mission. Le type change aussi les ennemis et la récompense (poids des ressources, écus doublés pour le pillage)."
   },
   "bandes": {
     "_aide": "Qui tient le lieu, pour les missions de ces types (la chasse garde ses bêtes, les missions d'événement leur bande). Chances de chaque bande (poids) : celles du type de lieu, sinon celles du défaut.",

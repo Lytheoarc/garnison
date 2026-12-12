@@ -74,6 +74,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `migration.js` · Sauvegardes d'avant : une campagne commencée avec d'anciennes règles se remet au format du jour quand on la charge
 - `mission.js` · Mise en place d'une mission de combat : règles recopiées dans l'état, carte, groupe (un champion par siège de joueur et ses suivants), bande ennemie…
 - `monde.js` · Carte du monde et trajet
+- `monstres.js` · Monstres des traques : une créature énorme, qui annonce ses coups au sol un tour à l'avance (etat.terrain.menaces : les cases menacées), puis frappe…
 - `nations.js` · Nations voisines : ce qu'apporte une nation amie (relation +2 ou plus) et ce qu'envoie une nation hostile (-2 ou moins)
 - `niveaux.js` · Niveaux des personnages, de 1 à 9, en trois paliers (novice, intermédiaire, avancé)
 - `noms.js` · Noms des personnages : un seul nom au départ, que le joueur change quand il veut, et un surnom qui se gagne par un exploit (data/noms.json,…
@@ -104,13 +105,16 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 ### src/render : dessin du combat (three.js et surcouche 2D), personnages, icônes, couleurs, sons
 
 - `batisses3d.js` · Les bâtisses de la scène en 3D : les toits à deux pentes posés sur toute une maison, la charpente de celles qui l'ont perdu, les étals et les caisses…
+- `betes.js` · Les bêtes : quatre pattes aux proportions de chaque espèce, et l'araignée
 - `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (limier, cadavre planté) partagent la même, pour voir d'un coup d'œil à qui…
+- `figures-monstres.js` · Les monstres des traques, un par un (data/monstres.json)
 - `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
 - `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**
 - `scene3d.js` · Scène three.js du combat : le terrain en volume (cases hexagonales, étages, murs de pierre, maisons à colombages, palissades, rochers, arbres), les… · **gros**
 - `sons.js` · Sons du jeu : de petits effets synthétisés avec WebAudio, sans aucun fichier son
 - `tenues.js` · Ce que l'équipement change au dessin d'un personnage : sans armure, une classe de joueur n'a que son linge
+- `trace.js` · Outils de tracé des figures : des formes pleines à l'ombre franche, cernées d'encre, des membres et des filets
 - `trois.js` · Chargement de three.js : la bibliothèque 3D (version 0.170.0, licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte…
 
 ### src/ui : écrans, panneaux et textes de la page
@@ -129,6 +133,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `journal.js` · Journal de combat : rounds, tours et phases en titres
 - `monde-dessin.js` · Les dessins de la carte du monde : une carte ancienne à l'encre sur parchemin sombre
 - `monde.js` · Écran de la carte du monde : une carte illustrée, à l'encre sur parchemin sombre (terrains dessinés case par case, lieux, le bourg au centre), les…
+- `monstre.js` · L'affichage des monstres des traques : la barre en haut du combat (points de vie à crans, coup annoncé), la bulle d'une case menacée, la page de sa…
 - `objets.js` · Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet divers, familier), précédé de son icône dessinée…
 - `piste.js` · La piste d'expérience dessinée comme sur une feuille de bande, en trois paliers : une case par point d'expérience, cochée jusqu'à l'expérience du…
 - `potards.js` · Les potards du son : un volume général, puis la musique, l'ambiance et les bruitages
@@ -147,6 +152,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `groupe.css` · Panneau de gauche du combat (src/ui/groupe.js) : la carte du personnage choisi, puis le groupe et les ennemis, une ligne courte chacun
 - `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
+- `monstre.css` · Les traques : la barre du monstre au-dessus du plateau, son avis de prime, ses sections de fiche
 - `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
 
 ### tools : outils à lancer avec node : simulations, bancs d’essai, entretien
@@ -181,6 +187,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `hex.test.mjs` · Grille hexagonale : distances, voisins, conversions, portée
 - `inventaire.test.mjs` · Inventaire : prendre à la réserve, y ranger, donner à un autre personnage, au marché et en ville seulement, chacun pour ses personnages
 - `monde.test.mjs` · Carte du monde et trajet : 5 essais au plus pour l'étape, tous types confondus
+- `monstres.test.mjs` · Monstres des traques : les quatorze fiches se tiennent, un coup annoncé tombe sur les cases marquées un tour plus tard et pas ailleurs, une partie se…
 - `navigateur.test.mjs` · Essai automatique à deux onglets : un vrai navigateur sans fenêtre (Chrome ou Chromium) ouvre le jeu deux fois, relié par le transport entre onglets…
 - `outils-combat.mjs` · Outils partagés par les tests du combat : données, cartes d'essai, combats posés à la main, dés imposés
 - `regles.test.mjs` · Tables du combat : seuils de dés et chances affichées au joueur
@@ -193,4 +200,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

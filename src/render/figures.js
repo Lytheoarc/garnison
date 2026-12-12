@@ -8,18 +8,14 @@
 import { baseDe, cranDe } from '../core/ameliorations.js';
 import { nuancer, melanger } from './couleurs.js';
 import { habiller, couleursDuCran } from './tenues.js';
+import { ENCRE, OS, BOIS, SANG, TAU, eclairer, forme, ell, poly, membre, filet, point } from './trace.js';
+import { quadrupede, araignee } from './betes.js';
+import { peindreMonstre } from './figures-monstres.js';
 
-const ENCRE = '#0e0c0a';
-const OS = '#cfc3a8';
-const BOIS = '#5a3d24';
-const SANG = '#8a2a22';
-const TAU = Math.PI * 2;
 
 /** La toile d'une figure, en unités : un humain debout mesure 100 unités, pieds en (piedsX, piedsY). */
 export const TOILE = { largeur: 160, hauteur: 200, piedsX: 80, piedsY: 186, unite: 100 };
 
-// Côté de la lumière : 1 quand la figure regarde à droite, -1 en miroir (la lumière reste à gauche de l'écran).
-let SENS = 1;
 // La pose en cours de dessin : repos, attaque (penché en avant, l'arme lancée) ou blesse (rejeté en arrière).
 let POSE = 'repos';
 
@@ -71,85 +67,7 @@ export function paletteDe(skins, skin, variation = 0) {
 
 /** Ce qui change le dessin d'un personnage : skin, variation, équipement. */
 export function cleDeFigure(skins, u) {
-  return `${skinDe(skins, u).id}|${variationDe(skins, u)}|${(u.equipement ?? []).join('+')}`;
-}
-
-// ---------- Outils de tracé ----------
-
-function P(ctx, pts, ferme = true) {
-  ctx.beginPath();
-  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  if (ferme) ctx.closePath();
-}
-
-/**
- * Une forme pleine : sa couleur, une ombre franche du côté opposé à la lumière, un trait d'encre.
- * `tracer` construit le chemin (il commence par beginPath).
- */
-function forme(ctx, tracer, couleur, { ombre = 0.5, trait = 2.4, decal = 5 } = {}) {
-  ctx.save();
-  tracer();
-  ctx.fillStyle = couleur;
-  ctx.fill();
-  if (ombre) {
-    ctx.clip();
-    ctx.fillStyle = `rgba(8, 6, 5, ${ombre})`;
-    ctx.fillRect(-400, -400, 800, 800);
-    ctx.translate(-decal * SENS, -decal * 0.45);
-    tracer();
-    ctx.fillStyle = couleur;
-    ctx.fill();
-  }
-  ctx.restore();
-  if (trait) {
-    tracer();
-    ctx.strokeStyle = ENCRE;
-    ctx.lineWidth = trait;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-  }
-}
-
-const ell = (ctx, x, y, rx, ry, rot = 0) => () => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); };
-const poly = (ctx, pts) => () => P(ctx, pts);
-
-/** Un membre : un trait épais cerné d'encre, un filet d'ombre sur un côté. */
-function membre(ctx, pts, largeur, couleur) {
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  P(ctx, pts, false);
-  ctx.strokeStyle = ENCRE;
-  ctx.lineWidth = largeur + 4.4;
-  ctx.stroke();
-  P(ctx, pts, false);
-  ctx.strokeStyle = couleur;
-  ctx.lineWidth = largeur;
-  ctx.stroke();
-  if (largeur >= 4) {
-    ctx.save();
-    ctx.translate(largeur * 0.22 * SENS, largeur * 0.1);
-    P(ctx, pts, false);
-    ctx.strokeStyle = 'rgba(8, 6, 5, 0.3)';
-    ctx.lineWidth = largeur * 0.5;
-    ctx.stroke();
-    ctx.restore();
-  }
-}
-
-/** Un trait d'encre fin (pli, couture, cicatrice). */
-function filet(ctx, pts, epaisseur = 1.5, couleur = ENCRE) {
-  ctx.lineCap = 'round';
-  P(ctx, pts, false);
-  ctx.strokeStyle = couleur;
-  ctx.lineWidth = epaisseur;
-  ctx.stroke();
-}
-
-function point(ctx, x, y, r, couleur = ENCRE) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, TAU);
-  ctx.fillStyle = couleur;
-  ctx.fill();
+  return `${skinDe(skins, u).id}|${variationDe(skins, u)}|${(u.equipement ?? []).join('+')}${u.monstre?.brisees ? `|${u.monstre.brisees}` : ''}`;
 }
 
 // ---------- Armes ----------
@@ -383,7 +301,7 @@ function humanoide(ctx, skins, skinDeBase, couleurs, equipement) {
   if (extras.has('carquois')) {
     ctx.save();
     ctx.translate(epAr[0] - 2, epAr[1] + 8);
-    ctx.rotate(-0.5 * SENS * SENS);
+    ctx.rotate(-0.5);
     for (const x of [-2.5, 0, 2.5]) {
       filet(ctx, [[x, -14], [x, -24]], 1.4, OS);
       forme(ctx, poly(ctx, [[x - 1.6, -23], [x, -28], [x + 1.6, -23]]), c.accent, { ombre: 0, trait: 1.2 });
@@ -823,96 +741,6 @@ function tete(ctx, s, c, q, casqueEquipe, extras) {
   }
 }
 
-// ---------- Bêtes ----------
-
-/** Les proportions de chaque espèce à quatre pattes. */
-const ESPECES = {
-  loup: { L: 60, H: 34, corps: 12.5, tete: 9.5, museau: 13, cou: 0.55, patte: 4.6, queue: 'touffue', oreille: 'pointue', criniere: true, crocs: true },
-  chien: { L: 52, H: 30, corps: 9.5, tete: 8.5, museau: 10, cou: 0.9, patte: 3.6, queue: 'fine', oreille: 'tombante', cotes: true, crocs: true },
-  limier: { L: 48, H: 30, corps: 10.5, tete: 9, museau: 11, cou: 1.05, patte: 3.9, queue: 'dressee', oreille: 'tombante', collier: true },
-  sanglier: { L: 60, H: 30, corps: 17, tete: 13, museau: 13, cou: -0.25, patte: 5, queue: 'courte', oreille: 'pointue', defenses: true, crete: true },
-  ours: { L: 74, H: 44, corps: 23, tete: 14, museau: 9, cou: 0.12, patte: 8.5, queue: 'courte', oreille: 'ronde', bosse: true, crocs: true },
-};
-
-function quadrupede(ctx, s, c) {
-  const e = ESPECES[s.espece] ?? ESPECES.loup;
-  const { L, H, corps, tete: t, museau, patte } = e;
-  const yc = -H;
-  const poil = c.pelage;
-  const sombre = melanger(poil, ENCRE, 0.38);
-  const haut = yc + corps * 0.45;
-  const pattes = (dx, couleur) => {
-    for (const [x, jarret] of [[-L * 0.33, -5], [L * 0.3, 1.5]]) {
-      membre(ctx, [[x + dx, haut], [x + dx + jarret, haut / 2 + 1], [x + dx + 1, -2.5]], patte, couleur);
-      forme(ctx, ell(ctx, x + dx + 2.5, -1.6, patte * 0.85, 2.4), couleur, { ombre: 0, trait: 1.8 });
-    }
-  };
-  pattes(5, sombre);
-  // La queue.
-  if (e.queue === 'touffue') forme(ctx, poly(ctx, [[-L / 2 + 3, yc - 4], [-L / 2 - 9, yc + 2], [-L / 2 - 17, yc + 15], [-L / 2 - 8, yc + 12], [-L / 2 + 1, yc + 5]]), poil, { decal: 2 });
-  else if (e.queue === 'fine') membre(ctx, [[-L / 2 + 2, yc - 2], [-L / 2 - 9, yc - 10], [-L / 2 - 12, yc - 18]], 2, poil);
-  else if (e.queue === 'dressee') membre(ctx, [[-L / 2 + 2, yc - 3], [-L / 2 - 3, yc - 14]], 2.6, poil);
-  else membre(ctx, [[-L / 2 + 1, yc - 2], [-L / 2 - 5, yc + 2]], 2.6, poil);
-  // Le cou et le corps.
-  const T = [L / 2 + t * 0.45, yc - corps * e.cou - t * 0.3];
-  membre(ctx, [[L * 0.34, yc - corps * 0.35], [T[0] - t * 0.3, T[1] + t * 0.1]], t * 1.5, poil);
-  forme(ctx, () => {
-    ctx.beginPath();
-    ctx.moveTo(-L / 2, yc);
-    ctx.bezierCurveTo(-L / 2, yc - corps * 1.3, L * 0.1, yc - corps * (e.bosse ? 1.55 : 1.15), L * 0.42, yc - corps * 1.05);
-    ctx.bezierCurveTo(L * 0.57, yc - corps * 0.6, L * 0.57, yc + corps * 0.25, L * 0.46, yc + corps * 0.6);
-    ctx.bezierCurveTo(L * 0.2, yc + corps * 1.05, -L * 0.2, yc + corps * (e.cotes ? 0.5 : 0.85), -L / 2 + 4, yc + corps * 0.7);
-    ctx.bezierCurveTo(-L / 2 - 2, yc + corps * 0.5, -L / 2 - 1, yc + corps * 0.2, -L / 2, yc);
-    ctx.closePath();
-  }, poil, { decal: 5 });
-  if (e.cotes) for (const x of [-4, 3, 10]) filet(ctx, [[x, yc - corps * 0.4], [x + 2, yc + corps * 0.45]], 1.3);
-  if (e.criniere || e.crete) {
-    const pts = [];
-    const x0 = e.crete ? -L * 0.42 : L * 0.05;
-    const x1 = L * 0.44;
-    const n = e.crete ? 11 : 7;
-    for (let i = 0; i <= n; i++) pts.push([x0 + ((x1 - x0) * i) / n, yc - corps * (1.02 + (i % 2 ? 0.42 : 0)) - (e.bosse ? 2 : 0)]);
-    pts.push([x1, yc - corps * 0.7], [x0, yc - corps * 0.8]);
-    forme(ctx, poly(ctx, pts), sombre, { ombre: 0, trait: 1.8 });
-  }
-  pattes(-2, poil);
-  if (e.collier) filet(ctx, [[L * 0.36, yc - corps * 1.1], [L * 0.5, yc + corps * 0.1]], 3, c.accent);
-  // La tête.
-  if (e.oreille === 'ronde') forme(ctx, ell(ctx, T[0] - t * 0.45, T[1] - t * 0.85, t * 0.36, t * 0.36), poil, { decal: 1.4, trait: 1.8 });
-  forme(ctx, poly(ctx, [[T[0] - t, T[1] - t * 0.3], [T[0] - t * 0.4, T[1] - t], [T[0] + t * 0.5, T[1] - t * 0.75], [T[0] + t * 0.7 + museau, T[1] - t * 0.05], [T[0] + t * 0.7 + museau, T[1] + t * 0.42], [T[0] + t * 0.3, T[1] + t * 0.9], [T[0] - t * 0.7, T[1] + t * 0.8]]), poil, { decal: 3.4 });
-  if (e.oreille === 'pointue') forme(ctx, poly(ctx, [[T[0] - t * 0.75, T[1] - t * 0.6], [T[0] - t * 0.7, T[1] - t * 1.75], [T[0] - t * 0.05, T[1] - t * 0.85]]), poil, { decal: 1.4, trait: 1.8 });
-  if (e.oreille === 'tombante') forme(ctx, poly(ctx, [[T[0] - t * 0.6, T[1] - t * 0.8], [T[0] - t * 1.2, T[1] + t * 0.3], [T[0] - t * 0.5, T[1] + t * 0.2], [T[0] - t * 0.1, T[1] - t * 0.7]]), sombre, { ombre: 0, trait: 1.8 });
-  filet(ctx, [[T[0] + t * 0.7 + museau, T[1] + t * 0.28], [T[0] + t * 0.35, T[1] + t * 0.42]], 1.5);
-  if (e.crocs) for (let i = 0; i < 3; i++) forme(ctx, poly(ctx, [[T[0] + t * 0.7 + museau - 2 - i * 3.4, T[1] + t * 0.3], [T[0] + t * 0.7 + museau - 3.4 - i * 3.4, T[1] + t * 0.3 + 3.6], [T[0] + t * 0.7 + museau - 4.8 - i * 3.4, T[1] + t * 0.32]]), OS, { ombre: 0, trait: 0.9 });
-  if (e.defenses) for (const dx of [0, 4]) forme(ctx, poly(ctx, [[T[0] + t * 0.5 + museau * 0.55 + dx, T[1] + t * 0.4], [T[0] + t * 0.5 + museau * 0.75 + dx, T[1] - t * 0.5], [T[0] + t * 0.5 + museau * 0.3 + dx, T[1] + t * 0.35]]), OS, { ombre: 0, trait: 1.4 });
-  point(ctx, T[0] + t * 0.7 + museau - 0.5, T[1] - t * 0.02, 1.9);
-  point(ctx, T[0] + t * 0.22, T[1] - t * 0.28, t * 0.16, s.balafre ? c.accent : '#e6c24a');
-  filet(ctx, [[T[0] - t * 0.15, T[1] - t * 0.55], [T[0] + t * 0.55, T[1] - t * 0.3]], 1.7);
-  if (s.balafre) {
-    filet(ctx, [[T[0] + t * 0.05, T[1] - t * 0.85], [T[0] + t * 0.5, T[1] + t * 0.3]], 1.5, '#c9a79a');
-    filet(ctx, [[-L * 0.1, yc - corps * 0.3], [L * 0.1, yc + corps * 0.3]], 1.5, '#c9a79a');
-  }
-  return { tete: { x: T[0] + museau * 0.3, y: T[1], r: t * 1.2 } };
-}
-
-function araignee(ctx, s, c) {
-  const poil = c.pelage;
-  const sombre = melanger(poil, ENCRE, 0.4);
-  const pattes = (dy, couleur, l) => {
-    for (const d of [-48, -28, 24, 44]) membre(ctx, [[8, -17 + dy], [8 + d * 0.55, -44 - Math.abs(d) * 0.12 + dy], [8 + d, -1]], l, couleur);
-  };
-  pattes(-3, sombre, 2.8);
-  forme(ctx, ell(ctx, -17, -25, 22, 17, -0.15), poil, { decal: 5 });
-  forme(ctx, poly(ctx, [[-22, -36], [-12, -36], [-15, -27], [-10, -18], [-24, -18], [-19, -27]]), c.accent, { ombre: 0, trait: 1.4 });
-  for (let i = 0; i < 6; i++) filet(ctx, [[-34 + i * 6, -39 + Math.abs(i - 2.5) * 1.6], [-35 + i * 6, -44 + Math.abs(i - 2.5) * 1.6]], 1.4);
-  forme(ctx, ell(ctx, 9, -18, 11.5, 9.5), poil, { decal: 3 });
-  forme(ctx, ell(ctx, 20, -15, 6.5, 6), sombre, { decal: 1.6 });
-  for (const [x, y] of [[21, -18], [24, -16.5], [19, -15], [23, -13.5]]) point(ctx, x, y, 1.1, '#d8463a');
-  for (const x of [22, 25.5]) forme(ctx, poly(ctx, [[x - 1.5, -10.5], [x + 1.5, -10.5], [x + 0.5, -4.5]]), OS, { ombre: 0, trait: 1.1 });
-  pattes(2, poil, 3.4);
-  return { tete: { x: 16, y: -17, r: 12 } };
-}
-
 function mannequin(ctx, c) {
   const toile = melanger(c.tissu, OS, 0.35);
   membre(ctx, [[-11, -1], [11, -1]], 3.6, BOIS);
@@ -943,7 +771,8 @@ function mannequin(ctx, c) {
 
 // ---------- Entrées ----------
 
-function peindre(ctx, skins, skin, c, equipement) {
+function peindre(ctx, skins, skin, c, equipement, brisees = 0) {
+  if (skin.genre === 'monstre') return peindreMonstre(ctx, skin, c, brisees);
   if (skin.genre === 'bete') return skin.espece === 'araignee' ? araignee(ctx, skin, c) : quadrupede(ctx, skin, c);
   if (skin.genre === 'mannequin') return mannequin(ctx, c);
   return humanoide(ctx, skins, skin, c, equipement);
@@ -960,7 +789,7 @@ export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = f
   ctx.save();
   ctx.scale(echelle, echelle);
   ctx.translate(TOILE.piedsX, TOILE.piedsY);
-  SENS = sens < 0 ? -1 : 1;
+  eclairer(sens);
   if (sens < 0) ctx.scale(-1, 1);
   if (couche && skin.genre === 'humanoide') {
     ctx.translate(-48, -13);
@@ -974,9 +803,9 @@ export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = f
     ctx.translate(POSE === 'attaque' ? 7 : -5, POSE === 'attaque' ? -3 : 0);
     ctx.rotate(POSE === 'attaque' ? -0.16 : 0.13);
   }
-  peindre(ctx, skins, skin, c, u.equipement ?? []);
+  peindre(ctx, skins, skin, c, u.equipement ?? [], u.monstre?.brisees);
   ctx.restore();
-  SENS = 1;
+  eclairer(1);
   POSE = 'repos';
 }
 
@@ -989,7 +818,7 @@ export function peindrePortrait(ctx, skins, u, cote) {
   ctx.beginPath();
   ctx.rect(0, 0, 0, 0);
   ctx.clip();
-  const { tete: T } = peindre(ctx, skins, skin, c, u.equipement ?? []);
+  const { tete: T } = peindre(ctx, skins, skin, c, u.equipement ?? [], u.monstre?.brisees);
   ctx.restore();
   const zoom = cote / (T.r * (skin.genre === 'humanoide' ? 4.6 : 4));
   ctx.save();
@@ -999,7 +828,7 @@ export function peindrePortrait(ctx, skins, u, cote) {
   ctx.translate(cote / 2, cote * 0.5);
   ctx.scale(zoom, zoom);
   ctx.translate(-T.x - T.r * 0.15, -T.y - T.r * (skin.genre === 'humanoide' ? 0.35 : 0));
-  SENS = 1;
-  peindre(ctx, skins, skin, c, u.equipement ?? []);
+  eclairer(1);
+  peindre(ctx, skins, skin, c, u.equipement ?? [], u.monstre?.brisees);
   ctx.restore();
 }

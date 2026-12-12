@@ -4,7 +4,7 @@
 import { deplierAmeliorations } from './ameliorations.js';
 
 const TABLEAUX = ['archetypes', 'maximums', 'ennemis', 'armes', 'armures', 'batiments', 'capacites', 'actions', 'creatures', 'competences', 'traits', 'familiers', 'objets'];
-const FICHIERS_JSON = ['economie', 'ameliorations', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'faits', 'bandes', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'rivaux', 'sons', 'apparence', 'skins'];
+const FICHIERS_JSON = ['economie', 'ameliorations', 'carte-du-monde', 'generation-cartes', 'combat', 'missions', 'noms', 'faits', 'bandes', 'monstres', 'apres-mission', 'blessures-graves', 'exploration', 'monde', 'rencontres', 'evenements', 'rivaux', 'sons', 'apparence', 'skins'];
 export const CARACTERISTIQUES = ['MV', 'MEL', 'TIR', 'FOR', 'ROB', 'PV', 'INI', 'ATT', 'SF'];
 /** Les mêmes, telles qu'on les écrit à l'écran. */
 export const NOMS_CARAC = { ...Object.fromEntries(CARACTERISTIQUES.map((c) => [c, c])), MEL: 'MÊL' };

@@ -46,6 +46,7 @@ import { ConsoleDeDeveloppement } from './console.js';
 import { Deblocage, etapeDe } from './deblocage.js';
 import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
+import { htmlBarreMonstre, lignesMenace } from './monstre.js';
 import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase } from './textes.js';
 
 const CLE_SALON = 'garnison-salon'; // le salon de l'hôte, pour le rouvrir après un rechargement
@@ -432,6 +433,7 @@ function contenuInfobulle(etat) {
     }
     if (n.tests) lignes.push(`${n.tests} test${n.tests > 1 ? 's' : ''} d'Initiative : réussi sur 1 à ${u.profil.INI} (${pct(Math.min(6, u.profil.INI) / 6)}).`);
   }
+  lignes.push(...lignesMenace(etat, ui.survol));
   const u = combattantSur(etat, ui.survol);
   if (u) {
     const etatTexte = u.fuite ? 'En fuite' : ETATS[u.etat];
@@ -538,6 +540,17 @@ function afficherBandeau(etat) {
   afficherRepli(etat);
 }
 
+/** Une traque : le monstre, sa vie à crans et le coup qu'il prépare, au-dessus du plateau. */
+function afficherMonstre(etat) {
+  const barre = $('barre-monstre');
+  const html = htmlBarreMonstre(etat);
+  barre.hidden = !html;
+  if (barre.dataset.html !== html) {
+    barre.innerHTML = html;
+    barre.dataset.html = html;
+  }
+}
+
 /** « Joueur 2 · suivant de Bertold », dans la couleur du joueur. */
 function appartenance(etat, u) {
   const j = joueursDuGroupe(etat).get(u.id);
@@ -570,6 +583,7 @@ function peindrePortraits(ecran, etat) {
     const p = etat.campagne.personnages.find((k) => k.id === canvas.dataset.portraitPerso);
     if (p) portraitDePerso(canvas, p);
   }
+  for (const canvas of ecran.querySelectorAll('canvas[data-portrait-ennemi]')) dessinerPortrait(canvas, { archetype: canvas.dataset.portraitEnnemi, camp: 'ennemis', nom: '', etat: 'debout' });
 }
 
 // ---------- Panneau du groupe et barre des capacités ----------
@@ -794,6 +808,7 @@ function texteBut(etat) {
   const objets = etat.objets ?? [];
   if (b.type === 'caisses') return `📦 caisses rentrées ${objets.filter((k) => k.etat === 'rentre').length}/${objets.length}`;
   if (b.type === 'coffres') return `💰 coffres pillés ${objets.filter((k) => k.etat === 'pille').length}/${objets.length}`;
+  if (b.type === 'monstre') return `🐾 ${b.texte}`;
   if (b.type === 'proie') return '🏹 abattre la bête cerclée de rouge';
   if (b.type === 'tenir') return `🛡️ tenir jusqu'au round ${etat.mission.roundsMax ?? etat.regles.combat.roundsMax}`;
   return '';
@@ -852,6 +867,11 @@ function ouvrirFiche(id) {
   ui.fiche = id;
   afficherFicheOuverte();
 }
+
+$('barre-monstre').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fiche]');
+  if (b) ouvrirFiche(b.dataset.fiche);
+});
 
 function fermerFiche() {
   ui.fiche = null;
@@ -940,7 +960,7 @@ function rafraichir() {
     vue = construireVue();
   });
   for (const [nom, afficher] of [
-    ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
+    ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['la barre du monstre', afficherMonstre], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
     ['la frise', afficherFrise], ['le choix du coup', afficherChoix], ['la fin du combat', afficherFin], ["l'après-mission", afficherApres], ['la carte du monde', afficherMonde],
     ['la fiche', () => ui.fiche && afficherFicheOuverte()], ["l'infobulle", afficherInfobulle],
   ]) prudemment(nom, () => afficher(etat));

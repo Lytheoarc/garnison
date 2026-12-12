@@ -22,6 +22,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (bande ennemie, budget de menace, carte, récompense) |
 | [`noms.json`](noms.json) | prénoms des recrues, et surnoms gagnés après un fait d'armes (seuils, chances et phrases) |
 | [`faits.json`](faits.json) | faits marquants du retour de mission : conditions, phrases et gains tirés au hasard |
+| [`monstres.json`](monstres.json) | les monstres des traques : où et à quel palier on les trouve, leur avis de prime, leurs coups annoncés au sol (forme, portée, force), les parties qui se brisent, ce qu'ils craignent, la récompense ; leur profil est dans `ennemis.tsv` (faction Monstres), leur dessin dans `src/render/figures-monstres.js` |
 | [`apres-mission.json`](apres-mission.json) | après-mission (étape 9) : gains d'expérience, piste d'expérience (paliers et cases de capacité), table de progression, traits de départ et moments de mission, familiers, marché, duel d'arène |
 | [`blessures-graves.json`](blessures-graves.json) | la table D66 des blessures graves avec ses effets, et les séquelles qu'elle laisse |
 | [`exploration.json`](exploration.json) | les lieux révélés par les séries de dés (2 à 6 dés identiques) et la table 2D6 des récompenses et revers |
