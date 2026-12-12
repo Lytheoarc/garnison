@@ -65,6 +65,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `effets.js` · Effets à durée posés par les capacités : bonus et malus de caractéristiques, marque, défi, garde, riposte, entrave
 - `etat.js` · État de partie
 - `evenements.js` · Événements de ville et grand événement de fin de saison
+- `faits.js` · Faits marquants : après chaque mission, un personnage de chaque joueur vit un moment lié à ce qui s'est passé au combat, et un dé dit s'il en tire…
 - `generation.js` · Génération des cartes de mission : l'élément propre au lieu d'abord, puis les maisons, puis les petits obstacles, et toujours un chemin entre les…
 - `hex.js` · Grille hexagonale à pointe en haut
 - `ia.js` · Comportements de l'IA
@@ -192,4 +193,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

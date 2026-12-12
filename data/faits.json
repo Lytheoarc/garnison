@@ -1,0 +1,30 @@
+{
+  "_aide": "Faits marquants : après chaque mission, un personnage de chaque joueur vit un moment à lui. Parmi ses survivants, un fait dont la condition est remplie est tiré (« poids » : sa chance face aux autres), puis un dé : à partir de « sur », un des « gains » tombe au hasard, sinon il n'en reste qu'une histoire. Rien à choisir avant la mission. Conditions (src/core/faits.js) : toujours, victoire, defaite, abattus, premier-sang, seul-debout, hauteur, remede, capacites, tombe, indemne, suivant, rival-en-face, monstre. « seuil » : le nombre demandé (1 par défaut). Gains : les effets des événements (evenements.json), surtout xpVille, ecus, objet, trait, temporaire, ressource.",
+  "de": "D6",
+  "sur": 4,
+  "bonusVictoire": 1,
+  "faits": [
+    { "condition": "toujours", "poids": 2, "texte": "{nom} ramasse une bourse dans la boue, au moment de partir.", "gains": [[{ "ecus": "2D6" }], [{ "ecus": "D6", "fois": 3 }]] },
+    { "condition": "toujours", "poids": 2, "texte": "{nom} a tenu la garde toute la nuit du retour sans réveiller personne.", "gains": [[{ "xpVille": 1 }], [{ "temporaire": { "SF": 1 }, "missions": 1 }]] },
+    { "condition": "toujours", "poids": 1, "texte": "{nom} troque son pain avec un colporteur perdu dans la brume.", "gains": [[{ "objet": "herbes-de-soin" }], [{ "objet": "lanterne" }], [{ "objet": "porte-bonheur" }]] },
+    { "condition": "toujours", "poids": 1, "texte": "{nom} retrouve un vieux camarade de régiment sur la route du retour.", "gains": [[{ "recrue": 1 }], [{ "xpVille": 1 }]] },
+    { "condition": "victoire", "poids": 2, "texte": "Les enfants du bourg miment déjà le combat de {nom} sur la place.", "gains": [[{ "trait": "positif" }], [{ "xpVille": 1 }], [{ "ecus": "2D6" }]] },
+    { "condition": "victoire", "poids": 2, "texte": "{nom} a gardé le meilleur du butin sous son manteau, puis l'a rendu.", "gains": [[{ "ecus": "D6", "fois": 4 }], [{ "xpVille": 1 }]] },
+    { "condition": "defaite", "poids": 4, "texte": "{nom} a couvert la retraite des autres, en dernier sur la route.", "gains": [[{ "xpVille": 2 }], [{ "trait": "positif" }], [{ "temporaire": { "INI": 1 }, "missions": 2 }]] },
+    { "condition": "defaite", "poids": 3, "texte": "{nom} ne dort plus, et s'entraîne jusqu'à l'aube contre un sac de grain.", "gains": [[{ "xpVille": 1 }], [{ "temporaire": { "MEL": 1 }, "missions": 1 }]] },
+    { "condition": "abattus", "seuil": 2, "poids": 4, "texte": "{nom} a compté ses adversaires à voix haute. Les autres ont fini par compter aussi.", "gains": [[{ "xpVille": 1 }], [{ "temporaire": { "MEL": 1 }, "missions": 1 }], [{ "ecus": "2D6" }]] },
+    { "condition": "abattus", "seuil": 3, "poids": 5, "texte": "Après le passage de {nom}, plus personne ne voulait tenir la ligne en face.", "gains": [[{ "xpVille": 2 }], [{ "trait": "positif" }], [{ "objet": "arme" }]] },
+    { "condition": "premier-sang", "poids": 6, "texte": "Pour la première fois, {nom} a mis un ennemi à terre. Ses mains n'ont tremblé qu'après.", "gains": [[{ "xpVille": 1 }], [{ "trait": "positif" }], [{ "temporaire": { "SF": 1 }, "missions": 2 }]] },
+    { "condition": "seul-debout", "poids": 9, "texte": "Quand tout le monde fut tombé, {nom} était encore debout.", "gains": [[{ "xpVille": 2 }, { "trait": "positif" }], [{ "xpVille": 3 }], [{ "objet": "rare" }]] },
+    { "condition": "hauteur", "poids": 4, "texte": "{nom} a vu toute la bataille depuis les toits, et repéré une cache en descendant.", "gains": [[{ "objet": "corde-et-grappin" }], [{ "ecus": "D6", "fois": 3 }], [{ "ressource": { "F": 50 } }], [{ "temporaire": { "INI": 1 }, "missions": 1 }]] },
+    { "condition": "hauteur", "poids": 3, "texte": "{nom} a couru sur les tuiles comme un chat. Les couvreurs du bourg n'en reviennent pas.", "gains": [[{ "xpVille": 1 }], [{ "ressource": { "B": 100 } }]] },
+    { "condition": "remede", "poids": 4, "texte": "{nom} a soigné quelqu'un sous les coups. L'herboriste a voulu en savoir plus.", "gains": [[{ "objet": "herbes-de-soin" }], [{ "xpVille": 1 }]] },
+    { "condition": "capacites", "seuil": 3, "poids": 3, "texte": "Ce que {nom} a tenté ce jour-là, personne ne l'enseigne.", "gains": [[{ "xpVille": 1 }], [{ "xpVille": 2 }], [{ "trait": "positif" }]] },
+    { "condition": "tombe", "poids": 4, "texte": "On a porté {nom} sur une porte arrachée. Au réveil, sa première question fut pour les autres.", "gains": [[{ "xpVille": 1 }], [{ "trait": "positif" }], [{ "temporaire": { "SF": 1 }, "missions": 2 }]] },
+    { "condition": "tombe", "poids": 2, "texte": "{nom} revient de loin, avec une pièce de la bande ennemie serrée dans le poing.", "gains": [[{ "ecus": "D6", "fois": 4 }], [{ "objet": "relique" }]] },
+    { "condition": "indemne", "poids": 3, "texte": "Pas un blessé. {nom} a payé sa tournée, et la taverne a payé la suivante.", "gains": [[{ "ressource": { "V": 100 } }], [{ "xpVille": 1 }], [{ "temporaire": { "SF": 1 }, "missions": 1 }]] },
+    { "condition": "suivant", "poids": 4, "texte": "{nom} marche d'habitude derrière les autres. Ce jour-là, c'est derrière {nom} qu'on marchait.", "gains": [[{ "xpVille": 2 }], [{ "trait": "positif" }]] },
+    { "condition": "rival-en-face", "poids": 5, "texte": "{nom} a croisé le regard d'un ennemi juré, et n'a pas baissé les yeux.", "gains": [[{ "xpVille": 1 }], [{ "temporaire": { "MEL": 1 }, "missions": 2 }]] },
+    { "condition": "monstre", "poids": 8, "texte": "{nom} a rapporté une dent du monstre, longue comme la main.", "gains": [[{ "ecus": "D6", "fois": 6 }], [{ "trait": "positif" }], [{ "xpVille": 2 }]] }
+  ]
+}

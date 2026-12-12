@@ -20,7 +20,8 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux (et de la ville défendue) : taille (`echelleLargeur`, `echelleProfondeur`, `variation`), éléments (`elements` : rivière et ponts, forêt, bosquets, flaques, falaises, enceinte, rangées, aqueduc, rue), types de cases (pont, chemin, roseaux) |
 | [`combat.json`](combat.json) | règles chiffrées du combat : rounds, course, charge, seuils de toucher, de blesser et d'armure, coup critique, jet de blessure, déroute, fuite, chute, bonus des recrues |
 | [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (bande ennemie, budget de menace, carte, récompense) |
-| [`noms.json`](noms.json) | prénoms des recrues, et surnoms gagnés après un fait d'armes (seuils et phrases) |
+| [`noms.json`](noms.json) | prénoms des recrues, et surnoms gagnés après un fait d'armes (seuils, chances et phrases) |
+| [`faits.json`](faits.json) | faits marquants du retour de mission : conditions, phrases et gains tirés au hasard |
 | [`apres-mission.json`](apres-mission.json) | après-mission (étape 9) : gains d'expérience, piste d'expérience (paliers et cases de capacité), table de progression, traits de départ et moments de mission, familiers, marché, duel d'arène |
 | [`blessures-graves.json`](blessures-graves.json) | la table D66 des blessures graves avec ses effets, et les séquelles qu'elle laisse |
 | [`exploration.json`](exploration.json) | les lieux révélés par les séries de dés (2 à 6 dés identiques) et la table 2D6 des récompenses et revers |

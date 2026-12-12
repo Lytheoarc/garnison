@@ -35,7 +35,8 @@ export function gagnerSurnom(t, d, campagne, p, faits) {
   if (!exploit) return null;
   const pris = new Set(campagne.personnages.map((q) => q.surnom).filter(Boolean));
   const libres = exploit.surnoms.filter((n) => !pris.has(n));
-  if (!libres.length) return null;
+  // Un surnom ne se commande pas : il faut aussi que quelqu'un l'ait trouvé (chanceDeSurnom, en %).
+  if (!libres.length || t.entre(1, 100) > (exploit.chance ?? d.noms.chanceDeSurnom)) return null;
   p.surnom = t.choisir(libres);
   return `${p.nom} ${exploit.texte} : on l'appelle désormais ${p.nom} ${p.surnom}`;
 }

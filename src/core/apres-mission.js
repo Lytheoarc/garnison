@@ -31,6 +31,7 @@ import { forgeeParfois } from './ameliorations.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
 import { gagnerSurnom } from './noms.js';
+import { tirerFaits, vecu } from './faits.js';
 import { secourir } from './secours.js';
 import { suivreRivaux, oublierLesMorts } from './rivaux.js';
 import { saisonDe, titreSaison, noter, compterBande } from './saisons.js';
@@ -709,6 +710,13 @@ export function entrerApresMission(etat, donnees) {
     noter(d, c, c.numero + 1, `Début de la saison : ${titreSaison(suivante)}`);
   }
 
+  // Faits marquants : un personnage par joueur, un dé, et peut-être un gain (data/faits.json).
+  a.faits = tirerFaits(x.t, d, s, participantsLibres(x)).map(({ effets, ...fait }) => {
+    const notes = [];
+    if (fait.reussi) appliquerEffets(x, effets, { perso: perso(x, fait.perso), notes, origine: 'fait marquant', titre: 'Fait marquant' });
+    return { ...fait, notes };
+  });
+
   // 2. Expérience, 3. progression.
   const cfg = d.apresMission.experience;
   const momentVictoire = moments.find((m) => m.id === 'premiere-victoire');
@@ -736,7 +744,7 @@ export function entrerApresMission(etat, donnees) {
     a.experience.push({ perso: id, gains, avant, apres: p.xp });
     // Un exploit donne un surnom : le personnage le garde jusqu'à sa mort.
     const surnom = gagnerSurnom(x.t, d, c, p, {
-      abattus, rival: juges.xp?.perso === id ? 1 : 0, oeil: p.yeuxPerdus ?? 0, blesse: p.blessuresGraves ?? 0,
+      ...vecu(s, p), abattus, rival: juges.xp?.perso === id ? 1 : 0, oeil: p.yeuxPerdus ?? 0, blesse: p.blessuresGraves ?? 0,
     });
     if (surnom) {
       a.moments.push(surnom);

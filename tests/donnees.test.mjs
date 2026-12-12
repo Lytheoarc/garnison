@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { CONDITIONS } from '../src/core/faits.js';
 import { chargerDonnees, lireListe, lireQuantites, lireRegles, CARACTERISTIQUES } from '../src/core/donnees.js';
 
 const donnees = await chargerDonnees((f) => readFile(new URL(`../data/${f}`, import.meta.url), 'utf8'));
@@ -215,11 +216,21 @@ test('capacités : quinze classes de champion, six capacités chacune, deux au d
   for (const id of ['limier', 'mort-debout', 'leurre']) assert.ok(donnees.creatures.some((c) => c.id === id), `${id} : un profil de créature`);
 });
 
+test('faits marquants : conditions connues, gains lisibles, et toujours de quoi tirer', () => {
+  const { faits, de, sur } = donnees.faits;
+  assert.ok(faits.length >= 15 && faits.some((f) => f.condition === 'toujours') && /^D\d+$/.test(de) && sur > 1);
+  const objets = new Set(['arme', 'armure', 'rare', ...donnees.objets.map((o) => o.id)]);
+  for (const f of faits) {
+    assert.ok(CONDITIONS.includes(f.condition) && f.poids > 0 && f.texte.includes('{nom}') && f.gains.length, f.texte);
+    for (const e of f.gains.flat()) if (e.objet) assert.ok(objets.has(e.objet), e.objet);
+  }
+});
+
 test('noms des recrues : assez de prénoms, des surnoms à gagner, sans doublon', () => {
   const { prenoms, surnomsGagnes } = donnees.noms;
   const surnoms = surnomsGagnes.flatMap((k) => k.surnoms);
   assert.ok(prenoms.length >= 12 && surnoms.length >= 6);
-  for (const k of surnomsGagnes) assert.ok(['abattus', 'abattus-total', 'rival', 'oeil', 'blesse', 'missions'].includes(k.fait) && k.seuil > 0 && k.texte, k.fait);
+  for (const k of surnomsGagnes) assert.ok([...CONDITIONS, 'abattus-total', 'rival', 'oeil', 'blesse', 'missions'].includes(k.fait) && k.seuil > 0 && k.texte, k.fait);
   assert.equal(new Set(prenoms).size, prenoms.length);
   assert.equal(new Set(surnoms).size, surnoms.length);
 });

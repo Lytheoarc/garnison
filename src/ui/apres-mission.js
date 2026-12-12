@@ -146,6 +146,19 @@ function sectionExperience(etat, donnees, siege = null, balise = 'h3', file = nu
   return `<section><${balise}>Expérience et progression</${balise}>${lignes.join('') || (cachees ? '' : '<p class="discret">Personne ne revient.</p>')}${suiteCachee(cachees)}${balise === 'h3' ? `<p class="discret">Piste d'expérience : un jet de progression à chaque palier (bord épais). Suivants : ${textePiste(donnees, {})} Un champion a en plus ses cases de capacité (dorées) : ${textePiste(donnees, { capacites: [] }, 9)}</p>` : ''}</section>`;
 }
 
+/** Le fait marquant d'un joueur : un moment vécu par un des siens, et un dé pour savoir s'il en tire quelque chose. */
+function sectionFait(etat, siege, balise = 'h3', file = null) {
+  const f = (etat.apres.faits ?? []).find((k) => k.siege === Number(siege));
+  if (!f) return '';
+  const cle = `fait:${f.siege}`;
+  const etatJet = file ? file.jet(cle) : 'revele';
+  if (etatJet === 'attente') return '';
+  const jet = htmlJet({ cle, etat: etatJet, faces: [f.de], type: 'D6', pour: 'fait marquant' });
+  const suite = f.reussi ? `<strong>${echapper(f.notes.join(' ; ') || 'un bon souvenir')}</strong>` : 'il n\'en reste qu\'une histoire à raconter.';
+  return `<section class="fait-marquant"><${balise}>Fait marquant</${balise}><p>${echapper(f.texte)}</p>
+    <p class="ligne-jet">${jet} ${etatJet === 'revele' ? `<span class="${classeResultat(cle)}">: ${suite}</span>` : `<span class="discret">à partir de ${f.sur}, ce moment rapporte quelque chose</span>`}</p></section>`;
+}
+
 function sectionExploration(etat, donnees, file) {
   const a = etat.apres;
   const ex = a.exploration;
@@ -369,10 +382,11 @@ export function htmlApres(etat, donnees, options = {}) {
       // Un onglet terminé n'a plus rien à lancer : tout y est montré.
       const file = a.termines[siege] ? null : creerFile();
       const blessures = sectionBlessures(etat, donnees, siege, 'h3', file);
+      const fait = sectionFait(etat, siege, 'h3', file);
       const experience = sectionExperience(etat, donnees, siege, 'h3', file);
       // La mort du champion et les autres choix ne se montrent qu'une fois tous les dés lancés.
       const finis = !file || file.ouverte;
-      return { html: `${finis ? blocPromotion(etat, siege) : ''}${blessures}${experience}${finis ? autresChoix(etat, siege) : ''}`, jets: file ? file.restants() : [] };
+      return { html: `${finis ? blocPromotion(etat, siege) : ''}${blessures}${fait}${experience}${finis ? autresChoix(etat, siege) : ''}`, jets: file ? file.restants() : [] };
     });
     bouton = tete;
     jets = page.jets;
@@ -391,7 +405,7 @@ export function htmlApres(etat, donnees, options = {}) {
     jets = file.restants();
     bouton = jets.length ? boutonJets(jets.length) : `<button type="button" ${action({ type: 'etape-suivante' })}>Passer au partage des ressources</button>`;
     const parJoueur = sieges.map((n) => `<section class="recap-siege" style="--joueur-couleur: ${couleurSiege(n)}"><h3><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${nom(n)}</h3>
-      ${sectionBlessures(etat, donnees, n, 'h4')}${sectionExperience(etat, donnees, n, 'h4')}${lignesEchanges(etat, donnees, n)}</section>`).join('');
+      ${sectionBlessures(etat, donnees, n, 'h4')}${sectionFait(etat, n, 'h4')}${sectionExperience(etat, donnees, n, 'h4')}${lignesEchanges(etat, donnees, n)}</section>`).join('');
     const ensemble = [...a.familiers, ...a.moments, ...etat.campagne.enAttente.filter((e) => e.mission === a.numero).map((e) => `noté pour la suite : ${e.texte}`)].map((l) => `<li>${echapper(l)}</li>`).join('');
     corps = `${parJoueur}${ensemble ? `<section><h3>Pour tout le groupe</h3><ul>${ensemble}</ul></section>` : ''}${sectionRetour(etat)}${groupe}`;
   } else {

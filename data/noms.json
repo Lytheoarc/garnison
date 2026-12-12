@@ -1,5 +1,5 @@
 {
-  "_aide": "Prénoms des recrues, inventés pour le jeu. Un personnage n'a qu'un nom, que son joueur change quand il veut. Un surnom se gagne : « surnomsGagnes », essayés dans l'ordre au retour de mission ; « fait » : abattus (dans la mission), abattus-total, rival (a vaincu un ennemi juré), oeil (a perdu un œil), blesse (a survécu à une blessure grave), missions (en tout) ; « seuil » : la valeur à atteindre.",
+  "_aide": "Prénoms des recrues, inventés pour le jeu. Un personnage n'a qu'un nom, que son joueur change quand il veut. Un surnom se gagne : « surnomsGagnes », essayés dans l'ordre au retour de mission ; « fait » : abattus (dans la mission), abattus-total, rival (a vaincu un ennemi juré), oeil (a perdu un œil), blesse (a survécu à une blessure grave), missions (en tout), et les conditions de faits.json (monstre, seul-debout, hauteur) ; « seuil » : la valeur à atteindre ; « chance » : en %, sinon « chanceDeSurnom ».",
   "prenoms": [
     "Ansel",
     "Bertold",
@@ -52,16 +52,54 @@
     "Ulrich",
     "Walda"
   ],
+  "chanceDeSurnom": 60,
   "surnomsGagnes": [
     {
       "fait": "rival",
       "seuil": 1,
+      "chance": 100,
       "texte": "a fait tomber un ennemi juré",
       "surnoms": [
         "Tombe-Chefs",
         "la Revanche",
         "Coupe-Étendard",
         "Fin-de-Règne"
+      ]
+    },
+    {
+      "fait": "monstre",
+      "seuil": 1,
+      "chance": 80,
+      "texte": "était là quand le monstre est tombé",
+      "surnoms": [
+        "Dent-de-Géant",
+        "Tombe-Colosse",
+        "la Pique",
+        "Mange-Montagne"
+      ]
+    },
+    {
+      "fait": "seul-debout",
+      "seuil": 1,
+      "chance": 80,
+      "texte": "est resté seul debout",
+      "surnoms": [
+        "le Dernier",
+        "Reste-Debout",
+        "la Souche",
+        "Clou-de-Porte"
+      ]
+    },
+    {
+      "fait": "hauteur",
+      "seuil": 1,
+      "chance": 12,
+      "texte": "a fini le combat sur les toits",
+      "surnoms": [
+        "Pied-de-Chat",
+        "la Girouette",
+        "Haut-Perché",
+        "Passe-Muraille"
       ]
     },
     {

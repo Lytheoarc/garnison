@@ -143,12 +143,13 @@ export function htmlComposition(etat, donnees) {
   const c = etat.campagne;
   const max = donnees.economie.garnison.suivantsParChampion;
   const champions = c.personnages.filter((p) => p.role === 'champion' && p.etat === 'actif');
-  // Les suivants d'un champion mort se reprennent comme des disponibles.
-  const orphelins = c.personnages.filter((p) => p.role === 'suivant' && p.etat === 'actif' && p.champion && !champions.some((k) => k.id === p.champion));
+  // Les suivants d'un champion mort se reprennent comme des disponibles ; ceux d'un captif l'attendent.
+  const menes = new Set(c.personnages.filter((p) => p.role === 'champion' && (p.etat === 'actif' || p.etat === 'captif')).map((p) => p.id));
+  const orphelins = c.personnages.filter((p) => p.role === 'suivant' && p.etat === 'actif' && p.champion && !menes.has(p.champion));
   const libres = [...disponibles(c), ...orphelins];
   const groupes = champions.map((ch) => {
     const siens = suivantsDe(c, ch.id).filter((p) => p.etat === 'actif');
-    const prendre = siens.length < max && libres.length
+    const prendre = suivantsDe(c, ch.id).length < max && libres.length
       ? `<div class="gestes"><span class="discret">Prendre :</span> ${libres.map((p) => bouton({ type: 'affecter', suivant: p.id, champion: ch.id }, `${echapper(p.nom)} <span class="discret">${echapper(p.metier)}</span>`)).join(' ')}</div>`
       : '';
     return `<div class="groupe-champion" style="--joueur-couleur: ${couleurSiege(ch.siege)}">

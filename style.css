@@ -887,3 +887,7 @@ body { font-size: 1.04rem; }
 @media (max-width: 560px) { .panneau-deblocage li { grid-template-columns: 1fr; gap: 0.2rem; } }
 .repere { animation: repere 0.65s ease-in-out 4; }
 @keyframes repere { 50% { box-shadow: 0 0 0 4px var(--accent), 0 0 22px 6px rgba(214, 160, 72, 0.55); } }
+
+/* Fait marquant (src/ui/apres-mission.js) : le moment d'un personnage, entre deux tableaux. */
+.fait-marquant { padding: 0.7rem 1rem; border-left: 3px solid var(--accent); background: rgba(214, 160, 72, 0.06); }
+.fait-marquant > p:first-of-type { font-size: 1.08rem; font-style: italic; }
