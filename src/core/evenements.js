@@ -5,6 +5,7 @@
 // par l'interprète de l'après-mission, qui confie ici ceux qui touchent la ville.
 
 import { saisonDe, bandeRecurrente } from './saisons.js';
+import { demandeQuelquUn, acteursPossibles } from './rencontres.js';
 import { meilleurAtout } from './atouts.js';
 import { batimentsEnBois, endommager, aCode, sommeCode, NOMS_RESSOURCES } from './ville.js';
 import { offreSpeciale } from './monde.js';
@@ -47,6 +48,13 @@ function payable(c, requiert) {
   return true;
 }
 
+/** Un choix qui demande une classe ou une capacité prend le nom de celui qui l'a ; sans personne, il disparaît. */
+function avecActeur(d, c, choix) {
+  if (!demandeQuelquUn(choix.requiert)) return [choix];
+  const p = acteursPossibles(d, c.personnages.filter((k) => k.etat === 'actif'), choix.requiert)[0];
+  return p ? [{ ...choix, libelle: choix.libelle.replaceAll('{acteur}', `${p.nom} (${p.metier})`), acteur: p.id }] : [];
+}
+
 /** Remplace {batiment}, {nation}, {bande}, {rival}, {ville} et leurs identifiants dans les textes et les effets. */
 function lier(objet, valeurs) {
   return JSON.parse(JSON.stringify(objet).replace(/\{(batimentId|batiment|nationId|nation|bandeId|bande|rivalId|rivalTitre|rivalRepaire|deRival|rival|ville)\}/g, (m, k) => (valeurs[k] != null ? JSON.stringify(String(valeurs[k])).slice(1, -1) : m)));
@@ -75,7 +83,7 @@ function instancier(t, d, c, ev, saison, grand = false) {
   const lie = lier(ev, valeurs);
   return {
     id: ev.id, nom: lie.nom, texte: lie.texte, grand, genre: lie.genre ?? null,
-    effets: lie.effets ?? null, choix: lie.choix ? lie.choix.filter((k) => payable(c, k.requiert)) : null, notes: [],
+    effets: lie.effets ?? null, choix: lie.choix ? lie.choix.filter((k) => payable(c, k.requiert)).flatMap((k) => avecActeur(d, c, k)) : null, notes: [],
   };
 }
 

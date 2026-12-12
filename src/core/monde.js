@@ -13,13 +13,14 @@ import { refus, fermer } from './regles.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
-import { meilleurAtout } from './atouts.js';
-import { catalogue, affecter, liberer, sommeCode } from './ville.js';
+
+import { affecter, liberer, sommeCode } from './ville.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 import { rivalPourOffre } from './rivaux.js';
-import { baseDe } from './ameliorations.js';
+
 import { palierDuGroupe } from './niveaux.js';
+import { tirerSituation, pourquoiPas, trancher } from './rencontres.js';
 
 
 function ouvrir(etat, d) {
@@ -270,94 +271,7 @@ function preparerRoute(x, cases, dist) {
 }
 
 /** Le groupe en route : les partants, sans ceux qui sont tombés pendant ce trajet. */
-const enRoute = (c) => partants(c);
 
-// ---------- Les rencontres ----------
-
-function nomsDe(d, req) {
-  if (req.classe) return req.classe.map((id) => d.archetypes.find((a) => a.id === id)?.nom ?? id).join(' ou ');
-  if (req.objet) return catalogue(d).find((o) => o.id === req.objet)?.nom ?? req.objet;
-  if (req.competence) return d.competences.find((k) => k.id === req.competence)?.nom ?? req.competence;
-  if (req.peuple) return req.peuple;
-  return '';
-}
-
-/** Pourquoi le groupe ne peut pas prendre ce choix, ou null. */
-function manque(d, c, req) {
-  if (!req) return null;
-  const gens = enRoute(c);
-  const ok = (req.classe && gens.some((p) => req.classe.includes(p.classeChampion) || req.classe.includes(p.archetype)))
-    || (req.objet && gens.some((p) => p.equipement.some((id) => baseDe(id) === req.objet)))
-    || (req.competence && gens.some((p) => p.competences.includes(req.competence)))
-    || (req.peuple && gens.some((p) => p.peuple === req.peuple));
-  return ok ? null : `il faut dans le groupe : ${nomsDe(d, req)}`;
-}
-
-/** La situation qui attend le groupe, avec ses choix ouverts ou fermés. */
-function presenter(d, c, s) {
-  return { id: s.id, genre: s.genre, texte: s.texte, choix: s.choix.map((k, i) => ({ i, texte: k.texte, test: k.test?.stat ?? null, raison: manque(d, c, k.requiert) })) };
-}
-
-/**
- * Tire une situation dans la pioche de son genre : sans remise, remélangée quand elle est vide.
- * Une suite (qui exige un fait de la chronique) s'ajoute quand le fait est là, avec son poids.
- */
-function tirerSituation(x, genre, terrain) {
-  const { t, d, c } = x;
-  c.chronique ??= { faits: [], suitesVues: [] };
-  const convient = (s) => s.genre === genre && (!s.terrains || s.terrains.includes(terrain));
-  const ordinaires = d.rencontres.situations.filter((s) => convient(s) && !s.exige);
-  const suites = d.rencontres.situations.filter((s) => convient(s) && s.exige && c.chronique.faits.includes(s.exige) && !c.chronique.suitesVues.includes(s.id));
-  c.pioche ??= {};
-  let pile = c.pioche[genre] ?? [];
-  if (!pile.some((id) => ordinaires.some((s) => s.id === id))) pile = d.rencontres.situations.filter((s) => s.genre === genre && !s.exige).map((s) => s.id);
-  const candidats = [...pile.filter((id) => ordinaires.some((s) => s.id === id)), ...suites.flatMap((s) => Array(s.poids ?? 1).fill(s.id))];
-  if (!candidats.length) return null;
-  const id = t.choisir(candidats);
-  c.pioche[genre] = pile.filter((k) => k !== id);
-  const s = d.rencontres.situations.find((k) => k.id === id);
-  if (s.exige) c.chronique.suitesVues.push(s.id);
-  return presenter(d, c, s);
-}
-
-function objetAuHasard(t, d, quoi) {
-  if (quoi !== 'commun' && quoi !== 'rare') return quoi;
-  const pool = catalogue(d).filter((o) => o.v1 === 'oui' && o.type !== 'naturelle' && (quoi === 'rare' ? typeof o.rarete === 'number' : typeof o.rarete !== 'number'));
-  return t.choisir(pool).id;
-}
-
-/** Les effets d'une rencontre : ressources, écus, objets, expérience, bonus ou malus, faits, combat. */
-function appliquerEffets(x, e) {
-  const { t, d, c } = x;
-  const v = c.voyage;
-  const gens = enRoute(c);
-  const qui = () => (e.qui === 'tous' ? gens : gens.length ? [t.choisir(gens)] : []);
-  const notes = [];
-  for (const [k, n] of Object.entries(e.ressource ?? {})) c.stock[k] = Math.max(0, (c.stock[k] ?? 0) + n);
-  if (e.ecus) v.butin = Math.max(0, v.butin + e.ecus);
-  if (e.objet) v.objets.push(objetAuHasard(t, d, e.objet));
-  if (e.xp) for (const p of qui()) v.xp[p.id] = (v.xp[p.id] ?? 0) + e.xp;
-  // Bonus et malus durent jusqu'au retour : ils s'usent avec la mission, comme les blessures légères.
-  for (const sorte of ['bonus', 'malus']) {
-    const m = e[sorte];
-    if (!m) continue;
-    for (const p of qui()) {
-      const q = c.personnages.find((k) => k.id === p.id);
-      q.temporaires = [...(q.temporaires ?? []), { effets: { [m.stat]: m.valeur }, missions: 1, texte: `${m.valeur > 0 ? '+' : ''}${m.valeur} ${m.stat} (en route)` }];
-      if (e.qui !== 'tous') notes.push(q.nom);
-    }
-  }
-  if (e.fait && !c.chronique.faits.includes(e.fait)) c.chronique.faits.push(e.fait);
-  if (e.budget) v.modifBudget *= e.budget;
-  // Ce qu'on a vu en chemin marque : le trait se gagne au retour, avec les autres.
-  if (e.trait) for (const p of qui()) {
-    (v.traits ??= []).push({ perso: p.id, genre: e.trait });
-    notes.push(`${p.nom} : un trait ${e.trait === 'positif' ? 'positif' : 'négatif'} au retour`);
-  }
-  if (e.combat) v.combatEnAttente = { force: e.combat };
-  if (e.recrue) c.recrues = (c.recrues ?? 0) + e.recrue;
-  return notes;
-}
 
 // ---------- Actions ----------
 
@@ -467,37 +381,23 @@ export function appliquerMonde(etat, action, d) {
   }
 }
 
+/** La réponse du groupe à la situation : src/core/rencontres.js ; ici, la case du trajet et la chronique. */
 function repondre(etat, action, d) {
   const v = etat.campagne.voyage;
   if (!v?.situation) return refus(etat, 'aucune décision en attente');
-  const s = d.rencontres.situations.find((k) => k.id === v.situation.id);
-  const choix = s.choix[Number(action.option)];
-  if (!choix) return refus(etat, 'choix inconnu');
-  const raison = manque(d, etat.campagne, choix.requiert);
+  const raison = pourquoiPas(d, etat.campagne, v.situation.id, action);
   if (raison) return refus(etat, raison);
   const x = ouvrir(etat, d);
   const w = x.c.voyage;
-  let effets = choix.effets ?? {};
-  let detail = '';
-  if (choix.test) {
-    const stat = choix.test.stat;
-    // Furet : il aide à fouiller un lieu, pas à régler un incident.
-    const fouille = ['decouverte', 'exploration', 'objet'].includes(s.genre) ? meilleurAtout(d, enRoute(x.c), 'fouille') : 0;
-    const meilleur = Math.max(0, ...enRoute(x.c).map((p) => p.profil[stat] ?? 0)) + fouille;
-    const de = stat === 'SF' ? x.t.d6() + x.t.d6() : x.t.d6();
-    const reussi = de <= meilleur;
-    detail = `test de ${stat} : ${de} pour ${meilleur}, ${reussi ? 'réussi' : 'raté'}`;
-    if (!reussi) effets = choix.echec ?? {};
-  }
-  const notes = appliquerEffets(x, effets);
-  const texte = `${choix.texte}${detail ? ` (${detail})` : ''} : ${effets.resultat ?? 'fait'}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+  const s = d.rencontres.situations.find((k) => k.id === v.situation.id);
+  const { texte, fait, suite } = trancher(x, s, action);
   // Un fait marquant entre dans la chronique de la saison.
-  if (effets.fait) noter(d, x.c, x.c.numero, `En route : ${s.texte} ${texte}`);
+  if (fait) noter(d, x.c, x.c.numero, `En route : ${s.texte} ${texte}`);
   const k = w.routes[w.route].cases[w.position];
-  k.texte = `${s.texte} ${texte}`;
-  w.journal.push(k.texte);
-  w.situation = null;
-  if (k.genre === 'arrivee' && !w.combatEnAttente) w.pret = true;
+  k.texte = [k.texte, s.texte, texte].filter(Boolean).join(' ');
+  w.journal.push(`${s.texte} ${texte}`);
+  w.situation = suite;
+  if (k.genre === 'arrivee' && !suite && !w.combatEnAttente) w.pret = true;
   x.ev.push({ type: 'rencontre', texte });
   return fermer(x);
 }
@@ -593,7 +493,7 @@ export function actionParDefautMonde(etat, palier = 'novice') {
   const v = c.voyage;
   if (!v) return c.offres?.length ? { type: 'choisir-mission', offre: (c.offres.find((o) => o.palier === palier) ?? c.offres[0]).id } : null;
   if (v.route == null) return { type: 'choisir-route', route: 0 };
-  if (v.situation) return { type: 'repondre', option: v.situation.choix.find((k) => !k.raison)?.i ?? 0 };
+  if (v.situation) return { type: 'repondre', option: v.situation.defaut ?? v.situation.choix?.find((k) => !k.raison)?.i ?? 0 };
   if (v.duel) {
     const gens = partants(c);
     const champion = gens.find((p) => p.role === 'champion') ?? gens[0];

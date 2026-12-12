@@ -74,6 +74,11 @@ function appliquerEffets(x, effets, ctx) {
       for (const q of participantsLibres(x)) appliquerEffets(x, [{ ...e, qui: null }], { ...ctx, perso: q });
       continue;
     }
+    // Celui qui s'est proposé (événement de ville) : sa classe ou sa capacité ouvrait ce choix.
+    if (e.qui === 'acteur' && !p) {
+      if (ctx.acteur && libre(ctx.acteur)) appliquerEffets(x, [{ ...e, qui: null }], { ...ctx, perso: ctx.acteur });
+      continue;
+    }
     if (e.qui === 'hasard' && !p) {
       const q = participantsLibres(x).length ? x.t.choisir(participantsLibres(x)) : null;
       if (q) appliquerEffets(x, [{ ...e, qui: null }], { ...ctx, perso: q });
@@ -675,7 +680,7 @@ export function entrerApresMission(etat, donnees) {
     if (ev.choix) {
       ev.choixId = creerChoix(x, {
         type: 'effets', ville: true, titre: ev.nom, perso: null, origine: ev.nom,
-        options: ev.choix.map((o, i) => ({ valeur: i, libelle: o.libelle })), effets: ev.choix.map((o) => o.effets),
+        options: ev.choix.map((o, i) => ({ valeur: i, libelle: o.libelle, ...(o.acteur ? { acteur: o.acteur } : {}) })), effets: ev.choix.map((o) => o.effets),
       }).id;
     } else appliquerEffets(x, ev.effets, { perso: null, notes: ev.notes, origine: ev.nom, titre: ev.nom });
     noter(d, c, c.numero, `${ev.grand ? 'Grand événement' : ev.retour ? 'Sur le retour' : 'En ville'} : ${ev.nom}. ${ev.texte}${ev.notes.length ? ` (${ev.notes.join(' ; ')})` : ''}`);
@@ -887,7 +892,7 @@ function resoudre(etat, action, donnees) {
     case 'competence': p.competences.push(option.valeur); break;
     case 'stat': if (option.valeur !== 'rien') p.profil[option.valeur] += 1; break;
     case 'objet': x.a.objets.push({ id: `o${x.a.prochainObjet++}`, objet: option.valeur, genre: genreObjet(x.d, option.valeur), origine: k.origine ?? 'trouvaille', attribue: null }); break;
-    case 'effets': appliquerEffets(x, k.effets[option.valeur], { perso: p, notes, origine: k.origine ?? k.titre, titre: k.titre }); break;
+    case 'effets': appliquerEffets(x, k.effets[option.valeur], { perso: p, acteur: option.acteur ? perso(x, option.acteur) : null, notes, origine: k.origine ?? k.titre, titre: k.titre }); break;
     case 'rancon': {
       if (option.valeur === 'payer') {
         payer(x, p.rancon, notes);

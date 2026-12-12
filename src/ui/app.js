@@ -563,6 +563,14 @@ function dessinerPortrait(canvas, u) {
 /** Le portrait d'un personnage de la campagne (hors combat : debout, dans le camp des joueurs). */
 const portraitDePerso = (canvas, p) => dessinerPortrait(canvas, { ...p, camp: 'joueurs', etat: 'debout' });
 
+/** Peint les portraits des personnages de la campagne posés dans un écran (inventaire, rencontres). */
+function peindrePortraits(ecran, etat) {
+  for (const canvas of ecran.querySelectorAll('canvas[data-portrait-perso]')) {
+    const p = etat.campagne.personnages.find((k) => k.id === canvas.dataset.portraitPerso);
+    if (p) portraitDePerso(canvas, p);
+  }
+}
+
 // ---------- Panneau du groupe et barre des capacités ----------
 function choisirPersonnage(id) {
   const u = Q.combattant(session.etat, id);
@@ -767,6 +775,7 @@ function afficherMonde(etat) {
   }
   const haut = ecran.scrollTop;
   ecran.innerHTML = htmlMonde(etat, donnees);
+  peindrePortraits(ecran, etat);
   // « Le groupe choisit à l'oral, l'hôte valide dans le jeu. »
   if (session.role === 'client') {
     for (const b of ecran.querySelectorAll('[data-action*="choisir-mission"]')) {
@@ -949,11 +958,7 @@ function afficherApres(etat) {
   const sieges = etat.campagne?.sieges ?? [];
   const moi = enLigne() ? sieges.filter((k) => k.joueur === MOI).map((k) => k.numero) : null;
   ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille, moi });
-  // Les portraits de l'inventaire.
-  for (const canvas of ecran.querySelectorAll('canvas[data-portrait-perso]')) {
-    const p = etat.campagne.personnages.find((k) => k.id === canvas.dataset.portraitPerso);
-    if (p) portraitDePerso(canvas, p);
-  }
+  peindrePortraits(ecran, etat);
   ecran.hidden = false;
   ecran.scrollTop = haut;
 }

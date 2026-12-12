@@ -49,7 +49,7 @@ function blocChoix(etat, choix) {
       const o = c.options.find((k) => String(k.valeur) === String(c.resolu));
       return `<div class="choix-fait">✔ ${echapper(c.titre)} : <strong>${echapper(o?.libelle ?? c.resolu)}</strong>${c.notes?.length ? ` <span class="discret">(${echapper(c.notes.join(' ; '))})</span>` : ''}</div>`;
     }
-    const boutons = c.options.map((o) => `<button type="button" class="secondaire option" ${action({ type: 'resoudre', choix: c.id, option: o.valeur })}>${echapper(o.libelle)}</button>`).join('');
+    const boutons = c.options.map((o) => `<button type="button" class="secondaire option${o.acteur ? ' option-role' : ''}" ${action({ type: 'resoudre', choix: c.id, option: o.valeur })}>${echapper(o.libelle)}</button>`).join('');
     return `<div class="choix-a-faire"><p><strong>${echapper(c.titre)}</strong></p><div class="options">${boutons}</div></div>`;
   }).join('');
 }

@@ -80,6 +80,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `outils-apres.js` · Outils de l'après-mission : la copie de travail d'une action, les personnages et leurs sièges, les objets par leur identifiant
 - `quartiers.js` · Les quartiers en ruine : des rangées de bâtisses séparées par des rues décalées, pour casser les longues lignes de vue, une place avec ses étals, des…
 - `regles.js` · Seuils de dés et chances du combat
+- `rencontres.js` · Les rencontres du trajet (data/rencontres.json) : une situation, des choix, et quelqu'un qui s'avance
 - `renforts.js` · Choix à la connexion et arrivée en cours de mission
 - `requetes.js` · Lectures de l'état de combat, partagées par le moteur, l'IA et l'interface
 - `rivaux.js` · Ennemis jurés : les chefs de bande qui survivent à un combat de mission reçoivent un nom, une marque et un avantage, gardent rancune à qui les a…

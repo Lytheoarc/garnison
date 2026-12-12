@@ -1,5 +1,9 @@
 {
- "_aide": "Briques du générateur de rencontres (étape 11). genre : exploration, decouverte, objet, evenement (sur le trajet) ou arrivee (avant le combat de la mission). terrains : les cases où la situation peut sortir (toutes si absent). exige : un fait de la chronique de la campagne. Chaque choix peut demander une classe (champion ou archétype), une classe de ville, une compétence, un objet ou un peuple ; un test se règle sur la meilleure caractéristique du groupe (D6, 2D6 pour le Sang-froid). Effets : ressource, ecus, objet (commun, rare ou un id), xp (qui : tous, hasard), bonus ou malus pour la prochaine mission, fait, budget (combat de la mission), combat (petit combat tout de suite), recrue, trait (positif ou negatif, gagné au retour).",
+ "_aide": "Briques du générateur de rencontres (étape 11, refonte du 12 décembre : chaque situation appelle quelqu'un). genre : exploration, decouverte, objet, evenement (sur le trajet), arrivee (avant le combat de la mission) ou suite (seulement atteinte par `enchaine`). terrains : les cases où la situation peut sortir (toutes si absent). exige : un fait de la chronique de la campagne. Chaque choix peut demander quelqu'un (requiert : classe, capacite débloquée, competence, objet, peuple ou palier d'expérience ; une seule des exigences suffit) : il s'en charge, sans jet, et gagne `role.xp`. test : stat (D6, 2D6 pour le Sang-froid) du personnage que le groupe désigne ; aide : les classes du métier, qui ont `role.bonusDuMetier`. {acteur} : son nom. Effets : ressource, ecus, objet (commun, rare ou un id), xp, bonus ou malus pour la prochaine mission, trait (gagné au retour), qui (tous, hasard, ou acteur : celui qui s'est avancé), fait, budget (combat de la mission), combat (petit combat tout de suite), recrue, enchaine (la situation qui suit aussitôt).",
+ "role": {
+  "xp": 1,
+  "bonusDuMetier": 1
+ },
  "situations": [
   {
    "id": "grange",
@@ -16,15 +20,34 @@
       "resultat": "Du grain sec et des planches saines."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "chasseur",
+       "fossoyeur"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "MV",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Une poutre cède : une cheville foulée pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} sent le grain sous le plancher",
+     "requiert": {
+      "classe": [
+       "guerrier-homme-lezard"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "V": 200,
+       "B": 50
+      },
+      "resultat": "Une trappe, et dessous, un hiver de provisions."
      }
     },
     {
@@ -51,14 +74,18 @@
       "resultat": "Un vieux coffre, encore fermé."
      },
      "test": {
-      "stat": "FOR"
+      "stat": "FOR",
+      "aide": [
+       "ogre",
+       "nain-prospecteur"
+      ]
      },
      "echec": {
       "resultat": "Les gravats ne bougent pas."
      }
     },
     {
-     "texte": "Le fossoyeur descend par la cave",
+     "texte": "{acteur} descend par la cave, sans lumière",
      "effets": {
       "objet": "rare",
       "resultat": "Il remonte un objet de prix."
@@ -95,6 +122,20 @@
      }
     },
     {
+     "texte": "{acteur} lit l'entaille : une marque de passeur",
+     "requiert": {
+      "classe": [
+       "rodeur-elfe",
+       "prevot"
+      ]
+     },
+     "effets": {
+      "ecus": 12,
+      "budget": 0.95,
+      "resultat": "La bourse d'abord, puis le sentier que la marque indique."
+     }
+    },
+    {
      "texte": "Guetter le propriétaire",
      "effets": {
       "xp": 1,
@@ -123,6 +164,22 @@
      }
     },
     {
+     "texte": "{acteur} le soulève d'une main",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "B": 200,
+       "P": 100,
+       "F": 50
+      },
+      "resultat": "Le chariot est sur ses roues avant qu'on ait trouvé un levier."
+     }
+    },
+    {
      "texte": "Le remettre sur ses roues",
      "effets": {
       "ressource": {
@@ -132,7 +189,11 @@
       "resultat": "Le chariot rapporte son plein chargement en ville."
      },
      "test": {
-      "stat": "FOR"
+      "stat": "FOR",
+      "aide": [
+       "ogre",
+       "nain-prospecteur"
+      ]
      },
      "echec": {
       "ressource": {
@@ -164,6 +225,34 @@
      }
     },
     {
+     "texte": "{acteur} remplit ses fioles",
+     "requiert": {
+      "classe": [
+       "hospitaliere"
+      ]
+     },
+     "effets": {
+      "objet": "herbes-de-soin",
+      "resultat": "Cette eau-là garde les herbes fraîches une saison."
+     }
+    },
+    {
+     "texte": "{acteur} écoute ce que dit l'eau",
+     "requiert": {
+      "classe": [
+       "apprenti-sorcier"
+      ]
+     },
+     "effets": {
+      "bonus": {
+       "stat": "INI",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Elle parle de demain : +1 INI pour chacun à la prochaine mission."
+     }
+    },
+    {
      "texte": "Remplir les outres et repartir",
      "effets": {
       "resultat": "Rien de plus."
@@ -190,10 +279,31 @@
       "resultat": "Un cerf, de quoi nourrir la garnison."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "rodeur-elfe",
+       "tireur"
+      ]
      },
      "echec": {
       "resultat": "Le gibier a filé."
+     }
+    },
+    {
+     "texte": "{acteur} lâche le limier sur la piste",
+     "requiert": {
+      "classe": [
+       "chasseur"
+      ],
+      "capacite": [
+       "limier"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "V": 250
+      },
+      "resultat": "Le chien revient fier, et le groupe chargé."
      }
     },
     {
@@ -223,6 +333,21 @@
      }
     },
     {
+     "texte": "{acteur} sonde la veine au marteau",
+     "requiert": {
+      "classe": [
+       "nain-prospecteur"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "P": 200,
+       "F": 150
+      },
+      "resultat": "Derrière la pierre, du fer, comme prévu."
+     }
+    },
+    {
      "texte": "Laisser les blocs",
      "effets": {
       "resultat": "Rien de plus."
@@ -249,7 +374,7 @@
      }
     },
     {
-     "texte": "L'hospitalière trie les bonnes plantes",
+     "texte": "{acteur} trie les bonnes plantes",
      "effets": {
       "objet": "racine-amere",
       "resultat": "Une racine amère, bonne contre l'étourdissement."
@@ -280,6 +405,32 @@
      }
     },
     {
+     "texte": "{acteur} l'enterre dans les règles",
+     "requiert": {
+      "classe": [
+       "fossoyeur"
+      ]
+     },
+     "effets": {
+      "objet": "commun",
+      "fait": "voyageur-enterre",
+      "resultat": "Une tombe droite, et ce dont le mort n'aura plus besoin."
+     }
+    },
+    {
+     "texte": "{acteur} relève les traces des tueurs",
+     "requiert": {
+      "classe": [
+       "prevot",
+       "chasseur"
+      ]
+     },
+     "effets": {
+      "budget": 0.9,
+      "resultat": "Les pillards sont passés par ici : on sait d'où ils viendront."
+     }
+    },
+    {
      "texte": "L'enterrer",
      "effets": {
       "xp": 1,
@@ -303,10 +454,28 @@
       "resultat": "Un coffret et sa bourse."
      },
      "test": {
-      "stat": "FOR"
+      "stat": "FOR",
+      "aide": [
+       "nain-prospecteur",
+       "fossoyeur"
+      ]
      },
      "echec": {
       "resultat": "La terre est trop dure, il faut repartir."
+     }
+    },
+    {
+     "texte": "{acteur} lit la prière : elle dit où creuser",
+     "requiert": {
+      "classe": [
+       "frere-d-armes",
+       "penitent"
+      ]
+     },
+     "effets": {
+      "ecus": 10,
+      "objet": "rare",
+      "resultat": "Trois pas à gauche du dernier mot."
      }
     },
     {
@@ -343,6 +512,19 @@
      }
     },
     {
+     "texte": "{acteur} leur parle comme à des soldats",
+     "requiert": {
+      "classe": [
+       "sergent"
+      ]
+     },
+     "effets": {
+      "recrue": 1,
+      "fait": "deserteurs-epargnes",
+      "resultat": "L'un d'eux se met au garde-à-vous, et part pour la ville."
+     }
+    },
+    {
      "texte": "Les dépouiller",
      "effets": {
       "ecus": 6,
@@ -374,12 +556,40 @@
      }
     },
     {
+     "texte": "{acteur} s'assoit sur la chaîne",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ]
+     },
+     "effets": {
+      "ecus": 5,
+      "resultat": "La chaîne cède, puis les brigands, puis leur bourse."
+     }
+    },
+    {
+     "texte": "{acteur} demande à voir leur patente",
+     "requiert": {
+      "classe": [
+       "prevot"
+      ]
+     },
+     "effets": {
+      "ecus": 8,
+      "resultat": "Ils n'en ont pas. L'amende est payée sur-le-champ."
+     }
+    },
+    {
      "texte": "Contourner par les fourrés",
      "effets": {
       "resultat": "Le groupe passe sans être vu."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "rodeur-elfe",
+       "chasseur"
+      ]
      },
      "echec": {
       "combat": 1,
@@ -408,6 +618,24 @@
      }
     },
     {
+     "texte": "{acteur} recoud la plaie",
+     "requiert": {
+      "classe": [
+       "hospitaliere"
+      ],
+      "capacite": [
+       "pansement",
+       "imposition-des-mains"
+      ]
+     },
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "fait": "paysan-sauve",
+      "resultat": "Tout le monde tient la lampe, et tout le monde apprend."
+     }
+    },
+    {
      "texte": "Le laisser",
      "effets": {
       "resultat": "Le chemin continue."
@@ -426,19 +654,22 @@
       "resultat": "Les soldats laissent passer."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "spadassin"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "SF",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Fouillés et humiliés : -1 SF pour la prochaine mission."
      }
     },
     {
-     "texte": "Le prévôt parle aux soldats",
+     "texte": "{acteur} parle aux soldats, d'uniforme à uniforme",
      "effets": {
       "xp": 1,
       "qui": "tous",
@@ -470,12 +701,49 @@
      }
     },
     {
+     "texte": "{acteur} grogne plus fort qu'eux",
+     "requiert": {
+      "classe": [
+       "possede"
+      ],
+      "capacite": [
+       "rugissement"
+      ]
+     },
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "acteur",
+      "resultat": "La meute baisse la tête. Le groupe aussi, un peu : +1 SF pour {acteur}."
+     }
+    },
+    {
+     "texte": "{acteur} leur parle la langue des chiens",
+     "requiert": {
+      "classe": [
+       "chasseur"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "V": 100
+      },
+      "resultat": "Les loups s'éloignent, et laissent leur chasse."
+     }
+    },
+    {
      "texte": "Allumer des feux et presser le pas",
      "effets": {
       "resultat": "Les loups renoncent."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "chasseur",
+       "ogre"
+      ]
      },
      "echec": {
       "combat": 1,
@@ -500,24 +768,45 @@
       "resultat": "Tout le monde passe, trempé."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "guerrier-homme-lezard",
+       "rodeur-elfe"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "MV",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Une glissade : -1 MV pour la prochaine mission."
      }
     },
     {
-     "texte": "Tendre la corde et le grappin",
+     "texte": "{acteur} tend la corde et le grappin",
      "effets": {
       "resultat": "Le groupe passe à sec."
      },
      "requiert": {
-      "objet": "corde-et-grappin"
+      "objet": [
+       "corde-et-grappin"
+      ],
+      "capacite": [
+       "grappin"
+      ]
+     }
+    },
+    {
+     "texte": "{acteur} fait passer tout le monde sur ses épaules",
+     "requiert": {
+      "classe": [
+       "ogre",
+       "guerrier-homme-lezard"
+      ]
+     },
+     "effets": {
+      "resultat": "L'eau lui arrive à la ceinture. Personne n'est mouillé."
      }
     },
     {
@@ -544,7 +833,10 @@
       "resultat": "Le groupe retrouve la route."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "guerrier-homme-lezard"
+      ]
      },
      "echec": {
       "combat": 1,
@@ -552,10 +844,23 @@
      }
     },
     {
-     "texte": "Le veneur trouve le chemin",
+     "texte": "{acteur} dit un mot à la brume",
+     "requiert": {
+      "classe": [
+       "apprenti-sorcier"
+      ],
+      "capacite": [
+       "brume"
+      ]
+     },
      "effets": {
-      "xp": 1,
-      "qui": "hasard",
+      "budget": 0.9,
+      "resultat": "Elle s'ouvre devant le groupe, et se referme derrière : personne ne vous verra venir."
+     }
+    },
+    {
+     "texte": "{acteur} trouve le chemin à l'odeur du vent",
+     "effets": {
       "resultat": "Il mène le groupe sans faux pas."
      },
      "requiert": {
@@ -588,7 +893,7 @@
      }
     },
     {
-     "texte": "Prier avec lui",
+     "texte": "{acteur} prie avec lui",
      "effets": {
       "xp": 1,
       "qui": "tous",
@@ -599,6 +904,19 @@
        "frere-d-armes",
        "penitent"
       ]
+     }
+    },
+    {
+     "texte": "{acteur} lui montre ce qui l'habite",
+     "requiert": {
+      "classe": [
+       "possede"
+      ]
+     },
+     "effets": {
+      "trait": "positif",
+      "qui": "acteur",
+      "resultat": "L'ermite ne recule pas. Ils parlent jusqu'au matin, à trois."
      }
     },
     {
@@ -626,6 +944,18 @@
      }
     },
     {
+     "texte": "{acteur} les met en rang",
+     "requiert": {
+      "classe": [
+       "sergent"
+      ]
+     },
+     "effets": {
+      "budget": 0.75,
+      "resultat": "Ils marchent devant, au pas, et connaissent chaque pierre."
+     }
+    },
+    {
      "texte": "Leur proposer la garnison",
      "effets": {
       "recrue": 1,
@@ -646,6 +976,18 @@
      "effets": {
       "combat": 1,
       "resultat": "Ils veulent leur revanche."
+     }
+    },
+    {
+     "texte": "{acteur} désarme leur chef avant la fin de l'insulte",
+     "requiert": {
+      "classe": [
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "ecus": 6,
+      "resultat": "L'épée tombe, les autres suivent. La revanche attendra."
      }
     },
     {
@@ -690,7 +1032,7 @@
      }
     },
     {
-     "texte": "Le rôdeur elfe se faufile et sème la pagaille",
+     "texte": "{acteur} se faufile et sème la pagaille",
      "effets": {
       "budget": 0.8,
       "resultat": "Une partie de l'ennemi court après une ombre."
@@ -700,6 +1042,21 @@
        "rodeur-elfe",
        "chasseur"
       ]
+     }
+    },
+    {
+     "texte": "{acteur} l'endort d'une flèche",
+     "requiert": {
+      "classe": [
+       "tireur"
+      ],
+      "capacite": [
+       "flechette-de-sommeil"
+      ]
+     },
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Elle somnolait. Maintenant, elle dort."
      }
     },
     {
@@ -723,12 +1080,55 @@
      }
     },
     {
+     "texte": "{acteur} range le groupe en bataille, lui aussi",
+     "requiert": {
+      "classe": [
+       "sergent"
+      ]
+     },
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Deux lignes face à face, et l'une des deux doute : +1 SF pour chacun."
+     }
+    },
+    {
+     "texte": "Défier leur champion devant tous",
+     "test": {
+      "stat": "MEL",
+      "aide": [
+       "spadassin",
+       "sergent"
+      ]
+     },
+     "effets": {
+      "budget": 0.8,
+      "resultat": "{acteur} l'étend en trois passes. Une partie des autres s'en va."
+     },
+     "echec": {
+      "budget": 1.15,
+      "malus": {
+       "stat": "MEL",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "{acteur} recule, le bras ouvert : -1 MÊL, et l'ennemi jubile."
+     }
+    },
+    {
      "texte": "Passer par les hauteurs",
      "effets": {
       "resultat": "Le groupe arrive par le flanc."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "rodeur-elfe",
+       "tireur"
+      ]
      },
      "echec": {
       "budget": 1.15,
@@ -749,11 +1149,28 @@
       "resultat": "Il rejoindra la garnison."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "spadassin",
+       "rodeur-elfe"
+      ]
      },
      "echec": {
       "budget": 1.1,
       "resultat": "L'alerte est donnée."
+     }
+    },
+    {
+     "texte": "{acteur} connaît ces nœuds",
+     "requiert": {
+      "classe": [
+       "prevot"
+      ]
+     },
+     "effets": {
+      "recrue": 1,
+      "budget": 0.95,
+      "resultat": "Le prisonnier est libre, et les liens serviront à d'autres."
      }
     },
     {
@@ -770,7 +1187,7 @@
    "texte": "Des pièges grossiers barrent l'approche.",
    "choix": [
     {
-     "texte": "Le nain les désarme",
+     "texte": "{acteur} les désarme un par un",
      "effets": {
       "budget": 0.9,
       "resultat": "Les pièges servent maintenant au groupe."
@@ -788,14 +1205,18 @@
       "resultat": "Personne ne se blesse."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "prevot",
+       "tireur"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "MV",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Un pied pris dans un collet : -1 MV pour ce combat."
      }
     },
@@ -822,14 +1243,17 @@
       "resultat": "De la farine sèche à l'étage, et de bonnes poutres."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "guerrier-homme-lezard"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "MV",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "La roue emporte une jambe : -1 MV pour la prochaine mission."
      }
     },
@@ -840,6 +1264,22 @@
        "B": 50
       },
       "resultat": "Des planches, un peu vertes."
+     }
+    },
+    {
+     "texte": "{acteur} plonge sous la roue",
+     "requiert": {
+      "classe": [
+       "guerrier-homme-lezard"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "V": 200,
+       "B": 50,
+       "F": 100
+      },
+      "resultat": "La meule a coulé avec son axe : du bon fer, et la farine de l'étage."
      }
     },
     {
@@ -866,25 +1306,33 @@
       "resultat": "De là-haut, on compte les feux de l'ennemi et l'on choisit son heure."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "rodeur-elfe"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "MV",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Une marche cède : -1 MV pour la prochaine mission."
      }
     },
     {
-     "texte": "Monter par la corde",
+     "texte": "{acteur} monte à la corde",
      "effets": {
       "budget": 0.9,
       "resultat": "La vue est belle, et l'ennemi bien visible."
      },
      "requiert": {
-      "objet": "corde-et-grappin"
+      "objet": [
+       "corde-et-grappin"
+      ],
+      "capacite": [
+       "grappin"
+      ]
      }
     },
     {
@@ -915,11 +1363,15 @@
       "resultat": "Derrière les crânes, une niche, et dans la niche, un objet de prix."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "penitent",
+       "frere-d-armes"
+      ]
      },
      "echec": {
       "trait": "negatif",
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Quelqu'un a vu un crâne tourner. Les autres, non."
      }
     },
@@ -929,6 +1381,18 @@
       "xp": 1,
       "qui": "hasard",
       "resultat": "Un geste simple, et le cœur plus léger."
+     }
+    },
+    {
+     "texte": "{acteur} remet les crânes à leur place",
+     "requiert": {
+      "classe": [
+       "fossoyeur"
+      ]
+     },
+     "effets": {
+      "objet": "rare",
+      "resultat": "Il en manquait un au troisième rang. Derrière, une niche."
      }
     },
     {
@@ -969,6 +1433,23 @@
      }
     },
     {
+     "texte": "{acteur} lit les vœux à voix basse",
+     "requiert": {
+      "classe": [
+       "apprenti-sorcier",
+       "frere-d-armes"
+      ]
+     },
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Les plus vieux ont tous été exaucés : +1 SF pour chacun à la prochaine mission."
+     }
+    },
+    {
      "texte": "Passer dessous",
      "effets": {
       "resultat": "Les rubans frôlent les casques."
@@ -991,7 +1472,7 @@
      }
     },
     {
-     "texte": "L'ogre secoue les arbres",
+     "texte": "{acteur} secoue les arbres",
      "effets": {
       "ressource": {
        "V": 250
@@ -1023,15 +1504,33 @@
       "resultat": "Personne ne pleure, presque : +1 XP pour chacun."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "frere-d-armes",
+       "sergent"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "SF",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Les mots restent en travers de la gorge : -1 SF pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} dit les noms, un par un",
+     "requiert": {
+      "classe": [
+       "penitent",
+       "fossoyeur"
+      ]
+     },
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Le feu baisse à chaque nom, puis repart : +1 XP pour chacun."
      }
     },
     {
@@ -1070,10 +1569,31 @@
       "resultat": "Quelqu'un dormait là, avec ce qu'il avait de plus cher."
      },
      "test": {
-      "stat": "FOR"
+      "stat": "FOR",
+      "aide": [
+       "fossoyeur",
+       "ogre"
+      ]
      },
      "echec": {
       "resultat": "Le tertre est plus profond que la patience du groupe."
+     }
+    },
+    {
+     "texte": "{acteur} la salue, garde haute, avant de la prendre",
+     "requiert": {
+      "classe": [
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "objet": "epee",
+      "bonus": {
+       "stat": "MEL",
+       "valeur": 1
+      },
+      "qui": "acteur",
+      "resultat": "Elle change de main sans rancune : +1 MÊL pour {acteur} à la prochaine mission."
      }
     },
     {
@@ -1106,14 +1626,17 @@
       "resultat": "Le sac tombe, et pas seulement des feuilles."
      },
      "test": {
-      "stat": "FOR"
+      "stat": "FOR",
+      "aide": [
+       "ogre"
+      ]
      },
      "echec": {
       "resultat": "L'arbre ne bronche pas. Les oiseaux se moquent."
      }
     },
     {
-     "texte": "Le grimpeur va le chercher",
+     "texte": "{acteur} grimpe le chercher",
      "effets": {
       "objet": "commun",
       "ecus": 6,
@@ -1121,6 +1644,20 @@
      },
      "requiert": {
       "competence": "grimpeur"
+     }
+    },
+    {
+     "texte": "{acteur} coupe la corde d'une flèche",
+     "requiert": {
+      "classe": [
+       "tireur",
+       "rodeur-elfe"
+      ]
+     },
+     "effets": {
+      "objet": "commun",
+      "ecus": 6,
+      "resultat": "Le sac tombe dans les bras du dernier de la file."
      }
     },
     {
@@ -1159,6 +1696,24 @@
      }
     },
     {
+     "texte": "{acteur} s'agenouille à sa hauteur",
+     "requiert": {
+      "classe": [
+       "hospitaliere",
+       "frere-d-armes"
+      ]
+     },
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "ressource": {
+       "V": 50
+      },
+      "fait": "fillette-ramenee",
+      "resultat": "Elle parle enfin, et sa mère a fait du pain."
+     }
+    },
+    {
      "texte": "Presser le pas",
      "effets": {
       "resultat": "On la voit longtemps, au bout du chemin."
@@ -1183,7 +1738,10 @@
       "resultat": "Les mercenaires paient en grognant."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "prevot"
+      ]
      },
      "echec": {
       "ecus": -8,
@@ -1196,6 +1754,19 @@
       "xp": 1,
       "qui": "hasard",
       "resultat": "On apprend plus en regardant qu'en jouant."
+     }
+    },
+    {
+     "texte": "{acteur} reconnaît des dés pipés",
+     "requiert": {
+      "classe": [
+       "spadassin",
+       "prevot"
+      ]
+     },
+     "effets": {
+      "ecus": 20,
+      "resultat": "Les mercenaires paient tout de suite, et demandent qu'on parle moins fort."
      }
     },
     {
@@ -1219,16 +1790,32 @@
      "texte": "Se lever et répondre",
      "effets": {
       "trait": "positif",
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Il n'y avait personne, et il n'a pas reculé."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "frere-d-armes"
+      ]
      },
      "echec": {
       "trait": "negatif",
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Il revient au feu sans un mot, et ne dort plus."
+     }
+    },
+    {
+     "texte": "{acteur} répond dans la même langue",
+     "requiert": {
+      "classe": [
+       "possede"
+      ]
+     },
+     "effets": {
+      "trait": "positif",
+      "qui": "acteur",
+      "resultat": "La voix se tait, vexée."
      }
     },
     {
@@ -1269,14 +1856,32 @@
      }
     },
     {
+     "texte": "{acteur} rend son dû au mort, dans les formes",
+     "requiert": {
+      "classe": [
+       "fossoyeur",
+       "penitent"
+      ]
+     },
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Le vieil homme ôte son casque. Il n'y a rien dessous."
+     }
+    },
+    {
      "texte": "Soutenir son regard",
      "effets": {
       "xp": 1,
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "Il baisse les yeux le premier, et s'efface."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "sergent",
+       "possede"
+      ]
      },
      "echec": {
       "combat": 1,
@@ -1297,6 +1902,25 @@
      "effets": {
       "ecus": -10,
       "resultat": "Au matin, les rubans ont disparu."
+     }
+    },
+    {
+     "texte": "{acteur} prend la faute sur soi",
+     "requiert": {
+      "classe": [
+       "penitent"
+      ],
+      "capacite": [
+       "prendre-sur-soi"
+      ]
+     },
+     "effets": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "Un seul ruban noir, autour de son poignet. Les autres tombent : -1 SF pour {acteur}."
      }
     },
     {
@@ -1349,7 +1973,11 @@
       "resultat": "Il dormait : le réveil sera rude."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "spadassin",
+       "chasseur"
+      ]
      },
      "echec": {
       "budget": 1.1,
@@ -1367,15 +1995,34 @@
       "resultat": "L'écho fait de six voix une armée : +1 SF pour chacun."
      },
      "test": {
-      "stat": "SF"
+      "stat": "SF",
+      "aide": [
+       "sergent",
+       "ogre"
+      ]
      },
      "echec": {
       "malus": {
        "stat": "SF",
        "valeur": -1
       },
-      "qui": "hasard",
+      "qui": "acteur",
       "resultat": "La voix se casse au milieu : -1 SF pour l'un du groupe."
+     }
+    },
+    {
+     "texte": "{acteur} entend ce que l'ennemi chuchote",
+     "requiert": {
+      "classe": [
+       "possede"
+      ],
+      "capacite": [
+       "murmures"
+      ]
+     },
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Ils sont quatre derrière le mur, et ils ont peur."
      }
     },
     {
@@ -1399,13 +2046,30 @@
      }
     },
     {
+     "texte": "{acteur} imite la voix du troisième",
+     "requiert": {
+      "classe": [
+       "rodeur-elfe",
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Il n'en fallait pas plus. Les coups partent sans vous."
+     }
+    },
+    {
      "texte": "Planter une flèche entre eux",
      "effets": {
       "budget": 0.8,
       "resultat": "Chacun croit que c'est l'autre."
      },
      "test": {
-      "stat": "TIR"
+      "stat": "TIR",
+      "aide": [
+       "tireur",
+       "rodeur-elfe"
+      ]
      },
      "echec": {
       "budget": 1.1,
@@ -1427,6 +2091,34 @@
      }
     },
     {
+     "texte": "{acteur} s'invite à table",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "V": 100
+      },
+      "budget": 0.9,
+      "resultat": "On lui fait de la place, par prudence. Il mange la part de six hommes."
+     }
+    },
+    {
+     "texte": "{acteur} trouble leur vin d'un geste",
+     "requiert": {
+      "classe": [
+       "apprenti-sorcier",
+       "hospitaliere"
+      ]
+     },
+     "effets": {
+      "budget": 0.75,
+      "resultat": "Un par un, ils posent la tête sur la table."
+     }
+    },
+    {
      "texte": "Vider leur réserve d'abord",
      "effets": {
       "ressource": {
@@ -1435,13 +2127,1217 @@
       "resultat": "Les provisions changent de camp pendant le refrain."
      },
      "test": {
-      "stat": "INI"
+      "stat": "INI",
+      "aide": [
+       "spadassin",
+       "chasseur"
+      ]
      },
      "echec": {
       "budget": 1.1,
       "resultat": "Le cuisinier donne l'alerte à coups de louche."
      }
     }
+   ]
+  },
+  {
+   "id": "chapelle-brisee",
+   "genre": "exploration",
+   "texte": "Une chapelle sans toit. La cloche est tombée dans la nef, et une lumière bouge sous les dalles.",
+   "choix": [
+    {
+     "texte": "Descendre dans la crypte",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "fossoyeur",
+       "penitent"
+      ]
+     },
+     "effets": {
+      "enchaine": "crypte",
+      "resultat": "L'escalier est propre. Quelqu'un le balaie."
+     },
+     "echec": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "{acteur} remonte très vite, et ne dit pas pourquoi : -1 SF pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} relève l'autel",
+     "requiert": {
+      "classe": [
+       "frere-d-armes"
+      ]
+     },
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Une pierre sur l'autre, et le silence change : +1 SF pour chacun."
+     }
+    },
+    {
+     "texte": "{acteur} débite la cloche",
+     "requiert": {
+      "classe": [
+       "nain-prospecteur"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "F": 250
+      },
+      "resultat": "Du bronze et du fer, sonnants."
+     }
+    },
+    {
+     "texte": "Ramasser des ardoises et repartir",
+     "effets": {
+      "ressource": {
+       "P": 100
+      },
+      "resultat": "Elles serviront mieux en ville."
+     }
+    }
+   ]
+  },
+  {
+   "id": "crypte",
+   "genre": "suite",
+   "texte": "En bas, un vieux prêtre garde un coffre et une bougie. Il veut une confession, une vraie.",
+   "choix": [
+    {
+     "texte": "{acteur} raconte tout, depuis le début",
+     "requiert": {
+      "classe": [
+       "penitent"
+      ]
+     },
+     "effets": {
+      "objet": "rare",
+      "trait": "positif",
+      "qui": "acteur",
+      "resultat": "Le vieil homme pleure, ouvre le coffre, et souffle la bougie."
+     }
+    },
+    {
+     "texte": "{acteur} avoue pour deux",
+     "requiert": {
+      "classe": [
+       "possede"
+      ]
+     },
+     "effets": {
+      "objet": "rare",
+      "resultat": "La deuxième voix a beaucoup plus à dire. Le prêtre pousse le coffre du pied."
+     }
+    },
+    {
+     "texte": "Lui acheter le coffre",
+     "effets": {
+      "ecus": -10,
+      "objet": "rare",
+      "resultat": "Il compte les pièces, déçu."
+     }
+    },
+    {
+     "texte": "Inventer un beau péché",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "objet": "commun",
+      "resultat": "Il n'en croit pas un mot, mais il a ri."
+     },
+     "echec": {
+      "resultat": "Il a entendu mieux. Le coffre reste fermé."
+     }
+    }
+   ]
+  },
+  {
+   "id": "hameau-muet",
+   "genre": "evenement",
+   "texte": "Un hameau aux volets clos. Une croix rouge est peinte sur chaque porte.",
+   "choix": [
+    {
+     "texte": "Laisser des vivres devant les portes",
+     "effets": {
+      "ressource": {
+       "V": -100
+      },
+      "fait": "hameau-gueri",
+      "resultat": "Une main les rentre, une autre fait un signe."
+     }
+    },
+    {
+     "texte": "{acteur} entre soigner les malades",
+     "requiert": {
+      "classe": [
+       "hospitaliere"
+      ],
+      "capacite": [
+       "pansement",
+       "hopital-de-campagne"
+      ]
+     },
+     "effets": {
+      "recrue": 1,
+      "fait": "hameau-gueri",
+      "resultat": "Au matin, trois croix sont barrées, et quelqu'un fait son sac pour la ville."
+     }
+    },
+    {
+     "texte": "{acteur} enterre ceux que personne n'ose toucher",
+     "requiert": {
+      "classe": [
+       "fossoyeur"
+      ]
+     },
+     "effets": {
+      "ecus": 12,
+      "fait": "hameau-gueri",
+      "resultat": "On lui glisse une bourse sous une porte."
+     }
+    },
+    {
+     "texte": "Fouiller les maisons vides",
+     "test": {
+      "stat": "ROB",
+      "aide": [
+       "ogre",
+       "guerrier-homme-lezard"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "V": 200,
+       "B": 50
+      },
+      "resultat": "Les caves sont pleines, et la fièvre n'a pas mordu."
+     },
+     "echec": {
+      "malus": {
+       "stat": "FOR",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "La fièvre prend {acteur} le soir même : -1 FOR pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Faire le tour du hameau",
+     "effets": {
+      "resultat": "Les volets suivent le groupe, l'un après l'autre."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline",
+    "marais"
+   ]
+  },
+  {
+   "id": "volets-ouverts",
+   "genre": "decouverte",
+   "texte": "Les volets du hameau sont ouverts. On y a tendu une corde à linge entre deux croix effacées.",
+   "choix": [
+    {
+     "texte": "Partager leur repas",
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "ressource": {
+       "V": 100
+      },
+      "resultat": "On chante faux, longtemps : +1 SF pour chacun."
+     }
+    },
+    {
+     "texte": "Demander des bras pour la ville",
+     "effets": {
+      "recrue": 1,
+      "resultat": "Une grande fille aux manches retroussées lève la main."
+     }
+    }
+   ],
+   "exige": "hameau-gueri"
+  },
+  {
+   "id": "marchand-embourbe",
+   "genre": "evenement",
+   "texte": "Un marchand jure au milieu du chemin, sa voiture enfoncée jusqu'aux essieux.",
+   "choix": [
+    {
+     "texte": "Pousser la voiture",
+     "test": {
+      "stat": "FOR",
+      "aide": [
+       "ogre",
+       "nain-prospecteur"
+      ]
+     },
+     "effets": {
+      "objet": "commun",
+      "resultat": "Elle sort de la boue avec un bruit de baiser."
+     },
+     "echec": {
+      "malus": {
+       "stat": "MV",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "La roue part d'un coup, sur le pied de {acteur} : -1 MV pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} la porte au sec, marchand compris",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ]
+     },
+     "effets": {
+      "objet": "commun",
+      "ecus": 10,
+      "resultat": "Le marchand paie, et demande à redescendre."
+     }
+    },
+    {
+     "texte": "{acteur} fixe le prix avant de pousser",
+     "requiert": {
+      "classe": [
+       "spadassin"
+      ],
+      "competence": [
+       "marchandage",
+       "debrouillard"
+      ]
+     },
+     "effets": {
+      "ecus": 18,
+      "resultat": "On ne discute pas longtemps avec de la boue aux genoux."
+     }
+    },
+    {
+     "texte": "Vider la voiture et le laisser là",
+     "effets": {
+      "ecus": 15,
+      "fait": "marchand-vole",
+      "resultat": "Il ne jure plus. Il regarde les visages, un par un."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline",
+    "marais"
+   ]
+  },
+  {
+   "id": "avis-de-recherche",
+   "genre": "evenement",
+   "texte": "Cloué à un arbre, un portrait de l'un de vous, assez ressemblant. Le marchand a bonne mémoire.",
+   "choix": [
+    {
+     "texte": "Rembourser le marchand",
+     "effets": {
+      "ecus": -15,
+      "resultat": "Le portrait disparaît. Le dessinateur signait, dommage."
+     }
+    },
+    {
+     "texte": "{acteur} fait annuler la plainte",
+     "requiert": {
+      "classe": [
+       "prevot"
+      ]
+     },
+     "effets": {
+      "resultat": "Une question de procédure : il manquait un timbre."
+     }
+    },
+    {
+     "texte": "Faire face aux chasseurs de primes",
+     "effets": {
+      "combat": 1,
+      "resultat": "Ils étaient derrière l'arbre."
+     }
+    }
+   ],
+   "exige": "marchand-vole"
+  },
+  {
+   "id": "chevalier-du-pont",
+   "genre": "evenement",
+   "texte": "Une silhouette en armure noire garde le pont. Elle ne parle que pour défier.",
+   "choix": [
+    {
+     "texte": "Relever le défi",
+     "test": {
+      "stat": "MEL",
+      "aide": [
+       "sergent",
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "ecus": 15,
+      "xp": 1,
+      "qui": "acteur",
+      "resultat": "L'armure s'assoit, essoufflée. Dedans, c'est une vieille dame."
+     },
+     "echec": {
+      "malus": {
+       "stat": "MEL",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "{acteur} passe le pont sur le dos d'un autre : -1 MÊL pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} salue, puis tire l'épée",
+     "requiert": {
+      "classe": [
+       "spadassin"
+      ],
+      "capacite": [
+       "riposte",
+       "defi"
+      ]
+     },
+     "effets": {
+      "objet": "epee",
+      "ecus": 10,
+      "resultat": "Le duel est si beau que l'armure applaudit, et offre sa lame."
+     }
+    },
+    {
+     "texte": "{acteur} lit à voix haute l'arrêté sur les péages",
+     "requiert": {
+      "classe": [
+       "prevot"
+      ]
+     },
+     "effets": {
+      "ecus": 6,
+      "resultat": "Au troisième alinéa, l'armure s'écarte."
+     }
+    },
+    {
+     "texte": "Passer par la rivière",
+     "test": {
+      "stat": "INI",
+      "aide": [
+       "guerrier-homme-lezard",
+       "rodeur-elfe"
+      ]
+     },
+     "effets": {
+      "resultat": "L'armure suit des yeux, sans bouger."
+     },
+     "echec": {
+      "malus": {
+       "stat": "INI",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "{acteur} en sort les dents qui claquent : -1 INI pour la prochaine mission."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "marais",
+    "foret"
+   ]
+  },
+  {
+   "id": "gibet",
+   "genre": "exploration",
+   "texte": "Trois pendus au carrefour, et un écriteau que la pluie efface.",
+   "choix": [
+    {
+     "texte": "Fouiller leurs poches",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "possede",
+       "fossoyeur"
+      ]
+     },
+     "effets": {
+      "ecus": 12,
+      "resultat": "Des pièces cousues dans un ourlet."
+     },
+     "echec": {
+      "trait": "negatif",
+      "qui": "acteur",
+      "resultat": "L'un d'eux a ouvert les yeux. {acteur} jure que l'un d'eux a ouvert les yeux."
+     }
+    },
+    {
+     "texte": "{acteur} lit l'écriteau : une prime court encore",
+     "requiert": {
+      "classe": [
+       "prevot"
+      ]
+     },
+     "effets": {
+      "ecus": 16,
+      "budget": 0.95,
+      "resultat": "Le quatrième de la bande est justement dans le camp d'en face."
+     }
+    },
+    {
+     "texte": "{acteur} les décroche et les couche",
+     "requiert": {
+      "classe": [
+       "fossoyeur",
+       "penitent"
+      ]
+     },
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Le vent tombe : +1 XP pour chacun."
+     }
+    },
+    {
+     "texte": "Garder les yeux au sol",
+     "effets": {
+      "resultat": "Les cordes grincent longtemps dans le dos du groupe."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "lande",
+    "colline"
+   ]
+  },
+  {
+   "id": "cage",
+   "genre": "evenement",
+   "texte": "Une charrette sans conducteur, et dessus, une cage bâchée. Quelque chose respire à l'intérieur.",
+   "choix": [
+    {
+     "texte": "Lever la bâche",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "chasseur",
+       "possede"
+      ]
+     },
+     "effets": {
+      "enchaine": "cage-ouverte",
+      "resultat": "Deux yeux, une main, puis un hochement de tête."
+     },
+     "echec": {
+      "combat": 1,
+      "resultat": "La cage n'était pas fermée."
+     }
+    },
+    {
+     "texte": "{acteur} parle à ce qui respire",
+     "requiert": {
+      "classe": [
+       "possede",
+       "chasseur"
+      ]
+     },
+     "effets": {
+      "enchaine": "cage-ouverte",
+      "resultat": "La respiration se calme."
+     }
+    },
+    {
+     "texte": "Prendre la charrette, laisser la cage",
+     "effets": {
+      "ressource": {
+       "B": 100,
+       "F": 50
+      },
+      "resultat": "On l'entend encore à la tombée du jour."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "lande",
+    "montagne",
+    "marais"
+   ]
+  },
+  {
+   "id": "cage-ouverte",
+   "genre": "suite",
+   "texte": "C'est un homme, ou presque. Il montre du doigt la direction où vous allez, et fait signe de se taire.",
+   "choix": [
+    {
+     "texte": "Le suivre",
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Il connaît leur camp : il y a vécu en cage."
+     }
+    },
+    {
+     "texte": "{acteur} lui tend un uniforme",
+     "requiert": {
+      "classe": [
+       "sergent",
+       "prevot"
+      ]
+     },
+     "effets": {
+      "recrue": 1,
+      "budget": 0.95,
+      "resultat": "Trop grand. Il le garde quand même."
+     }
+    },
+    {
+     "texte": "Lui ouvrir la route de la forêt",
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Il court, s'arrête, salue : +1 XP pour chacun."
+     }
+    }
+   ]
+  },
+  {
+   "id": "mine-qui-fume",
+   "genre": "exploration",
+   "texte": "L'entrée d'une mine, et de la fumée qui en sort. Personne n'a travaillé là depuis des années.",
+   "choix": [
+    {
+     "texte": "Entrer, un linge mouillé sur le nez",
+     "test": {
+      "stat": "ROB",
+      "aide": [
+       "ogre",
+       "nain-prospecteur"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "F": 200
+      },
+      "resultat": "Des outils, des rails, et un feu qui couve depuis trente ans."
+     },
+     "echec": {
+      "malus": {
+       "stat": "ROB",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "{acteur} tousse noir : -1 ROB pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} étaye la galerie et prend son temps",
+     "requiert": {
+      "classe": [
+       "nain-prospecteur"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "F": 250,
+       "P": 100
+      },
+      "resultat": "On n'avait pas fini de la creuser. C'est fait."
+     }
+    },
+    {
+     "texte": "{acteur} chasse la fumée d'une formule",
+     "requiert": {
+      "classe": [
+       "apprenti-sorcier"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "F": 200
+      },
+      "bonus": {
+       "stat": "INI",
+       "valeur": 1
+      },
+      "qui": "acteur",
+      "resultat": "Elle sort en file, comme un troupeau : +1 INI pour {acteur}."
+     }
+    },
+    {
+     "texte": "Boucher l'entrée",
+     "effets": {
+      "ressource": {
+       "P": 50
+      },
+      "resultat": "Mieux vaut que rien ne sorte."
+     }
+    }
+   ],
+   "terrains": [
+    "montagne",
+    "colline"
+   ]
+  },
+  {
+   "id": "tablette",
+   "genre": "objet",
+   "texte": "Une tablette d'argile couverte de signes, posée bien droite au milieu du chemin.",
+   "choix": [
+    {
+     "texte": "{acteur} la déchiffre",
+     "requiert": {
+      "classe": [
+       "apprenti-sorcier"
+      ],
+      "competence": [
+       "scribe",
+       "savoir-arcanique",
+       "sorcellerie"
+      ]
+     },
+     "effets": {
+      "objet": "rare",
+      "resultat": "C'est une liste de courses, vieille de mille ans. La dernière ligne dit où tout est rangé."
+     }
+    },
+    {
+     "texte": "{acteur} la goûte",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "P": 50
+      },
+      "resultat": "De l'argile. Le coin manquant ne manquera à personne."
+     }
+    },
+    {
+     "texte": "La vendre au prochain hameau",
+     "effets": {
+      "ecus": 8,
+      "resultat": "L'acheteur ne sait pas lire non plus."
+     }
+    },
+    {
+     "texte": "La laisser où elle est",
+     "effets": {
+      "resultat": "Elle était là avant, elle y sera après."
+     }
+    }
+   ]
+  },
+  {
+   "id": "gue-aux-serpents",
+   "genre": "evenement",
+   "texte": "Le gué grouille de serpents d'eau, lents et curieux.",
+   "choix": [
+    {
+     "texte": "Traverser en courant",
+     "test": {
+      "stat": "INI",
+      "aide": [
+       "rodeur-elfe",
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "resultat": "Personne n'a regardé ses pieds."
+     },
+     "echec": {
+      "malus": {
+       "stat": "ROB",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "Une morsure au mollet de {acteur} : -1 ROB pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} passe en premier, et siffle",
+     "requiert": {
+      "classe": [
+       "guerrier-homme-lezard"
+      ]
+     },
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Les serpents s'écartent en deux files. On apprend la politesse : +1 XP pour chacun."
+     }
+    },
+    {
+     "texte": "{acteur} les endort d'une fumée d'herbes",
+     "requiert": {
+      "classe": [
+       "hospitaliere"
+      ]
+     },
+     "effets": {
+      "objet": "racine-amere",
+      "resultat": "Et ramasse au passage ce qui pousse dans leur nid."
+     }
+    },
+    {
+     "texte": "Faire le tour du marais",
+     "effets": {
+      "resultat": "Deux heures de boue, mais de la boue vide."
+     }
+    }
+   ],
+   "terrains": [
+    "marais"
+   ]
+  },
+  {
+   "id": "bateliers",
+   "genre": "evenement",
+   "texte": "Des bateliers soulèvent des barriques contre de l'argent. Le tas de pièces est déjà haut.",
+   "choix": [
+    {
+     "texte": "Tenter sa chance",
+     "test": {
+      "stat": "FOR",
+      "aide": [
+       "nain-prospecteur",
+       "guerrier-homme-lezard"
+      ]
+     },
+     "effets": {
+      "ecus": 14,
+      "resultat": "{acteur} la repose sans bruit, pour le style."
+     },
+     "echec": {
+      "ecus": -6,
+      "resultat": "La barrique gagne."
+     }
+    },
+    {
+     "texte": "{acteur} en soulève deux, et un batelier",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ]
+     },
+     "effets": {
+      "ecus": 24,
+      "resultat": "On lui paie à boire en plus."
+     }
+    },
+    {
+     "texte": "Parier sur le plus maigre",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "spadassin"
+      ]
+     },
+     "effets": {
+      "ecus": 10,
+      "resultat": "Le regard de {acteur} ne s'y est pas trompé."
+     },
+     "echec": {
+      "ecus": -4,
+      "resultat": "Il était maigre pour une bonne raison."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "marais"
+   ]
+  },
+  {
+   "id": "statue-qui-pleure",
+   "genre": "decouverte",
+   "texte": "Une sainte de pierre pleure au bord du chemin. Il n'a pas plu depuis dix jours.",
+   "choix": [
+    {
+     "texte": "Recueillir une larme",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "apprenti-sorcier"
+      ]
+     },
+     "effets": {
+      "objet": "commun",
+      "resultat": "La pierre ouvre la main : il y avait quelque chose dedans."
+     },
+     "echec": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "Elle est tiède. {acteur} s'essuie la main toute la journée : -1 SF."
+     }
+    },
+    {
+     "texte": "{acteur} prie à ses pieds",
+     "requiert": {
+      "classe": [
+       "frere-d-armes",
+       "penitent"
+      ]
+     },
+     "effets": {
+      "bonus": {
+       "stat": "ROB",
+       "valeur": 1
+      },
+      "qui": "acteur",
+      "resultat": "Elle cesse de pleurer : +1 ROB pour {acteur} à la prochaine mission."
+     }
+    },
+    {
+     "texte": "{acteur} trouve la source, derrière",
+     "requiert": {
+      "classe": [
+       "nain-prospecteur"
+      ]
+     },
+     "effets": {
+      "ressource": {
+       "P": 100
+      },
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Un tuyau bouché, et un miracle de moins. Tout le monde respire : +1 SF pour chacun."
+     }
+    },
+    {
+     "texte": "S'incliner et passer",
+     "effets": {
+      "resultat": "On n'entend plus goutter qu'au tournant."
+     }
+    }
+   ]
+  },
+  {
+   "id": "barricade",
+   "genre": "arrivee",
+   "texte": "Des meubles, des portes, une cloche : une barricade barre la seule rue.",
+   "choix": [
+    {
+     "texte": "L'emporter de front",
+     "effets": {
+      "budget": 1.1,
+      "resultat": "Ils vous attendaient exactement là."
+     }
+    },
+    {
+     "texte": "{acteur} y glisse une charge de poudre",
+     "requiert": {
+      "classe": [
+       "nain-prospecteur"
+      ],
+      "capacite": [
+       "charge-de-poudre"
+      ]
+     },
+     "effets": {
+      "budget": 0.75,
+      "resultat": "La rue est dégagée. Le quartier aussi."
+     }
+    },
+    {
+     "texte": "{acteur} passe au travers",
+     "requiert": {
+      "classe": [
+       "ogre"
+      ],
+      "capacite": [
+       "charge-pesante"
+      ]
+     },
+     "effets": {
+      "budget": 0.85,
+      "resultat": "Une armoire ouvre la marche."
+     }
+    },
+    {
+     "texte": "{acteur} ouvre un chemin par les toits",
+     "requiert": {
+      "classe": [
+       "rodeur-elfe",
+       "tireur"
+      ]
+     },
+     "effets": {
+      "budget": 0.85,
+      "resultat": "De là-haut, la barricade tourne le dos."
+     }
+    },
+    {
+     "texte": "Chercher une ruelle",
+     "test": {
+      "stat": "INI",
+      "aide": [
+       "prevot",
+       "fossoyeur"
+      ]
+     },
+     "effets": {
+      "resultat": "{acteur} connaît ce genre de quartier."
+     },
+     "echec": {
+      "budget": 1.1,
+      "resultat": "Une impasse, et du bruit."
+     }
+    }
+   ]
+  },
+  {
+   "id": "corde-de-la-cloche",
+   "genre": "arrivee",
+   "texte": "Un guetteur tient la corde d'une cloche d'alarme. Il regarde ailleurs, pour l'instant.",
+   "choix": [
+    {
+     "texte": "Courir jusqu'à lui",
+     "test": {
+      "stat": "INI",
+      "aide": [
+       "spadassin",
+       "rodeur-elfe"
+      ]
+     },
+     "effets": {
+      "budget": 0.9,
+      "resultat": "{acteur} lui prend la corde des mains, poliment."
+     },
+     "echec": {
+      "budget": 1.15,
+      "resultat": "La cloche sonne à toute volée."
+     }
+    },
+    {
+     "texte": "{acteur} coupe la corde d'un trait",
+     "requiert": {
+      "classe": [
+       "tireur"
+      ]
+     },
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Le guetteur tire, tire encore, et regarde le bout qui lui reste."
+     }
+    },
+    {
+     "texte": "{acteur} sonne le glas, et laisse faire la peur",
+     "requiert": {
+      "classe": [
+       "fossoyeur",
+       "frere-d-armes"
+      ]
+     },
+     "effets": {
+      "budget": 0.85,
+      "resultat": "Dans le camp, quelques-uns reconnaissent leur nom."
+     }
+    },
+    {
+     "texte": "Laisser sonner, et se tenir prêts",
+     "effets": {
+      "budget": 1.05,
+      "bonus": {
+       "stat": "INI",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "Ils accourent, vous êtes en place : +1 INI pour chacun."
+     }
+    }
+   ]
+  },
+  {
+   "id": "parlementaire",
+   "genre": "arrivee",
+   "texte": "Un homme sort du camp, les mains vides. Il veut parler avant de se battre.",
+   "choix": [
+    {
+     "texte": "Écouter son offre",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "prevot",
+       "sergent"
+      ]
+     },
+     "effets": {
+      "ecus": 15,
+      "budget": 0.95,
+      "resultat": "De l'or pour ne pas tuer les plus jeunes. {acteur} empoche, et tient parole."
+     },
+     "echec": {
+      "budget": 1.15,
+      "resultat": "Il comptait vos armes, pas ses mots."
+     }
+    },
+    {
+     "texte": "{acteur} négocie la reddition des plus sages",
+     "requiert": {
+      "classe": [
+       "prevot"
+      ]
+     },
+     "effets": {
+      "budget": 0.75,
+      "resultat": "Ils sortent en file, et signent une croix au registre."
+     }
+    },
+    {
+     "texte": "{acteur} se fait reconnaître",
+     "requiert": {
+      "palier": "intermediaire"
+     },
+     "effets": {
+      "budget": 0.85,
+      "resultat": "L'homme pâlit, et rentre prévenir les autres. Plusieurs fenêtres s'ouvrent à l'arrière."
+     }
+    },
+    {
+     "texte": "Le renvoyer",
+     "effets": {
+      "resultat": "Il hausse les épaules et remet ses gants."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ennemi-a-terre",
+   "genre": "arrivee",
+   "texte": "Un ennemi blessé rampe hors du camp. Les siens l'ont laissé.",
+   "choix": [
+    {
+     "texte": "{acteur} le panse, et il parle",
+     "requiert": {
+      "classe": [
+       "hospitaliere"
+      ],
+      "capacite": [
+       "pansement"
+      ]
+     },
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Le nombre, les postes, le mot de passe. Et merci."
+     }
+    },
+    {
+     "texte": "{acteur} lui tient la main jusqu'au bout",
+     "requiert": {
+      "classe": [
+       "penitent",
+       "frere-d-armes"
+      ]
+     },
+     "effets": {
+      "trait": "positif",
+      "qui": "acteur",
+      "resultat": "C'est long. {acteur} n'a pas lâché."
+     }
+    },
+    {
+     "texte": "L'interroger",
+     "test": {
+      "stat": "SF",
+      "aide": [
+       "prevot",
+       "possede"
+      ]
+     },
+     "effets": {
+      "budget": 0.9,
+      "resultat": "Il dit ce qu'il sait, et ce n'est pas rien."
+     },
+     "echec": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "acteur",
+      "resultat": "{acteur} n'aime pas ce qu'il faut faire pour ça : -1 SF."
+     }
+    },
+    {
+     "texte": "Passer à côté",
+     "effets": {
+      "resultat": "Il tend la main vers le groupe, puis la repose."
+     }
+    }
+   ]
+  },
+  {
+   "id": "ronde-des-veterans",
+   "genre": "decouverte",
+   "texte": "De vieux soldats se chauffent autour d'un brasero. Ils jugent les nouveaux venus à leurs cicatrices.",
+   "choix": [
+    {
+     "texte": "{acteur} montre les siennes",
+     "requiert": {
+      "palier": "intermediaire"
+     },
+     "effets": {
+      "bonus": {
+       "stat": "INI",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "On se pousse pour lui faire une place, et les conseils pleuvent : +1 INI pour chacun."
+     }
+    },
+    {
+     "texte": "{acteur} chante la marche du régiment",
+     "requiert": {
+      "classe": [
+       "sergent"
+      ]
+     },
+     "effets": {
+      "recrue": 1,
+      "resultat": "L'un d'eux connaît toutes les paroles. Il se lève."
+     }
+    },
+    {
+     "texte": "Écouter sans rien dire",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "resultat": "On apprend où ne pas mettre les pieds."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline",
+    "lande"
    ]
   }
  ]

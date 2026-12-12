@@ -168,3 +168,29 @@ svg.plan-monde .echelle-legende { fill: var(--os); stroke: #17110b; font-style: 
 .monde .panneau-monde .offre-mission.palier-intermediaire { --quete: #d9a441; }
 .monde .panneau-monde .offre-mission.palier-avance { --quete: #c4483a; }
 .avis-quete { font-size: 0.84rem; color: var(--quete); }
+
+/* ---------- Une rencontre : le texte, puis ce que chacun peut y faire ---------- */
+.derniere-case { margin: 0.5rem 0; padding: 0.1rem 0.7rem; border-left: 2px dotted var(--accent); }
+.derniere-case p { margin: 0.25rem 0; }
+.titre-trajet { margin: 0.9rem 0 0.2rem; color: var(--discret); font-family: var(--titre); }
+.monde .situation { padding: 0.8rem 0.9rem; border: 1px solid var(--bord); border-left: 4px double var(--accent); border-radius: 2px; background: linear-gradient(180deg, rgba(88, 73, 47, 0.22), rgba(18, 13, 8, 0.35)); }
+.monde:has(.situation) { grid-template-columns: minmax(260px, 0.75fr) minmax(320px, 1.25fr); }
+.monde .situation .situation-texte { margin-bottom: 0.8rem; font-size: 1.12rem; line-height: 1.45; }
+.monde .situation .options { flex-direction: column; gap: 0.5rem; }
+.choix-role, .choix-test { padding: 0.5rem 0.6rem; border: 1px solid var(--bord); border-radius: 2px; background: rgba(0, 0, 0, 0.22); }
+/* Le savoir-faire d'un des vôtres : la voie sans jet, qu'on voit d'abord. */
+.choix-role, .choix-a-faire .option-role { border-color: #5f86a8; background: linear-gradient(90deg, rgba(70, 108, 140, 0.34), rgba(0, 0, 0, 0.2)); }
+.choix-role > p, .choix-a-faire .option-role { color: #bcd6ea; }
+.acteurs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.acteur { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 8.5rem; padding: 0.25rem 0.5rem 0.25rem 0.25rem; text-align: left; color: var(--texte); background: rgba(22, 18, 14, 0.85); border: 1px solid var(--bord); border-left: 3px solid var(--joueur-couleur); }
+.acteurs + .autres-acteurs { margin-top: 0.4rem; }
+.autres-acteurs summary { cursor: pointer; color: var(--discret); font-size: 0.85rem; }
+.autres-acteurs[open] summary { margin-bottom: 0.4rem; }
+.acteur:hover, .acteur:focus-visible { border-color: var(--accent); }
+.acteur canvas { width: 2.5rem; height: 2.5rem; flex: none; }
+.acteur b, .acteur small { display: block; }
+.acteur small { color: var(--discret); }
+.acteur em { font-style: normal; font-weight: 700; }
+.acteur em.bon { color: var(--vert); }
+.acteur em.moyen { color: #d9a441; }
+.acteur em.mauvais { color: var(--erreur); }

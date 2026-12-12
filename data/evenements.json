@@ -9,7 +9,14 @@
     "_aide": "Une mission de défense de la ville que le groupe ne prend pas : la milice défend seule, 2D6 plus 1 par défense debout, contre le seuil. Ratée : un bâtiment est endommagé.",
     "seuil": 8,
     "parDefense": 1,
-    "defenses": ["palissade", "tour-de-guet", "caserne", "murailles", "tours-d-archers", "porte-fortifiee"]
+    "defenses": [
+      "palissade",
+      "tour-de-guet",
+      "caserne",
+      "murailles",
+      "tours-d-archers",
+      "porte-fortifiee"
+    ]
   },
   "ville": [
     {
@@ -34,6 +41,28 @@
                 "V": -400
               },
               "pertes": true
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} tient la digue toute la nuit : rien n'est perdu, -1 MV à sa prochaine mission",
+          "requiert": {
+            "classe": [
+              "ogre",
+              "guerrier-homme-lezard"
+            ]
+          },
+          "effets": [
+            {
+              "temporaire": {
+                "MV": -1
+              },
+              "missions": 1,
+              "qui": "acteur"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -152,6 +181,44 @@
               "endommager": "{batimentId}"
             }
           ]
+        },
+        {
+          "libelle": "{acteur} fait tomber la brume sur les flammes : {batiment} est sauvé",
+          "requiert": {
+            "classe": [
+              "apprenti-sorcier"
+            ]
+          },
+          "effets": [
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} abat le mur qui brûle à coups d'épaule : {batiment} est sauvé pour 100 Bois",
+          "requiert": {
+            "classe": [
+              "ogre",
+              "nain-prospecteur"
+            ],
+            "stock": {
+              "B": 100
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "B": -100
+              },
+              "pertes": true
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ],
       "negatif": true
@@ -221,6 +288,26 @@
               }
             }
           ]
+        },
+        {
+          "libelle": "{acteur} suit les deux veines à la fois : +300 Pierre et +200 Fer",
+          "requiert": {
+            "classe": [
+              "nain-prospecteur"
+            ]
+          },
+          "effets": [
+            {
+              "ressource": {
+                "P": 300,
+                "F": 200
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -269,6 +356,26 @@
             },
             {
               "trait": "negatif"
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} ouvre une infirmerie : 100 Vivres, et personne n'en garde de trace",
+          "requiert": {
+            "classe": [
+              "hospitaliere"
+            ]
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -100
+              },
+              "pertes": true
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -324,6 +431,30 @@
               }
             }
           ]
+        },
+        {
+          "libelle": "{acteur} relit ses comptes ligne à ligne : 150 ressources suffisent (+1 avec Hohenbrand)",
+          "requiert": {
+            "classe": [
+              "prevot"
+            ],
+            "total": 150
+          },
+          "effets": [
+            {
+              "payer": 150
+            },
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": 1
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ],
       "negatif": true
@@ -355,6 +486,38 @@
         {
           "libelle": "Le laisser passer",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} mène la chasse : +2 avec Hohenbrand, +200 Vivres, et une mission de chasse apparaît",
+          "requiert": {
+            "classe": [
+              "chasseur"
+            ]
+          },
+          "effets": [
+            {
+              "relation": {
+                "nation": "hohenbrand",
+                "valeur": 2
+              }
+            },
+            {
+              "ressource": {
+                "V": 200
+              }
+            },
+            {
+              "offre": {
+                "type": "chasse",
+                "lieu": "proche",
+                "expireDans": 2
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -475,6 +638,31 @@
               "trait": "negatif"
             }
           ]
+        },
+        {
+          "libelle": "{acteur} organise le camp : +2 recrues pour 100 Vivres",
+          "requiert": {
+            "classe": [
+              "sergent"
+            ],
+            "stock": {
+              "V": 100
+            }
+          },
+          "effets": [
+            {
+              "recrue": 2
+            },
+            {
+              "ressource": {
+                "V": -100
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -510,6 +698,28 @@
             {
               "marchand": true,
               "prix": 1
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} connaît les caravaniers : 2 recrues, et un objet rare au marché",
+          "requiert": {
+            "classe": [
+              "rodeur-elfe",
+              "guerrier-homme-lezard"
+            ]
+          },
+          "effets": [
+            {
+              "recrue": 2
+            },
+            {
+              "marchand": true,
+              "prix": 1
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -551,6 +761,35 @@
                 "nation": "{nationId}",
                 "valeur": -1
               }
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} rédige le traité : 100 Vivres contre 200 Fer (+1 avec {nation})",
+          "requiert": {
+            "classe": [
+              "prevot"
+            ],
+            "stock": {
+              "V": 100
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -100,
+                "F": 200
+              }
+            },
+            {
+              "relation": {
+                "nation": "{nationId}",
+                "valeur": 1
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -658,6 +897,24 @@
         {
           "libelle": "Le chasser",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} l'entend en confession : une recrue de plus, lavée de son passé",
+          "requiert": {
+            "classe": [
+              "frere-d-armes",
+              "penitent"
+            ]
+          },
+          "effets": [
+            {
+              "recrue": 1
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -864,6 +1121,30 @@
               }
             }
           ]
+        },
+        {
+          "libelle": "{acteur} fait parler le corbeau : une mission contre lui apparaît, sans rien payer",
+          "requiert": {
+            "classe": [
+              "possede"
+            ]
+          },
+          "effets": [
+            {
+              "offre": {
+                "type": "{rivalRepaire}",
+                "lieu": "proche",
+                "expireDans": 2,
+                "bande": "{bandeId}",
+                "rival": "{rivalId}",
+                "nom": "Sur la piste {deRival}"
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -933,6 +1214,28 @@
         {
           "libelle": "Laisser les paysans se débrouiller",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} tire la charrue sans aide : Ferme +25 % cette saison",
+          "requiert": {
+            "classe": [
+              "ogre"
+            ]
+          },
+          "effets": [
+            {
+              "pourLaSaison": {
+                "productionBatiments": {
+                  "ferme": 25
+                }
+              },
+              "texte": "Semailles : Ferme +25 %"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -965,6 +1268,27 @@
             {
               "xpVille": 1,
               "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} sait quoi faire : une arme de plus, et le soldat dort enfin (+1 XP pour le groupe)",
+          "requiert": {
+            "classe": [
+              "fossoyeur"
+            ]
+          },
+          "effets": [
+            {
+              "objet": "arme"
+            },
+            {
+              "xpVille": 1,
+              "qui": "groupe"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1021,6 +1345,20 @@
         {
           "libelle": "Regarder depuis la berge",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} attend au milieu du gué : +3 XP, et plus personne ne défie personne",
+          "requiert": {
+            "classe": [
+              "guerrier-homme-lezard"
+            ]
+          },
+          "effets": [
+            {
+              "xpVille": 3,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1058,6 +1396,24 @@
               },
               "missions": 1,
               "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} reconnaît les voix et leur demande de se taire : un trait positif",
+          "requiert": {
+            "classe": [
+              "possede"
+            ]
+          },
+          "effets": [
+            {
+              "trait": "positif",
+              "qui": "acteur"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1098,6 +1454,26 @@
               "ressource": {
                 "V": 100
               }
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} trie le panier : +300 Vivres, sans goûteur",
+          "requiert": {
+            "classe": [
+              "hospitaliere",
+              "rodeur-elfe"
+            ]
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": 300
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1146,6 +1522,24 @@
               "qui": "groupe"
             }
           ]
+        },
+        {
+          "libelle": "{acteur} raconte la vraie fin, celle des tombes : +1 XP pour le groupe",
+          "requiert": {
+            "classe": [
+              "fossoyeur"
+            ]
+          },
+          "effets": [
+            {
+              "xpVille": 1,
+              "qui": "groupe"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1182,6 +1576,27 @@
         {
           "libelle": "Laisser le ravin tranquille",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} descend au bout d'une corde : +200 Bois et +100 Fer",
+          "requiert": {
+            "classe": [
+              "tireur",
+              "rodeur-elfe"
+            ]
+          },
+          "effets": [
+            {
+              "ressource": {
+                "B": 200,
+                "F": 100
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1240,6 +1655,25 @@
               "payer": 100
             }
           ]
+        },
+        {
+          "libelle": "{acteur} sort les dés pipés de la manche de l'un des deux : un trait positif, et la paix",
+          "requiert": {
+            "classe": [
+              "spadassin",
+              "prevot"
+            ]
+          },
+          "effets": [
+            {
+              "trait": "positif",
+              "qui": "acteur"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1268,6 +1702,31 @@
                 "B": 100,
                 "P": 100
               }
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} dit l'office avec lui : un trait négatif oublié, +1 SF pour le groupe à la prochaine mission",
+          "requiert": {
+            "classe": [
+              "frere-d-armes",
+              "penitent"
+            ]
+          },
+          "effets": [
+            {
+              "retirerTrait": "negatif"
+            },
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1313,6 +1772,35 @@
                 "lieu": "proche",
                 "expireDans": 2
               }
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} tient la table toute la nuit : +1 SF pour le groupe, et un camp à piller apparaît",
+          "requiert": {
+            "classe": [
+              "spadassin",
+              "ogre"
+            ]
+          },
+          "effets": [
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            },
+            {
+              "offre": {
+                "type": "pillage",
+                "lieu": "proche",
+                "expireDans": 2
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1395,6 +1883,27 @@
         {
           "libelle": "Lui montrer la route",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} lui achète sa seule vraie plante : un trait négatif oublié pour 50 ressources",
+          "requiert": {
+            "classe": [
+              "hospitaliere"
+            ],
+            "total": 50
+          },
+          "effets": [
+            {
+              "payer": 50
+            },
+            {
+              "retirerTrait": "negatif"
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1426,6 +1935,33 @@
             },
             {
               "trait": "negatif"
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} lit le nom gravé dessous : +1 SF pour le groupe, et 150 Pierre du socle",
+          "requiert": {
+            "classe": [
+              "apprenti-sorcier",
+              "frere-d-armes"
+            ]
+          },
+          "effets": [
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            },
+            {
+              "ressource": {
+                "P": 150
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1473,6 +2009,31 @@
               }
             }
           ]
+        },
+        {
+          "libelle": "{acteur} part creuser avec eux : +1 avec Grisefonte, +150 Fer",
+          "requiert": {
+            "classe": [
+              "nain-prospecteur"
+            ]
+          },
+          "effets": [
+            {
+              "relation": {
+                "nation": "grisefonte",
+                "valeur": 1
+              }
+            },
+            {
+              "ressource": {
+                "F": 150
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1510,6 +2071,30 @@
         {
           "libelle": "La renvoyer à ses roseaux",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} parle sa langue : 2 Herbes de soin (+1 avec les Marais-Lents)",
+          "requiert": {
+            "classe": [
+              "guerrier-homme-lezard"
+            ]
+          },
+          "effets": [
+            {
+              "objet": "herbes-de-soin",
+              "nombre": 2
+            },
+            {
+              "relation": {
+                "nation": "marais-lents",
+                "valeur": 1
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1563,6 +2148,27 @@
               "ressource": {
                 "V": -100
               }
+            }
+          ]
+        },
+        {
+          "libelle": "{acteur} les a vus le premier : ils lâchent 100 Vivres en fuyant",
+          "requiert": {
+            "classe": [
+              "tireur",
+              "chasseur",
+              "rodeur-elfe"
+            ]
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": 100
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
             }
           ]
         }
@@ -1656,6 +2262,20 @@
               "qui": "hasard"
             }
           ]
+        },
+        {
+          "libelle": "{acteur} prend le premier tour de garde, et tous les autres : +2 XP",
+          "requiert": {
+            "classe": [
+              "sergent"
+            ]
+          },
+          "effets": [
+            {
+              "xpVille": 2,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },
@@ -1689,6 +2309,25 @@
         {
           "libelle": "Passer au large",
           "effets": []
+        },
+        {
+          "libelle": "{acteur} enterre tout le monde avant de ramasser le fer : +150 Fer, l'esprit tranquille",
+          "requiert": {
+            "classe": [
+              "fossoyeur"
+            ]
+          },
+          "effets": [
+            {
+              "ressource": {
+                "F": 150
+              }
+            },
+            {
+              "xpVille": 1,
+              "qui": "acteur"
+            }
+          ]
         }
       ]
     },

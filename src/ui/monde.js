@@ -6,6 +6,8 @@
 
 import { anneauVisible, carteDuMonde } from '../core/monde.js';
 import { partants } from '../core/campagne.js';
+import { choixDeSituation } from '../core/rencontres.js';
+import { NOMS_CARAC } from '../core/donnees.js';
 import { centre, cle, coins, distance } from '../core/hex.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { action, echapper, info, infos, ICONE } from './forme.js';
@@ -15,11 +17,13 @@ import { lieuxFermes } from '../core/nations.js';
 import { palierDuGroupe } from '../core/niveaux.js';
 import { rivalDe, nomComplet, titreDe, portrait } from '../core/rivaux.js';
 import { glypheDe } from '../render/icones.js';
+import { couleurSiege } from '../render/couleurs.js';
 import { n as f, alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
 
 const ICONES = { duel: '🤺', vide: '·', exploration: '🔍', decouverte: '🌿', objet: '🎒', evenement: '❗', combat: '⚔️', arrivee: '🏁', depart: '' };
 const COTES = ['à gauche', 'à droite'];
 const TAILLE = 9;
+const VOLONTAIRES = 3; // personnages montrés d'abord devant un choix de rencontre
 const LARGEUR_VUE = 480; // largeur affichée de la carte, à peu près, en pixels
 
 /**
@@ -298,14 +302,54 @@ function panneauRoutes(etat) {
     <p class="discret">Ce que cachent les cases se découvre en avançant.</p></section>`;
 }
 
+/** Quelqu'un qui peut s'avancer : son portrait, son nom, ses chances. */
+function boutonActeur(c, choix, a, detail) {
+  const p = c.personnages.find((k) => k.id === a.id);
+  return `<button type="button" class="acteur" ${action({ type: 'repondre', option: choix.i, perso: a.id })} style="--joueur-couleur: ${couleurSiege(p.siege)}"><canvas width="96" height="96" aria-hidden="true" data-portrait-perso="${p.id}"></canvas><span><b>${echapper(p.nom)}</b><small>${detail}</small></span></button>`;
+}
+
+/** Les volontaires d'un choix : les mieux placés, et les autres repliés. */
+function listeActeurs(c, choix, detail) {
+  const boutons = choix.acteurs.map((a) => boutonActeur(c, choix, a, detail(a)));
+  const reste = boutons.slice(VOLONTAIRES);
+  return `<div class="acteurs">${boutons.slice(0, VOLONTAIRES).join('')}</div>${reste.length ? `<details class="autres-acteurs"><summary>Quelqu'un d'autre (${reste.length})</summary><div class="acteurs">${reste.join('')}</div></details>` : ''}`;
+}
+
+/**
+ * Une rencontre. Trois sortes de choix : ceux que la classe, la capacité ou l'objet de quelqu'un
+ * ouvre (il s'en charge, sans jet) ; les tests, où le groupe désigne qui s'avance ; les autres.
+ */
+function htmlSituation(c, { id }, donnees) {
+  const s = donnees.rencontres.situations.find((k) => k.id === id);
+  const choix = choixDeSituation(donnees, c, id);
+  const ouverts = choix.filter((k) => !k.raison);
+  const rang = (k) => (k.role ? 0 : k.test ? 1 : 2);
+  const lignes = ouverts.toSorted((a, b) => rang(a) - rang(b) || a.i - b.i).map((k) => {
+    if (k.role) {
+      const p = c.personnages.find((q) => q.id === k.acteurs[0].id);
+      const texte = echapper(k.texte).replaceAll('{acteur}', k.acteurs.length > 1 ? "L'un des vôtres" : echapper(p.nom));
+      return `<div class="choix-role"><p>${texte}</p>${listeActeurs(c, k, (a) => `${echapper(c.personnages.find((q) => q.id === a.id).metier)} · sans jet`)}</div>`;
+    }
+    if (k.test) {
+      const detail = (a) => `${NOMS_CARAC[k.test]} ${a.test.valeur}${a.test.metier ? ' (du métier)' : ''} · <em class="${a.test.chance >= 0.65 ? 'bon' : a.test.chance >= 0.4 ? 'moyen' : 'mauvais'}">${Math.round(a.test.chance * 100)} %</em>`;
+      return `<div class="choix-test"><p>${echapper(k.texte)}. <span class="discret">Qui s'avance ?</span></p>${listeActeurs(c, k, detail)}</div>`;
+    }
+    return `<button type="button" class="secondaire option" ${action({ type: 'repondre', option: k.i })}>${echapper(k.texte)}</button>`;
+  }).join('');
+  const fermes = [...new Set(choix.filter((k) => k.raison).map((k) => k.role))];
+  return `<div class="choix-a-faire situation"><p class="situation-texte">${echapper(s.texte)}</p><div class="options">${lignes}</div>
+    ${fermes.length ? `<p class="discret">🔒 D'autres voies existent, avec : ${fermes.map(echapper).join(' ; ')}.</p>` : ''}</div>`;
+}
+
 function panneauTrajet(etat, donnees) {
   const c = etat.campagne;
   const v = c.voyage;
   const route = v.routes[v.route];
-  const passees = route.cases.slice(1, v.position + 1).map((k, i) => `<li><span class="icone-case">${ICONES[k.genre] ?? ''}</span> Case ${i + 1} · ${echapper(donnees.monde.carte.terrains[k.terrain] ?? k.terrain)} : ${echapper(k.texte ?? '')}</li>`).join('');
+  // La dernière case se lit en grand, au-dessus de ce qu'il y a à faire ; les autres dessous, la plus récente d'abord.
+  const passees = route.cases.slice(1, v.position + 1).map((k, i) => ({ titre: `<span class="icone-case">${ICONES[k.genre] ?? ''}</span> Case ${i + 1} · ${echapper(donnees.monde.carte.terrains[k.terrain] ?? k.terrain)}`, texte: echapper(k.texte ?? '') })).reverse();
   let geste;
   if (v.situation) {
-    geste = `<div class="choix-a-faire"><p><strong>${echapper(v.situation.texte)}</strong></p><div class="options">${v.situation.choix.map((k) => `<button type="button" class="secondaire option" ${k.raison ? 'disabled' : action({ type: 'repondre', option: k.i })} title="${echapper(k.raison ?? '')}">${echapper(k.texte)}${k.test ? ` <span class="discret">(test de ${k.test})</span>` : ''}${k.raison ? ` <span class="detail">${echapper(k.raison)}</span>` : ''}</button>`).join('')}</div></div>`;
+    geste = htmlSituation(c, v.situation, donnees);
   } else if (v.duel) {
     const cfg = donnees.monde.duel;
     geste = `<div class="choix-a-faire"><p><strong>🤺 Duel</strong></p>${infos(info('⚔️', 'Qui affronte seul le meneur de la bande ?'), info('🏆', `gagné : ${cfg.ecus} écus et ${cfg.xp} XP`), info('💀', 'perdu : il ne combat plus de ce trajet'))}
@@ -319,10 +363,11 @@ function panneauTrajet(etat, donnees) {
   return `<section><h3>${echapper(v.mission.nom)}</h3>
     ${infos(info(ICONE.distance, `case ${v.position} sur ${route.longueur}`), info(ICONE.groupe, `${c.personnages.filter((p) => p.etat === 'actif' && (p.role !== 'suivant' || p.champion) && !v.tombes.includes(p.id)).length} en état de combattre`))}
     ${ligneRival(c, v.mission, donnees)}${lignesSpeciales(v.mission, donnees)}
-    ${passees ? `<ol class="trajet">${passees}</ol>` : `<p class="discret">${route.longueur ? `Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.` : `Le groupe se poste aux abords de ${echapper(carteDuMonde(donnees).ville.nom)} : pas de trajet.`}</p>`}
+    ${passees.length ? `<div class="derniere-case"><p class="discret">${passees[0].titre}</p>${passees[0].texte ? `<p>${passees[0].texte}</p>` : ''}</div>` : `<p class="discret">${route.longueur ? `Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.` : `Le groupe se poste aux abords de ${echapper(carteDuMonde(donnees).ville.nom)} : pas de trajet.`}</p>`}
     ${geste}
     ${blesses.length ? `<p class="detail">${info(ICONE.blesse, `Blessés en route, hors du combat jusqu'au retour : ${blesses.map(echapper).join(', ')}`)}</p>` : ''}
-    ${trouve ? `<p class="discret">${info(ICONE.trouve, `Trouvé en route, à partager au retour : ${trouve}`)}</p>` : ''}</section>`;
+    ${trouve ? `<p class="discret">${info(ICONE.trouve, `Trouvé en route, à partager au retour : ${trouve}`)}</p>` : ''}
+    ${passees.length > 1 ? `<h4 class="titre-trajet">Plus tôt sur la route</h4><ol class="trajet">${passees.slice(1).map((k) => `<li>${k.titre} : ${k.texte}</li>`).join('')}</ol>` : ''}</section>`;
 }
 
 /** L'écran entier de la carte du monde. */
