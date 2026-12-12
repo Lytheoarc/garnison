@@ -706,6 +706,7 @@ button.secondaire { background: linear-gradient(180deg, #221c16, #15110d); color
 }
 button.choisi { background: linear-gradient(180deg, #c9a25a, #8a6a32); color: #0e0c0a; }
 .barre .actions button { padding: 0.3rem 0.65rem; font-size: 0.9rem; }
+.barre .titre-jeu button, .barre .actions button { flex: none; white-space: nowrap; }
 
 /* Capacités du champion : des plaques de fer, l'icône au centre. */
 .barre-capacites .capacite {
