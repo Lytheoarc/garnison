@@ -1,5 +1,5 @@
 // Objectifs de mission (fin de la V1, 9 décembre). Le type de mission donne l'objectif principal :
-// récupération (des caisses à ramener dans sa zone de départ ; un porteur perd 2 m), pillage (des
+// récupération (des caisses à ramener dans sa zone de départ ; un porteur perd du mouvement), pillage (des
 // coffres à piller dans le camp ennemi ; butin doublé si tout est pillé assez tôt), chasse (la bête
 // marquée ; blessée, elle fuit vers le bord le plus proche) et défense (tenir jusqu'au dernier round,
 // l'ennemi arrivant par deux bords). La case de l'objectif secondaire se suit ici aussi. Le moteur
@@ -30,14 +30,14 @@ function caisses(s, ev, but) {
       k.porteur = null;
       if (u) {
         u.porte = null;
-        changerMV(u, but.malusMV ?? 2);
+        changerMV(u, but.malusMV);
       }
       ev.push({ type: 'caisse-lachee', id: k.id, nom: u?.nom });
     } else if (dansSaZone(s, u)) {
       k.etat = 'rentre';
       k.porteur = null;
       u.porte = null;
-      changerMV(u, but.malusMV ?? 2);
+      changerMV(u, but.malusMV);
       ev.push({ type: 'caisse-rentree', id: k.id, nom: u.nom });
     } else {
       k.q = u.q;
@@ -50,8 +50,8 @@ function caisses(s, ev, but) {
     k.etat = 'porte';
     k.porteur = u.id;
     u.porte = k.id;
-    changerMV(u, -(but.malusMV ?? 2));
-    ev.push({ type: 'caisse-prise', id: k.id, nom: u.nom });
+    changerMV(u, -(but.malusMV));
+    ev.push({ type: 'caisse-prise', id: k.id, nom: u.nom, malus: but.malusMV });
   }
   return s.objets.length && s.objets.every((k) => k.etat === 'rentre') ? { vainqueur: 'joueurs', raison: 'caisses-rentrees' } : null;
 }

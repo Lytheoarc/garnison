@@ -140,19 +140,19 @@ test('brute : charge l\'ennemi le plus proche quand il est à portée', () => {
 test('brute hors de portée de charge : elle court vers le groupe', () => {
   const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 22), unite('ennemis', 'affame', 12, 2)]);
   const { etat: apres } = tourEnnemi(etat);
-  assert.equal(distance(trouver(apres, 'e1'), trouver(apres, 'p1')), 12);
+  assert.equal(distance(trouver(apres, 'e1'), trouver(apres, 'p1')), 14);
 });
 
 test('chef : reste en retrait de ses affamés, hors de portée de charge', () => {
   const etat = combatDEssai([
-    unite('joueurs', 'spadassin', 12, 22), unite('joueurs', 'spadassin', 16, 22),
+    unite('joueurs', 'spadassin', 12, 18), unite('joueurs', 'spadassin', 16, 18),
     unite('ennemis', 'chef-des-affames', 14, 6), unite('ennemis', 'affame', 12, 6), unite('ennemis', 'affame', 16, 6),
   ]);
   const { etat: apres } = tourEnnemi(etat);
   const groupe = Q.presents(apres, 'joueurs');
   const plusProche = (u) => Math.min(...groupe.map((p) => distance(p, u)));
   assert.ok(plusProche(trouver(apres, 'e1')) > plusProche(trouver(apres, 'e2')));
-  assert.ok(plusProche(trouver(apres, 'e1')) > 9, 'hors de portée de charge');
+  assert.ok(plusProche(trouver(apres, 'e1')) > 5, 'hors de portée de charge');
 });
 
 test('l\'IA ne se désengage jamais d\'un corps à corps', () => {

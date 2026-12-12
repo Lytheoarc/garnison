@@ -1,4 +1,4 @@
 id	nom	MV	MEL	TIR	FOR	ROB	PV	INI	ATT	SF	equipement	regles
-limier	Limier	6	3	0	3	3	1	4	1	6	morsure	appelé par la capacité Limier ; ne compte ni dans les pertes ni pour la déroute
-mort-debout	Mort debout	4	2	0	3	3	1	1	1	10	gourdin	appelé par la capacité Mort debout ; ne compte ni dans les pertes ni pour la déroute
+limier	Limier	5	3	0	3	3	1	4	1	6	morsure	appelé par la capacité Limier ; ne compte ni dans les pertes ni pour la déroute
+mort-debout	Mort debout	3	2	0	3	3	1	1	1	10	gourdin	appelé par la capacité Mort debout ; ne compte ni dans les pertes ni pour la déroute
 leurre	Cadavre planté	0	0	0	0	2	1	0	0	10		posé par la capacité Cadavre planté ; détruit au premier coup ou tir qui le touche ; n'agit jamais

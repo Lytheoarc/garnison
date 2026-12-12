@@ -46,7 +46,7 @@ test('objectifs de mission, duel et effets des bâtiments', () => {
       carte: { ...donnees.generationCartes.lieux[lieu], deploiement: typeId === 'defense' ? 'defense' : 'face' },
       but: { ...type(typeId).but, texte: type(typeId).objectif }, recompense: { ecus: 20, butinParEnnemi: 'D6', ressources: { B: 300 } }, ...extra },
   });
-  // Récupération : des caisses ; un allié à côté en prend une et perd 2 m.
+  // Récupération : des caisses ; un allié à côté en prend une et perd 1 m.
   const rec = mission('recuperation', 'village-pille');
   assert.ok(rec.objets.length >= 2 && rec.objets.every((k) => k.genre === 'caisse'));
   const allie = rec.combattants.find((u) => u.camp === 'joueurs');
@@ -54,7 +54,7 @@ test('objectifs de mission, duel et effets des bâtiments', () => {
   Object.assign(allie, { q: rec.objets[0].q + 1, r: rec.objets[0].r });
   suivreObjectifs(rec, []);
   assert.equal(rec.objets[0].etat, 'porte');
-  assert.equal(allie.profil.MV, mv - 2);
+  assert.equal(allie.profil.MV, mv - donnees.monde.types.recuperation.but.malusMV);
   // Chasse : la bête marquée fuit, blessée ; abattue, la mission est gagnée.
   const chasse = mission('chasse', 'lisiere-de-foret');
   const bete = chasse.combattants.find((u) => u.proie);

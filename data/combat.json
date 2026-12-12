@@ -12,10 +12,14 @@
   "hauteurDesYeux": 1,
   "course": {
     "multiplicateur": 2,
-    "interditeSiEnnemiA": 8
+    "avecSprint": 3,
+    "interditeSiEnnemiA": 6,
+    "_aide": "On court jusqu'à MV fois le multiplicateur, si aucun ennemi n'est à cette distance ou moins. avecSprint : avec la compétence Sprint."
   },
   "charge": {
-    "multiplicateur": 2
+    "multiplicateur": 1.5,
+    "avecSprint": 2.5,
+    "_aide": "Portée d'une charge : MV fois le multiplicateur, arrondi au-dessus (MV 3 : 5 m). Raccourcie le 12 décembre, avec 1 m de mouvement de moins pour tout le monde, pour laisser du temps aux tireurs."
   },
   "toucherTir": {
     "1": 6,

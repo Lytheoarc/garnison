@@ -106,7 +106,7 @@ test('Charge de poudre : elle saute au début du tour suivant des joueurs et tou
 });
 
 test('Cadavre planté : l\'ennemi le charge, et il tombe au premier coup, sans butin, sans perte ni déroute', () => {
-  const etat = combatDEssai([champion('fossoyeur', 12, 22), unite('ennemis', 'affame', 12, 10)]);
+  const etat = combatDEssai([champion('fossoyeur', 12, 22), unite('ennemis', 'affame', 12, 12)]);
   const avecLeurre = reussir(utiliser(etat, 'p1', 'cadavre-plante', pos(12, 18))).etat;
   const leurre = avecLeurre.combattants.find((u) => u.leurre);
   assert.ok(leurre && leurre.role === 'invocation');

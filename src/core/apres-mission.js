@@ -386,6 +386,9 @@ function plusUn(x, p, stat, rec) {
   rec.texte += `${rec.texte ? ' ; ' : ''}+1 ${NOMS_CARAC[stat]}`;
 }
 
+/** Les options d'un choix de caractéristique, avec la valeur d'avant et celle d'après. */
+const optionsDeStat = (p, stats) => stats.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` }));
+
 function statLibre(x, p, rec, raison) {
   const options = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c));
   if (!options.length) {
@@ -393,7 +396,7 @@ function statLibre(x, p, rec, raison) {
     return;
   }
   rec.texte += `${rec.texte ? ' ; ' : ''}${raison} : +1 à une caractéristique au choix`;
-  creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 à une caractéristique au choix`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` })), progression: rec.numero });
+  creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 à une caractéristique au choix`, options: optionsDeStat(p, options), progression: rec.numero });
 }
 
 function offrirCompetence(x, p, rec) {
@@ -406,6 +409,30 @@ function offrirCompetence(x, p, rec) {
     options: possibles.map((k) => ({ valeur: k.id, libelle: `${k.nom} (${k.famille}) : ${k.effet}`, court: k.nom })), progression: rec.numero,
   });
   return undefined;
+}
+
+/**
+ * Après un choix, les autres progressions en attente du même personnage ne proposent plus ce qu'il
+ * vient de prendre. Sans plus rien à proposer, un choix devient +1 à une caractéristique libre, et
+ * quand tout est au maximum, il se passe : un choix sans option bloquerait la partie.
+ */
+function rafraichirChoix(x, p) {
+  const encore = {
+    capacite: (v) => !p.capacites?.find((c) => c.id === v)?.debloquee,
+    competence: (v) => !p.competences.includes(v),
+    stat: (v) => sousLeMax(x, p, v),
+  };
+  for (const k of x.a.choix.filter((c) => c.resolu == null && c.perso === p.id && encore[c.type])) {
+    const valeurs = k.options.map((o) => o.valeur).filter(encore[k.type]);
+    if (valeurs.length) {
+      k.options = k.type === 'stat' ? optionsDeStat(p, valeurs) : k.options.filter((o) => valeurs.includes(o.valeur));
+      continue;
+    }
+    const libres = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c));
+    k.type = 'stat';
+    k.titre = `${p.nom} : +1 à une caractéristique au choix`;
+    k.options = libres.length ? optionsDeStat(p, libres) : [{ valeur: 'rien', libelle: 'Il est déjà au sommet de ses moyens : passer', court: 'au maximum' }];
+  }
 }
 
 /** Un palier de la piste : le jet de 2D6 de la table de progression. */
@@ -434,7 +461,7 @@ function progresser(x, p, palier) {
     const options = l.options.filter((c) => sousLeMax(x, p, c));
     if (options.length === 2) {
       rec.texte = `+1 ${l.options.map((c) => NOMS_CARAC[c]).join(' ou ')}, au choix`;
-      creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 ${l.options.map((c) => NOMS_CARAC[c]).join(' ou ')}`, options: options.map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` })) });
+      creerChoix(x, { type: 'stat', perso: p.id, titre: `${p.nom} : +1 ${l.options.map((c) => NOMS_CARAC[c]).join(' ou ')}`, options: optionsDeStat(p, options) });
     } else if (options.length === 1) plusUn(x, p, options[0], rec);
     else statLibre(x, p, rec, `${l.options.map((c) => NOMS_CARAC[c]).join(' et ')} au maximum`);
   }
@@ -903,28 +930,9 @@ function resoudre(etat, action, donnees) {
   if (k.type === 'capacite' && p.capacites.find((c) => c.id === option.valeur)?.debloquee) return refus(etat, `${p.nom} a déjà cette capacité`);
   const notes = [];
   switch (k.type) {
-    case 'capacite': {
-      p.capacites.find((c) => c.id === option.valeur).debloquee = true;
-      for (const autre of x.a.choix.filter((c) => c.resolu == null && c.type === 'capacite' && c.perso === p.id)) {
-        autre.options = autre.options.filter((o) => o.valeur !== option.valeur);
-      }
-      break;
-    }
-    case 'competence': {
-      p.competences.push(option.valeur);
-      // Une autre progression du même personnage ne propose plus cette compétence ; sans plus rien
-      // à proposer, elle devient +1 à une caractéristique au choix.
-      for (const autre of x.a.choix.filter((c) => c.resolu == null && c.type === 'competence' && c.perso === p.id)) {
-        autre.options = autre.options.filter((o) => o.valeur !== option.valeur);
-        if (!autre.options.length) {
-          autre.type = 'stat';
-          autre.titre = `${p.nom} : +1 à une caractéristique au choix`;
-          autre.options = CARACTERISTIQUES.filter((c) => sousLeMax(x, p, c)).map((c) => ({ valeur: c, libelle: `+1 ${NOMS_CARAC[c]} (${p.profil[c]} → ${p.profil[c] + 1})`, court: `+1 ${NOMS_CARAC[c]}` }));
-        }
-      }
-      break;
-    }
-    case 'stat': p.profil[option.valeur] += 1; break;
+    case 'capacite': p.capacites.find((c) => c.id === option.valeur).debloquee = true; break;
+    case 'competence': p.competences.push(option.valeur); break;
+    case 'stat': if (option.valeur !== 'rien') p.profil[option.valeur] += 1; break;
     case 'objet': x.a.objets.push({ id: `o${x.a.prochainObjet++}`, objet: option.valeur, genre: genreObjet(x.d, option.valeur), origine: k.origine ?? 'trouvaille', attribue: null }); break;
     case 'effets': appliquerEffets(x, k.effets[option.valeur], { perso: p, notes, origine: k.origine ?? k.titre, titre: k.titre }); break;
     case 'rancon': {
@@ -940,6 +948,7 @@ function resoudre(etat, action, donnees) {
     }
     default: break;
   }
+  if (p && ['capacite', 'competence', 'stat'].includes(k.type)) rafraichirChoix(x, p);
   k.notes = notes;
   if (k.ville) noter(x.d, x.c, x.c.numero, `${k.titre} : ${option.libelle}${notes.length ? ` (${notes.join(' ; ')})` : ''}`);
   x.ev.push({ type: 'choix-fait', choix: k.id, perso: k.perso ?? null, option: option.valeur, libelle: option.court ?? option.libelle, notes });

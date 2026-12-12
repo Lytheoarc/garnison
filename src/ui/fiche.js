@@ -53,7 +53,7 @@ function lignesCombat(etat, u) {
     const longue = portee > tir.portee ? 'jamais de longue portée' : `longue au-delà de ${portee / 2}`;
     lignes.push(`Tir : ${tir.nom.toLowerCase()}, portée ${portee} m (${longue}), Force ${forceArme(tir, u.profil.FOR)}`);
   }
-  lignes.push(`Marche ${u.profil.MV} m · course et charge ${u.profil.MV * regle.course.multiplicateur} m`);
+  lignes.push(`Marche ${u.profil.MV} m · course ${u.profil.MV * regle.course.multiplicateur} m · charge ${Q.porteeDeCharge(etat, u)} m`);
   return lignes;
 }
 

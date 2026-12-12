@@ -64,6 +64,12 @@ const ETAPES = [
     const c = etat.campagne;
     for (const m of [...(c.offres ?? []), ...(c.voyage?.mission ? [c.voyage.mission] : [])]) m.palier ??= ['novice', 'intermediaire', 'avance'][Math.min(3, m.anneau ?? 1) - 1];
   },
+  // 4 · Un mètre de mouvement de moins pour tout le monde. Un porteur de caisse en cours de combat
+  // garde le malus du jour où il l'a prise.
+  (etat) => {
+    const gens = [...etat.campagne.personnages, ...(etat.campagne.garnison ?? []), ...etat.combattants];
+    for (const p of gens) for (const profil of [p.profil, p.base]) if (profil?.MV > 0) profil.MV = Math.max(1, profil.MV - 1);
+  },
 ];
 
 /** Le format d'une campagne créée aujourd'hui. */

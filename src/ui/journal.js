@@ -189,7 +189,7 @@ export class Journal {
         this.ligne(`${ICONES.vente} ${n(e.perso)} vend ${echapper(etat.regles.armes[e.objet]?.nom ?? etat.regles.armures[e.objet]?.nom ?? e.objet)} : ${e.prix} écus`);
         return;
       case 'caisse-prise':
-        this.ligne(`📦 ${echapper(e.nom)} prend une caisse (-2 m)`, 'j-discret');
+        this.ligne(`📦 ${echapper(e.nom)} prend une caisse (-${e.malus} m)`, 'j-discret');
         return;
       case 'caisse-rentree':
         this.ligne(`📦 ${echapper(e.nom)} rentre une caisse dans la zone de départ`, 'j-fort');

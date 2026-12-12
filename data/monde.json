@@ -52,11 +52,11 @@
     "recuperation": {
       "nom": "Récupération",
       "icone": "📦",
-      "objectif": "ramener les caisses dans votre zone de départ (un porteur perd 2 m)",
+      "objectif": "ramener les caisses dans votre zone de départ (un porteur perd 1 m)",
       "but": {
         "type": "caisses",
         "nombre": [2, 3],
-        "malusMV": 2
+        "malusMV": 1
       },
       "bande": "brigands",
       "ressources": { "B": 1.5, "P": 1.5, "F": 1, "V": 0.5 }

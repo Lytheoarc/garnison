@@ -9,7 +9,7 @@ import * as K from './capacites.js';
 import { effet, aEffet } from './effets.js';
 import { atout } from './atouts.js';
 
-/** Distance à laquelle un adversaire peut charger : 2 × MV. */
+/** Distance à laquelle un adversaire peut charger. */
 const menace = (etat, e) => Q.porteeDeCharge(etat, e);
 
 const styleDe = (u) => u.comportement ?? 'joueur';

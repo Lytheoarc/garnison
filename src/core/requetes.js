@@ -228,13 +228,13 @@ const modSauvegarde = (arme) => Number(arme.codes.sauvegarde?.[0] ?? 0);
 function budgets(etat, u) {
   const regle = C(etat);
   const bond = u.tour.bond ?? 0;
-  const marche = (u.tour.demi ? Math.floor(u.profil.MV / 2) : u.profil.MV) + bond;
+  const marche = (u.tour.demi ? Math.ceil(u.profil.MV / 2) : u.profil.MV) + bond;
   // Vif comme le loup : il court même près d'un ennemi.
   const proche = !aCapacite(u, 'vif-comme-le-loup')
     && presents(etat, campAdverse(u.camp)).some((e) => distance(e, u) <= regle.course.interditeSiEnnemiA);
   const desengagement = retenu(etat, u);
   const course = u.tour.demi || proche || desengagement || aEffet(u, 'sans-course') || aAtout(u, 'sans-course')
-    ? null : u.profil.MV * (aAtout(u, 'sprint') ? 3 : regle.course.multiplicateur) + bond;
+    ? null : u.profil.MV * (aAtout(u, 'sprint') ? regle.course.avecSprint : regle.course.multiplicateur) + bond;
   return { marche, course, proche, desengagement };
 }
 
@@ -316,10 +316,11 @@ function cheminDeCharge(etat, u, e, budget, { sauteur = false } = {}) {
   return { cible: e.id, arrivee: { q: meilleure.q, r: meilleure.r }, cout: meilleure.cout, tests: meilleure.tests, chemin: carte.etapesVers(res, cle(meilleure.q, meilleure.r)) };
 }
 
-export const porteeDeCharge = (etat, u) => u.profil.MV * (aAtout(u, 'sprint') ? 3 : C(etat).charge.multiplicateur);
+/** Portée d'une charge en mètres (combat.json, charge), arrondie au-dessus. */
+export const porteeDeCharge = (etat, u) => Math.ceil(u.profil.MV * (aAtout(u, 'sprint') ? C(etat).charge.avecSprint : C(etat).charge.multiplicateur));
 
 /**
- * Ennemis qu'un personnage peut charger : visibles, avec une case libre à leur contact à 2 × MV ou moins.
+ * Ennemis qu'un personnage peut charger : visibles, avec une case libre à leur contact, à portée de charge.
  * `bonus` : mètres en plus (Saut du loup), `sauteur` : par-dessus les obstacles.
  */
 export function ciblesCharge(etat, u, { bonus = 0, sauteur = false } = {}) {

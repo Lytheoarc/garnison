@@ -553,7 +553,7 @@ function deplacerUnite(x, u, portee, k) {
   parcourir(x, u, carte.etapesVers(portee, k), noeud.mode);
 }
 
-/** Charge : jusqu'à 2 × MV vers un ennemi visible, elle finit au contact. Rend vrai si elle arrive. */
+/** Charge vers un ennemi visible, à portée : elle finit au contact. Rend vrai si elle arrive. */
 export function chargerUnite(x, u, option, capaciteId = null) {
   const cible = Q.combattant(x.s, option.cible);
   u.tour.bouge = true;

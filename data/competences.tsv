@@ -44,7 +44,7 @@ sonneur	Force	Sonneur	une attaque à +1 pour toucher et +1 FOR, qui sonne sur 2 
 infatigable	Force	Infatigable	bonus du fléau à chaque round, pas seulement au premier	fleau-toujours	oui
 jambes-solides	Force	Jambes solides	armure lourde et bouclier sans perte de mouvement	jambes-solides	oui
 bond	Vitesse	Bond	bondit de D6 m en plus de son mouvement, par-dessus les obstacles bas	action	oui
-sprint	Vitesse	Sprint	triple son mouvement quand il court ou charge	sprint	oui
+sprint	Vitesse	Sprint	triple son mouvement quand il court ; charge bien plus loin	sprint	oui
 acrobate	Vitesse	Acrobate	tombe de 12 m au plus sans dégâts sur un test d'Initiative	acrobate:12	oui
 reflexes	Vitesse	Réflexes	frappe en premier contre ceux qui le chargent	reflexes	oui
 releve-eclair	Vitesse	Relevé éclair	ignore les résultats À terre	releve	oui
