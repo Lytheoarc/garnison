@@ -140,7 +140,7 @@ test('brute : charge l\'ennemi le plus proche quand il est à portée', () => {
 test('brute hors de portée de charge : elle court vers le groupe', () => {
   const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 22), unite('ennemis', 'affame', 12, 2)]);
   const { etat: apres } = tourEnnemi(etat);
-  assert.equal(distance(trouver(apres, 'e1'), trouver(apres, 'p1')), 14);
+  assert.equal(distance(trouver(apres, 'e1'), trouver(apres, 'p1')), 15);
 });
 
 test('chef : reste en retrait de ses affamés, hors de portée de charge', () => {

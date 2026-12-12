@@ -10,14 +10,14 @@
   "cache": { "portee": 6, "_aide": "Chat-ombre : au-delà de cette distance (en mètres), on ne peut ni viser ni charger un personnage caché." },
   "hauteurDesYeux": 1,
   "course": {
-    "multiplicateur": 2,
-    "avecSprint": 3,
+    "multiplicateur": 1.5,
+    "avecSprint": 2,
     "interditeSiEnnemiA": 6,
-    "_aide": "On court jusqu'à MV fois le multiplicateur, si aucun ennemi n'est à cette distance ou moins. avecSprint : avec la compétence Sprint."
+    "_aide": "On court jusqu'à MV fois le multiplicateur, arrondi au-dessus (MV 3 : 5 m ; raccourci le 12 décembre, c'était 2 fois), si aucun ennemi n'est à cette distance ou moins. avecSprint : avec la compétence Sprint."
   },
   "charge": {
     "multiplicateur": 1.5,
-    "avecSprint": 2.5,
+    "avecSprint": 2,
     "_aide": "Portée d'une charge : MV fois le multiplicateur, arrondi au-dessus (MV 3 : 5 m). Raccourcie le 12 décembre, avec 1 m de mouvement de moins pour tout le monde, pour laisser du temps aux tireurs."
   },
   "toucherTir": {

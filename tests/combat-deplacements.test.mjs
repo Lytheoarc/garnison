@@ -18,10 +18,10 @@ test('le combat s\'ouvre sur le mouvement des joueurs, au round 1 sur 10', () =>
   assert.deepEqual([etat.round, etat.camp, etat.phase, etat.attente], [1, 'joueurs', 'mouvement', 'joueurs']);
 });
 
-test('marche jusqu\'à MV, course jusqu\'à 2 × MV quand aucun ennemi n\'est à 6 m', () => {
+test('marche jusqu\'à MV, course jusqu\'à une fois et demie MV quand aucun ennemi n\'est à 6 m', () => {
   const loin = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 2)]);
   const portee = Q.casesDeplacement(loin, trouver(loin, 'p1'));
-  assert.equal(maxCout(portee), 6);
+  assert.equal(maxCout(portee), 5);
   for (const n of portee.values()) assert.equal(n.mode, n.cout <= 3 ? 'marche' : 'course');
   const proche = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 15)]);
   assert.equal(maxCout(Q.casesDeplacement(proche, trouver(proche, 'p1'))), 3, 'pas de course à 6 m d\'un ennemi');
@@ -167,7 +167,7 @@ test('saut raté : chute de D3 coups de Force 3, sans sauvegarde, puis jet de bl
 });
 
 test('tours des deux camps : « Prêt » passe au tir, puis au corps à corps, puis au tour ennemi automatique', () => {
-  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 8)]);
+  const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 9)]);
   const apresPret = jouer(etat, { type: 'pret', joueur: 'j1' });
   assert.deepEqual([apresPret.etat.phase, apresPret.etat.attente], ['tir', 'auto']);
   refuse(appliquer(apresPret.etat, { type: 'deplacer', joueur: 'j1', id: 'p1', ...pos(12, 19) }), /pas aux joueurs/);

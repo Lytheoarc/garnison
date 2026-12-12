@@ -85,8 +85,11 @@ export const FORMAT = ETAPES.length;
 /** Remet au format du jour l'état qu'on vient de lire (il n'est encore partagé avec personne). */
 export function migrer(etat, donnees) {
   const depuis = etat.campagne?.format ?? 0;
-  if (!etat.campagne || depuis >= FORMAT) return etat;
-  if (!donnees) throw new Error('sauvegarde d\'une version précédente');
+  if (!etat.campagne || !donnees) {
+    if (etat.campagne && depuis < FORMAT) throw new Error('sauvegarde d\'une version précédente');
+    return etat;
+  }
+  // Même au bon format, une partie rechargée prend les règles et les chiffres du jour.
   const regles = preparerRegles(donnees);
   for (const etape of ETAPES.slice(depuis)) etape(etat, donnees, regles);
   etat.regles = regles;

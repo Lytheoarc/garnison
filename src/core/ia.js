@@ -111,7 +111,9 @@ const NOTES = {
   chef: (etat, u, n, ctx) => {
     const proches = ctx.allies.filter((a) => distance(a, n) <= Q.C(etat).meneur.portee).length;
     const retrait = Math.max(...ctx.adversaires.map((a) => menace(etat, a))) + 1;
-    return proches * 3 - (enDanger(etat, ctx, n) ? 12 : 0) - Math.abs(distanceChamp(ctx, n) - retrait) * 0.5 - n.tests * 3;
+    // Sa troupe d'abord : il ne dépasse pas celui des siens qui est le plus avancé.
+    const avance = Math.max(0, Math.min(...ctx.allies.map((a) => distanceChamp(ctx, a))) - distanceChamp(ctx, n));
+    return proches * 3 - (enDanger(etat, ctx, n) ? 12 : 0) - Math.abs(distanceChamp(ctx, n) - retrait) * 0.5 - avance * 2 - n.tests * 3;
   },
   // Cherche une cible sans courir, à l'abri des charges.
   tireur: (etat, u, n, ctx) => {
