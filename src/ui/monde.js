@@ -269,7 +269,7 @@ function carteOffre(o, i, etat, donnees, details, groupe) {
     <div class="palier-quete"><span>${echapper(p.nom)}</span> niveaux ${p.niveaux[0]} à ${p.niveaux[1]}</div>
     <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
     <p class="but">${echapper(o.objectif)}</p>
-    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande), 'La bande ennemie'))}
+    ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(o.quartier ?? donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`, 'Où l\'on se bat'), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, echapper(donnees.bandes[o.ennemis.bande]?.nom ?? o.ennemis.bande), 'La bande ennemie'))}
     ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), p.xp ? info(ICONE.xp, `+${p.xp} XP pour l'objectif`) : '', info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
     ${avis}${details ? ligneDetails(o, donnees) : ''}
     ${ligneRival(etat.campagne, o, donnees)}${lignesSpeciales(o, donnees)}

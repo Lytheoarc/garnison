@@ -8,7 +8,7 @@ import { Tirage, graine } from '../src/core/des.js';
 import { creerRecrue } from '../src/core/mission.js';
 import { personnageDe } from '../src/core/campagne.js';
 import { jouerUnPas, jouerJusquALaFin } from '../src/core/autojeu.js';
-import { positionsDeploiement } from '../src/core/carte.js';
+import { positionsDeploiement } from '../src/core/generation.js';
 import { archetypesDeRecrue, catalogue, etatBatiment, prixEnVille, proposerRecrues } from '../src/core/ville.js';
 import { completerOffres, offreSpeciale } from '../src/core/monde.js';
 import { remplie } from '../src/core/evenements.js';

@@ -44,8 +44,8 @@
     "primeParAnneau": 0.12,
     "liste": [
       { "id": "novice", "menace": 1, "renfort": "", "ressources": [900, 1500], "ecus": 25, "xp": 0, "anneaux": [1, 2], "avis": "Une bande ordinaire." },
-      { "id": "intermediaire", "menace": 1.9, "renfort": "MEL:1 ; SF:1", "ressources": [1600, 2500], "ecus": 45, "xp": 1, "anneaux": [1, 3], "avis": "Des combattants aguerris, plus nombreux." },
-      { "id": "avance", "menace": 3, "renfort": "MEL:1 ; ROB:1 ; SF:1 ; INI:1", "ressources": [2600, 4000], "ecus": 80, "xp": 2, "anneaux": [2, 4], "avis": "Une troupe d'élite. On y perd du monde." }
+      { "id": "intermediaire", "menace": 2.4, "renfort": "MEL:1 ; ROB:1 ; SF:1 ; INI:1", "ressources": [1600, 2500], "ecus": 45, "xp": 1, "anneaux": [1, 3], "avis": "Des combattants aguerris, plus nombreux." },
+      { "id": "avance", "menace": 3, "renfort": "MEL:1 ; FOR:1 ; ROB:1 ; PV:1 ; SF:2 ; INI:1", "ressources": [2600, 4000], "ecus": 80, "xp": 2, "anneaux": [2, 4], "avis": "Une troupe d'élite. On y perd du monde." }
     ]
   },
   "types": {
@@ -407,15 +407,7 @@
           }
         }
       ],
-      "plaine": [
-        {
-          "bosquets": {
-            "nombre": [1, 2],
-            "rayon": [1, 1],
-            "densite": 0.5
-          }
-        }
-      ]
+      "plaine": [{ "quartier": { "rues": [2, 3], "ilot": { "largeur": [3, 5], "profondeur": [3, 4] }, "etage": 2, "poids": { "ruine": 3, "effondree": 3, "cour": 2, "etage": 2, "maison": 1 }, "encombrement": 0.06, "passerelles": 0, "degagement": 7 } }]
     }
   },
   "duel": {

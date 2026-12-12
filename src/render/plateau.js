@@ -22,6 +22,7 @@ import { peindreFigure, cleDeFigure, TOILE, hacherTexte } from './figures.js';
 const FONDS = {
   mur: '#9a907c', rocher: '#6a6354', ruine: '#4a4134', eau: '#2f4f66', 'eau-profonde': '#1f3a52',
   glace: '#8fa9b3', pont: '#6b5233', chemin: '#463d2d', palissade: '#2a261d',
+  batiment: '#5a4a3a', plancher: '#6b5236', etal: '#5d4a2c', fontaine: '#4a6270',
 };
 
 const COULEURS = {
@@ -526,7 +527,7 @@ export class Plateau {
         const i = this.index(carte, c.q, c.r);
         const type = carte.types[i];
         const h = carte.h[i];
-        this.hexagone(c.q, c.r, h > 0 ? COULEURS.etage : FONDS[type] ?? COULEURS.sol, COULEURS.bord);
+        this.hexagone(c.q, c.r, h > 0 && type !== 'plancher' ? COULEURS.etage : FONDS[type] ?? COULEURS.sol, COULEURS.bord);
         if (h > 0) this.hexagone(c.q, c.r, null, '#857558', 1, 0.72);
         if (type === 'arbre') this.rond(c.q, c.r, 0.45, COULEURS.arbre);
         if (type === 'roseaux') this.rond(c.q, c.r, 0.3, '#8c8f4e');
@@ -1111,6 +1112,8 @@ export class Plateau {
       case 'mur': this.prisme(x, y, (V.mur ?? 1.5) * t, eclaircir(A.palette.pierre, 0.08), { motif: 'pierres' }); break;
       case 'batiment': this.prisme(x, y, (V.batiment ?? 1.7) * t, '#4a2a20', { flancs: '#8a7860', motif: 'colombage' }); break;
       case 'muret': this.prisme(x, y, (V.muret ?? 0.3) * t, A.palette.pierre, { motif: 'pierres' }); break;
+      case 'etal': this.prisme(x, y, 0.4 * t, '#6a4a2a', { rayon: t * 0.6 }); break;
+      case 'fontaine': this.prisme(x, y, 0.35 * t, '#4a6270', { flancs: A.palette.pierre, motif: 'pierres' }); break;
       case 'palissade': this.pieux(x, y, v); break;
       case 'rocher': this.rocher(x, y, v); break;
       case 'arbre': this.arbre(x, y, v); break;

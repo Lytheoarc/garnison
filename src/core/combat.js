@@ -15,6 +15,7 @@
 import { Tirage } from './des.js';
 import { cle, distance } from './hex.js';
 import * as carte from './carte.js';
+import { positionsDeploiement } from './generation.js';
 import * as R from './regles.js';
 import { refus } from './regles.js';
 import * as Q from './requetes.js';
@@ -325,7 +326,7 @@ function entrerRenforts(x) {
   const lignes = [];
   for (let r = Math.min(debut, fin); r <= Math.max(debut, fin); r++) lignes.push(r);
   const occupees = new Set(s.combattants.filter((u) => Q.surCarte(u)).map((u) => cle(u.q, u.r)));
-  const libres = carte.positionsDeploiement(s.carte, s.regles, lignes, 999).filter((k) => !occupees.has(cle(k.q, k.r)));
+  const libres = positionsDeploiement(s.carte, s.regles, lignes, 999).filter((k) => !occupees.has(cle(k.q, k.r)));
   const restent = [];
   for (const u of s.renforts) {
     const k = libres.shift();

@@ -99,6 +99,8 @@ Avec l'ancienne composition, la même simulation donnait 70, 93, 88, 96 et 95 % 
 
 ## Fin de la V1 (9 décembre)
 
+- **Quartiers en ruine** (12 décembre) : `generation-cartes.json`, bloc `quartiers`. `part` : la part des missions ordinaires qui s'y jouent (0,65) ; `liste` : les quartiers (poids, réglages de carte et de l'élément `quartier` : rues, îlots, bâtisses, place, étages, passerelles). Pour en voir un en texte : `node tools/banc-cartes.mjs --voir=ruelles-2`.
+- **Mouvements et charges** : `combat.json`, blocs `course` (multiplicateur, distance à laquelle un ennemi empêche de courir) et `charge` (multiplicateur du mouvement, arrondi au-dessus). `generation-cartes.json`, `marche` : la hauteur franchie sans test.
 - **Objectif principal de chaque type de mission** : `monde.json`, `types.<type>.but` (caisses à ramener et leur malus de mouvement, coffres et écus par coffre, bête à abattre, défense à tenir). Les règles sont dans `src/core/objectifs.js`.
 - **Duel sur le trajet** : `monde.json`, bloc `duel` (arène, rounds, écus et XP du vainqueur, `refus` : multiplicateur de menace si le groupe refuse) et `trajet.poids.duel`.
 - **Petits combats et duels** : tailles fixes ou fourchettes (`petitCombat.largeur`, `hauteur`, `elementsParTerrain`).

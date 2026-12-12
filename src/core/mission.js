@@ -4,7 +4,8 @@
 
 import { graine as graineDe, Tirage } from './des.js';
 import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
-import { genererCarte, normaliserTypes, positionsDeploiement, typeCase, hauteurCase } from './carte.js';
+import { normaliserTypes, typeCase, hauteurCase, chemins } from './carte.js';
+import { genererCarte, positionsDeploiement } from './generation.js';
 import { toutesLesCases, cle, distance } from './hex.js';
 import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
 import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capacites.js';
@@ -30,6 +31,7 @@ export function preparerRegles(donnees) {
     combat: donnees.combat,
     cases: normaliserTypes(g.cases),
     etage: g.etage,
+    marche: g.marche,
     hauteurDesYeux: donnees.combat.hauteurDesYeux,
     deploiement: g.deploiement,
     armes: objets(donnees.armes, ['id', 'nom', 'type', 'portee', 'force', 'regles']),
@@ -327,7 +329,10 @@ export function creerMission(donnees, options = {}) {
   const prises = new Set(combattants.map((u) => cle(u.q, u.r)));
   const dans = (r, [a, b]) => r >= a && r <= b;
   const milieu = (b) => (b[0] + b[1]) / 2;
+  // Rien ne se pose là où le groupe ne peut pas aller (une ruine sans brèche, un fond de mine).
+  const atteintes = placesJoueurs.length ? chemins(carte, regles, placesJoueurs[0], 1e5) : new Map();
   const praticable = (k) => {
+    if (!atteintes.has(cle(k.q, k.r))) return false;
     const type = typeCase(carte, k.q, k.r);
     return type && regles.cases[type]?.cout != null && !prises.has(cle(k.q, k.r)) && hauteurCase(carte, k.q, k.r) === 0;
   };

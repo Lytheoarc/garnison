@@ -82,7 +82,10 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   const diff = d.monde.difficulte;
   const a = lieu.anneau;
   // La carte du lieu : ses réglages et ses éléments (rivière, forêt, enceinte…), ou ceux de la ville.
-  const { nom: _n, element: _e, ...gen } = options.carte ?? d.generationCartes.lieux[lieu.type] ?? {};
+  // Souvent, on se bat dans un quartier en ruine du lieu plutôt qu'en plein champ.
+  const Q = d.generationCartes.quartiers;
+  const quartier = !options.carte && !options.speciale && t.nombre() < Q.part ? t.choisir(Q.liste.flatMap((k) => Array(k.poids).fill(k))) : null;
+  const { nom: _n, element: _e, ...gen } = options.carte ?? quartier?.carte ?? d.generationCartes.lieux[lieu.type] ?? {};
   // Plus loin, mieux payé.
   const prime = 1 + (d.monde.paliers.primeParAnneau ?? 0) * (a - 1);
   const total = t.entre(...palier.ressources) * prime;
@@ -113,7 +116,7 @@ function missionGeneree(t, d, c, lieu, typeId, options = {}) {
   return {
     id: `o${c.prochaineOffre}`, lieuId: lieu.id, typeId, palier: palier.id, anneau: a, distance: distance({ q: 0, r: 0 }, lieu), terrain: lieu.terrain,
     expire: c.numero + (options.expireDans ?? d.monde.offres.expireApres),
-    nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, objectif: `${type.objectif}`,
+    nom: `${options.nom ?? type.nom} · ${lieu.nom}`, lieu: lieu.nom, quartier: quartier?.nom ?? null, objectif: `${type.objectif}`,
     difficulte: d.monde.paliers.liste.indexOf(palier) + 1, effectifConseille: 4, speciale: Boolean(options.speciale), siExpire: siExpire.length ? siExpire : null, pieux: Boolean(options.pieux),
     regle: regle ? { ...regle } : null, objectifSecondaire: objectifSecondaire ? { ...objectifSecondaire } : null,
     xpObjectif: palier.xp,

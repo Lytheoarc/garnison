@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Tirage, graine } from '../src/core/des.js';
 import { cle, distance, ligne, versDecale } from '../src/core/hex.js';
 import * as carte from '../src/core/carte.js';
+import * as generation from '../src/core/generation.js';
 import { preparerRegles, coteDeCarte } from '../src/core/mission.js';
 import { donnees, cartePlate, pos } from './outils-combat.mjs';
 
@@ -25,18 +26,18 @@ test('taille de la carte : 24 m à 2 ou 3, 32 m à 4, 40 m à 5 ou 6', () => {
 });
 
 test('génération : même graine, même carte', () => {
-  const a = carte.genererCarte(new Tirage(graine('x')), { cote: 32, ...parametres }, regles);
-  const b = carte.genererCarte(new Tirage(graine('x')), { cote: 32, ...parametres }, regles);
+  const a = generation.genererCarte(new Tirage(graine('x')), { cote: 32, ...parametres }, regles);
+  const b = generation.genererCarte(new Tirage(graine('x')), { cote: 32, ...parametres }, regles);
   assert.deepEqual(a, b);
 });
 
 test('génération : au plus 30 % de cases bloquantes, un chemin entre les camps, des zones de départ dégagées, une tour avec échelle', () => {
   for (const cote of [24, 32, 40]) {
     for (let i = 0; i < 25; i++) {
-      const { carte: c, bandes } = carte.genererCarte(new Tirage(graine(`carte-${cote}-${i}`)), { cote, ...parametres }, regles);
+      const { carte: c, bandes } = generation.genererCarte(new Tirage(graine(`carte-${cote}-${i}`)), { cote, ...parametres }, regles);
       const bloquantes = c.types.filter((t) => regles.cases[t].cout == null).length;
       assert.ok(bloquantes <= 0.3 * cote * cote, `${bloquantes} cases bloquantes sur ${cote * cote}`);
-      assert.ok(carte.relie(c, regles, bandes), `graine carte-${cote}-${i} : camps séparés`);
+      assert.ok(generation.relie(c, regles, bandes), `graine carte-${cote}-${i} : camps séparés`);
       assert.equal(bandes.joueurs[0] - bandes.ennemis[1], regles.deploiement.distanceEntreCamps);
       for (const l of [...bandes.ennemis, ...bandes.joueurs]) {
         for (let col = 0; col < cote; col++) assert.equal(c.types[l * cote + col], 'sol', `zone de départ encombrée (${col}, ${l})`);
@@ -49,7 +50,7 @@ test('génération : au plus 30 % de cases bloquantes, un chemin entre les camps
 
 test('déploiement : sur la ligne de front, une case sur deux, sur des cases praticables', () => {
   const c = cartePlate(24, 24);
-  const places = carte.positionsDeploiement(c, regles, [20, 21], 4);
+  const places = generation.positionsDeploiement(c, regles, [20, 21], 4);
   assert.equal(places.length, 4);
   for (const p of places) assert.equal(versDecale(p.q, p.r).ligne, 20);
   const colonnes = places.map((p) => versDecale(p.q, p.r).colonne).sort((a, b) => a - b);

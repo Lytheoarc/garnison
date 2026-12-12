@@ -41,7 +41,8 @@ test('trois bâtiments achetés en ville : le camp devient un hameau tout de sui
   const retour = faire(jouerJusquALaFin(e).etat, { type: 'apres-mission' });
   const v = retour.campagne.ville;
   assert.deepEqual(Object.keys(v.batiments).sort(), ['bucheron', 'cabane-de-chasseur', 'puits']);
-  assert.equal(v.niveau, 'hameau');
+  // Un événement a pu endommager un bâtiment au retour : il ne compte alors plus pour le niveau.
+  assert.equal(v.niveau, Object.keys(v.endommages ?? {}).length ? 'camp' : 'hameau');
   assert.ok(retour.campagne.stock.B >= bois + 200, 'le Bûcheron a produit au retour');
 });
 

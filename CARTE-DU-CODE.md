@@ -56,7 +56,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `autojeu.js` · Jeu automatique du groupe : l'IA joue les personnages des joueurs avec le style « joueur »
 - `campagne.js` · Campagne : ce qui dure d'une mission à l'autre
 - `capacites.js` · Capacités des champions
-- `carte.js` · Carte de combat : cases typées avec une hauteur, génération des cartes de mission, coûts de déplacement, ligne de vue et couvert
+- `carte.js` · Carte de combat : cases typées avec une hauteur, coûts de déplacement, ligne de vue et couvert
 - `combat-capacites.js` · Résolution des capacités et des actions données par les compétences, les familiers et les objets : ce que chacune fait au combat
 - `combat.js` · Moteur du combat : tours des deux camps, phases, déplacements, charges, tir, corps à corps, blessures, moral, capacités des champions et fin du combat · **gros**
 - `des.js` · Dés à graine
@@ -64,6 +64,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `effets.js` · Effets à durée posés par les capacités : bonus et malus de caractéristiques, marque, défi, garde, riposte, entrave
 - `etat.js` · État de partie
 - `evenements.js` · Événements de ville et grand événement de fin de saison
+- `generation.js` · Génération des cartes de mission : l'élément propre au lieu d'abord, puis les maisons, puis les petits obstacles, et toujours un chemin entre les…
 - `hex.js` · Grille hexagonale à pointe en haut
 - `ia.js` · Comportements de l'IA
 - `inventaire.js` · Inventaire : l'équipement de chaque personnage et la réserve commune de la garnison
@@ -74,6 +75,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `niveaux.js` · Niveaux des personnages, de 1 à 9, en trois paliers (novice, intermédiaire, avancé)
 - `noms.js` · Noms des personnages : un seul nom au départ, que le joueur change quand il veut, et un surnom qui se gagne par un exploit (data/noms.json,…
 - `objectifs.js` · Objectifs de mission
+- `quartiers.js` · Les quartiers en ruine : des rangées de bâtisses séparées par des rues décalées, pour casser les longues lignes de vue, une place avec ses étals, des…
 - `regles.js` · Seuils de dés et chances du combat
 - `renforts.js` · Choix à la connexion et arrivée en cours de mission
 - `requetes.js` · Lectures de l'état de combat, partagées par le moteur, l'IA et l'interface
@@ -95,6 +97,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/render : dessin du combat (three.js et surcouche 2D), personnages, icônes, couleurs, sons
 
+- `batisses3d.js` · Les bâtisses de la scène en 3D : les toits à deux pentes posés sur toute une maison, la charpente de celles qui l'ont perdu, les étals et les caisses…
 - `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (limier, cadavre planté) partagent la même, pour voir d'un coup d'œil à qui…
 - `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
@@ -139,7 +142,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### tools : outils à lancer avec node : simulations, bancs d’essai, entretien
 
-- `banc-cartes.mjs` · Banc d'essai des cartes de combat : génère des centaines de cartes par lieu avec le générateur du jeu (src/core/carte.js, réglages de…
+- `banc-cartes.mjs` · Banc d'essai des cartes de combat : génère des centaines de cartes par lieu avec le générateur du jeu (src/core/generation.js, réglages de…
 - `dessiner-carte.mjs` · Dessine la carte du monde (data/carte-du-monde.json) en image SVG, pour la relire
 - `entretien.mjs` · Entretien du code : une carte du code qui suit le code (CARTE-DU-CODE.md) et un bilan de ce qui traîne (code mort, doublons, CSS orphelin, réglages…
 - `simulation-combat.mjs` · Simulation des combats d'une mission joués par l'IA des deux côtés

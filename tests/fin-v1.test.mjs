@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Tirage, graine } from '../src/core/des.js';
-import { genererCarte, normaliserTypes, relie } from '../src/core/carte.js';
+import { normaliserTypes } from '../src/core/carte.js';
+import { genererCarte, relie } from '../src/core/generation.js';
 import { creerMission } from '../src/core/mission.js';
 import { creerPartie } from '../src/core/etat.js';
 import { suivreObjectifs, issueObjectifAuDernierRound } from '../src/core/objectifs.js';

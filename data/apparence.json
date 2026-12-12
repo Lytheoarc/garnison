@@ -27,7 +27,7 @@
     "glace": "#7c929a",
     "pont": "#5e4630",
     "palissade": "#3a3125",
-    "etage": "#56493a"
+    "etage": "#56493a", "plancher": "#6b5236", "etal": "#4d4231", "fontaine": "#57503f"
   },
   "volumes": {
     "mur": 1.5,
@@ -80,7 +80,8 @@
     "plongee": 44,
     "redressement": 30,
     "largeurDeDepart": 24,
-    "hauteurParMetre": 0.3,
+    "hauteurParMetre": 0.48,
+    "bati": { "marche": 1, "etage": 2 },
     "socle": 0.52,
     "marques": 0.6,
     "trait": 0.035,

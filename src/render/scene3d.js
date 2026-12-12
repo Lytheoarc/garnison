@@ -9,9 +9,10 @@
 // caché par un décor se devine en silhouette à sa couleur. La scène ne connaît aucune règle : le
 // plateau lui dit quoi montrer. Réglages : bloc « trois » de data/apparence.json.
 
-import { toutesLesCases, centre, dansLaCarte, DIRECTIONS } from '../core/hex.js';
+import { toutesLesCases, centre, cle, dansLaCarte, DIRECTIONS } from '../core/hex.js';
 import { typeCase, hauteurCase } from '../core/carte.js';
 import { eclaircir, melanger } from './couleurs.js';
+import { geometriesDesToits, peindreTuiles, maisonsEntieres, couvrirMaison, garnirEtal } from './batisses3d.js';
 import { peindreFigure, cleDeFigure, skinDe, hacherTexte, TOILE } from './figures.js';
 
 const BASE = 0.8; // épaisseur de terre sous le niveau zéro
@@ -461,6 +462,7 @@ export class Scene3D {
       eau: this.pochoir([this.toon({ map: flanc }), this.toon({ map: onde }), uni], 0),
       pierre: this.pochoir([this.toon({ map: pierre }), decor, decor], 1),
       colombage: this.pochoir([this.toon({ map: colombage }), decor, decor], 1),
+      tuiles: this.pochoir(this.toon({ map: this.texture(256, 256, peindreTuiles(encre)), side: T.DoubleSide }), 1),
       lampe: new T.MeshBasicMaterial({ color: lanterne.couleur, fog: false }),
       flaque: new T.MeshBasicMaterial({ color: lanterne.couleur, map: halo, transparent: true, opacity: lanterne.force, blending: T.AdditiveBlending, depthWrite: false, fog: false }),
     };
@@ -491,6 +493,7 @@ export class Scene3D {
       tonneau: aSol(new T.CylinderGeometry(0.2, 0.17, 0.44, 8)),
       buche: this.facettes(new T.CylinderGeometry(0.07, 0.07, 0.6, 6).rotateZ(Math.PI / 2)),
       disque: new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
+      ...geometriesDesToits(T),
     };
     return this.geo;
   }
@@ -536,6 +539,7 @@ export class Scene3D {
     const murs = this.lot(G.prisme, M.pierre, decor);
     const maisons = this.lot(G.prisme, M.colombage, decor);
     const toits = this.lot(G.toit, M.decor, decor);
+    const pignons = this.lot(G.pignon, M.tuiles, decor);
     const blocs = this.lot(G.boite, M.decor, decor);
     const boites = this.lot(G.boite, M.uni);
     const pieux = this.lot(G.pieu, M.decor, decor);
@@ -562,7 +566,7 @@ export class Scene3D {
     const voisins = (c, x, z) => DIRECTIONS.map(([dq, dr]) => {
       if (!dansLaCarte(carte, c.q + dq, c.r + dr)) return null;
       const p = centre(c.q + dq, c.r + dr, 1);
-      return { type: typeCase(carte, c.q + dq, c.r + dr), dx: p.x - x, dz: p.y - z };
+      return { type: typeCase(carte, c.q + dq, c.r + dr), h: hauteurCase(carte, c.q + dq, c.r + dr), dx: p.x - x, dz: p.y - z };
     }).filter(Boolean);
 
     /** Une lanterne : sur un poteau, ou accrochée (murale). Elle éclaire le sol d'une flaque chaude. */
@@ -578,6 +582,10 @@ export class Scene3D {
       lueurs.push({ x, y: sol + hauteur + 0.04, z: lz });
       flaques.ajouter(this.matrice(x, sol + 0.026, lz, D.lanterne.flaque, 1, D.lanterne.flaque));
     };
+
+    // Les maisons debout portent un seul toit ; une sur trois l'a perdu et montre sa charpente.
+    const toitures = maisonsEntieres(carte);
+    for (const m of new Set(toitures.values())) couvrirMaison(this, { pignons, boites, blocs, cheminees, m, V, nuance, blanchir });
 
     cases.forEach((c, i) => {
       const type = typeCase(carte, c.q, c.r);
@@ -596,10 +604,22 @@ export class Scene3D {
       if (gelee) dessus = A.dessus.glace ?? dessus;
       dessus = teinter(dessus, (NATURELS[type] ?? 0) * (h > 0 ? 0.6 : 1));
       const tapis = type === 'eau' || type === 'eau-profonde' ? (gelee ? sols : eaux) : ['chemin', 'ruine', 'pont', 'batiment', 'mur'].includes(type) ? pavages : sols;
-      tapis.ajouter(this.matrice(x, haut, z, 1, haut + BASE, 1, (hacher(c.q, c.r, 8) % 6) * (Math.PI / 3)), nuance(dessus, c.q, c.r));
+      const tour = (hacher(c.q, c.r, 8) % 6) * (Math.PI / 3);
+      const autour = voisins(c, x, z);
+      if (h > 0 && type === 'pont') {
+        // Une passerelle : des planches en l'air, la rue dessous.
+        pavages.ajouter(this.matrice(x, 0, z, 1, BASE, 1, tour), nuance(A.dessus.chemin, c.q, c.r));
+        boites.ajouter(this.matrice(x, haut - 0.09, z, 1.9, 0.09, 1.1), nuance(dessus, c.q, c.r));
+        for (const dz of [-0.52, 0.52]) boites.ajouter(this.matrice(x, haut, z + dz, 1.9, 0.05, 0.05), '#33261a');
+      } else if (h > R.bati.marche) {
+        // Un étage : les murs de la bâtisse, niveau par niveau, et son plancher par-dessus.
+        const corps = type === 'sol' ? murs : maisons;
+        const niveau = type === 'sol' ? h : R.bati.etage;
+        for (let n = h; n > 0; n -= niveau) corps.ajouter(this.matrice(x, n * hm - 0.04, z, 0.995, Math.min(n, niveau) * hm, 0.995), nuance(type === 'sol' ? pierre : '#d9cfb9', c.q, c.r, 2));
+        tapis.ajouter(this.matrice(x, haut, z, 1, 0.08, 1, tour), nuance(dessus, c.q, c.r));
+      } else tapis.ajouter(this.matrice(x, haut, z, 1, haut + BASE, 1, tour), nuance(dessus, c.q, c.r));
       this.sommets[i] = haut;
       let volume = 0;
-      const autour = voisins(c, x, z);
       const pres = (genre) => autour.find((n) => n.type === genre);
 
       if (type === 'mur') {
@@ -617,8 +637,9 @@ export class Scene3D {
       } else if (type === 'batiment') {
         volume = V.batiment;
         maisons.ajouter(this.matrice(x, haut + volume, z, 0.995, volume, 0.995), nuance('#e9e1d0', c.q, c.r, 2));
-        const pente = 0.8 + al() * 0.5;
-        toits.ajouter(this.matrice(x, haut + volume, z, 1, pente, 1), blanchir(nuance(v % 2 ? '#4a2a20' : '#3d2c2a', c.q, c.r, 4), 0.62));
+        const commun = toitures.has(cle(c.q, c.r));
+        const pente = commun ? 0 : 0.8 + al() * 0.5;
+        if (!commun) toits.ajouter(this.matrice(x, haut + volume, z, 1, pente, 1), blanchir(nuance(v % 2 ? '#4a2a20' : '#3d2c2a', c.q, c.r, 4), 0.62));
         // Une porte sur une façade tournée vers nous, une cheminée, parfois une lanterne à la porte.
         const facade = autour.find((n) => n.dz > 0 && ['sol', 'chemin'].includes(n.type));
         if (facade && v % 2 === 0) {
@@ -627,7 +648,7 @@ export class Scene3D {
           boites.ajouter(this.matrice(x + facade.dx * 0.5, haut + 0.66, z + facade.dz * 0.5, 0.46, 0.07, 0.1, ry), '#3a2a1c');
           if (de < 40) lanterne(x + facade.dx * 0.53 + Math.cos(ry) * 0.34, haut, z + facade.dz * 0.53 - Math.sin(ry) * 0.34, 0.86, true);
         }
-        if (de < 55) {
+        if (de < 55 && !commun) {
           const cx = x + 0.34;
           const cz = z - 0.22;
           blocs.ajouter(this.matrice(cx, haut + volume + pente * 0.25, cz, 0.24, 0.62, 0.24, 0.2), nuance('#5a5046', c.q, c.r, 9));
@@ -635,6 +656,21 @@ export class Scene3D {
         }
         volume += 0.6;
         ville++;
+      } else if (type === 'plancher') {
+        // Les lattes, et parfois une poutre cassée qui dépasse.
+        for (const dz of [-0.5, 0, 0.5]) boites.ajouter(this.matrice(x, haut, z + dz, 1.66, 0.02, 0.04), '#33261a');
+        const vide = autour.find((n) => n.h < h);
+        if (vide && de < 22) boites.ajouter(this.matrice(x + vide.dx * 0.4, haut, z + vide.dz * 0.4, 0.14, 0.6 + al() * 0.7, 0.14, al(), 0, (al() - 0.5) * 0.3), '#3a2a1c');
+        ville++;
+      } else if (type === 'etal') {
+        garnirEtal(this, { boites, tonneaux, x, haut, z, v, de, al, nuance: (couleur, sel) => nuance(couleur, c.q, c.r, sel) });
+        ville++;
+      } else if (type === 'fontaine') {
+        tonneaux.ajouter(this.matrice(x, haut, z, 4.2, 0.95, 4.2), nuance(pierre, c.q, c.r, 2));
+        tonneaux.ajouter(this.matrice(x, haut + 0.1, z, 3.5, 0.82, 3.5), glace ? '#a9c0c8' : '#2c4c60');
+        tonneaux.ajouter(this.matrice(x, haut, z, 0.9, 2.6, 0.9), nuance(pierre, c.q, c.r, 5));
+        roches.ajouter(this.matrice(x, haut + 1.2, z, 0.24, 0.2, 0.24, 0.4), nuance('#8a8172', c.q, c.r, 6));
+        volume = 0.45;
       } else if (type === 'palissade') {
         this.planterPieux(pieux, pointes, x, haut, z, al, V.palissade);
         volume = V.palissade;
@@ -644,12 +680,20 @@ export class Scene3D {
         if (v === 1) roches.ajouter(this.matrice(x - 0.46, haut + 0.07, z + 0.4, 0.16, 0.13, 0.15, al() * TAU), nuance('#665e50', c.q, c.r, 6));
         volume = V.rocher;
       } else if (type === 'muret') {
-        const ry = [0, Math.PI / 3, -Math.PI / 3][v % 3];
+        // Sur un étage, un pan de façade resté debout du côté du vide.
+        const vide = h > R.bati.marche ? autour.filter((n) => n.h < h).sort((m, n) => m.h - n.h || n.dz - m.dz)[0] : null;
+        const ry = vide ? Math.atan2(vide.dx, vide.dz) : [0, Math.PI / 3, -Math.PI / 3][v % 3];
+        if (vide) {
+          boites.ajouter(this.matrice(x + vide.dx * 0.42, haut, z + vide.dz * 0.42, 1.02, V.muret * 1.5, 0.12, ry), nuance('#cfc3a8', c.q, c.r, 2));
+          boites.ajouter(this.matrice(x + vide.dx * 0.42, haut + V.muret * 1.5, z + vide.dz * 0.42, 1.06, 0.07, 0.16, ry), '#33261a');
+          volume = V.muret;
+        } else {
         boites.ajouter(this.matrice(x, haut, z, 1.62, V.muret, 0.42, ry), nuance(pierre, c.q, c.r, 2));
         // Deux pierres dépassent : le muret est fait de moellons, pas d'un bloc.
         boites.ajouter(this.matrice(x + Math.cos(ry) * 0.4, haut + V.muret, z - Math.sin(ry) * 0.4, 0.4, 0.1, 0.36, ry), nuance(pierre, c.q, c.r, 5));
         boites.ajouter(this.matrice(x - Math.cos(ry) * 0.45, haut + V.muret, z + Math.sin(ry) * 0.45, 0.3, 0.07, 0.34, ry), nuance(pierre, c.q, c.r, 6));
         volume = V.muret;
+        }
       } else if (type === 'arbre') {
         bois++;
         const ax = x + (al() - 0.5) * 0.5;
@@ -775,7 +819,7 @@ export class Scene3D {
       if (carte.acces?.[`${c.q},${c.r}`] === 'echelle') this.dresserEchelle(boites, carte, c, x, haut, z, hm);
     });
 
-    for (const l of [sols, pavages, eaux, murs, maisons, toits, blocs, boites, pieux, pointes, troncs, sapins, feuillages, lames, roches, tonneaux, buches, lampes, flaques]) l.construire(monde);
+    for (const l of [sols, pavages, eaux, murs, maisons, toits, pignons, blocs, boites, pieux, pointes, troncs, sapins, feuillages, lames, roches, tonneaux, buches, lampes, flaques]) l.construire(monde);
 
     // Les halos des lanternes et la fumée des cheminées : des images tournées vers la caméra.
     this.lueurs = lueurs.slice(0, 48).map((l) => {

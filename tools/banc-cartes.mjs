@@ -1,11 +1,11 @@
 // Banc d'essai des cartes de combat : génère des centaines de cartes par lieu avec le générateur
-// du jeu (src/core/carte.js, réglages de data/generation-cartes.json), par le même chemin qu'une
+// du jeu (src/core/generation.js, réglages de data/generation-cartes.json), par le même chemin qu'une
 // vraie mission (taille selon le groupe, déploiement, objectifs), puis mesure ce qu'elles contiennent
 // et signale celles qui posent problème, avec leur graine.
 //
 // Lancer : node tools/banc-cartes.mjs [nombre] [lieu] [--voir=graine]
 //   nombre : cartes par lieu (300 par défaut) ;
-//   lieu : un lieu de generation-cartes.json (« pont », « ville »…), tous sinon ;
+//   lieu : un lieu ou un quartier de generation-cartes.json (« pont », « ruelles »…), tous sinon ;
 //   --voir=graine : dessine en texte la carte d'une graine donnée par le banc (« pont-137 »).
 //
 // D'une carte à l'autre changent la graine, le nombre de champions (2 à 6, un suivant chacun) et
@@ -16,7 +16,8 @@ import { readFile } from 'node:fs/promises';
 import { chargerDonnees } from '../src/core/donnees.js';
 import { Tirage, graine as graineDe } from '../src/core/des.js';
 import { cle, toutesLesCases, versAxial } from '../src/core/hex.js';
-import { chemins, relie, typeCase, hauteurCase } from '../src/core/carte.js';
+import { chemins, typeCase, hauteurCase } from '../src/core/carte.js';
+import { relie } from '../src/core/generation.js';
 import { creerMission } from '../src/core/mission.js';
 import { offreSpeciale } from '../src/core/monde.js';
 
@@ -36,6 +37,9 @@ const LIEU = arguments_.find((a) => !/^\d+$/.test(a)) ?? null;
 
 const donnees = await chargerDonnees((nom) => readFile(new URL(`../data/${nom}`, import.meta.url), 'utf8'));
 const gen = donnees.generationCartes;
+// Les lieux de la carte du monde, puis les quartiers en ruine.
+const QUARTIERS = new Set(gen.quartiers.liste.map((k) => k.id));
+const LIEUX = { ...gen.lieux, ...Object.fromEntries(gen.quartiers.liste.map((k) => [k.id, { nom: k.nom, ...k.carte }])) };
 const TYPES = Object.keys(donnees.monde.types).filter((k) => !k.startsWith('_'));
 const POINT = donnees.monde.objectifsSecondaires.liste.find((k) => k.condition === 'point') ?? null;
 // Une campagne neuve, pour demander au moteur la carte de la ville défendue.
@@ -59,7 +63,7 @@ const etendue = (liste) => `${pct(moy(liste))} (de ${pct(Math.min(...liste))} à
 function definition(lieu, typeId) {
   const type = donnees.monde.types[typeId];
   const diff = donnees.monde.difficulte;
-  const { nom, element: _e, ...carte } = gen.lieux[lieu];
+  const { nom, element: _e, ...carte } = LIEUX[lieu];
   return {
     id: `banc-${lieu}`, nom: `${type.nom} · ${nom}`, lieu: nom, objectif: type.objectif, difficulte: 1, effectifConseille: 4,
     ennemis: { bande: type.bande, budget: diff.budgetDeBase, reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
@@ -155,7 +159,7 @@ function examiner({ etat, def }) {
 
 // ---------- Dessin d'une carte en texte ----------
 
-const SIGNES = { sol: '.', arbre: 'a', rocher: 'o', muret: 'm', mur: '#', batiment: 'B', ruine: 'r', eau: '~', 'eau-profonde': 'w', glace: 'g', palissade: 'P', pont: '=', chemin: ':', roseaux: 'i' };
+const SIGNES = { sol: '.', arbre: 'a', rocher: 'o', muret: 'm', mur: '#', batiment: 'B', ruine: 'r', eau: '~', 'eau-profonde': 'w', glace: 'g', palissade: 'P', pont: '=', chemin: ':', roseaux: 'i', plancher: '_', etal: 'e', fontaine: 'F' };
 
 function dessiner(lieu, i) {
   const essai = monter(lieu, i);
@@ -165,21 +169,21 @@ function dessiner(lieu, i) {
   const marques = new Map();
   for (const o of [...etat.objets, ...(etat.objectif ? [etat.objectif] : [])]) marques.set(cle(o.q, o.r), '*');
   for (const u of etat.combattants) if (Number.isInteger(u.q)) marques.set(cle(u.q, u.r), u.camp === 'joueurs' ? 'J' : 'E');
-  console.log(`${essai.graine} : ${gen.lieux[lieu].nom}${essai.variante ? ` (${essai.variante})` : ''}, mission de type ${essai.typeId}, ${essai.champions} champions, carte de ${carte.largeur} m sur ${carte.hauteur} m.`);
+  console.log(`${essai.graine} : ${LIEUX[lieu].nom}${essai.variante ? ` (${essai.variante})` : ''}, mission de type ${essai.typeId}, ${essai.champions} champions, carte de ${carte.largeur} m sur ${carte.hauteur} m.`);
   for (let l = 0; l < carte.hauteur; l++) {
     let ligne = l % 2 ? ' ' : '';
     for (let c = 0; c < carte.largeur; c++) {
       const k = versAxial(c, l);
       const type = typeCase(carte, k.q, k.r);
       const h = hauteurCase(carte, k.q, k.r);
-      let signe = marques.get(cle(k.q, k.r)) ?? (h > 0 ? String(Math.min(9, Math.round(h / etat.regles.etage))) : SIGNES[type] ?? '?');
+      let signe = marques.get(cle(k.q, k.r)) ?? (h > 0 ? String(Math.min(9, h)) : SIGNES[type] ?? '?');
       // Une case où l'on pourrait marcher, mais que le groupe ne peut pas atteindre.
       if (!marques.has(cle(k.q, k.r)) && etat.regles.cases[type].cout != null && !mesure.principale.has(cle(k.q, k.r))) signe = '!';
       ligne += `${signe} `;
     }
     console.log(ligne);
   }
-  console.log(`Légende : J joueur, E ennemi, * objectif, 1 à 9 étages, ! case où l'on pourrait marcher mais que le groupe ne peut pas atteindre, ${Object.entries(SIGNES).map(([t, s]) => `${s} ${etat.regles.cases[t]?.nom ?? t}`).join(', ')}.`);
+  console.log(`Légende : J joueur, E ennemi, * objectif, 1 à 9 hauteur en mètres, ! case où l'on pourrait marcher mais que le groupe ne peut pas atteindre, ${Object.entries(SIGNES).map(([t, s]) => `${s} ${etat.regles.cases[t]?.nom ?? t}`).join(', ')}.`);
   console.log(`Cases où l'on peut marcher : ${pct(mesure.marchable)} ; atteintes depuis le départ des joueurs : ${pct(mesure.atteinte)} ; décor : ${pct(mesure.decor)}.`);
   console.log(mesure.problemes.length ? `Problèmes : ${mesure.problemes.join(' ; ')}.` : 'Aucun problème relevé sur cette carte seule (un élément du lieu absent ne se voit qu\'en comparant toutes les cartes du lieu).');
 }
@@ -188,7 +192,7 @@ function dessiner(lieu, i) {
 
 if (voir) {
   const m = voir.match(/^(.+)-(\d+)$/);
-  if (!m || !gen.lieux[m[1]]) {
+  if (!m || !LIEUX[m[1]]) {
     console.error(`Graine inconnue : « ${voir} ». Une graine du banc s'écrit lieu-numéro, par exemple pont-137.`);
     process.exit(1);
   }
@@ -196,11 +200,11 @@ if (voir) {
   process.exit(0);
 }
 
-if (LIEU && !gen.lieux[LIEU]) {
-  console.error(`Lieu inconnu : « ${LIEU} ». Lieux connus : ${Object.keys(gen.lieux).join(', ')}.`);
+if (LIEU && !LIEUX[LIEU]) {
+  console.error(`Lieu inconnu : « ${LIEU} ». Lieux connus : ${Object.keys(LIEUX).join(', ')}.`);
   process.exit(1);
 }
-const lieux = LIEU ? [LIEU] : Object.keys(gen.lieux);
+const lieux = LIEU ? [LIEU] : Object.keys(LIEUX);
 console.log(`Banc d'essai des cartes : ${NOMBRE} cartes par lieu, ${lieux.length} lieu${lieux.length > 1 ? 'x' : ''}, groupes de 2 à 6 champions (un suivant chacun), types de mission : ${TYPES.join(', ')}.`);
 console.log(`Seuils du banc : presque vide sous ${pct(VIDE_SOUS)} de décor, presque bouchée sous ${pct(BOUCHEE_SOUS)} de cases atteintes, enfermé sous ${ENFERME_SOUS} cases atteignables, élément du lieu absent quand un type de case qui couvre d'ordinaire ${pct(ABSENT_SI_MOYENNE)} du lieu ou plus manque tout à fait.\n`);
 
@@ -219,7 +223,8 @@ for (const lieu of lieux) {
   }
   const serie = (lire) => mesures.map(lire);
   // L'élément du lieu (rivière, falaises…) manque : un type de case courant dans ce lieu, absent d'une carte.
-  const courants = [...new Set(mesures.flatMap((m) => Object.keys(m.types)))].filter((type) => type !== 'sol' && moy(serie((m) => m.types[type] ?? 0)) >= ABSENT_SI_MOYENNE);
+  // Un quartier mêle ses bâtisses au hasard : rien n'y est obligatoire.
+  const courants = QUARTIERS.has(lieu) || LIEUX[lieu].elements?.some((e) => e.quartier) ? [] : [...new Set(mesures.flatMap((m) => Object.keys(m.types)))].filter((type) => type !== 'sol' && moy(serie((m) => m.types[type] ?? 0)) >= ABSENT_SI_MOYENNE);
   mesures.forEach((m, i) => {
     const absents = courants.filter((type) => !m.types[type]);
     if (absents.length && !m.problemes.length) fautives += 1;
@@ -231,7 +236,7 @@ for (const lieu of lieux) {
   });
   const largeurs = serie((m) => m.largeur);
   const profondeurs = serie((m) => m.hauteur);
-  console.log(`== ${gen.lieux[lieu].nom} (${lieu}) : ${NOMBRE} cartes, de ${Math.min(...largeurs)} à ${Math.max(...largeurs)} m de large, de ${Math.min(...profondeurs)} à ${Math.max(...profondeurs)} m de profondeur ==`);
+  console.log(`== ${LIEUX[lieu].nom} (${lieu}) : ${NOMBRE} cartes, de ${Math.min(...largeurs)} à ${Math.max(...largeurs)} m de large, de ${Math.min(...profondeurs)} à ${Math.max(...profondeurs)} m de profondeur ==`);
   console.log('  Types de cases (part moyenne, de la plus petite à la plus grande) :');
   const types = [...new Set(mesures.flatMap((m) => Object.keys(m.types)))].sort((a, b) => moy(serie((m) => m.types[b] ?? 0)) - moy(serie((m) => m.types[a] ?? 0)));
   for (const type of types) console.log(`    ${(gen.cases[type]?.nom ?? type).padEnd(18)} ${etendue(serie((m) => m.types[type] ?? 0))}`);
