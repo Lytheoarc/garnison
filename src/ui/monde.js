@@ -17,6 +17,7 @@ import { lieuxFermes } from '../core/nations.js';
 import { palierDuGroupe } from '../core/niveaux.js';
 import { rivalDe, nomComplet, titreDe, portrait } from '../core/rivaux.js';
 import { glypheDe } from '../render/icones.js';
+import { htmlSecours } from './secours.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { n as f, alea, cadre, cartouche, dessinBourg, dessinLieu, dessinNuage, dessinPion, dessinTerrain, echelle, glyphe, reserves, roseDesVents } from './monde-dessin.js';
 
@@ -264,7 +265,7 @@ function palierDe(donnees, id) {
   return { ...donnees.apresMission.niveaux.paliers.find((k) => k.id === quete.id), avis: quete.avis, xp: quete.xp };
 }
 
-function carteOffre(o, i, etat, donnees, details, groupe) {
+function carteOffre(o, i, etat, donnees, details, groupe, personne) {
   const type = donnees.monde.types[o.typeId];
   const p = palierDe(donnees, o.palier);
   const ecart = donnees.apresMission.niveaux.paliers.findIndex((k) => k.id === p.id) - donnees.apresMission.niveaux.paliers.findIndex((k) => k.id === groupe.id);
@@ -277,18 +278,21 @@ function carteOffre(o, i, etat, donnees, details, groupe) {
     ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), p.xp ? info(ICONE.xp, `+${p.xp} XP pour l'objectif`) : '', info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
     ${avis}${details ? ligneDetails(o, donnees) : ''}
     ${ligneRival(etat.campagne, o, donnees)}${lignesSpeciales(o, donnees)}
-    <button type="button" ${action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
+    <button type="button" ${personne ? 'disabled title="Personne ne peut partir"' : action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;
 }
 
 function panneauOffres(etat, donnees) {
   const c = etat.campagne;
   const details = aCode(donnees, c.ville, 'details');
   const groupe = palierDuGroupe(donnees, partants(c));
-  const cartes = (c.offres ?? []).map((o, i) => carteOffre(o, i, etat, donnees, details, groupe)).join('');
+  const personne = !partants(c).length;
+  const cartes = (c.offres ?? []).map((o, i) => carteOffre(o, i, etat, donnees, details, groupe, personne)).join('');
   // Les routes qu'une nation hostile ferme, dites par le Relais des éclaireurs niveau 2.
   const fermes = details ? [...lieuxFermes(donnees, c)].map((id) => carteDuMonde(donnees).lieux.find((l) => l.id === id)?.nom ?? id) : [];
   const avis = details && fermes.length ? `<p class="discret">Routes fermées par une nation hostile : ${fermes.map(echapper).join(', ')}.</p>` : '';
-  return `<section><h3>Missions proposées</h3>
+  const retour = etat.apres?.etape === 'ville' ? `<button type="button" class="secondaire retour-ville" ${action({ type: 'retour-ville' })}>Revenir en ville</button>` : '';
+  return `${htmlSecours(etat)}<section><h3>Missions proposées</h3>
+    ${retour}${personne ? '<p class="avis-quete">Personne ne peut partir : un suivant promu en ville ou un volontaire débloque la situation.</p>' : ''}
     <p class="discret">Le groupe est au niveau ${groupe.moyenne.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} en moyenne : ${echapper(groupe.nom.toLowerCase())}. Il peut tenter n'importe quelle quête.</p>
     ${cartes || '<p class="discret">Aucune mission pour l\'instant.</p>'}${avis}
     <p class="discret">Le trajet se fait case par case : explorations, découvertes, objets, rencontres et petits combats en route. Le retour se fait seul.</p></section>
@@ -348,7 +352,8 @@ function panneauTrajet(etat, donnees) {
   // La dernière case se lit en grand, au-dessus de ce qu'il y a à faire ; les autres dessous, la plus récente d'abord.
   const passees = route.cases.slice(1, v.position + 1).map((k, i) => ({ titre: `<span class="icone-case">${ICONES[k.genre] ?? ''}</span> Case ${i + 1} · ${echapper(donnees.monde.carte.terrains[k.terrain] ?? k.terrain)}`, texte: echapper(k.texte ?? '') })).reverse();
   let geste;
-  if (v.situation) {
+  if (!partants(c).length) geste = `<div class="choix-a-faire"><p><strong>Plus personne ne tient debout.</strong> Il faut rentrer en ville soigner les blessés.</p><button type="button" ${action({ type: 'demi-tour' })}>Rentrer en ville</button></div>`;
+  else if (v.situation) {
     geste = htmlSituation(c, v.situation, donnees);
   } else if (v.duel) {
     const cfg = donnees.monde.duel;
@@ -365,6 +370,8 @@ function panneauTrajet(etat, donnees) {
     ${ligneRival(c, v.mission, donnees)}${lignesSpeciales(v.mission, donnees)}
     ${passees.length ? `<div class="derniere-case"><p class="discret">${passees[0].titre}</p>${passees[0].texte ? `<p>${passees[0].texte}</p>` : ''}</div>` : `<p class="discret">${route.longueur ? `Le groupe quitte ${echapper(carteDuMonde(donnees).ville.nom)}.` : `Le groupe se poste aux abords de ${echapper(carteDuMonde(donnees).ville.nom)} : pas de trajet.`}</p>`}
     ${geste}
+    <details class="demi-tour"><summary>Faire demi-tour</summary><p class="discret">La mission est abandonnée et compte comme perdue. Le groupe rentre en ville avec ce qu'il a trouvé ; les blessés sont soignés.</p>
+      <button type="button" class="secondaire option" ${action({ type: 'demi-tour' })}>Rentrer en ville sans combattre</button></details>
     ${blesses.length ? `<p class="detail">${info(ICONE.blesse, `Blessés en route, hors du combat jusqu'au retour : ${blesses.map(echapper).join(', ')}`)}</p>` : ''}
     ${trouve ? `<p class="discret">${info(ICONE.trouve, `Trouvé en route, à partager au retour : ${trouve}`)}</p>` : ''}
     ${passees.length > 1 ? `<h4 class="titre-trajet">Plus tôt sur la route</h4><ol class="trajet">${passees.slice(1).map((k) => `<li>${k.titre} : ${k.texte}</li>`).join('')}</ol>` : ''}</section>`;

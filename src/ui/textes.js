@@ -35,6 +35,7 @@ const RAISONS = {
   'groupe-elimine': 'tout le groupe est hors de combat',
   deroute: 'déroute',
   repli: 'le groupe s\'est replié',
+  'demi-tour': 'le groupe a fait demi-tour',
   'dernier-round': 'fin du dernier round',
   'caisses-rentrees': 'toutes les caisses sont rentrées',
   'camp-pille': 'le camp ennemi est pillé',

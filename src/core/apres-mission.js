@@ -17,7 +17,7 @@ import { refus, fermer } from './regles.js';
 import { CARACTERISTIQUES, NOMS_CARAC } from './donnees.js';
 import * as Q from './requetes.js';
 import { tablesAtouts, atoutsDe, meilleurAtout } from './atouts.js';
-import { maximumsDe, famillesDe, traitsDuGenre, pisteDe } from './campagne.js';
+import { maximumsDe, famillesDe, traitsDuGenre, pisteDe, partants } from './campagne.js';
 
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
@@ -31,6 +31,7 @@ import { forgeeParfois } from './ameliorations.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
 import { gagnerSurnom } from './noms.js';
+import { secourir } from './secours.js';
 import { suivreRivaux, oublierLesMorts } from './rivaux.js';
 import { saisonDe, titreSaison, noter, compterBande } from './saisons.js';
 
@@ -801,6 +802,8 @@ function enterrer(x, p, cause) {
     if (p.familier) a.objets.push({ id: `o${a.prochainObjet++}`, objet: p.familier, genre: 'familier', origine: `familier de ${p.nom}`, attribue: null });
   }
   c.personnages = c.personnages.filter((k) => k.id !== p.id);
+  // Ses choix en attente partent avec lui : plus personne ne pourrait y répondre.
+  a.choix = a.choix.filter((k) => k.perso !== p.id || k.resolu != null);
 }
 
 // ---------- Actions de l'après-mission ----------
@@ -862,6 +865,16 @@ export function appliquerApres(etat, action, donnees) {
       if (raison) return refus(etat, raison);
       const q = perso(x, action.perso);
       x.ev.push({ type: 'promotion', perso: q.id, nom: q.nom, classe: q.metier, capacites: q.capacites.filter((k) => k.debloquee).length });
+      return fermer(x);
+    }
+    case 'secours': {
+      if (horsDeSonOnglet(etat, action, action.siege)) return refus(etat, "ce n'est pas ton onglet");
+      const x = ouvrir(etat, donnees);
+      const { raison, texte, perso: id } = secourir(x.t, donnees, x.s.regles, x.c, Number(action.siege));
+      if (raison) return refus(etat, raison);
+      // Un captif évadé n'attend plus de rançon.
+      x.a.choix = x.a.choix.filter((k) => !(k.type === 'rancon' && k.perso === id && k.resolu == null));
+      x.ev.push({ type: 'secours', texte });
       return fermer(x);
     }
     case 'mission-suivante': return missionSuivante(etat, donnees);
@@ -1055,7 +1068,7 @@ function missionSuivante(etat, donnees) {
   if (etat.apres.etape !== 'ville') return refus(etat, "d'abord les onglets, le récap, le partage, le marché et la ville");
   const x = ouvrir(etat, donnees);
   const { c } = x;
-  if (!c.personnages.some(libre)) return refus(etat, 'plus personne ne peut partir en mission');
+  if (!partants(c).length) return refus(etat, 'plus personne ne peut partir : promouvez un suivant, ou appelez un volontaire à la garnison');
   // La carte du monde s'ouvre : le groupe choisit sa prochaine mission (étape 11).
   ouvrirLaCarte(x);
   return fermer(x);

@@ -11,6 +11,8 @@ import { couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
 import { effetsDesNations } from '../core/nations.js';
 import { portrait } from '../core/rivaux.js';
+import { aPromouvoir } from '../core/secours.js';
+import { htmlSecours } from './secours.js';
 import { htmlObjet } from './objets.js';
 import { action, echapper, info, infos, ICONE } from './forme.js';
 import { dessinVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-dessin.js';
@@ -170,13 +172,14 @@ function panneauGarnison(etat, donnees) {
     return cartePerso(donnees, r, `${bouton({ type: 'recruter', recrue: r.id }, `Recruter · ${coutRecrue(donnees, c, r)} Vivres`, { raison })}${raison ? ` <span class="detail">${echapper(raison)}</span>` : ''}`);
   }).join('');
   const promotions = siegesSansChampion(c).map((n) => {
-    const candidats = [...c.personnages.filter((p) => p.siege === n && p.role === 'suivant' && p.etat === 'actif'), ...disponibles(c)];
+    const candidats = aPromouvoir(c, n);
     const gestes = candidats.map((p) => bouton({ type: 'promouvoir', perso: p.id, siege: n }, `Promouvoir ${echapper(p.nom)}`)).join(' ');
-    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${echapper(nomDuSiege(etat, n))} n'a plus de champion : ${gestes || 'personne à promouvoir, recrutez d\'abord.'} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
+    if (!candidats.length) return '';
+    return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${echapper(nomDuSiege(etat, n))} n'a plus de champion : ${gestes} <span class="discret">(classe de champion tirée au hasard)</span></li>`;
   }).join('');
   return `<section><h3>Garnison</h3>
     ${infos(info(ICONE.places, `${vivants.length} personnages pour ${places} places`, 'La Caserne ajoute des places'), info(ICONE.vivres, 'recruter coûte des Vivres, plus pour une recrue forte'))}
-    ${promotions ? `<ul>${promotions}</ul>` : ''}</section>
+    ${promotions ? `<ul>${promotions}</ul>` : ''}</section>${htmlSecours(etat)}
     ${htmlComposition(etat, donnees)}
     <section><h3>À recruter · ${(c.garnison ?? []).length}</h3>
     <p class="discret">Une recrue engagée rejoint les disponibles ; un champion la prend ensuite dans son groupe.</p>

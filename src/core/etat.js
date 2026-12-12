@@ -37,6 +37,13 @@ export function appliquer(etat, action, donnees = null) {
   if (action.type === 'console' && action.commande === 'heros') return herosDEssai(etat, action, donnees);
   if (action.type === 'console' && ['ressources', 'ecus'].includes(action.commande)) return donsDEssai(etat, action);
   if (etat.mode === 'apres') return appliquerApres(etat, action, donnees);
+  if (etat.mode === 'carte' && action.type === 'demi-tour') {
+    // Le groupe rentre sans combattre : l'après-mission s'ouvre tout de suite.
+    const r = appliquerMonde(etat, action, donnees);
+    if (r.etat === etat) return r;
+    const retour = entrerApresMission(r.etat, donnees);
+    return { etat: retour.etat, evenements: [...r.evenements, ...retour.evenements] };
+  }
   if (etat.mode === 'carte' || action.type === 'reprendre-trajet') return appliquerMonde(etat, action, donnees);
   return appliquerCombat(etat, action);
 }

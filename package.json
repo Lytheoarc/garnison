@@ -8,6 +8,7 @@
     "test": "node --test",
     "simulation": "node tools/simulation-rythme.mjs",
     "carte": "node tools/dessiner-carte.mjs",
+    "robot": "node tools/robot.mjs",
     "entretien": "node tools/entretien.mjs",
     "carte-du-code": "node tools/entretien.mjs --carte"
   }

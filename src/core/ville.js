@@ -322,7 +322,8 @@ export function troquer(d, c, donne, recoit, fois = 1) {
   const taux = tauxDeTroc(d, c.ville);
   if (!taux) return 'il faut un Marché';
   const ressources = ['B', 'P', 'F', 'V'];
-  if (!ressources.includes(donne) || !ressources.includes(recoit) || donne === recoit) return 'troc impossible';
+  if (!ressources.includes(donne) || !ressources.includes(recoit)) return 'troc impossible';
+  if (donne === recoit) return 'choisissez deux ressources différentes';
   const n = Math.max(1, Math.floor(Number(fois) || 1));
   const lot = d.economie.lotDeTroc ?? 100;
   const part = taux[0] * lot * n;

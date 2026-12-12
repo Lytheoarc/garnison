@@ -85,6 +85,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `requetes.js` · Lectures de l'état de combat, partagées par le moteur, l'IA et l'interface
 - `rivaux.js` · Ennemis jurés : les chefs de bande qui survivent à un combat de mission reçoivent un nom, une marque et un avantage, gardent rancune à qui les a…
 - `saisons.js` · Saisons et chronique
+- `secours.js` · Secours : ce qui remet une partie en route quand plus aucun geste normal ne le peut
 - `sieges.js` · Sièges de joueurs : chaque siège est un champion et ses suivants
 - `ville.js` · Ville et garnison : bâtiments à deux niveaux, chantiers payés sur le stock de la ville et finis au retour de la mission suivante, production à chaque…
 
@@ -118,6 +119,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
 - `barre.js` · Barre de capacités sous la carte de combat, à la manière d'un jeu de rôle tactique : le personnage, puis une plaque par capacité
 - `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
+- `deblocage.js` · Rien ne doit bloquer un joueur : ici, tout ce qui l'aide à repartir
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
 - `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
 - `forme.js` · Mise en forme commune des textes courts : un titre, puis une information par pastille, chacune précédée de son icône, pour lire d'un coup d'œil
@@ -131,6 +133,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `potards.js` · Les potards du son : un volume général, puis la musique, l'ambiance et les bruitages
 - `salon.js` · Écran du salon : créer un salon ou en rejoindre un, voir qui est là, prendre un siège (un champion et ses suivants), et sauvegarder la campagne en…
 - `sauvegardes.js` · Les deux emplacements de sauvegarde du navigateur, et le fichier texte d'une campagne
+- `secours.js` · Le secours montré au joueur (src/core/secours.js) : un volontaire quand son champion est mort et que personne ne peut le remplacer, une évasion quand…
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
 - `ville-batisses.js` · Les bâtisses de la ville, dessinées à l'encre : aplats sourds, ombre franche à gauche (la lune est à droite), fenêtres et lanternes chaudes
 - `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
@@ -150,6 +153,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `banc-cartes.mjs` · Banc d'essai des cartes de combat : génère des centaines de cartes par lieu avec le générateur du jeu (src/core/generation.js, réglages de…
 - `dessiner-carte.mjs` · Dessine la carte du monde (data/carte-du-monde.json) en image SVG, pour la relire
 - `entretien.mjs` · Entretien du code : une carte du code qui suit le code (CARTE-DU-CODE.md) et un bilan de ce qui traîne (code mort, doublons, CSS orphelin, réglages…
+- `robot.mjs` · Robot de déblocage : il joue des campagnes en ne touchant que ce que l'interface montre
 - `simulation-combat.mjs` · Simulation des combats d'une mission joués par l'IA des deux côtés
 - `simulation-rythme.mjs` · Simulation du rythme de la ville
 
@@ -181,6 +185,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `regles.test.mjs` · Tables du combat : seuils de dés et chances affichées au joueur
 - `reseau.test.mjs` · Étape 7 · Réseau : quatre essais automatiques, sans réseau (transport en mémoire)
 - `rivaux.test.mjs` · Ennemis jurés : données, puis le cycle entier d'un chef qui survit, revient, monte et tombe
+- `robot.test.mjs` · Aucun écran ne bloque un joueur : le robot (tools/robot.mjs) joue en ne cliquant que sur ce que l'interface montre, avec des groupes décimés, et ne…
 - `saisons.test.mjs` · Saisons, événements de ville et chronique : un seul essai automatique
 - `sauvegardes.test.mjs` · Sauvegardes : deux emplacements dans le navigateur, le premier sous la clé d'avant la V2
 - `ville.test.mjs` · Ville et garnison : la validation (la ville gagne un niveau), puis la promotion d'un suivant et le prix des recrues en vivres

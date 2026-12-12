@@ -13,8 +13,10 @@ import { refus, fermer } from './regles.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
+import { abandonner } from './combat.js';
 
 import { affecter, liberer, sommeCode } from './ville.js';
+import { secourir } from './secours.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
 import { rivalPourOffre } from './rivaux.js';
@@ -384,6 +386,26 @@ export function appliquerMonde(etat, action, d) {
       return fermer(x);
     }
     case 'combattre': return combattre(etat, d);
+    case 'demi-tour': return demiTour(etat, d);
+    // Avant le départ : revenir en ville finir ses achats, ou porter secours à un joueur sans personne.
+    case 'retour-ville': {
+      if (v) return refus(etat, 'le groupe est déjà parti : il peut faire demi-tour');
+      if (etat.apres?.etape !== 'ville') return refus(etat, 'la ville est fermée pour le moment');
+      const x = ouvrir(etat, d);
+      x.s.mode = 'apres';
+      x.ev.push({ type: 'apres-etape', etape: 'ville' });
+      return fermer(x);
+    }
+    case 'secours': {
+      if (v) return refus(etat, 'le groupe est déjà parti');
+      const siege = etat.campagne.sieges.find((k) => k.numero === Number(action.siege));
+      if (action.joueur && siege && siege.joueur !== action.joueur) return refus(etat, "ce n'est pas ton siège");
+      const x = ouvrir(etat, d);
+      const { raison, texte } = secourir(x.t, d, x.s.regles, x.c, Number(action.siege));
+      if (raison) return refus(etat, raison);
+      x.ev.push({ type: 'secours', texte });
+      return fermer(x);
+    }
     default: return refus(etat, 'action inconnue sur la carte');
   }
 }
@@ -458,6 +480,22 @@ function combattre(etat, d) {
   const definition = { ...v.mission, ennemis: { ...v.mission.ennemis, budget: Math.round(v.mission.ennemis.budget * v.modifBudget) } };
   const suite = creerMission(d, { campagne: structuredClone(c), graine: `${c.graine}#${c.numero}`, definition });
   return { etat: suite, evenements: [{ type: 'nouvelle-mission', numero: c.numero }] };
+}
+
+/**
+ * Demi-tour : la mission est abandonnée, le groupe rentre en ville avec ce qu'il a trouvé, comme après
+ * un repli. Possible à tout moment du trajet, même quand plus personne ne tient debout.
+ */
+function demiTour(etat, d) {
+  const c = etat.campagne;
+  const v = c.voyage;
+  if (!v) return refus(etat, 'pas de trajet en cours');
+  const definition = { ...v.mission, ennemis: { ...v.mission.ennemis, rival: null } };
+  const s = creerMission(d, { campagne: structuredClone(c), graine: `${c.graine}#${c.numero}-demi-tour-${v.position}`, definition });
+  // Personne n'a vu l'ennemi : il n'y a que le groupe.
+  s.combattants = s.combattants.filter((u) => u.camp === 'joueurs');
+  abandonner(s, 'demi-tour');
+  return { etat: s, evenements: [{ type: 'nouvelle-mission', numero: c.numero }, { type: 'demi-tour', texte: `Demi-tour : ${v.mission.nom} est abandonnée` }] };
 }
 
 /** Quelqu'un du groupe tient encore debout à la fin de ce combat. */

@@ -54,6 +54,16 @@ export class Scene3D {
     this.encre = apparence.palette.encre;
 
     // capture : garde l'image après chaque rendu, pour qu'un outil de capture d'écran la voie (?capture dans l'adresse).
+    this.perdue = false;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); // sans quoi le navigateur ne rend jamais la scène
+      this.perdue = true;
+      this.surPanne?.();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.perdue = false;
+      this.surPanne?.();
+    });
     this.rendu = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, preserveDrawingBuffer: capture });
     this.rendu.setClearColor(0x000000, 0);
     this.rendu.shadowMap.enabled = true;

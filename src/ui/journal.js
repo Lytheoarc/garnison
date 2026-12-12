@@ -233,6 +233,10 @@ export class Journal {
       case 'evenement-ville':
         this.ligne(`${ICONES.apres} ${e.grand ? 'Grand événement de fin de saison' : 'En ville'} : ${echapper(e.nom)}`, 'j-fort');
         return;
+      case 'secours':
+      case 'demi-tour':
+        this.ligne(`${ICONES.apres} ${echapper(e.texte)}`);
+        return;
       case 'reparation':
         this.ligne(`${ICONES.apres} Réparé : ${echapper(e.nom ?? e.batiment)}`, 'j-discret');
         return;

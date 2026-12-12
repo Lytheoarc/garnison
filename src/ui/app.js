@@ -43,6 +43,7 @@ import { materiauxRamenes } from '../core/objectifs.js';
 import { saisonDe, titreSaison, effetsDeSaison } from '../core/saisons.js';
 import { actionParDefaut } from '../core/apres-mission.js';
 import { ConsoleDeDeveloppement } from './console.js';
+import { Deblocage, etapeDe } from './deblocage.js';
 import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
 import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase } from './textes.js';
@@ -917,31 +918,56 @@ function afficherRessources(etat) {
   barre.hidden = false;
 }
 
+/** Fait un geste d'affichage ; s'il échoue, la console le note et la partie continue. */
+function prudemment(quoi, geste) {
+  try {
+    return geste();
+  } catch (erreur) {
+    console.error(quoi, erreur);
+    consoleDev.ecrire(`Affichage en panne, ${quoi} : ${erreur.message}`, 'erreur');
+    return null;
+  }
+}
+
 function rafraichir() {
   const etat = session.etat;
   // Ambiance sonore et musique selon l'écran (accueil, combat, ville, carte du monde) : voir data/sons.json.
   sons.pourEcran(accueil?.ouvert ? 'accueil' : etat.mode ?? 'combat');
-  afficherRessources(etat);
-  recalculer();
-  ui.analyse = analyseSurvol(etat);
-  vue = construireVue();
-  afficherBandeau(etat);
-  panneauGroupe.afficher(etat);
-  barreCapacites.afficher(etat);
-  afficherFrise(etat);
-  afficherChoix(etat);
-  afficherFin(etat);
-  afficherApres(etat);
-  afficherMonde(etat);
-  if (ui.fiche) afficherFicheOuverte();
-  afficherInfobulle();
+  // Un panneau en panne ne retient ni les autres, ni la suite de la partie.
+  prudemment('les portées', () => {
+    recalculer();
+    ui.analyse = analyseSurvol(etat);
+    vue = construireVue();
+  });
+  for (const [nom, afficher] of [
+    ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
+    ['la frise', afficherFrise], ['le choix du coup', afficherChoix], ['la fin du combat', afficherFin], ["l'après-mission", afficherApres], ['la carte du monde', afficherMonde],
+    ['la fiche', () => ui.fiche && afficherFicheOuverte()], ["l'infobulle", afficherInfobulle],
+  ]) prudemment(nom, () => afficher(etat));
   // Le décor du combat suit la saison de la campagne et la règle spéciale de la mission
   // (?saison= et ?meteo= dans l'adresse les forcent, pour voir un décor).
   plateau.ambiance = {
     saison: parametres.get('saison') ?? (etat.campagne ? saisonDe(donnees, etat.campagne.numero).id : null),
     regle: parametres.get('meteo') ?? etat.mission?.regle?.id ?? null,
   };
-  plateau.dessiner(etat, vue);
+  prudemment('le plateau', () => plateau.dessiner(etat, vue));
+}
+
+/**
+ * Envoie un geste de l'après-mission ou de la carte du monde. L'hôte règle aussi ce qui revient à un
+ * joueur déconnecté : le geste part alors au nom de l'absent, pour que personne n'attende.
+ */
+function envoyerPour(a) {
+  const c = session.etat.campagne;
+  let joueur = MOI;
+  if (session.role === 'hote' && c) {
+    const choix = a.choix ? session.etat.apres?.choix.find((k) => k.id === a.choix) : null;
+    const vises = [a.perso, a.champion, a.suivant, a.de, a.vers, choix?.perso].filter(Boolean);
+    const siege = a.siege ?? [...c.personnages, ...c.cimetiere].find((p) => vises.includes(p.id))?.siege;
+    const tenant = c.sieges.find((k) => k.numero === Number(siege))?.joueur;
+    if (tenant && !present(tenant)) joueur = tenant;
+  }
+  return session.envoyer({ ...a, joueur });
 }
 
 /** L'écran d'après-mission, par-dessus la carte. L'onglet ouvert est un choix d'affichage, pas d'état. */
@@ -954,9 +980,9 @@ function afficherApres(etat) {
     return;
   }
   const haut = ecran.scrollTop;
-  // En ligne, chacun n'ouvre que les onglets de ses sièges.
+  // En ligne, chacun n'ouvre que les onglets de ses sièges ; l'hôte règle aussi ceux des absents.
   const sieges = etat.campagne?.sieges ?? [];
-  const moi = enLigne() ? sieges.filter((k) => k.joueur === MOI).map((k) => k.numero) : null;
+  const moi = enLigne() ? sieges.filter((k) => k.joueur === MOI || (session.role === 'hote' && !present(k.joueur))).map((k) => k.numero) : null;
   ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille, moi });
   peindrePortraits(ecran, etat);
   ecran.hidden = false;
@@ -982,7 +1008,15 @@ $('apres').addEventListener('click', (evenement) => {
   if (achat) {
     if (achat.disabled) return;
     const pour = $('apres').querySelector('select[data-pour="marche"]');
-    session.envoyer({ ...JSON.parse(achat.dataset.achat), perso: pour?.value, joueur: MOI });
+    envoyerPour({ ...JSON.parse(achat.dataset.achat), perso: pour?.value });
+    return;
+  }
+  const voir = evenement.target.closest('[data-voir]');
+  if (voir) {
+    if (deblocage.montrer([voir.dataset.voir].map((s) => `#apres :is(${s})`))) return;
+    quartierVille = 'Garnison';
+    afficherApres(session.etat);
+    deblocage.montrer([`#apres :is(${voir.dataset.voir})`]);
     return;
   }
   const bouton = evenement.target.closest('[data-action]');
@@ -992,7 +1026,7 @@ $('apres').addEventListener('click', (evenement) => {
   if (bouton.dataset.avec) a[bouton.dataset.cle] = document.getElementById(bouton.dataset.avec)?.value ?? null;
   if (bouton.dataset.avec2) a[bouton.dataset.cle2] = document.getElementById(bouton.dataset.avec2)?.value ?? null;
   if (a.type === 'terminer') ongletApres = null; // on passe au joueur suivant
-  session.envoyer({ ...a, joueur: MOI });
+  envoyerPour(a);
 });
 // Au clavier, Entrée ou Espace sur un quartier de la ville l'ouvre comme un clic.
 $('apres').addEventListener('keydown', (evenement) => {
@@ -1003,14 +1037,14 @@ $('apres').addEventListener('keydown', (evenement) => {
 });
 
 // L'inventaire (marché et ville) : clic ou glisser-déposer, le moteur valide (src/core/inventaire.js).
-brancherInventaire($('apres'), { envoyer: (a) => session.envoyer({ ...a, joueur: MOI }), redessiner: () => afficherApres(session.etat) });
+brancherInventaire($('apres'), { envoyer: envoyerPour, redessiner: () => afficherApres(session.etat) });
 
 // Les dés de l'après-mission : un clic les lance, l'écran se redessine quand ils tombent.
 brancherDes($('apres'), () => afficherApres(session.etat), { son: () => sons.jouer('des') });
 
 $('monde').addEventListener('click', (evenement) => {
   const bouton = evenement.target.closest('[data-action]');
-  if (bouton && !bouton.disabled) session.envoyer({ ...JSON.parse(bouton.dataset.action), joueur: MOI });
+  if (bouton && !bouton.disabled) envoyerPour(JSON.parse(bouton.dataset.action));
 });
 
 // Le plateau se recalcule dès que sa place change (barre des capacités, barre du stock, panneaux,
@@ -1021,7 +1055,7 @@ new ResizeObserver(() => {
 }).observe($('plateau'));
 $('apres').addEventListener('change', (evenement) => {
   const choix = evenement.target.closest('select[data-modele]');
-  if (choix) session.envoyer({ ...JSON.parse(choix.dataset.modele), [choix.dataset.champ]: choix.value || null, joueur: MOI });
+  if (choix) envoyerPour({ ...JSON.parse(choix.dataset.modele), [choix.dataset.champ]: choix.value || null });
 });
 
 /** Déroulement automatique : tour ennemi et coups, au rythme des animations ; en jeu automatique, l'après-mission aussi. */
@@ -1059,7 +1093,10 @@ function jouerPourLeGroupe() {
 function surMiseAJour(etat, evenements) {
   if (session.joueur) MOI = session.joueur;
   // Un client ne sauvegarde pas : la partie est chez l'hôte (et la sienne, en local, reste intacte).
-  if (session.role !== 'client') sauvegardes.ecrire(etat);
+  if (session.role !== 'client') {
+    sauvegardes.ecrire(etat);
+    sauvegardes.marquerEtape(etat, etapeDe(etat));
+  }
   const nouvelle = evenements.some((e) => ['nouvelle-partie', 'chargement', 'nouvelle-mission', 'resync'].includes(e.type));
   if (nouvelle) {
     plateau.animations = [];
@@ -1074,17 +1111,22 @@ function surMiseAJour(etat, evenements) {
     plateau.ajuster(etat.carte);
   }
   for (const e of evenements) if (e.type === 'ordre') ui.ordre = e.ids;
-  journal.ajouter(evenements, etat);
-  if (!nouvelle) sons.pourEvenements(evenements);
+  prudemment('le journal', () => journal.ajouter(evenements, etat));
+  if (!nouvelle) prudemment('les sons', () => sons.pourEvenements(evenements));
   for (const e of evenements) {
-    if (e.type === 'refus') consoleDev.ecrire(`Refusé : ${e.raison}`, 'erreur');
+    if (e.type === 'refus') {
+      consoleDev.ecrire(`Refusé : ${e.raison}`, 'erreur');
+      if (!ui.auto) deblocage.annoncer(e.raison);
+    }
+    if (e.type === 'secours' || e.type === 'demi-tour') deblocage.annoncer(e.texte, 'info');
     if (e.type === 'jet') consoleDev.ecrire(`${e.expression} = ${e.total} (${e.des.join(', ')})`);
   }
-  const duree = nouvelle ? 0 : plateau.animer(evenements, etat, precedent);
+  const duree = nouvelle ? 0 : prudemment('les animations', () => plateau.animer(evenements, etat, precedent)) ?? 0;
   precedent = etat;
-  ajusterSelection(etat);
+  prudemment('la sélection', () => ajusterSelection(etat));
   rafraichir();
   planifier(duree);
+  deblocage.bouge();
   if (enLigne()) ecranSalon.afficher();
 }
 let desabonner = session.ecouter(surMiseAJour);
@@ -1276,14 +1318,22 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
   if (e.code === 'Backquote' || e.code === 'IntlBackslash' || e.key === '²') {
     e.preventDefault();
     consoleDev.basculer();
   } else if (accueil.ouvert) {
     // L'accueil couvre la partie : ses touches ne vont pas au plateau.
     if (e.key === 'Escape') accueil.retour();
+  } else if (e.key === 'h' || e.key === 'H') {
+    if (e.ctrlKey || e.metaKey) return;
+    if ($('deblocage').hidden) deblocage.ouvrir();
+    else deblocage.fermer();
   } else if (e.key === 'Escape') {
+    if (!$('deblocage').hidden) {
+      deblocage.fermer();
+      return;
+    }
     if (ui.fiche) {
       fermerFiche();
       return;
@@ -1320,6 +1370,13 @@ document.fonts?.ready.then(() => {
 etapeDeChargement('Préparation de la scène');
 chargerThree().then((three) => {
   plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins, { capture: parametres.has('capture') });
+  // La carte graphique peut lâcher la scène (veille, mémoire) : le combat continue en 2D, puis la 3D revient.
+  plateau.scene.surPanne = () => {
+    placerLaScene();
+    plateau.ajuster(session.etat.carte);
+    rafraichir();
+    if (plateau.scene.perdue) deblocage.annoncer('La vue 3D s\'est arrêtée : le combat continue en 2D', 'info');
+  };
   placerLaScene();
   plateau.ajuster(session.etat.carte);
   rafraichir();
@@ -1484,6 +1541,48 @@ accueil = new EcranAccueil($('accueil'), {
   dessinerPortrait: portraitDePerso,
   // L'accueil ouvert : musique d'accueil, et la partie seule attend qu'on revienne.
   surBascule: () => { sons.pourEcran(accueil.ouvert ? 'accueil' : session.etat.mode ?? 'combat'); planifier(0); },
+});
+
+// Le panneau « Que faire ? » et le veilleur (src/ui/deblocage.js).
+const deblocage = new Deblocage({ annonce: $('annonce'), panneau: $('deblocage'), bouton: $('bouton-aide') }, {
+  contexte: () => {
+    const etat = session.etat;
+    const autres = session.role === 'hote' ? [...new Set((etat.campagne?.sieges ?? []).map((k) => k.joueur))].filter((j) => j !== MOI) : [];
+    return {
+      etat, moi: MOI, presents: present, seul: (etat.joueurs ?? []).length <= 1,
+      remplacables: autres.map((id) => ({ id, nom: nomDuJoueur(etat, id) })),
+      reprise: session.role === 'client' ? null : sauvegardes.etape()?.nom ?? null,
+      automatique: session.peutAvancer !== false && !accueil.ouvert && (etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'auto',
+    };
+  },
+  envoyer: envoyerPour,
+  gestes: {
+    relancer: () => planifier(0),
+    aplomb: () => {
+      fermerFiche();
+      ecranSalon.basculer(false);
+      basculerMenu(false);
+      Object.assign(ui, { capacite: null, coupCapacite: null, selection: null, survol: null });
+      plateau.animations = [];
+      plateau.ajuster(session.etat.carte);
+      plateau.scene?.recentrer?.();
+      ajusterSelection(session.etat);
+      rafraichir();
+      planifier(0);
+    },
+    coup: () => {
+      const { choix } = session.etat;
+      const r = session.envoyer({ type: 'choisir', joueur: MOI, ...deciderCoup(session.etat, Q.combattant(session.etat, choix.id), choix) });
+      if (r?.[0]?.type === 'refus') session.envoyer({ type: 'choisir', joueur: MOI, cible: choix.cibles[0] });
+    },
+    remplacer: (id) => session.attribuer(Object.fromEntries(session.etat.campagne.sieges.filter((k) => k.joueur === id).map((k) => [k.numero, 'libre']))),
+    reprendre: () => {
+      const etat = sauvegardes.lireEtape();
+      if (etat) remplacerCampagne(etat);
+      else deblocage.annoncer('cette étape ne peut pas être relue');
+    },
+    recharger: () => location.reload(),
+  },
 });
 
 // ---------- Lancement ----------

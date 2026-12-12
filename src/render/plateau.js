@@ -137,12 +137,12 @@ export class Plateau {
 
   /** Vrai quand la scène three.js dessine le combat. */
   get trois() {
-    return this.vue === '3d' && !!this.scene;
+    return this.vue === '3d' && !!this.scene && !this.scene.perdue;
   }
 
   /** Vrai quand le plateau se dessine en vue inclinée (ou à la place de la scène 3D, si elle manque). */
   get incline() {
-    return (this.vue === 'inclinee' || (this.vue === '3d' && !this.scene)) && !!this.apparence;
+    return (this.vue === 'inclinee' || (this.vue === '3d' && !this.trois)) && !!this.apparence;
   }
 
   /** Écrasement vertical de la grille : 1 en vue de dessus. */

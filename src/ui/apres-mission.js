@@ -16,6 +16,8 @@ import { htmlObjet, nomObjet, CHIFFRES_DE_CRAN } from './objets.js';
 import { cranSuivant } from '../core/ameliorations.js';
 import { verrouDeForge } from '../core/marche.js';
 import { creerFile, htmlJet, htmlToutLancer, classeResultat, ouvrirMissionDesDes, signatureApres, retenirRendu } from './des-apres.js';
+import { htmlSecours } from './secours.js';
+import { partants } from '../core/campagne.js';
 import { NOMS_RESSOURCES, catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, familiersEnVente } from '../core/ville.js';
 
 const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché'], ['ville', 'Ville']];
@@ -32,8 +34,10 @@ const nomSimple = (etat, id) => (etat.campagne.personnages.find((k) => k.id === 
 /** Ce qui ne se dévoile qu'après le jet en cours. */
 const suiteCachee = (n) => (n ? `<p class="discret jet-suite">Encore ${n} à dévoiler, après le jet en cours.</p>` : '');
 
+/** Un bouton qui ne valide rien : il mène à ce qui reste à faire sur l'écran (app.js, data-voir). */
+const boutonVoir = (selecteur, texte) => `<button type="button" class="a-voir" data-voir="${echapper(selecteur)}" title="Montrer où">${texte}</button>`;
 /** Le bouton d'en-tête tant qu'il reste des dés à lancer. */
-const boutonJets = (n) => `<button type="button" disabled>Encore ${n} jet${n > 1 ? 's' : ''} à lancer</button>`;
+const boutonJets = (n) => boutonVoir('button.jet-des:not(:disabled)', `Encore ${n} jet${n > 1 ? 's' : ''} à lancer`);
 
 /** Le siège d'un personnage, vivant ou mort pendant la mission. */
 /** Filtre : tout le groupe (siege null) ou un seul joueur. */
@@ -289,7 +293,7 @@ function blocPromotion(etat, siege) {
   const c = etat.campagne;
   if (!siegesSansChampion(c).includes(Number(siege))) return '';
   const suivants = c.personnages.filter((p) => p.siege === Number(siege) && p.role === 'suivant' && p.etat === 'actif');
-  if (!suivants.length) return '';
+  if (!suivants.length) return htmlSecours(etat, Number(siege));
   return `<section class="promotion"><h3>Le champion du joueur ${siege} est mort</h3>
     <p>Un de ses suivants peut devenir le nouveau champion : il garde sa classe, en gagne les capacités, et les autres suivants le suivent. En ville, un suivant disponible de la garnison peut aussi être promu.</p>
     <div class="options">${suivants.map((p) => `<button type="button" class="secondaire option" ${action({ type: 'promouvoir', perso: p.id, siege: Number(siege) })}>Promouvoir ${echapper(p.nom)} (${echapper(p.metier)}, ${p.xp} XP)</button>`).join('')}</div></section>`;
@@ -352,7 +356,8 @@ export function htmlApres(etat, donnees, options = {}) {
         ? `<button type="button" disabled>${nom(courant)} a terminé</button>`
         : page.jets.length
           ? boutonJets(page.jets.length)
-          : `<button type="button" ${reste ? 'disabled' : action({ type: 'terminer', siege: courant })}>${reste ? `Encore ${reste} choix à faire` : `Terminer l'onglet de ${nom(courant)}`}</button>`;
+          : reste ? boutonVoir('.choix-a-faire', `Encore ${reste} choix à faire`)
+            : `<button type="button" ${action({ type: 'terminer', siege: courant })}>Terminer l'onglet de ${nom(courant)}</button>`;
     const attente = sieges.filter((n) => !a.termines[n]);
     const ferme = (n) => !ouverts.includes(n);
     const barre = `<nav class="onglets" aria-label="Onglets des joueurs">${sieges.map((n) => `<button type="button" class="onglet ${n === courant ? 'actif' : ''}" data-onglet="${n}" ${ferme(n) ? `disabled title="Onglet de ${nom(n)}"` : ''} style="--joueur-couleur: ${couleurSiege(n)}"><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${nom(n)}${a.termines[n] ? ' ✔' : ''}</button>`).join('')}</nav>
@@ -377,7 +382,7 @@ export function htmlApres(etat, donnees, options = {}) {
     bouton = finis ? `<button type="button" ${action({ type: 'etape-suivante' })}>Aller en ville</button>` : tete;
     corps = courant == null ? barre : `${barre}${sectionMarche(etat, donnees, courant)}${sectionInventaire(etat, donnees, [courant])}`;
   } else if (a.etape === 'ville') {
-    bouton = `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>`;
+    bouton = partants(etat.campagne).length ? `<button type="button" ${action({ type: 'mission-suivante' })}>Partir en mission</button>` : boutonVoir('.promotion button, .cartes-perso button:not(:disabled)', 'Personne ne peut partir : voir la garnison');
     corps = `${htmlVille(etat, donnees, quartier ?? (siegesSansChampion(etat.campagne).length ? 'Garnison' : null))}${sectionInventaire(etat, donnees, moi ?? sieges)}`;
   } else if (a.etape === 'recap') {
     // Le groupe lance la fouille puis la récompense ; les onglets des joueurs sont repris tels quels.
@@ -395,7 +400,8 @@ export function htmlApres(etat, donnees, options = {}) {
     const file = creerFile();
     const groupe = `${sectionExploration(etat, donnees, file)}${sectionRecompense(etat, file)}`;
     jets = file.restants();
-    bouton = jets.length ? boutonJets(jets.length) : `<button type="button" ${reste ? 'disabled' : action({ type: 'etape-suivante' })}>${reste ? `Encore ${reste} choix à faire` : 'Valider le partage et ouvrir le marché'}</button>`;
+    bouton = jets.length ? boutonJets(jets.length) : reste ? boutonVoir('.choix-a-faire', `Encore ${reste} choix à faire`)
+      : `<button type="button" ${action({ type: 'etape-suivante' })}>Valider le partage et ouvrir le marché</button>`;
     const autres = a.choix.filter((c) => !c.perso && !c.ville && c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom].includes(c.origine));
     corps = `${sectionRetour(etat)}${groupe}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
   }

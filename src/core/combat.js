@@ -1299,3 +1299,9 @@ function finir(x, issue) {
   s.prets = {};
   ev.push({ type: 'fin', issue: s.issue });
 }
+
+/** Clôt un combat qui ne se joue pas (le groupe a fait demi-tour en route) : change l'état donné. */
+export function abandonner(s, raison) {
+  s.issue = null;
+  finir({ s, ev: [] }, { vainqueur: 'ennemis', raison });
+}

@@ -36,6 +36,7 @@
     </div>
     <div class="actions">
       <button id="pret" type="button" disabled>Prêt</button>
+      <button id="bouton-aide" type="button" class="secondaire" title="Ce que la partie attend, et comment se débloquer (touche H)">Que faire ?</button>
       <button id="bouton-menu" type="button" class="secondaire" aria-expanded="false" title="Son, jeu à plusieurs, sauvegardes, console">Menu</button>
     </div>
     <div id="menu-partie" class="menu-nouvelle" aria-label="Menu" hidden>
@@ -85,6 +86,8 @@
     </aside>
   </main>
 
+  <p id="annonce" class="annonce" role="status" aria-live="assertive" hidden></p>
+  <section id="deblocage" class="panneau-deblocage" role="dialog" aria-label="Que faire ?" hidden></section>
   <section id="console" class="console" hidden>
     <div id="console-sortie" class="console-sortie"></div>
     <form id="console-formulaire" class="console-ligne">
