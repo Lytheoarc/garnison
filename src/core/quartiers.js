@@ -5,11 +5,13 @@
 
 import { versAxial, versDecale, voisins, cle } from './hex.js';
 import { pas } from './carte.js';
+import { batisses, convient } from './batisses.js';
 
 /**
  * Bâtit un quartier sur la carte. `o` : { carte, regles, tirage, bandes, L, H, protegee(ligne),
  * occuper(colonne, ligne) }. `e` : rues [min, max], ilot { largeur, profondeur }, etage (hauteur d'un
- * plancher), poids (bâtisses), place { largeur, etals, fontaine }, encombrement, passerelles, gravats.
+ * plancher), poids (bâtisses, voir batisses.js), reperes (bâtisses posées d'office près du milieu),
+ * place { largeur, etals, fontaine }, encombrement, passerelles, gravats. Laisse le plan dans carte.batis.
  */
 export function batirQuartier(o, e) {
   const { carte, regles, tirage, bandes, L, H, protegee, occuper } = o;
@@ -48,69 +50,11 @@ export function batirQuartier(o, e) {
   /** Les cases d'un bord qui donnent sur la rue (au sol et praticable). */
   const surRue = (lot, cases) => cases.filter((k) => k.bord && cotes(k.c, k.l).some(([c, l]) => (c < lot.c0 || c > lot.c1 || l < lot.l0 || l > lot.l1) && carte.h[idx(c, l)] === 0 && regles.cases[carte.types[idx(c, l)]].cout != null));
 
-  const BATISSES = {
-    // Une maison encore debout : on ne la traverse pas, on ne voit pas au travers.
-    maison(lot) {
-      for (const k of casesDuLot(lot)) poser(k.c, k.l, 'batiment');
-    },
-    // Quatre murs percés : on entre par les brèches, on se couvre derrière les pans bas.
-    ruine(lot) {
-      const cases = casesDuLot(lot);
-      for (const k of cases) poser(k.c, k.l, k.bord ? (hasard(0.2) ? 'muret' : 'mur') : hasard(e.gravats ?? 0.4) ? 'ruine' : 'sol');
-      const breches = surRue(lot, cases).filter((k) => !k.coin);
-      for (let n = tirage.entre(2, 3); n > 0 && breches.length; n--) {
-        const k = breches.splice(tirage.entre(0, breches.length - 1), 1)[0];
-        poser(k.c, k.l, 'ruine');
-      }
-    },
-    // Un étage ouvert : un plancher en hauteur, des parapets, un angle effondré qui sert d'escalier.
-    etage(lot, haute = false) {
-      const cases = casesDuLot(lot);
-      for (const k of cases) poser(k.c, k.l, k.bord && !k.coin && hasard(e.parapets ?? 0.3) ? 'muret' : 'plancher', etage);
-      const angle = tirage.choisir(cases.filter((k) => k.coin));
-      poser(angle.c, angle.l, 'ruine', Math.min(1, etage - 1));
-      for (const [c, l] of cotes(angle.c, angle.l)) if (carte.types[idx(c, l)] === 'muret' && carte.h[idx(c, l)] === etage) poser(c, l, 'plancher', etage);
-      const acces = surRue(lot, cases).filter((k) => k !== angle);
-      for (let n = acces.length > 12 ? 2 : 1; n > 0 && acces.length; n--) {
-        const k = acces.splice(tirage.entre(0, acces.length - 1), 1)[0];
-        poser(k.c, k.l, 'plancher', etage);
-        echelle(k.c, k.l);
-      }
-      if (!haute) return;
-      // Un second étage sur une partie du premier, avec son échelle à l'intérieur.
-      const droite = hasard(0.5);
-      const large = Math.max(2, Math.floor((lot.c1 - lot.c0 + 1) / 2));
-      const dessus = cases.filter((k) => k !== angle && (droite ? k.c > lot.c1 - large : k.c < lot.c0 + large) && !carte.acces[cle(versAxial(k.c, k.l).q, versAxial(k.c, k.l).r)]);
-      for (const k of dessus) poser(k.c, k.l, k.bord && hasard(0.35) ? 'muret' : 'plancher', 2 * etage);
-      const montees = dessus.filter((k) => cotes(k.c, k.l).some(([c, l]) => carte.h[idx(c, l)] === etage));
-      if (montees.length) {
-        const k = tirage.choisir(montees);
-        poser(k.c, k.l, 'plancher', 2 * etage);
-        echelle(k.c, k.l);
-      }
-    },
-    haute(lot) { BATISSES.etage(lot, true); },
-    // Une maison écroulée : des gravats, des pans de mur, un tas où l'on grimpe.
-    effondree(lot) {
-      for (const k of casesDuLot(lot)) {
-        const x = tirage.nombre();
-        poser(k.c, k.l, x < 0.4 ? 'ruine' : x < 0.54 ? 'muret' : x < 0.68 && k.bord ? 'mur' : 'sol');
-      }
-      const c = Math.floor((lot.c0 + lot.c1) / 2);
-      const l = Math.floor((lot.l0 + lot.l1) / 2);
-      for (const [x, y] of [[c, l], ...cotes(c, l).slice(0, tirage.entre(1, 3))]) if (x >= lot.c0 && x <= lot.c1 && y >= lot.l0 && y <= lot.l1) poser(x, y, 'ruine', 1);
-    },
-    // Une cour close d'un muret, avec son arbre et ses caisses.
-    cour(lot) {
-      const cases = casesDuLot(lot);
-      for (const k of cases) poser(k.c, k.l, k.bord && !hasard(0.25) ? 'muret' : 'sol');
-      const dans = cases.filter((k) => !k.bord);
-      for (const type of ['arbre', 'etal', 'arbre']) if (dans.length) {
-        const k = dans.splice(tirage.entre(0, dans.length - 1), 1)[0];
-        poser(k.c, k.l, type);
-      }
-    },
-  };
+  const BATISSES = batisses({
+    poser, cotes, casesDuLot, surRue, hasard, tirage, e, etage, echelle,
+    hauteur: (c, l) => carte.h[idx(c, l)], type: (c, l) => carte.types[idx(c, l)],
+    aEchelle: (c, l) => { const a = versAxial(c, l); return carte.acces[cle(a.q, a.r)] === 'echelle'; },
+  });
 
   // Les bandes de terrain à bâtir : entre les camps, derrière eux, et sur leurs côtés.
   const milieu = Math.floor(L / 2);
@@ -174,7 +118,7 @@ export function batirQuartier(o, e) {
     }
   }
   const touche = (a, b) => a.c0 <= b.c1 && b.c0 <= a.c1 && a.l0 <= b.l1 && b.l0 <= a.l1;
-  const batis = [];
+  const terrains = [];
   for (const lot of lots) {
     if (place && touche(lot, place)) {
       // Un lot à cheval sur la place se rogne ; s'il n'en reste presque rien, il disparaît.
@@ -182,10 +126,28 @@ export function batirQuartier(o, e) {
       else lot.c0 = Math.max(lot.c0, place.c1 + 1);
       if (lot.c1 - lot.c0 < 2) continue;
     }
-    const genre = tirer(e.poids ?? { ruine: 3, etage: 3, effondree: 2, maison: 2, haute: 1, cour: 1 });
+    terrains.push(lot);
+  }
+  // Les repères du quartier, une bâtisse qu'on voit de loin : un grand lot près du milieu, puis les autres.
+  const distance = (k) => Math.abs((k.c0 + k.c1) / 2 - milieu) + Math.abs((k.l0 + k.l1) / 2 - H / 2);
+  const genres = new Map();
+  for (const choix of e.reperes ?? []) {
+    const genre = tirage.choisir([choix].flat());
+    const possibles = terrains.filter((k) => !genres.has(k) && convient(genre, k) === genre).sort((a, b) => distance(a) - distance(b)).slice(0, 4);
+    if (possibles.length) genres.set(tirage.choisir(possibles), genre);
+  }
+  const batis = [];
+  let precedent = null;
+  for (const lot of terrains) {
+    // Deux fois la même bâtisse côte à côte, c'est rare : on retire une fois.
+    let genre = genres.get(lot) ?? convient(tirer(e.poids ?? { ruine: 3, etage: 3, effondree: 2, maison: 2, haute: 1, cour: 1 }), lot);
+    if (!genres.has(lot) && genre === precedent) genre = convient(tirer(e.poids), lot);
+    precedent = genre;
     BATISSES[genre](lot);
     batis.push({ ...lot, genre });
   }
+  // Le plan reste sur la carte : le dessin y lit de quelle bâtisse est chaque case.
+  carte.batis = batis.map(({ c0, c1, l0, l1, genre }) => ({ c0, c1, l0, l1, genre }));
   for (let l = 0; l < H; l++) for (let c = 0; c < L; c++) if (carte.h[idx(c, l)] > 0 || carte.types[idx(c, l)] !== 'chemin') occuper(c, l);
 
   if (place) {
@@ -208,17 +170,32 @@ export function batirQuartier(o, e) {
     return [a, ...voisins(a.q, a.r)].find((k) => { const p = versDecale(k.q, k.r); return dedans(p.colonne, p.ligne) && regles.cases[carte.types[idx(p.colonne, p.ligne)]].cout != null; });
   };
   const camps = [bandes.joueurs, bandes.ennemis, bandes.ennemis2].filter(Boolean);
-  for (const a of batis) {
-    const b = batis.find((k) => k.l0 === a.l0 && k.c0 > a.c1 && k.c0 - a.c1 <= 3 && ['etage', 'haute'].includes(k.genre));
-    if (!b || !['etage', 'haute'].includes(a.genre) || !hasard(e.passerelles ?? 0.5)) continue;
-    const l = tirage.entre(a.l0 + 1, Math.max(a.l0 + 1, a.l1 - 1));
-    if (carte.h[idx(a.c1, l)] !== etage || carte.h[idx(b.c0, l)] !== etage) continue;
-    const avant = [];
-    for (let c = a.c1 + 1; c < b.c0; c++) avant.push([c, l, carte.types[idx(c, l)]]);
-    for (const [c] of avant) poser(c, l, 'pont', etage);
-    for (const c of [a.c1, b.c0]) poser(c, l, 'plancher', etage);
+  // D'un toit à son voisin de même hauteur, par-dessus une rue de 3 m au plus, en largeur ou en profondeur.
+  const marchable = (c, l) => dedans(c, l) && carte.h[idx(c, l)] >= 2 && regles.cases[carte.types[idx(c, l)]].cout != null;
+  const jeter = (cases, bouts) => {
+    const avant = cases.map(([c, l]) => [c, l, carte.types[idx(c, l)], carte.h[idx(c, l)]]);
+    if (!avant.length || avant.some(([, , , h]) => h > 0)) return false;
+    for (const [c, l] of cases) poser(c, l, 'pont', carte.h[idx(...bouts[0])]);
     const depart = bande(camps[0]);
-    if (camps.slice(1).some((k) => !aPied(carte, regles, depart, bande(k)))) for (const [c, ll, type] of avant) poser(c, ll, type);
+    if (camps.slice(1).some((k) => !aPied(carte, regles, depart, bande(k)))) {
+      for (const [c, l, type, h] of avant) poser(c, l, type, h);
+      return false;
+    }
+    for (const [c, l] of bouts) if (carte.types[idx(c, l)] === 'muret') poser(c, l, 'plancher', carte.h[idx(c, l)]);
+    return true;
+  };
+  const suite = (n, m) => Array.from({ length: Math.max(0, m - n - 1) }, (_, i) => n + 1 + i);
+  for (const a of batis) {
+    for (const b of batis) {
+      const cote = b.c0 > a.c1 && b.c0 - a.c1 <= 4 && b.l0 <= a.l1 && a.l0 <= b.l1;
+      const dessous = b.l0 > a.l1 && b.l0 - a.l1 <= 4 && b.c0 <= a.c1 && a.c0 <= b.c1;
+      if (!(cote || dessous) || !hasard(e.passerelles ?? 0.5)) continue;
+      const possibles = [];
+      if (cote) for (let l = Math.max(a.l0, b.l0); l <= Math.min(a.l1, b.l1); l++) possibles.push([[[a.c1, l], [b.c0, l]], suite(a.c1, b.c0).map((c) => [c, l])]);
+      else for (let c = Math.max(a.c0, b.c0); c <= Math.min(a.c1, b.c1); c++) possibles.push([[[c, a.l1], [c, b.l0]], suite(a.l1, b.l0).map((l) => [c, l])]);
+      const bons = possibles.filter(([[x, y]]) => marchable(...x) && marchable(...y) && carte.h[idx(...x)] === carte.h[idx(...y)]);
+      while (bons.length) if (jeter(...bons.splice(tirage.entre(0, bons.length - 1), 1)[0].toReversed())) break;
+    }
   }
 }
 

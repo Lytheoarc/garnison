@@ -112,3 +112,19 @@ test('couvert : sur une case de ruine, ou derrière un obstacle collé à la cib
   assert.ok(!carte.aCouvert(c, regles, pos(4, 8), pos(9, 8)));
   assert.ok(carte.aCouvert(c, regles, pos(10, 2), pos(4, 2)));
 });
+
+test('mini-villes : chaque quartier a ses bâtisses, ses hauteurs, et chaque case où l\'on tient se rejoint', () => {
+  const liste = donnees.generationCartes.quartiers.liste;
+  const genres = new Set();
+  for (const quartier of liste) for (let i = 0; i < 4; i++) {
+    const nom = `${quartier.id}-${i}`;
+    const { carte: c, bandes } = generation.genererCarte(new Tirage(graine(nom)), { cote: 32, ...quartier.carte }, regles);
+    assert.ok(generation.relie(c, regles, bandes), `${nom} : camps séparés`);
+    assert.ok(c.batis.length >= 4, `${nom} : ${c.batis.length} bâtisses`);
+    for (const b of c.batis) genres.add(b.genre);
+    assert.ok(Math.max(...c.h) >= 2, `${nom} : tout est au ras du sol`);
+    for (const t of c.types) assert.ok(regles.cases[t], `${nom} : type de case inconnu « ${t} »`);
+  }
+  assert.ok(liste.length >= 10, 'dix quartiers au moins');
+  assert.ok(genres.size >= 14, `seulement ${genres.size} sortes de bâtisses : ${[...genres].join(', ')}`);
+});

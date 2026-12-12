@@ -27,7 +27,9 @@
     "glace": "#7c929a",
     "pont": "#5e4630",
     "palissade": "#3a3125",
-    "etage": "#56493a", "plancher": "#6b5236", "etal": "#4d4231", "fontaine": "#57503f"
+    "etage": "#56493a", "plancher": "#6b5236", "etal": "#4d4231", "fontaine": "#57503f",
+    "terrasse": "#5f5644", "toit": "#6a3c34", "escalier": "#6b6150", "cheminee": "#6a3c34", "pilier": "#4d4231",
+    "banc": "#4d4231", "tombe": "#34301f", "puits": "#4d4231", "statue": "#4d4231", "brasero": "#4d4231"
   },
   "volumes": {
     "mur": 1.5,
@@ -81,8 +83,9 @@
     "plongee": 44,
     "redressement": 30,
     "largeurDeDepart": 24,
-    "hauteurParMetre": 0.48,
+    "hauteurParMetre": 0.6,
     "bati": { "marche": 1, "etage": 2 },
+    "hauteurs": { "marche": "#8d8468", "niveaux": ["#d8b25c", "#f0863c", "#f6ead0"] },
     "socle": 0.52,
     "socleMonstre": 0.86,
     "marques": 0.6,

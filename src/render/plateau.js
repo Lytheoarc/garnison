@@ -23,6 +23,8 @@ const FONDS = {
   mur: '#9a907c', rocher: '#6a6354', ruine: '#4a4134', eau: '#2f4f66', 'eau-profonde': '#1f3a52',
   glace: '#8fa9b3', pont: '#6b5233', chemin: '#463d2d', palissade: '#2a261d',
   batiment: '#5a4a3a', plancher: '#6b5236', etal: '#5d4a2c', fontaine: '#4a6270',
+  terrasse: '#5f5644', toit: '#6a3c34', escalier: '#6b6150', cheminee: '#6a3c34', pilier: '#4d4231',
+  banc: '#4d4231', tombe: '#34301f', puits: '#4d4231', statue: '#4d4231', brasero: '#4d4231',
 };
 
 const COULEURS = {
@@ -1130,6 +1132,13 @@ export class Plateau {
       case 'muret': this.prisme(x, y, (V.muret ?? 0.3) * t, A.palette.pierre, { motif: 'pierres' }); break;
       case 'etal': this.prisme(x, y, 0.4 * t, '#6a4a2a', { rayon: t * 0.6 }); break;
       case 'fontaine': this.prisme(x, y, 0.35 * t, '#4a6270', { flancs: A.palette.pierre, motif: 'pierres' }); break;
+      case 'cheminee': this.prisme(x, y, 0.9 * t, '#5a5046', { flancs: '#7a5244', rayon: t * 0.45 }); break;
+      case 'pilier': this.prisme(x, y, 1.4 * t, '#6a4a2e', { rayon: t * 0.32 }); break;
+      case 'banc': this.prisme(x, y, 0.25 * t, '#6a4a2a', { rayon: t * 0.5 }); break;
+      case 'tombe': this.prisme(x, y, 0.5 * t, '#857d6e', { rayon: t * 0.38 }); break;
+      case 'puits': this.prisme(x, y, 0.4 * t, '#10151a', { flancs: A.palette.pierre, motif: 'pierres', rayon: t * 0.7 }); break;
+      case 'statue': this.prisme(x, y, 1.3 * t, '#8f8a7c', { rayon: t * 0.42 }); break;
+      case 'brasero': this.prisme(x, y, 0.45 * t, '#c8541e', { flancs: '#3a3632', rayon: t * 0.45 }); break;
       case 'palissade': this.pieux(x, y, v); break;
       case 'rocher': this.rocher(x, y, v); break;
       case 'arbre': this.arbre(x, y, v); break;

@@ -123,6 +123,66 @@
       "couvert": "léger",
       "bloqueVue": false,
       "passage": "bloqué"
+    },
+    "terrasse": {
+      "nom": "terrasse",
+      "couvert": "aucun",
+      "bloqueVue": false,
+      "passage": "libre"
+    },
+    "toit": {
+      "nom": "toit",
+      "couvert": "aucun",
+      "bloqueVue": false,
+      "passage": "libre"
+    },
+    "escalier": {
+      "nom": "escalier",
+      "couvert": "aucun",
+      "bloqueVue": false,
+      "passage": "libre"
+    },
+    "cheminee": {
+      "nom": "cheminée",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "bloqué"
+    },
+    "pilier": {
+      "nom": "pilier",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "bloqué"
+    },
+    "banc": {
+      "nom": "banc",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "coûte 2 m"
+    },
+    "tombe": {
+      "nom": "tombe",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "coûte 2 m"
+    },
+    "puits": {
+      "nom": "puits",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "bloqué"
+    },
+    "statue": {
+      "nom": "statue",
+      "couvert": "léger",
+      "bloqueVue": false,
+      "passage": "bloqué"
+    },
+    "brasero": {
+      "nom": "brasero",
+      "couvert": "aucun",
+      "bloqueVue": false,
+      "passage": "bloqué"
     }
   },
   "lieux": {
@@ -551,15 +611,19 @@
     "ville": {"nom": "La ville", "element": "la ville elle-même : maisons, rue, palissade et tour de guet si elles sont construites ; le groupe au centre, l'ennemi par deux bords", "batiments": [2, 4], "arbres": 0.02, "rochers": 0.01, "murets": 1, "deploiement": "defense", "maisons": {"depart": [1, 2], "parBatiments": 3, "max": [5, 6]}, "rue": {"largeur": 2}, "enceinte": {"type": "muret", "autour": "joueurs", "portes": 2, "largeur": 0.7, "marge": 2}, "murailles": {"type": "mur", "autour": "joueurs", "portes": 2, "largeur": 0.7, "marge": 2}, "_aide": "Carte de la ville défendue : « maisons » de départ, une de plus par tranche de « parBatiments » bâtiments debout, jusqu'à « max » ; « enceinte » si la Palissade est debout, « murailles » à sa place si les Murailles de pierre le sont ; tour si la Tour de guet est debout."}
   },
   "quartiers": {
-    "_aide": "Les quartiers en ruine (12 décembre). part : la part des missions qui se jouent dans l'un d'eux plutôt que sur la carte ordinaire du lieu ; poids : lequel sort. Réglages de l'élément « quartier » : rues (largeur en mètres), ilot (largeur et profondeur des bâtisses), etage (hauteur d'un plancher), poids des bâtisses : maison (debout, on la contourne), ruine (murs percés), etage (un plancher où l'on monte), haute (deux étages), effondree (gravats), cour ; place (largeur, etals, fontaine), encombrement (part des cases de rue encombrées), passerelles (chance d'en jeter une entre deux étages voisins), parapets (part des bords d'étage qui couvrent), degagement (mètres libres de part et d'autre du milieu d'un camp).",
-    "part": 0.65,
+    "_aide": "Les quartiers en ruine (12 décembre). part : la part des missions qui se jouent dans l'un d'eux plutôt que sur la carte ordinaire du lieu ; poids : lequel sort. Réglages de l'élément « quartier » : rues (largeur en mètres), ilot (largeur et profondeur des bâtisses), etage (hauteur d'un plancher), poids des bâtisses : maison (debout, on la contourne), ruine (murs percés), etage (un plancher où l'on monte), haute (deux étages), effondree (gravats), cour, gradins (terrasses d'un mètre, on monte à pied), bloc (toits de hauteurs voisines), grenier (sur pilotis, un escalier à chaque bout), tour (4 ou 6 m, des paliers et des échelles), moulin, chapelle (nef, chœur, clocher), halle (piliers, étals, galerie), auberge (logis, galerie, cour), atelier (forge ouverte), jardin (terrasse plantée), cimetiere (tombes, mausolée) ; un lot trop petit reçoit une bâtisse plus simple ; reperes : les bâtisses posées d'office près du milieu, une par entrée (une liste : l'une d'elles au hasard) ; place (largeur, etals, fontaine), encombrement (part des cases de rue encombrées), passerelles (chance d'en jeter une entre deux toits voisins de même hauteur), parapets (part des bords d'étage qui couvrent), degagement (mètres libres de part et d'autre du milieu d'un camp).",
+    "part": 0.75,
     "liste": [
-      { "id": "faubourg-brule", "nom": "Faubourg brûlé", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0.01, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [4, 6], "profondeur": [4, 5] }, "etage": 2, "poids": { "ruine": 4, "effondree": 3, "etage": 3, "maison": 1, "haute": 1, "cour": 1 }, "encombrement": 0.12, "passerelles": 0.35 } }] } },
-      { "id": "place-du-marche", "nom": "Place du marché", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "echelleLargeur": 1.1, "elements": [{ "quartier": { "rues": [2, 2], "ilot": { "largeur": [4, 6], "profondeur": [4, 5] }, "etage": 2, "poids": { "maison": 3, "etage": 4, "haute": 2, "ruine": 2 }, "place": { "largeur": [9, 12], "etals": [6, 9], "fontaine": true }, "encombrement": 0.08, "passerelles": 0.4 } }] } },
-      { "id": "ruelles", "nom": "Ruelles", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.5, "echelleLargeur": 0.95, "elements": [{ "quartier": { "rues": [1, 1], "ilot": { "largeur": [3, 5], "profondeur": [3, 4] }, "etage": 2, "poids": { "maison": 3, "etage": 4, "haute": 3, "ruine": 3, "effondree": 1 }, "encombrement": 0.1, "passerelles": 0.8 } }] } },
-      { "id": "quais", "nom": "Quais", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.5, "echelleProfondeur": 1.1, "elements": [{ "riviere": { "profonde": true, "largeur": [2, 3], "ponts": [2, 3], "largeurPont": 2, "roseaux": 0.1 } }, { "quartier": { "rues": [2, 2], "ilot": { "largeur": [4, 7], "profondeur": [3, 4] }, "etage": 2, "poids": { "etage": 4, "maison": 2, "ruine": 2, "effondree": 2 }, "encombrement": 0.18, "passerelles": 0.4 } }] } },
-      { "id": "ville-haute", "nom": "Ville haute", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0.01, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [5, 7], "profondeur": [4, 6] }, "etage": 2, "poids": { "haute": 4, "etage": 3, "cour": 2, "ruine": 2, "maison": 3 }, "encombrement": 0.08, "passerelles": 0.7, "parapets": 0.4 } }] } },
-      { "id": "cloitre-eventre", "nom": "Cloître éventré", "poids": 1, "carte": { "batiments": [0, 0], "arbres": 0.02, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [6, 8], "profondeur": [5, 6] }, "etage": 2, "poids": { "cour": 5, "ruine": 4, "haute": 2, "effondree": 2 }, "place": { "largeur": [7, 9], "etals": [2, 4], "fontaine": true }, "encombrement": 0.1, "passerelles": 0.3, "gravats": 0.25 } }] } }
+      { "id": "faubourg-brule", "nom": "Faubourg brûlé", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0.01, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [4, 6], "profondeur": [4, 5] }, "etage": 2, "poids": { "ruine": 4, "effondree": 3, "etage": 2, "maison": 1, "haute": 1, "cour": 1, "gradins": 1, "bloc": 1, "grenier": 1 }, "reperes": [["tour", "chapelle", "moulin"]], "encombrement": 0.12, "passerelles": 0.35 } }] } },
+      { "id": "place-du-marche", "nom": "Place du marché", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "echelleLargeur": 1.1, "elements": [{ "quartier": { "rues": [2, 2], "ilot": { "largeur": [4, 6], "profondeur": [4, 5] }, "etage": 2, "poids": { "maison": 2, "etage": 2, "haute": 1, "ruine": 1, "bloc": 3, "auberge": 2, "atelier": 2, "grenier": 1 }, "reperes": ["auberge", ["halle", "tour"]], "place": { "largeur": [9, 12], "etals": [6, 9], "fontaine": true }, "encombrement": 0.08, "passerelles": 0.4 } }] } },
+      { "id": "ruelles", "nom": "Ruelles", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.5, "echelleLargeur": 0.95, "elements": [{ "quartier": { "rues": [1, 1], "ilot": { "largeur": [3, 5], "profondeur": [3, 4] }, "etage": 2, "poids": { "maison": 2, "etage": 2, "haute": 2, "ruine": 2, "effondree": 1, "bloc": 4, "gradins": 2 }, "reperes": [["tour", "bloc"]], "encombrement": 0.1, "passerelles": 0.8 } }] } },
+      { "id": "quais", "nom": "Quais", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.5, "echelleProfondeur": 1.1, "elements": [{ "riviere": { "profonde": true, "largeur": [2, 3], "ponts": [2, 3], "largeurPont": 2, "roseaux": 0.1 } }, { "quartier": { "rues": [2, 2], "ilot": { "largeur": [4, 7], "profondeur": [3, 4] }, "etage": 2, "poids": { "etage": 2, "maison": 1, "ruine": 2, "effondree": 1, "grenier": 3, "bloc": 2, "atelier": 2, "auberge": 1 }, "reperes": [["grenier", "halle"], ["moulin", "tour"]], "encombrement": 0.18, "passerelles": 0.4 } }] } },
+      { "id": "ville-haute", "nom": "Ville haute", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0.01, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [5, 7], "profondeur": [4, 6] }, "etage": 2, "poids": { "haute": 3, "etage": 1, "cour": 1, "ruine": 1, "maison": 2, "bloc": 3, "gradins": 2, "jardin": 3 }, "reperes": ["tour", ["jardin", "chapelle"]], "encombrement": 0.08, "passerelles": 0.7, "parapets": 0.4 } }] } },
+      { "id": "cloitre-eventre", "nom": "Cloître éventré", "poids": 1, "carte": { "batiments": [0, 0], "arbres": 0.02, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [6, 8], "profondeur": [5, 6] }, "etage": 2, "poids": { "cour": 3, "ruine": 4, "haute": 1, "effondree": 2, "jardin": 2, "cimetiere": 2 }, "reperes": ["chapelle"], "place": { "largeur": [7, 9], "etals": [2, 4], "fontaine": true }, "encombrement": 0.1, "passerelles": 0.3, "gravats": 0.25 } }] } },
+      { "id": "les-toits", "nom": "Les Toits", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [5, 7], "profondeur": [4, 5] }, "etage": 2, "poids": { "bloc": 7, "etage": 2, "haute": 3, "gradins": 2, "maison": 1 }, "reperes": ["tour"], "encombrement": 0.08, "passerelles": 1, "parapets": 0.2 } }] } },
+      { "id": "bourg-en-terrasses", "nom": "Bourg en terrasses", "poids": 3, "carte": { "batiments": [0, 0], "arbres": 0.01, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [4, 7], "profondeur": [4, 5] }, "etage": 2, "poids": { "gradins": 6, "jardin": 3, "grenier": 2, "maison": 2, "bloc": 2, "ruine": 1 }, "reperes": [["moulin", "chapelle"]], "encombrement": 0.08, "passerelles": 0.6 } }] } },
+      { "id": "parvis", "nom": "Parvis de la chapelle", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0.01, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [1, 2], "ilot": { "largeur": [5, 8], "profondeur": [4, 6] }, "etage": 2, "poids": { "cimetiere": 4, "jardin": 2, "ruine": 2, "maison": 2, "effondree": 1, "gradins": 1, "bloc": 1 }, "reperes": ["chapelle", "cimetiere"], "encombrement": 0.07, "passerelles": 0.4 } }] } },
+      { "id": "halles", "nom": "Les Halles", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [2, 2], "ilot": { "largeur": [5, 8], "profondeur": [4, 5] }, "etage": 2, "poids": { "halle": 3, "atelier": 4, "auberge": 2, "grenier": 3, "bloc": 2, "maison": 1 }, "reperes": ["halle", "auberge"], "encombrement": 0.12, "passerelles": 0.5 } }] } }
     ]
   },
   "_aideDiversite": "Diversité des cartes (9 décembre) : la taille suit le groupe, puis le lieu (echelleLargeur, echelleProfondeur) et la variation au hasard ; chaque lieu pose ses éléments dans l'ordre : riviere (profonde, largeur, ponts, largeurPont), foret (part, densite), bosquets (nombre, rayon, densite, type), flaques (part, rayon, type), falaises (passage), enceinte (type, autour : ennemis, joueurs ou centre, portes, largeur), rangees (type, nombre, longueur, ecart), aqueduc, rue, quartier (voir quartiers). bloquantesMax relève la part de cases infranchissables (30 % d'ordinaire).",

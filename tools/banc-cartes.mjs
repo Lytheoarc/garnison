@@ -66,7 +66,7 @@ function definition(lieu, typeId) {
   const { nom, element: _e, ...carte } = LIEUX[lieu];
   return {
     id: `banc-${lieu}`, nom: `${type.nom} · ${nom}`, lieu: nom, objectif: type.objectif, difficulte: 1, effectifConseille: 4,
-    ennemis: { bande: type.bande, budget: diff.budgetDeBase, reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
+    ennemis: { bande: type.bande === 'monstre' ? Object.keys(donnees.monstres.liste)[0] : type.bande, budget: diff.budgetDeBase, reference: diff.reference, valeurChampion: diff.valeurChampion, valeurSuivant: diff.valeurSuivant },
     carte: { ...carte, deploiement: type.but?.type === 'tenir' ? 'defense' : carte.deploiement ?? 'face' },
     but: type.but ? { ...type.but, texte: type.objectif } : null,
     objectifSecondaire: POINT && POINT.types.includes(typeId) ? { ...POINT } : null,
@@ -159,7 +159,7 @@ function examiner({ etat, def }) {
 
 // ---------- Dessin d'une carte en texte ----------
 
-const SIGNES = { sol: '.', arbre: 'a', rocher: 'o', muret: 'm', mur: '#', batiment: 'B', ruine: 'r', eau: '~', 'eau-profonde': 'w', glace: 'g', palissade: 'P', pont: '=', chemin: ':', roseaux: 'i', plancher: '_', etal: 'e', fontaine: 'F' };
+const SIGNES = { sol: '.', arbre: 'a', rocher: 'o', muret: 'm', mur: '#', batiment: 'B', ruine: 'r', eau: '~', 'eau-profonde': 'w', glace: 'g', palissade: 'P', pont: '=', chemin: ':', roseaux: 'i', plancher: '_', etal: 'e', fontaine: 'F', terrasse: 't', toit: 'T', escalier: '/', cheminee: 'C', pilier: 'I', banc: 'b', tombe: '+', puits: 'U', statue: 'S', brasero: 'X' };
 
 function dessiner(lieu, i) {
   const essai = monter(lieu, i);

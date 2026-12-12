@@ -101,7 +101,7 @@ Avec l'ancienne composition, la même simulation donnait 70, 93, 88, 96 et 95 % 
 
 ## Fin de la V1 (9 décembre)
 
-- **Quartiers en ruine** (12 décembre) : `generation-cartes.json`, bloc `quartiers`. `part` : la part des missions ordinaires qui s'y jouent (0,65) ; `liste` : les quartiers (poids, réglages de carte et de l'élément `quartier` : rues, îlots, bâtisses, place, étages, passerelles). Pour en voir un en texte : `node tools/banc-cartes.mjs --voir=ruelles-2`.
+- **Quartiers en ruine** (12 décembre) : `generation-cartes.json`, bloc `quartiers`. `part` : la part des missions ordinaires qui s'y jouent (0,75) ; `liste` : les dix quartiers (poids, réglages de carte et de l'élément `quartier` : rues, îlots, dix-sept sortes de bâtisses, `reperes` posés près du milieu, place, étages, passerelles). Leurs couleurs et leurs ornements sont dessinés par `src/render/batisses3d.js`. Pour en voir un en texte : `node tools/banc-cartes.mjs --voir=ruelles-2`.
 - **Équipement évolutif** (12 décembre) : `ameliorations.json`. `crans` (Forge exigée, écus, Fer, Reliques), `effets` de chaque cran par famille d'objets, `butin` (chance qu'une trouvaille soit déjà forgée, par palier de quête). Les objets forgés (« hache+2 ») sont fabriqués au chargement : rien à ajouter dans `armes.tsv` ni `armures.tsv`.
 - **Tenues à l'image** : `skins.json`, bloc `tenue` : ce que porte une classe sans armure, couleurs du métal et des dorures à chaque cran, capes, dessins de casque. À voir dans `planche.html`.
 - **Mouvements et charges** : `combat.json`, blocs `course` (multiplicateur, distance à laquelle un ennemi empêche de courir) et `charge` (multiplicateur du mouvement, arrondi au-dessus). `generation-cartes.json`, `marche` : la hauteur franchie sans test.

@@ -55,6 +55,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `arene.js` · Jeté dans l'arène (blessure grave) : un duel joué par le moteur de combat, le personnage mené par l'IA du groupe contre le champion de l'arène, sur…
 - `atouts.js` · Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et son équipement changent, en combat comme après la mission
 - `autojeu.js` · Jeu automatique du groupe : l'IA joue les personnages des joueurs avec le style « joueur »
+- `batisses.js` · Les bâtisses des quartiers, une fonction chacune : elle pose ses cases sur son lot, avec leurs hauteurs
 - `campagne.js` · Campagne : ce qui dure d'une mission à l'autre
 - `capacites.js` · Capacités des champions
 - `carte.js` · Carte de combat : cases typées avec une hauteur, coûts de déplacement, ligne de vue et couvert
@@ -104,18 +105,21 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/render : dessin du combat (three.js et surcouche 2D), personnages, icônes, couleurs, sons
 
-- `batisses3d.js` · Les bâtisses de la scène en 3D : les toits à deux pentes posés sur toute une maison, la charpente de celles qui l'ont perdu, les étals et les caisses…
+- `batisses3d.js` · Les bâtisses de la scène en 3D : les murs et les couleurs de chacune d'après le plan du quartier (carte.batis), les toits à deux pentes posés sur…
 - `betes.js` · Les bêtes : quatre pattes aux proportions de chaque espèce, et l'araignée
 - `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (limier, cadavre planté) partagent la même, pour voir d'un coup d'œil à qui…
+- `decors3d.js` · Ce qui habille chaque case de la scène en 3D : pans de mur, portes, lanternes, lattes, caisses, tombes, arbres, herbes, tonneaux… Un type de case, un…
 - `figures-monstres.js` · Les monstres des traques, un par un (data/monstres.json)
 - `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
+- `matieres3d.js` · Les matières et les formes de la scène en 3D : pierre, colombage, brique, planches, terre, pavés, eau, tuiles, peintes sur des canvas
 - `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**
 - `scene3d.js` · Scène three.js du combat : le terrain en volume (cases hexagonales, étages, murs de pierre, maisons à colombages, palissades, rochers, arbres), les… · **gros**
 - `sons.js` · Sons du jeu : de petits effets synthétisés avec WebAudio, sans aucun fichier son
 - `tenues.js` · Ce que l'équipement change au dessin d'un personnage : sans armure, une classe de joueur n'a que son linge
 - `trace.js` · Outils de tracé des figures : des formes pleines à l'ombre franche, cernées d'encre, des membres et des filets
 - `trois.js` · Chargement de three.js : la bibliothèque 3D (version 0.170.0, licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte…
+- `variantes.js` · Le hasard du décor : des nombres stables tirés d'une case ou d'une graine
 
 ### src/ui : écrans, panneaux et textes de la page
 

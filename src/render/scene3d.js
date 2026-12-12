@@ -12,28 +12,19 @@
 import { toutesLesCases, centre, cle, dansLaCarte, DIRECTIONS } from '../core/hex.js';
 import { typeCase, hauteurCase } from '../core/carte.js';
 import { eclaircir, melanger } from './couleurs.js';
-import { geometriesDesToits, peindreTuiles, maisonsEntieres, couvrirMaison, garnirEtal } from './batisses3d.js';
+import { maisonsEntieres, couvrirMaison, planDesBatisses, orner } from './batisses3d.js';
+import { garnirCase } from './decors3d.js';
+import { matieres, geometries } from './matieres3d.js';
+import { hacher, tirage, TAU } from './variantes.js';
 import { peindreFigure, cleDeFigure, skinDe, hacherTexte, TOILE } from './figures.js';
 
 const BASE = 0.8; // épaisseur de terre sous le niveau zéro
-const TAU = Math.PI * 2;
 const BLOQUANTS = new Set(['mur', 'batiment']);
-
-/** Un nombre entier stable tiré d'une case (variantes de décor ; ne touche pas aux dés de la partie). */
-function hacher(q, r, sel = 0) {
-  let h = (Math.imul(q + 374761, 668265263) ^ Math.imul(r + 91, 2147483647) ^ Math.imul(sel + 7, 374761393)) >>> 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
-  return (h ^ (h >>> 16)) >>> 0;
-}
-
-/** Une suite de nombres entre 0 et 1, stable pour une graine donnée. */
-function tirage(graine) {
-  let e = graine >>> 0 || 1;
-  return () => {
-    e = (Math.imul(e, 1664525) + 1013904223) >>> 0;
-    return e / 4294967296;
-  };
-}
+// Ce qui fait le fond de la carte : des sapins autour d'un bois, des toits autour d'une ville.
+const BOIS = new Set(['arbre', 'roseaux']);
+// Sur quoi l'on marche : des pavés plutôt que de la terre.
+const PAVES = new Set(['chemin', 'ruine', 'pont', 'batiment', 'mur', 'terrasse', 'escalier', 'pilier', 'banc', 'puits', 'brasero', 'fontaine', 'etal']);
+const VILLE = new Set(['mur', 'batiment', 'plancher', 'etal', 'ruine', 'toit', 'terrasse', 'escalier', 'pilier', 'tombe']);
 
 /** Lit « rgba(r, v, b, a) » ou « #rrggbb » : rend la couleur #rrggbb et l'opacité. */
 function lireCouleur(texte) {
@@ -249,265 +240,6 @@ export class Scene3D {
     });
   }
 
-  materiaux() {
-    if (this.mat) return this.mat;
-    const encre = 'rgba(14, 12, 10, ';
-    const pierre = this.texture(768, 128, (ctx, L, H) => {
-      const al = tirage(41);
-      ctx.fillStyle = '#d9d1c2';
-      ctx.fillRect(0, 0, L, H);
-      const rangs = 4;
-      for (let j = 0; j < rangs; j++) {
-        let x = -al() * 40;
-        while (x < L) {
-          const l = 34 + al() * 44;
-          if (al() < 0.28) {
-            ctx.fillStyle = `${encre}${0.08 + al() * 0.12})`;
-            ctx.fillRect(x, (j * H) / rangs, l, H / rangs);
-          }
-          ctx.strokeStyle = `${encre}0.7)`;
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(x, (j * H) / rangs, l, H / rangs);
-          x += l;
-        }
-      }
-      // L'ombre s'accumule vers le bas.
-      const d = ctx.createLinearGradient(0, 0, 0, H);
-      d.addColorStop(0.35, `${encre}0)`);
-      d.addColorStop(1, `${encre}0.5)`);
-      ctx.fillStyle = d;
-      ctx.fillRect(0, 0, L, H);
-    });
-    const colombage = this.texture(768, 128, (ctx, L, H) => {
-      ctx.fillStyle = '#e4d8bc';
-      ctx.fillRect(0, 0, L, H);
-      const pan = L / 6;
-      const poutre = '#2c2118';
-      ctx.strokeStyle = poutre;
-      ctx.lineCap = 'butt';
-      for (let i = 0; i < 6; i++) {
-        const x = i * pan;
-        ctx.fillStyle = `${encre}${i % 2 ? 0.1 : 0})`;
-        ctx.fillRect(x, 0, pan, H);
-        ctx.lineWidth = 9;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
-        ctx.moveTo(x + pan / 2, H * 0.5);
-        ctx.lineTo(x + pan / 2, H);
-        ctx.stroke();
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        if (i % 2) {
-          ctx.moveTo(x + 4, H * 0.5);
-          ctx.lineTo(x + pan / 2, 6);
-        } else {
-          ctx.moveTo(x + pan - 4, H * 0.5);
-          ctx.lineTo(x + pan / 2, 6);
-        }
-        ctx.stroke();
-        if (i % 3 === 1) {
-          // Une fenêtre : noire, ou éclairée d'une chandelle.
-          ctx.fillStyle = i === 1 ? '#e8962e' : '#15110d';
-          ctx.fillRect(x + pan * 0.56, H * 0.14, pan * 0.3, H * 0.27);
-          ctx.strokeStyle = poutre;
-          ctx.lineWidth = 5;
-          ctx.strokeRect(x + pan * 0.56, H * 0.14, pan * 0.3, H * 0.27);
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(x + pan * 0.71, H * 0.14);
-          ctx.lineTo(x + pan * 0.71, H * 0.41);
-          ctx.stroke();
-          ctx.strokeStyle = poutre;
-        }
-      }
-      ctx.lineWidth = 9;
-      for (const y of [4, H * 0.5, H - 4]) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(L, y);
-        ctx.stroke();
-      }
-      const d = ctx.createLinearGradient(0, 0, 0, H);
-      d.addColorStop(0.5, `${encre}0)`);
-      d.addColorStop(1, `${encre}0.38)`);
-      ctx.fillStyle = d;
-      ctx.fillRect(0, 0, L, H);
-    });
-    const flanc = this.texture(768, 128, (ctx, L, H) => {
-      const al = tirage(17);
-      ctx.fillStyle = '#b3a791';
-      ctx.fillRect(0, 0, L, H);
-      ctx.strokeStyle = `${encre}0.4)`;
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 150; i++) {
-        const x = al() * L;
-        const y = al() * H;
-        const l = 8 + al() * 16;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - l * 0.45, y + l);
-        ctx.stroke();
-      }
-      const d = ctx.createLinearGradient(0, 0, 0, H);
-      d.addColorStop(0, `${encre}0.1)`);
-      d.addColorStop(1, `${encre}0.6)`);
-      ctx.fillStyle = d;
-      ctx.fillRect(0, 0, L, H);
-    });
-    // Le dessus d'une case de terre : coups de pinceau, cailloux, bord assombri. Le disque de la
-    // texture couvre l'hexagone ; chaque case la tourne d'un sixième de tour au hasard.
-    const dessus = (graine, peindre) => {
-      const t = this.texture(256, 256, (ctx, L) => {
-        const al = tirage(graine);
-        ctx.fillStyle = '#f4f0e8';
-        ctx.fillRect(0, 0, L, L);
-        peindre(ctx, L, al);
-        const bord = ctx.createRadialGradient(L / 2, L / 2, L * 0.3, L / 2, L / 2, L * 0.52);
-        bord.addColorStop(0, `${encre}0)`);
-        bord.addColorStop(1, `${encre}0.32)`);
-        ctx.fillStyle = bord;
-        ctx.fillRect(0, 0, L, L);
-      });
-      t.wrapT = this.T.RepeatWrapping;
-      return t;
-    };
-    const terre = dessus(7, (ctx, L, al) => {
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 70; i++) {
-        const x = al() * L;
-        const y = al() * L;
-        const l = 6 + al() * 18;
-        const a = al() * 0.5 - 0.25;
-        ctx.strokeStyle = `${encre}${0.07 + al() * 0.13})`;
-        ctx.lineWidth = 1.5 + al() * 2.5;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-        ctx.stroke();
-      }
-      for (let i = 0; i < 12; i++) {
-        ctx.fillStyle = `${encre}${0.12 + al() * 0.16})`;
-        ctx.beginPath();
-        ctx.ellipse(al() * L, al() * L, 2 + al() * 5, 1.5 + al() * 3, al() * 3, 0, TAU);
-        ctx.fill();
-      }
-      for (let i = 0; i < 5; i++) {
-        ctx.fillStyle = 'rgba(255, 250, 235, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(al() * L, al() * L, 4 + al() * 9, 2 + al() * 4, al() * 3, 0, TAU);
-        ctx.fill();
-      }
-    });
-    const paves = dessus(23, (ctx, L, al) => {
-      ctx.strokeStyle = `${encre}0.42)`;
-      ctx.lineWidth = 3;
-      const pas = L / 6;
-      for (let j = 0; j < 7; j++) {
-        for (let i = -1; i < 7; i++) {
-          const x = i * pas + (j % 2 ? pas / 2 : 0) + (al() - 0.5) * 6;
-          const y = j * pas * 0.86 + (al() - 0.5) * 5;
-          if (al() < 0.3) {
-            ctx.fillStyle = `${encre}${0.06 + al() * 0.1})`;
-            ctx.beginPath();
-            ctx.ellipse(x + pas / 2, y + pas * 0.43, pas * 0.46, pas * 0.38, 0, 0, TAU);
-            ctx.fill();
-          }
-          ctx.beginPath();
-          ctx.ellipse(x + pas / 2, y + pas * 0.43, pas * 0.46, pas * 0.38, 0, 0, TAU);
-          ctx.stroke();
-        }
-      }
-    });
-    const onde = dessus(31, (ctx, L, al) => {
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 26; i++) {
-        const x = al() * L;
-        const y = al() * L;
-        const l = 14 + al() * 30;
-        ctx.strokeStyle = i % 3 ? 'rgba(235, 245, 255, 0.5)' : `${encre}0.2)`;
-        ctx.lineWidth = 2 + al() * 2;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + l / 2, y - 5 - al() * 5, x + l, y);
-        ctx.stroke();
-      }
-    });
-    onde.center.set(0.5, 0.5);
-    this.onde = onde;
-    const T = this.T;
-    const uni = this.pochoir(this.toon(), 0);
-    const decor = this.pochoir(this.toon(), 1);
-    this.materiauEncre = this.pochoir(new T.MeshBasicMaterial({ color: this.encre, side: T.BackSide }), 0);
-    this.materiauEncreDecor = this.pochoir(new T.MeshBasicMaterial({ color: this.encre, side: T.BackSide }), 1);
-    // Un halo : un disque clair qui s'éteint vers le bord, ajouté à l'image (lanternes, braises, lucioles).
-    const halo = this.texture(64, 64, (ctx, L) => {
-      const d = ctx.createRadialGradient(L / 2, L / 2, 0, L / 2, L / 2, L / 2);
-      d.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      d.addColorStop(0.35, 'rgba(255, 255, 255, 0.45)');
-      d.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = d;
-      ctx.fillRect(0, 0, L, L);
-    });
-    const volute = this.texture(64, 64, (ctx, L) => {
-      const al = tirage(5);
-      for (let i = 0; i < 9; i++) {
-        const x = L * (0.3 + al() * 0.4);
-        const y = L * (0.3 + al() * 0.4);
-        const d = ctx.createRadialGradient(x, y, 0, x, y, L * 0.3);
-        d.addColorStop(0, 'rgba(255, 255, 255, 0.5)');
-        d.addColorStop(1, 'rgba(255, 255, 255, 0)');
-        ctx.fillStyle = d;
-        ctx.fillRect(0, 0, L, L);
-      }
-    });
-    const lanterne = this.R.decors.lanterne;
-    this.mat = {
-      uni,
-      decor,
-      halo,
-      volute,
-      sol: this.pochoir([this.toon({ map: flanc }), this.toon({ map: terre }), uni], 0),
-      paves: this.pochoir([this.toon({ map: flanc }), this.toon({ map: paves }), uni], 0),
-      eau: this.pochoir([this.toon({ map: flanc }), this.toon({ map: onde }), uni], 0),
-      pierre: this.pochoir([this.toon({ map: pierre }), decor, decor], 1),
-      colombage: this.pochoir([this.toon({ map: colombage }), decor, decor], 1),
-      tuiles: this.pochoir(this.toon({ map: this.texture(256, 256, peindreTuiles(encre)), side: T.DoubleSide }), 1),
-      lampe: new T.MeshBasicMaterial({ color: lanterne.couleur, fog: false }),
-      flaque: new T.MeshBasicMaterial({ color: lanterne.couleur, map: halo, transparent: true, opacity: lanterne.force, blending: T.AdditiveBlending, depthWrite: false, fog: false }),
-    };
-    return this.mat;
-  }
-
-  geometries() {
-    if (this.geo) return this.geo;
-    const T = this.T;
-    const aSol = (g) => {
-      g.computeBoundingBox();
-      g.translate(0, -g.boundingBox.min.y, 0);
-      return this.facettes(g);
-    };
-    const prisme = new T.CylinderGeometry(1, 1, 1, 6);
-    prisme.translate(0, -0.5, 0); // le dessus à zéro, le corps vers le bas
-    this.geo = {
-      prisme: this.facettes(prisme),
-      toit: aSol(new T.ConeGeometry(1.17, 1, 6)),
-      toit4: aSol(new T.ConeGeometry(1, 1, 4)),
-      boite: aSol(new T.BoxGeometry(1, 1, 1)),
-      pieu: aSol(new T.CylinderGeometry(0.17, 0.2, 1, 6)),
-      pointe: aSol(new T.ConeGeometry(0.17, 0.3, 6)),
-      tronc: aSol(new T.CylinderGeometry(0.09, 0.15, 1, 5)),
-      sapin: aSol(new T.ConeGeometry(1, 1, 7)),
-      lame: aSol(new T.ConeGeometry(0.05, 1, 4)),
-      roche: this.facettes(new T.IcosahedronGeometry(1, 0)),
-      tonneau: aSol(new T.CylinderGeometry(0.2, 0.17, 0.44, 8)),
-      buche: this.facettes(new T.CylinderGeometry(0.07, 0.07, 0.6, 6).rotateZ(Math.PI / 2)),
-      disque: new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
-      ...geometriesDesToits(T),
-    };
-    return this.geo;
-  }
-
   construire(carte) {
     const T = this.T;
     const A = this.A;
@@ -516,8 +248,8 @@ export class Scene3D {
     for (const t of this.textures.values()) t.dispose();
     this.textures.clear();
     const monde = new T.Group();
-    const M = this.materiaux();
-    const G = this.geometries();
+    const M = matieres(this);
+    const G = geometries(this);
     const hm = R.hauteurParMetre;
     const V = R.volumes;
     const D = R.decors;
@@ -543,26 +275,33 @@ export class Scene3D {
     const couleurHerbe = S?.herbe ?? '#4a5230';
 
     const decor = { encre: this.materiauEncreDecor };
-    const sols = this.lot(G.prisme, M.sol, { cerne: 0 });
-    const pavages = this.lot(G.prisme, M.paves, { cerne: 0 });
-    const eaux = this.lot(G.prisme, M.eau, { cerne: 0 });
-    const murs = this.lot(G.prisme, M.pierre, decor);
-    const maisons = this.lot(G.prisme, M.colombage, decor);
-    const toits = this.lot(G.toit, M.decor, decor);
-    const pignons = this.lot(G.pignon, M.tuiles, decor);
-    const blocs = this.lot(G.boite, M.decor, decor);
-    const boites = this.lot(G.boite, M.uni);
-    const pieux = this.lot(G.pieu, M.decor, decor);
-    const pointes = this.lot(G.pointe, M.decor, { cerne: 0 });
-    const troncs = this.lot(G.tronc, M.decor, decor);
-    const sapins = this.lot(G.sapin, M.decor, decor);
-    const feuillages = this.lot(G.roche, M.decor, decor);
-    const lames = this.lot(G.lame, M.uni, { cerne: 0, ombre: false });
-    const roches = this.lot(G.roche, M.uni);
-    const tonneaux = this.lot(G.tonneau, M.uni);
-    const buches = this.lot(G.buche, M.uni);
-    const lampes = this.lot(G.boite, M.lampe, { cerne: 0, ombre: false });
-    const flaques = this.lot(G.disque, M.flaque, { cerne: 0, ombre: false });
+    const lots = {
+      sols: this.lot(G.prisme, M.sol, { cerne: 0 }),
+      pavages: this.lot(G.prisme, M.paves, { cerne: 0 }),
+      eaux: this.lot(G.prisme, M.eau, { cerne: 0 }),
+      murs: this.lot(G.prisme, M.pierre, decor),
+      maisons: this.lot(G.prisme, M.colombage, decor),
+      toits: this.lot(G.toit, M.decor, decor),
+      pignons: this.lot(G.pignon, M.tuiles, decor),
+      blocs: this.lot(G.boite, M.decor, decor),
+      boites: this.lot(G.boite, M.uni),
+      pieux: this.lot(G.pieu, M.decor, decor),
+      pointes: this.lot(G.pointe, M.decor, { cerne: 0 }),
+      troncs: this.lot(G.tronc, M.decor, decor),
+      sapins: this.lot(G.sapin, M.decor, decor),
+      feuillages: this.lot(G.roche, M.decor, decor),
+      lames: this.lot(G.lame, M.uni, { cerne: 0, ombre: false }),
+      roches: this.lot(G.roche, M.uni),
+      tonneaux: this.lot(G.tonneau, M.uni),
+      buches: this.lot(G.buche, M.uni),
+      lampes: this.lot(G.boite, M.lampe, { cerne: 0, ombre: false }),
+      flaques: this.lot(G.disque, M.flaque, { cerne: 0, ombre: false }),
+      briques: this.lot(G.prisme, M.brique, decor),
+      bardages: this.lot(G.prisme, M.planches, decor),
+      ailes: this.lot(G.boite, M.decor, { ...decor, ombre: false }),
+      rebords: this.lot(G.boite, M.rebord, { cerne: 0, ombre: false }),
+    };
+    const { sols, pavages, eaux, murs, boites } = lots;
     const prises = [];
     const traits = [];
     const lueurs = [];
@@ -587,15 +326,18 @@ export class Scene3D {
         boites.ajouter(this.matrice(lx + 0.13, sol + hauteur + 0.16, lz, 0.32, 0.05, 0.05), '#2a2118');
         x += 0.25;
       }
-      lampes.ajouter(this.matrice(x, sol + hauteur - 0.06, lz, 0.13, 0.19, 0.13));
+      lots.lampes.ajouter(this.matrice(x, sol + hauteur - 0.06, lz, 0.13, 0.19, 0.13));
       boites.ajouter(this.matrice(x, sol + hauteur + 0.13, lz, 0.17, 0.04, 0.17), '#2a2118');
       lueurs.push({ x, y: sol + hauteur + 0.04, z: lz });
-      flaques.ajouter(this.matrice(x, sol + 0.026, lz, D.lanterne.flaque, 1, D.lanterne.flaque));
+      lots.flaques.ajouter(this.matrice(x, sol + 0.026, lz, D.lanterne.flaque, 1, D.lanterne.flaque));
     };
 
+    // Le plan du quartier : de quelle bâtisse est chaque case, avec ses murs et ses couleurs.
+    const plan = planDesBatisses(carte);
+    const ton = { A, V, D, R, hm, pierre, nuance, blanchir, neige, glace, couleurSapin, couleurFeuillu, couleurHerbe, lanterne, cheminees };
     // Les maisons debout portent un seul toit ; une sur trois l'a perdu et montre sa charpente.
-    const toitures = maisonsEntieres(carte);
-    for (const m of new Set(toitures.values())) couvrirMaison(this, { pignons, boites, blocs, cheminees, m, V, nuance, blanchir });
+    const toitures = maisonsEntieres(carte, V.batiment);
+    for (const m of new Set(toitures.values())) couvrirMaison(this, { ...lots, ...ton, m });
 
     cases.forEach((c, i) => {
       const type = typeCase(carte, c.q, c.r);
@@ -613,204 +355,29 @@ export class Scene3D {
       let dessus = h > 0 && ['sol', 'chemin', 'rocher', 'muret', 'palissade'].includes(type) ? A.dessus.etage : A.dessus[type] ?? A.dessus.sol;
       if (gelee) dessus = A.dessus.glace ?? dessus;
       dessus = teinter(dessus, (NATURELS[type] ?? 0) * (h > 0 ? 0.6 : 1));
-      const tapis = type === 'eau' || type === 'eau-profonde' ? (gelee ? sols : eaux) : ['chemin', 'ruine', 'pont', 'batiment', 'mur'].includes(type) ? pavages : sols;
+      const tapis = type === 'eau' || type === 'eau-profonde' ? (gelee ? sols : eaux) : PAVES.has(type) ? pavages : sols;
       const tour = (hacher(c.q, c.r, 8) % 6) * (Math.PI / 3);
       const autour = voisins(c, x, z);
+      const bati = plan.get(cle(c.q, c.r));
       if (h > 0 && type === 'pont') {
-        // Une passerelle : des planches en l'air, la rue dessous.
+        // Une passerelle : des planches en l'air dans le sens où l'on passe, la rue dessous.
         pavages.ajouter(this.matrice(x, 0, z, 1, BASE, 1, tour), nuance(A.dessus.chemin, c.q, c.r));
-        boites.ajouter(this.matrice(x, haut - 0.09, z, 1.9, 0.09, 1.1), nuance(dessus, c.q, c.r));
-        for (const dz of [-0.52, 0.52]) boites.ajouter(this.matrice(x, haut, z + dz, 1.9, 0.05, 0.05), '#33261a');
+        const bouts = autour.filter((n) => n.h === h);
+        const sens = bouts.length ? -Math.atan2(bouts[0].dz, bouts[0].dx) : 0;
+        boites.ajouter(this.matrice(x, haut - 0.09, z, 1.9, 0.09, 1.1, sens), nuance(dessus, c.q, c.r));
+        for (const d of [-0.52, 0.52]) boites.ajouter(this.matrice(x + Math.sin(sens) * d, haut, z + Math.cos(sens) * d, 1.9, 0.05, 0.05, sens), '#33261a');
       } else if (h > R.bati.marche) {
         // Un étage : les murs de la bâtisse, niveau par niveau, et son plancher par-dessus.
-        const corps = type === 'sol' ? murs : maisons;
-        const niveau = type === 'sol' ? h : R.bati.etage;
-        for (let n = h; n > 0; n -= niveau) corps.ajouter(this.matrice(x, n * hm - 0.04, z, 0.995, Math.min(n, niveau) * hm, 0.995), nuance(type === 'sol' ? pierre : '#d9cfb9', c.q, c.r, 2));
-        tapis.ajouter(this.matrice(x, haut, z, 1, 0.08, 1, tour), nuance(dessus, c.q, c.r));
+        const roche = type === 'sol' || (!bati && type !== 'plancher' && type !== 'muret');
+        const corps = roche ? murs : lots[bati?.murs ?? 'maisons'];
+        const niveau = roche || bati?.murs === 'murs' ? h : R.bati.etage;
+        for (let n = h; n > 0; n -= niveau) corps.ajouter(this.matrice(x, n * hm - 0.04, z, 0.995, Math.min(n, niveau) * hm, 0.995), nuance(roche ? pierre : bati?.teinte ?? '#d9cfb9', c.q, c.r, 2));
+        tapis.ajouter(this.matrice(x, haut, z, 1, 0.08, 1, tour), nuance(type === 'toit' && bati ? bati.toit : dessus, c.q, c.r));
       } else tapis.ajouter(this.matrice(x, haut, z, 1, haut + BASE, 1, tour), nuance(dessus, c.q, c.r));
       this.sommets[i] = haut;
-      let volume = 0;
-      const pres = (genre) => autour.find((n) => n.type === genre);
-
-      if (type === 'mur') {
-        volume = V.mur * (0.92 + al() * 0.16);
-        murs.ajouter(this.matrice(x, haut + volume, z, 0.995, volume, 0.995), nuance(pierre, c.q, c.r, 2));
-        // Des créneaux : un bloc sur un coin sur deux.
-        for (let k = v % 2; k < 6; k += 2) {
-          const a = (Math.PI / 3) * k + Math.PI / 6;
-          blocs.ajouter(this.matrice(x + Math.cos(a) * 0.7, haut + volume, z + Math.sin(a) * 0.7, 0.34, 0.2, 0.34, -a), blanchir(nuance(pierre, c.q + k, c.r, 7), 0.6));
-        }
-        // Une torche accrochée au mur, du côté où l'on marche.
-        const libre = autour.find((n) => n.dz > 0 && ['sol', 'chemin'].includes(n.type));
-        if (libre && de < 7) lanterne(x + libre.dx * 0.52, haut, z + libre.dz * 0.52, volume * 0.72, true);
-        ville++;
-      } else if (type === 'batiment') {
-        volume = V.batiment;
-        maisons.ajouter(this.matrice(x, haut + volume, z, 0.995, volume, 0.995), nuance('#e9e1d0', c.q, c.r, 2));
-        const commun = toitures.has(cle(c.q, c.r));
-        const pente = commun ? 0 : 0.8 + al() * 0.5;
-        if (!commun) toits.ajouter(this.matrice(x, haut + volume, z, 1, pente, 1), blanchir(nuance(v % 2 ? '#4a2a20' : '#3d2c2a', c.q, c.r, 4), 0.62));
-        // Une porte sur une façade tournée vers nous, une cheminée, parfois une lanterne à la porte.
-        const facade = autour.find((n) => n.dz > 0 && ['sol', 'chemin'].includes(n.type));
-        if (facade && v % 2 === 0) {
-          const ry = Math.atan2(facade.dx, facade.dz);
-          boites.ajouter(this.matrice(x + facade.dx * 0.5, haut, z + facade.dz * 0.5, 0.36, 0.66, 0.06, ry), '#2a1c12');
-          boites.ajouter(this.matrice(x + facade.dx * 0.5, haut + 0.66, z + facade.dz * 0.5, 0.46, 0.07, 0.1, ry), '#3a2a1c');
-          if (de < 40) lanterne(x + facade.dx * 0.53 + Math.cos(ry) * 0.34, haut, z + facade.dz * 0.53 - Math.sin(ry) * 0.34, 0.86, true);
-        }
-        if (de < 55 && !commun) {
-          const cx = x + 0.34;
-          const cz = z - 0.22;
-          blocs.ajouter(this.matrice(cx, haut + volume + pente * 0.25, cz, 0.24, 0.62, 0.24, 0.2), nuance('#5a5046', c.q, c.r, 9));
-          if (de < 30) cheminees.push({ x: cx, y: haut + volume + pente * 0.25 + 0.66, z: cz });
-        }
-        volume += 0.6;
-        ville++;
-      } else if (type === 'plancher') {
-        // Les lattes, et parfois une poutre cassée qui dépasse.
-        for (const dz of [-0.5, 0, 0.5]) boites.ajouter(this.matrice(x, haut, z + dz, 1.66, 0.02, 0.04), '#33261a');
-        const vide = autour.find((n) => n.h < h);
-        if (vide && de < 22) boites.ajouter(this.matrice(x + vide.dx * 0.4, haut, z + vide.dz * 0.4, 0.14, 0.6 + al() * 0.7, 0.14, al(), 0, (al() - 0.5) * 0.3), '#3a2a1c');
-        ville++;
-      } else if (type === 'etal') {
-        garnirEtal(this, { boites, tonneaux, x, haut, z, v, de, al, nuance: (couleur, sel) => nuance(couleur, c.q, c.r, sel) });
-        ville++;
-      } else if (type === 'fontaine') {
-        tonneaux.ajouter(this.matrice(x, haut, z, 4.2, 0.95, 4.2), nuance(pierre, c.q, c.r, 2));
-        tonneaux.ajouter(this.matrice(x, haut + 0.1, z, 3.5, 0.82, 3.5), glace ? '#a9c0c8' : '#2c4c60');
-        tonneaux.ajouter(this.matrice(x, haut, z, 0.9, 2.6, 0.9), nuance(pierre, c.q, c.r, 5));
-        roches.ajouter(this.matrice(x, haut + 1.2, z, 0.24, 0.2, 0.24, 0.4), nuance('#8a8172', c.q, c.r, 6));
-        volume = 0.45;
-      } else if (type === 'palissade') {
-        this.planterPieux(pieux, pointes, x, haut, z, al, V.palissade);
-        volume = V.palissade;
-      } else if (type === 'rocher') {
-        roches.ajouter(this.matrice(x + (al() - 0.5) * 0.2, haut + 0.24, z + (al() - 0.5) * 0.2, 0.66, 0.5 + al() * 0.16, 0.56, al() * TAU, al() * 0.5), blanchir(nuance('#6f685a', c.q, c.r, 2), 0.25));
-        roches.ajouter(this.matrice(x + 0.5, haut + 0.1, z + 0.32, 0.24, 0.2, 0.22, al() * TAU), nuance('#5f584c', c.q, c.r, 5));
-        if (v === 1) roches.ajouter(this.matrice(x - 0.46, haut + 0.07, z + 0.4, 0.16, 0.13, 0.15, al() * TAU), nuance('#665e50', c.q, c.r, 6));
-        volume = V.rocher;
-      } else if (type === 'muret') {
-        // Sur un étage, un pan de façade resté debout du côté du vide.
-        const vide = h > R.bati.marche ? autour.filter((n) => n.h < h).sort((m, n) => m.h - n.h || n.dz - m.dz)[0] : null;
-        const ry = vide ? Math.atan2(vide.dx, vide.dz) : [0, Math.PI / 3, -Math.PI / 3][v % 3];
-        if (vide) {
-          boites.ajouter(this.matrice(x + vide.dx * 0.42, haut, z + vide.dz * 0.42, 1.02, V.muret * 1.5, 0.12, ry), nuance('#cfc3a8', c.q, c.r, 2));
-          boites.ajouter(this.matrice(x + vide.dx * 0.42, haut + V.muret * 1.5, z + vide.dz * 0.42, 1.06, 0.07, 0.16, ry), '#33261a');
-          volume = V.muret;
-        } else {
-        boites.ajouter(this.matrice(x, haut, z, 1.62, V.muret, 0.42, ry), nuance(pierre, c.q, c.r, 2));
-        // Deux pierres dépassent : le muret est fait de moellons, pas d'un bloc.
-        boites.ajouter(this.matrice(x + Math.cos(ry) * 0.4, haut + V.muret, z - Math.sin(ry) * 0.4, 0.4, 0.1, 0.36, ry), nuance(pierre, c.q, c.r, 5));
-        boites.ajouter(this.matrice(x - Math.cos(ry) * 0.45, haut + V.muret, z + Math.sin(ry) * 0.45, 0.3, 0.07, 0.34, ry), nuance(pierre, c.q, c.r, 6));
-        volume = V.muret;
-        }
-      } else if (type === 'arbre') {
-        bois++;
-        const ax = x + (al() - 0.5) * 0.5;
-        const az = z - 0.34;
-        if (v === 3 || (v === 1 && !couleurFeuillu)) {
-          // Un arbre mort ou nu : un tronc, deux branches.
-          troncs.ajouter(this.matrice(ax, haut, az, 1.2, 1.9, 1.2, 0, 0, (al() - 0.5) * 0.2), '#3a2e24');
-          troncs.ajouter(this.matrice(ax, haut + 1.05, az, 0.6, 0.8, 0.6, 0, 0, 0.95), '#3a2e24');
-          troncs.ajouter(this.matrice(ax, haut + 1.4, az, 0.5, 0.6, 0.5, 0, 0, -0.85), '#3a2e24');
-        } else if (v === 1) {
-          // Un feuillu : un tronc épais, trois masses de feuilles.
-          const g = 0.9 + al() * 0.35;
-          troncs.ajouter(this.matrice(ax, haut, az, 1.3, 1.2 * g, 1.3), '#3b2d21');
-          feuillages.ajouter(this.matrice(ax, haut + 1.5 * g, az, 0.62 * g, 0.5 * g, 0.6 * g, al() * TAU), nuance(couleurFeuillu, c.q, c.r, 2));
-          feuillages.ajouter(this.matrice(ax + 0.34 * g, haut + 1.22 * g, az + 0.1, 0.42 * g, 0.36 * g, 0.4 * g, al() * TAU), nuance(melanger(couleurFeuillu, this.encre, 0.18), c.q, c.r, 5));
-          feuillages.ajouter(this.matrice(ax - 0.32 * g, haut + 1.3 * g, az - 0.06, 0.4 * g, 0.34 * g, 0.4 * g, al() * TAU), nuance(eclaircir(couleurFeuillu, 0.08), c.q, c.r, 6));
-        } else {
-          const g = 0.85 + al() * 0.4;
-          troncs.ajouter(this.matrice(ax, haut, az, 1, 1.05 * g, 1), '#3b2d21');
-          sapins.ajouter(this.matrice(ax, haut + 0.75 * g, az, 0.6 * g, 1.05 * g, 0.6 * g, al() * TAU), nuance(couleurSapin, c.q, c.r, 2));
-          sapins.ajouter(this.matrice(ax, haut + 1.35 * g, az, 0.43 * g, 0.9 * g, 0.43 * g, al() * TAU), nuance(eclaircir(couleurSapin, 0.06), c.q, c.r, 5));
-          if (neige) sapins.ajouter(this.matrice(ax, haut + 1.78 * g, az, 0.25 * g, 0.49 * g, 0.25 * g, al() * TAU), '#e4e9ee');
-        }
-        // Le sous-bois : quelques herbes, un champignon ou une souche.
-        if (!neige) for (let k = 0; k < 3; k++) lames.ajouter(this.matrice(x + 0.42 + k * 0.08, haut, z + 0.3, 0.8, 0.2 + al() * 0.14, 0.8, 0, 0, (k - 1) * 0.3), couleurHerbe);
-        if (de < 14) troncs.ajouter(this.matrice(x - 0.5, haut, z + 0.34, 1.5, 0.2, 1.5), '#4a3a2a');
-      } else if (type === 'roseaux') {
-        bois++;
-        for (let k = 0; k < 7; k++) {
-          const a = al() * TAU;
-          const d = 0.15 + al() * 0.5;
-          lames.ajouter(this.matrice(x + Math.cos(a) * d, haut, z + Math.sin(a) * d, 1, 0.55 + al() * 0.5, 1, 0, (al() - 0.5) * 0.3, (al() - 0.5) * 0.3), nuance(neige ? '#9a9a7a' : '#7c8046', k, c.q + c.r, 6));
-        }
-      } else if (type === 'ruine') {
-        ville++;
-        for (let k = 0; k < 4; k++) {
-          const a = al() * TAU;
-          const d = 0.2 + al() * 0.45;
-          const t = 0.1 + al() * 0.1;
-          roches.ajouter(this.matrice(x + Math.cos(a) * d, haut + t * 0.5, z + Math.sin(a) * d, t * 1.3, t, t * 1.1, al() * TAU), nuance('#6a6152', k, c.q + c.r, 6));
-        }
-        if (v < 2) boites.ajouter(this.matrice(x - 0.1, haut, z - 0.42, 0.95, 0.45 + al() * 0.6, 0.3, (al() - 0.5) * 0.5), nuance(pierre, c.q, c.r, 2));
-        if (de < 34) {
-          // Une tombe : une dalle dressée et sa croix.
-          const tx = x + 0.38;
-          const tz = z + 0.1;
-          const ry = (al() - 0.5) * 0.5;
-          boites.ajouter(this.matrice(tx, haut, tz, 0.3, 0.42, 0.09, ry, 0, (al() - 0.5) * 0.16), nuance('#7a7264', c.q, c.r, 9));
-          boites.ajouter(this.matrice(tx, haut + 0.42, tz, 0.08, 0.2, 0.07, ry), '#7a7264');
-          boites.ajouter(this.matrice(tx, haut + 0.5, tz, 0.2, 0.06, 0.07, ry), '#7a7264');
-        } else if (de < 46) {
-          // Un fût de colonne brisée.
-          tonneaux.ajouter(this.matrice(x + 0.4, haut, z + 0.2, 0.9, 1.5 + al(), 0.9), nuance('#8a8172', c.q, c.r, 9));
-        }
-      } else if (type === 'pont') {
-        for (const dz of [-0.5, 0, 0.5]) boites.ajouter(this.matrice(x, haut, z + dz, 1.7, 0.03, 0.05), '#33261a');
-        // Un garde-corps de part et d'autre, là où il y a de l'eau.
-        for (const n of autour) {
-          if (!n.type.startsWith('eau')) continue;
-          const bx = x + n.dx * 0.46;
-          const bz = z + n.dz * 0.46;
-          boites.ajouter(this.matrice(bx, haut, bz, 0.07, 0.42, 0.07), '#3a2a1c');
-          boites.ajouter(this.matrice(bx, haut + 0.36, bz, 0.9, 0.06, 0.06, Math.atan2(n.dx, n.dz) + Math.PI / 2), '#4a3626');
-        }
-      } else if ((type === 'eau' || type === 'eau-profonde') && !gelee) {
-        // Quelques joncs au bord de l'eau, près de la rive.
-        if (type === 'eau' && de < 16 && autour.some((n) => !n.type.startsWith('eau'))) {
-          for (let k = 0; k < 4; k++) lames.ajouter(this.matrice(x + (al() - 0.5) * 0.9, haut, z + (al() - 0.5) * 0.9, 0.8, 0.4 + al() * 0.3, 0.8, 0, 0, (al() - 0.5) * 0.3), '#6a7040');
-        }
-      } else if (type === 'sol' || type === 'chemin') {
-        const maison = pres('batiment');
-        const bx = maison ? x + maison.dx * 0.34 : x;
-        const bz = maison ? z + maison.dz * 0.34 : z;
-        if (maison && de < 12) {
-          // Deux tonneaux contre le mur.
-          tonneaux.ajouter(this.matrice(bx, haut, bz, 1, 1, 1, al() * TAU), nuance('#6a4a2a', c.q, c.r, 9));
-          tonneaux.ajouter(this.matrice(bx + 0.34, haut, bz + 0.12, 0.85, 0.9, 0.85, al() * TAU), nuance('#5a3f24', c.q, c.r, 10));
-        } else if (maison && de < 22) {
-          // Des caisses empilées.
-          boites.ajouter(this.matrice(bx, haut, bz, 0.4, 0.36, 0.4, al()), nuance('#8a6a3c', c.q, c.r, 9));
-          boites.ajouter(this.matrice(bx + 0.06, haut + 0.36, bz, 0.3, 0.26, 0.3, al()), nuance('#7a5c32', c.q, c.r, 10));
-        } else if (maison && de < 31) {
-          // Un tas de bûches.
-          for (let k = 0; k < 5; k++) buches.ajouter(this.matrice(bx + (k % 3) * 0.02, haut + 0.07 + (k > 2 ? 0.13 : 0), bz - 0.14 + (k % 3) * 0.14 + (k > 2 ? 0.07 : 0), 1, 1, 1, Math.atan2(maison.dz, maison.dx) + Math.PI / 2), nuance('#6b4e2e', c.q + k, c.r, 9));
-        } else if (type === 'chemin' && de < 8) {
-          lanterne(x + 0.5, haut, z - 0.42, 1.2);
-        } else if (de < 5) {
-          // Un buisson.
-          feuillages.ajouter(this.matrice(x + 0.42, haut + 0.16, z - 0.36, 0.3, 0.2, 0.26, al() * TAU), blanchir(nuance(couleurFeuillu ?? '#4a4636', c.q, c.r, 9), 0.4));
-          feuillages.ajouter(this.matrice(x + 0.62, haut + 0.12, z - 0.2, 0.2, 0.15, 0.18, al() * TAU), blanchir(nuance(couleurSapin, c.q, c.r, 10), 0.4));
-        } else if (de < 8 && pres('arbre')) {
-          // Une souche.
-          troncs.ajouter(this.matrice(x + 0.46, haut, z + 0.3, 1.6, 0.22, 1.6), '#4a3a2a');
-        } else if (de < 10) {
-          // Des ossements : un crâne et deux os.
-          roches.ajouter(this.matrice(x - 0.46, haut + 0.07, z + 0.36, 0.09, 0.08, 0.1, al() * TAU), '#cfc6b0');
-          boites.ajouter(this.matrice(x - 0.3, haut, z + 0.44, 0.22, 0.035, 0.04, al() * TAU), '#cfc6b0');
-          boites.ajouter(this.matrice(x - 0.36, haut, z + 0.5, 0.18, 0.035, 0.04, al() * TAU), '#bdb49e');
-        } else if (v === 2) {
-          // Un caillou ou une touffe d'herbe, de loin en loin.
-          if (al() < 0.5) roches.ajouter(this.matrice(x + (al() - 0.5), haut + 0.03, z + (al() - 0.5) * 0.8, 0.1, 0.07, 0.09, al() * TAU), '#5a5348');
-          else for (let k = 0; k < 3; k++) lames.ajouter(this.matrice(x + 0.3 + k * 0.07, haut, z + 0.2, 0.8, 0.22 + al() * 0.12, 0.8, 0, 0, (k - 1) * 0.3), couleurHerbe);
-        } else if (type === 'sol' && v === 0 && !neige && this.ambiance.saison === 'printemps') {
-          // Au printemps, quelques fleurs.
-          for (let k = 0; k < 3; k++) roches.ajouter(this.matrice(x - 0.5 + k * 0.12, haut + 0.05, z + 0.42 - k * 0.05, 0.035, 0.035, 0.035), k % 2 ? '#e8d870' : '#d8a0c0');
-        }
-      }
+      const volume = garnirCase(this, { ...lots, ...ton, type, h, haut, x, z, v, al, de, autour, c, toitures, bati, gelee });
+      if (BOIS.has(type)) bois++;
+      else if (VILLE.has(type)) ville++;
 
       const sommet = haut + (BLOQUANTS.has(type) ? volume : 0);
       this.hauts[i] = sommet;
@@ -825,11 +392,22 @@ export class Scene3D {
         traits.push(x + Math.cos(a0), haut + 0.012, z + Math.sin(a0), x + Math.cos(a1), haut + 0.012, z + Math.sin(a1));
       }
 
+      // Le rebord des hauteurs : un liseré clair là où le sol tombe, plus vif à chaque étage.
+      if (h > 0) for (const n of autour) {
+        const chute = h - n.h;
+        if (chute < 1) continue;
+        const bord = chute <= R.bati.marche ? R.hauteurs.marche : R.hauteurs.niveaux[Math.min(R.hauteurs.niveaux.length, Math.ceil(h / R.bati.etage)) - 1];
+        lots.rebords.ajouter(this.matrice(x + n.dx * 0.475, haut + 0.005, z + n.dz * 0.475, 1, chute <= R.bati.marche ? 0.035 : 0.06, chute <= R.bati.marche ? 0.06 : 0.1, Math.atan2(n.dx, n.dz)), bord);
+      }
+
       // Une échelle contre la case la plus haute ou la plus basse d'à côté.
       if (carte.acces?.[`${c.q},${c.r}`] === 'echelle') this.dresserEchelle(boites, carte, c, x, haut, z, hm);
     });
 
-    for (const l of [sols, pavages, eaux, murs, maisons, toits, pignons, blocs, boites, pieux, pointes, troncs, sapins, feuillages, lames, roches, tonneaux, buches, lampes, flaques]) l.construire(monde);
+    // Ce qui fait reconnaître une bâtisse de loin : ailes, croix, charpente, enseigne, bannière.
+    for (const b of new Set(plan.values())) orner(this, { ...lots, ...ton, b, carte });
+
+    for (const l of Object.values(lots)) l.construire(monde);
 
     // Les halos des lanternes et la fumée des cheminées : des images tournées vers la caméra.
     this.lueurs = lueurs.slice(0, 48).map((l) => {
@@ -943,9 +521,9 @@ export class Scene3D {
       if (!dansLaCarte(carte, n.q, n.r)) continue;
       const ecart = hauteurCase(carte, n.q, n.r) * hm - haut;
       const p = centre(n.q, n.r, 1);
-      // À écart égal, on préfère le côté tourné vers la caméra.
-      const note = Math.abs(ecart) * 10 + (p.y - z);
-      if (Math.abs(ecart) > 0.1 && (!choix || note > choix.note)) choix = { ecart, dx: p.x - x, dz: p.y - z, note };
+      // Elle descend vers le palier le plus proche ; à écart égal, du côté tourné vers la caméra.
+      const note = (ecart < 0 ? 100 : 0) - Math.abs(ecart) * 10 + (p.y - z);
+      if (Math.abs(ecart) > this.R.bati.marche * hm + 0.01 && (!choix || note > choix.note)) choix = { ecart, dx: p.x - x, dz: p.y - z, note };
     }
     if (!choix) return;
     const bas = Math.min(haut, haut + choix.ecart);
@@ -1203,8 +781,8 @@ export class Scene3D {
     this.signaturePose = signature;
     this.liberer(this.pose);
     const T = this.T;
-    const G = this.geometries();
-    const M = this.materiaux();
+    const G = geometries(this);
+    const M = matieres(this);
     const groupe = new T.Group();
     const pieux = this.lot(G.pieu, M.decor, { encre: this.materiauEncreDecor });
     const pointes = this.lot(G.pointe, M.decor, { cerne: 0 });
@@ -1439,7 +1017,7 @@ export class Scene3D {
     g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 3).fill(-999), 3));
     if (teintes) g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(n * 3), 3));
     const m = new T.PointsMaterial({
-      map: this.materiaux().halo, color: couleur, size: taille, sizeAttenuation: true, transparent: true, opacity: opacite,
+      map: matieres(this).halo, color: couleur, size: taille, sizeAttenuation: true, transparent: true, opacity: opacite,
       depthWrite: false, fog: false, vertexColors: teintes, blending: additif ? T.AdditiveBlending : T.NormalBlending,
     });
     const points = new T.Points(g, m);

@@ -10,7 +10,7 @@ import { echapper, info } from './forme.js';
 const maj = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
 
 /** Ce que fait un coup, en clair. */
-export function texteCoup(coup, forceEnPlus = 0) {
+function texteCoup(coup, forceEnPlus = 0) {
   const zone = {
     cercle: `tout autour, à ${coup.rayon} m`, cible: `à ${coup.portee} m, sur ${coup.rayon} m autour du point visé`, bond: `il saute jusqu'à ${coup.portee} m et retombe sur ${coup.rayon} m`,
     cone: `en éventail, ${coup.portee} m devant lui`, ligne: `tout droit, ${coup.portee} m`, appel: 'des renforts sortent des cases marquées ; une case occupée les bloque',

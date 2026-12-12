@@ -5,7 +5,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Plateau } from '../src/render/plateau.js';
 import { toutesLesCases, versAxial } from '../src/core/hex.js';
+import { garnirCase } from '../src/render/decors3d.js';
+import { orner, planDesBatisses } from '../src/render/batisses3d.js';
+import { tirage } from '../src/render/variantes.js';
+import { genererCarte } from '../src/core/generation.js';
+import { Tirage, graine } from '../src/core/des.js';
+import { preparerRegles } from '../src/core/mission.js';
 import { donnees } from './outils-combat.mjs';
+
+const { apparence } = donnees;
+const regles = preparerRegles(donnees);
 
 globalThis.window ??= { devicePixelRatio: 1 };
 
@@ -84,4 +93,33 @@ test('three.js rangé dans le dépôt : le fichier est celui dont trois.js atten
   const attendue = source.match(/sha384-[A-Za-z0-9+/=]+/)[0];
   const fichier = readFileSync(new URL('../vendor/three/three.module.min.js', import.meta.url));
   assert.equal(`sha384-${createHash('sha384').update(fichier).digest('base64')}`, attendue);
+});
+
+test('décors en 3D : chaque type de case se dessine, par tous les temps, et chaque bâtisse a son ornement', () => {
+  const R = apparence.trois;
+  let poses = 0;
+  const lot = { ajouter: (matrice, couleur) => { assert.match(couleur ?? '#ffffff', /^#[0-9a-f]{6}$/i); poses++; } };
+  const lots = new Proxy({}, { get: () => lot });
+  const matrice = (...n) => { for (const v of n) assert.ok(Number.isFinite(v), `matrice : ${n.join(', ')}`); return n; };
+  const scene = { matrice, planterPieux: () => { poses++; }, encre: apparence.palette.encre, R, mat: {}, geo: {} };
+  const ton = {
+    A: apparence, V: R.volumes, D: R.decors, R, hm: R.hauteurParMetre, pierre: apparence.palette.pierre,
+    nuance: (c) => c, blanchir: (c) => c, couleurSapin: '#2c3823', couleurHerbe: '#4a5230', lanterne: () => { poses++; }, cheminees: [],
+  };
+  const noms = ['murs', 'maisons', 'briques', 'bardages', 'toits', 'pignons', 'blocs', 'boites', 'ailes', 'pieux', 'pointes', 'troncs', 'sapins', 'feuillages', 'lames', 'roches', 'tonneaux', 'buches'];
+  const tousLesLots = Object.fromEntries(noms.map((n) => [n, lots[n]]));
+  const autour = [{ type: 'chemin', h: 0, dx: 0.9, dz: 1.5 }, { type: 'plancher', h: 2, dx: -1.7, dz: 0 }, { type: 'mur', h: 0, dx: 1.7, dz: 0 }];
+  for (const type of Object.keys(regles.cases)) for (let v = 0; v < 12; v++) {
+    const neige = v % 3 === 0;
+    const bati = v % 2 ? { murs: 'briques', teinte: '#a8644c', toit: '#50505e' } : undefined;
+    garnirCase(scene, {
+      ...tousLesLots, ...ton, neige, glace: neige, gelee: neige, couleurFeuillu: v % 4 ? '#5a6a2c' : null,
+      type, h: v % 3, haut: 0, x: 0, z: 0, v, al: tirage(v + 1), de: v * 8, autour, c: { q: v, r: 1 }, toitures: new Map(), bati,
+    });
+  }
+  assert.ok(poses > 200, `${poses} objets posés`);
+  for (const quartier of donnees.generationCartes.quartiers.liste) for (let i = 0; i < 6; i++) {
+    const { carte } = genererCarte(new Tirage(graine(`${quartier.id}-${i}`)), { cote: 32, ...quartier.carte }, regles);
+    for (const b of new Set(planDesBatisses(carte).values())) orner(scene, { ...tousLesLots, ...ton, b, carte });
+  }
 });
