@@ -67,9 +67,12 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `hex.js` · Grille hexagonale à pointe en haut
 - `ia.js` · Comportements de l'IA
 - `inventaire.js` · Inventaire : l'équipement de chaque personnage et la réserve commune de la garnison
+- `migration.js` · Sauvegardes d'avant : une campagne commencée avec d'anciennes règles se remet au format du jour quand on la charge
 - `mission.js` · Mise en place d'une mission de combat : règles recopiées dans l'état, carte, groupe (un champion par siège de joueur et ses suivants), bande ennemie…
 - `monde.js` · Carte du monde et trajet
 - `nations.js` · Nations voisines : ce qu'apporte une nation amie (relation +2 ou plus) et ce qu'envoie une nation hostile (-2 ou moins)
+- `niveaux.js` · Niveaux des personnages, de 1 à 9, en trois paliers (novice, intermédiaire, avancé)
+- `noms.js` · Noms des personnages : un seul nom au départ, que le joueur change quand il veut, et un surnom qui se gagne par un exploit (data/noms.json,…
 - `objectifs.js` · Objectifs de mission
 - `regles.js` · Seuils de dés et chances du combat
 - `renforts.js` · Choix à la connexion et arrivée en cours de mission
@@ -105,16 +108,19 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `accueil.js` · Écran d'accueil : le titre sur la scène du combat assombrie, puis Continuer, Nouvelle campagne, Jouer à plusieurs, Sauvegardes (deux emplacements,…
 - `app.js` · Point d'entrée de la page : charge les données, relie la session, le plateau, les panneaux, la barre de capacités des champions, le journal de… · **gros**
 - `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
+- `barre.js` · Barre de capacités sous la carte de combat, à la manière d'un jeu de rôle tactique : le personnage, puis une plaque par capacité
 - `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
 - `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
 - `forme.js` · Mise en forme commune des textes courts : un titre, puis une information par pastille, chacune précédée de son icône, pour lire d'un coup d'œil
+- `groupe.js` · Panneau de gauche : la carte du personnage choisi (portrait, niveau, caractéristiques, armes rangées par corps à corps et tir, protections, sac),…
 - `inventaire.js` · Écran d'inventaire : chaque personnage d'un joueur, son portrait et son équipement rangé par emplacement, comme une feuille de bande
 - `journal.js` · Journal de combat : rounds, tours et phases en titres
 - `monde-dessin.js` · Les dessins de la carte du monde : une carte ancienne à l'encre sur parchemin sombre
 - `monde.js` · Écran de la carte du monde : une carte illustrée, à l'encre sur parchemin sombre (terrains dessinés case par case, lieux, le bourg au centre), les…
 - `objets.js` · Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet divers, familier), précédé de son icône dessinée…
 - `piste.js` · La piste d'expérience dessinée comme sur une feuille de bande : une case par point d'expérience, cochée jusqu'à l'expérience du personnage
+- `potards.js` · Les potards du son : un volume général, puis la musique, l'ambiance et les bruitages
 - `salon.js` · Écran du salon : créer un salon ou en rejoindre un, voir qui est là, prendre un siège (un champion et ses suivants), et sauvegarder la campagne en…
 - `sauvegardes.js` · Les deux emplacements de sauvegarde du navigateur, et le fichier texte d'une campagne
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
@@ -126,6 +132,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 - `accueil.css` · Écran d'accueil : le titre gothique sur la scène du combat assombrie, une brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle…
 - `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
+- `groupe.css` · Panneau de gauche du combat (src/ui/groupe.js) : la carte du personnage choisi, puis le groupe et les ennemis, une ligne courte chacun
 - `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
 - `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre

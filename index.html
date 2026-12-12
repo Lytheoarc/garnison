@@ -6,6 +6,7 @@
   <title>Garnison</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="styles/groupe.css">
   <link rel="stylesheet" href="styles/monde.css">
   <link rel="stylesheet" href="styles/des.css">
   <link rel="stylesheet" href="styles/ville.css">
@@ -24,6 +25,7 @@
   <header class="barre">
     <div class="titre-jeu">
       <h1>Garnison</h1>
+      <button id="repli" type="button" class="secondaire">Se replier</button>
       <span id="mission" class="discret mission"></span>
     </div>
     <div id="bandeau" class="bandeau" aria-live="polite">
@@ -34,12 +36,16 @@
     </div>
     <div class="actions">
       <button id="pret" type="button" disabled>Prêt</button>
-      <button id="repli" type="button" class="secondaire">Se replier</button>
-      <button id="bouton-menu" type="button" class="secondaire" title="Accueil : sauvegardes, nouvelle campagne, réglages">Menu</button>
-      <button id="bouton-console" type="button" class="secondaire">Console</button>
-      <button id="bouton-vue" type="button" class="secondaire" aria-pressed="true" title="Voir le combat de dessus">Vue</button>
-      <button id="bouton-son" type="button" class="secondaire bouton-son" aria-pressed="true" title="Couper le son">🔊</button>
-      <button id="bouton-salon" type="button" class="secondaire bouton-salon">Jouer à plusieurs</button>
+      <button id="bouton-menu" type="button" class="secondaire" aria-expanded="false" title="Son, jeu à plusieurs, sauvegardes, console">Menu</button>
+    </div>
+    <div id="menu-partie" class="menu-nouvelle" aria-label="Menu" hidden>
+      <h3>Son</h3>
+      <div id="menu-son"></div>
+      <div class="menu-entrees">
+        <button id="bouton-salon" type="button" class="secondaire bouton-salon">Jouer à plusieurs</button>
+        <button id="bouton-accueil" type="button" class="secondaire">Accueil, sauvegardes et réglages</button>
+        <button id="bouton-console" type="button" class="secondaire">Console de développement</button>
+      </div>
     </div>
     <div id="salon" class="menu-nouvelle salon" aria-label="Jouer à plusieurs" hidden></div>
   </header>
@@ -47,10 +53,13 @@
 
   <main class="jeu">
     <aside class="gauche">
-      <h2>Groupe</h2>
+      <section id="carte-choisi" class="carte-choisi" aria-label="Personnage choisi"></section>
+      <div class="gauche-liste">
+      <h2 id="titre-groupe">Groupe</h2>
       <ul id="groupe" class="fiches"></ul>
       <h2 id="titre-ennemis">Ennemis</h2>
       <ul id="ennemis" class="fiches"></ul>
+      </div>
     </aside>
 
     <section id="centre" class="centre">
@@ -73,19 +82,6 @@
       </section>
       <h2>Journal de combat</h2>
       <ol id="journal" class="journal"></ol>
-      <details class="aide">
-        <summary>Aide</summary>
-        <p>Chaque tour : récupération, charges, mouvement, tir, corps à corps. « Prêt » passe à la phase suivante ; il devient vert quand il ne reste rien à faire.</p>
-        <p>Charges : survolez un ennemi entouré de vert pour voir la flèche et vos chances, cliquez-le pour charger. Personne n'est obligé de charger ; sans charge possible, la phase passe d'elle-même.</p>
-        <p>À plusieurs : Alt + clic, ou la touche S sur la case survolée, la signale aux autres joueurs. Les pastilles du bandeau disent qui est prêt.</p>
-        <p>Mouvement : cases dorées en marchant, orangées en courant (pas de tir ensuite). Un personnage au contact peut se désengager (cases violettes) : chaque ennemi au contact lui porte d'abord un coup d'opportunité.</p>
-        <p>Tir : survolez une cible pour voir la portée, le couvert et vos chances, cliquez-la pour tirer.</p>
-        <p>Le corps à corps et le tour ennemi se jouent seuls ; quand plusieurs ennemis touchent votre personnage, vous choisissez sa cible, et un champion peut y placer une capacité de corps à corps.</p>
-        <p>Chaque joueur mène un champion et ses suivants. La barre sous la carte montre les six capacités du champion choisi : cliquez-en une (ou touches 1 à 6), puis sa cible en violet ; une capacité sans cible se confirme d'un second clic. Une capacité par tour et par champion ; le chiffre indique les rounds de recharge, le cadenas une capacité à débloquer.</p>
-        <p>Survol d'une case : son terrain. Double clic sur un personnage : sa fiche complète.</p>
-        <p>Clic droit ou Échap : désélectionner. Touche ² : console.</p>
-      </details>
-      <p class="discret version">V1 · jeu à plusieurs en ligne (salon à code), cartes variées, objectifs de mission, duel, effets des bâtiments · après la V1 : renforts en cours de mission, nations voisines, sons · étape 12, à valider : combat en 3D (bouton « Vue » ; molette pour approcher, flèches pour déplacer, Q et E pour tourner, 0 pour revenir), personnages dessinés, icônes et polices</p>
     </aside>
   </main>
 

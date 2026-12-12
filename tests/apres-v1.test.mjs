@@ -21,7 +21,7 @@ function avecUnDisponible(nom) {
   const etat = creerPartie(donnees, { graine: nom, champions: 2, suivants: 1 });
   const c = structuredClone(etat.campagne);
   const t = new Tirage(graine(nom));
-  const pris = { prenoms: new Set(), surnoms: new Set() };
+  const pris = { prenoms: new Set() };
   const archetype = donnees.archetypes.find((a) => a.id === 'sergent');
   const p = personnageDe(t, donnees, etat.regles, creerRecrue(t, donnees, archetype, pris), { id: `p${c.prochainId++}`, siege: null, joueur: null, role: 'suivant', champion: null });
   c.personnages.push(p);

@@ -1,6 +1,6 @@
 // Écran du salon (étape 7) : créer un salon ou en rejoindre un, voir qui est là, prendre un siège
-// (un champion et ses suivants), et sauvegarder la campagne en texte. Le panneau s'ouvre sous le
-// bouton du salon, en haut à droite. Aucune règle ici : l'hôte valide tout.
+// (un champion et ses suivants), et sauvegarder la campagne en texte. Le panneau s'ouvre depuis le
+// menu, en haut à droite. Aucune règle ici : l'hôte valide tout.
 
 import { couleurSiege } from '../render/couleurs.js';
 import { echapper } from './forme.js';
@@ -24,9 +24,10 @@ export class EcranSalon {
    * `api` : { session() ; creer(pseudo) ; rejoindre(code, pseudo) ; quitter() ; exporter() ;
    * importer(texte) ; lienDuSalon(code) }. Les fonctions qui touchent au réseau sont asynchrones.
    */
-  constructor({ panneau, bouton }, api) {
+  constructor({ panneau, bouton, temoin }, api) {
     this.panneau = panneau;
     this.bouton = bouton;
+    this.temoin = temoin; // le bouton du menu, qui montre la liaison quand le menu est fermé
     this.api = api;
     this.occupe = null;
     this.erreur = null;
@@ -65,6 +66,8 @@ export class EcranSalon {
       this.bouton.textContent = 'Jouer à plusieurs';
       delete this.bouton.dataset.liaison;
     }
+    if (this.bouton.dataset.liaison) this.temoin.dataset.liaison = this.bouton.dataset.liaison;
+    else delete this.temoin.dataset.liaison;
   }
 
   /** Redessine le panneau. Sans `force`, on ne touche pas au formulaire pendant qu'on y tape. */

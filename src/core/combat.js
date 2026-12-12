@@ -185,13 +185,15 @@ function choisir(etat, action) {
   return fermer(x);
 }
 
+/** Le vote du repli : chacun donne ou retire sa voix ; assez de voix, et le groupe quitte le combat aussitôt. */
 function seReplier(etat, action) {
   const j = action.joueur ?? etat.joueurs[0].id;
   if (!etat.joueurs.some((h) => h.id === j)) return refus(etat, `joueur inconnu : ${j}`);
   const x = ouvrir(etat);
   x.s.replis[j] = action.replier !== false;
-  x.ev.push({ type: 'repli', joueur: j, replier: x.s.replis[j] });
-  if (x.s.joueurs.every((h) => x.s.replis[h.id])) finir(x, { vainqueur: 'ennemis', raison: 'repli' });
+  const vote = Q.votesDeRepli(x.s, action.absents);
+  x.ev.push({ type: 'repli', joueur: j, replier: x.s.replis[j], ...vote });
+  if (vote.pour >= vote.seuil) finir(x, { vainqueur: 'ennemis', raison: 'repli' });
   return fermer(x);
 }
 

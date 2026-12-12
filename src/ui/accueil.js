@@ -3,6 +3,7 @@
 // Réglages. Aucune règle ici : tout passe par l'`api` que donne app.js.
 
 import { echapper } from './forme.js';
+import { brancherPotards, htmlPotards } from './potards.js';
 import { EMPLACEMENTS, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
 import { saisonDe, titreSaison } from '../core/saisons.js';
 import { normaliserCode } from '../net/protocole.js';
@@ -12,7 +13,7 @@ const MENU = [
   ['nouvelle', 'Nouvelle campagne', 'Choisir ses champions et partir'],
   ['plusieurs', 'Jouer à plusieurs', 'Héberger un salon ou rejoindre des amis'],
   ['sauvegardes', 'Sauvegardes', 'Deux emplacements, fichiers texte'],
-  ['reglages', 'Réglages', 'Son et vue du combat'],
+  ['reglages', 'Réglages', 'Musique, ambiance et bruitages'],
 ];
 
 /** Ce qu'on montre d'une partie : la mission, la saison, où en est le groupe, ses portraits. */
@@ -36,7 +37,7 @@ export class EcranAccueil {
   /**
    * `api` : { session() ; sauvegardes ; donnees ; archetypes ; lancer(options) ; charger(n) ;
    * remplacer(etat) ; creer(pseudo) ; rejoindre(code, pseudo) ; ouvrirSalon() ; quitterSalon() ;
-   * pseudo() ; reglages() ; basculerSon() ; basculerVue() ; dessinerPortrait(canvas, p) ;
+   * pseudo() ; sons ; dessinerPortrait(canvas, p) ;
    * surBascule(ouvert) }. Les fonctions qui touchent au réseau sont asynchrones.
    */
   constructor(panneau, api) {
@@ -50,6 +51,7 @@ export class EcranAccueil {
     this.nouvelle = { champions: 4, suivants: 1, archetypes: [], toutes: false, graine: '', emplacement: null };
     this.saisi = { pseudo: null, code: '' }; // gardés quand le panneau se redessine
     panneau.addEventListener('click', (e) => this.clic(e));
+    brancherPotards(panneau, api.sons, () => this.afficher());
     panneau.addEventListener('change', (e) => this.changement(e));
     panneau.addEventListener('input', (e) => this.saisie(e));
     panneau.addEventListener('keydown', (e) => {
@@ -232,11 +234,7 @@ export class EcranAccueil {
 
   // ---------- Réglages ----------
   htmlReglages() {
-    const r = this.api.reglages();
-    return `<h2>Réglages</h2>
-      <div class="reglage"><span>Son et musique</span><button type="button" class="secondaire" data-accueil-faire="son">${r.son ? 'Activés' : 'Coupés'}</button></div>
-      <div class="reglage"><span>Vue du combat</span><button type="button" class="secondaire" data-accueil-faire="vue">${r.vue === 'dessus' ? 'De dessus' : 'En 3D'}</button></div>
-      <p class="discret">Les volumes se règlent dans data/sons.json.</p>`;
+    return `<h2>Réglages</h2>${htmlPotards(this.api.sons)}`;
   }
 
   // ---------- Commandes ----------
@@ -322,8 +320,6 @@ export class EcranAccueil {
       }
       return this.afficher();
     }
-    if (quoi === 'son') { this.api.basculerSon(); return this.afficher(); }
-    if (quoi === 'vue') { this.api.basculerVue(); return this.afficher(); }
     if (quoi === 'ouvrir-salon') { this.fermer(); return this.api.ouvrirSalon(); }
     if (quoi === 'quitter-salon') { this.api.quitterSalon(); return this.afficher(); }
     if (quoi === 'creer' || quoi === 'rejoindre') {

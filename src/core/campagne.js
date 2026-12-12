@@ -6,6 +6,7 @@
 import { CARACTERISTIQUES, lireListe } from './donnees.js';
 import { capacitesDeDepart } from './capacites.js';
 import { tablesAtouts, atoutsDe } from './atouts.js';
+import { FORMAT } from './migration.js';
 
 /** Les traits qu'un tirage peut donner, d'un genre ('positif' ou 'negatif'). */
 export const traitsDuGenre = (donnees, genre) => donnees.traits.filter((t) => t.genre === genre && t.tirage === 'oui');
@@ -31,7 +32,7 @@ export function personnageDe(t, donnees, regles, recrue, { id, siege, joueur, ro
   ];
   const p = {
     id, siege, joueur, role, champion,
-    nom: recrue.nom, surnom: recrue.surnom, archetype: recrue.archetype, metier: recrue.metier, peuple: archetype?.peuple ?? 'humain',
+    nom: recrue.nom, surnom: recrue.surnom, visage: recrue.visage, archetype: recrue.archetype, metier: recrue.metier, peuple: archetype?.peuple ?? 'humain',
     bonus: recrue.bonus, profil: { ...recrue.profil }, equipement: [...recrue.equipement],
     xp: 0, progressions: 0, competences: [], traits, sequelles: [], temporaires: [], familier: null, classe: null, yeuxPerdus: 0,
     missions: 0, victoires: 0, abattus: 0, etat: 'actif',
@@ -59,6 +60,7 @@ export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1
   });
   const depart = donnees.economie.depart ?? {};
   return {
+    format: FORMAT,
     graine: String(graine),
     mission,
     numero: 1,

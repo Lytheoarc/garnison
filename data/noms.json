@@ -1,5 +1,5 @@
 {
-  "_aide": "Noms et surnoms des recrues humaines, inventés pour le jeu.",
+  "_aide": "Prénoms des recrues, inventés pour le jeu. Un personnage n'a qu'un nom, que son joueur change quand il veut. Un surnom se gagne : « surnomsGagnes », essayés dans l'ordre au retour de mission ; « fait » : abattus (dans la mission), abattus-total, rival (a vaincu un ennemi juré), oeil (a perdu un œil), blesse (a survécu à une blessure grave), missions (en tout) ; « seuil » : la valeur à atteindre.",
   "prenoms": [
     "Ansel",
     "Bertold",
@@ -30,23 +30,93 @@
     "Jutta",
     "Liesel",
     "Mechthild",
-    "Wiebke"
+    "Wiebke",
+    "Aldric",
+    "Baudouin",
+    "Clovis",
+    "Drogo",
+    "Ermeline",
+    "Frieda",
+    "Gauthier",
+    "Hilde",
+    "Isolde",
+    "Klaus",
+    "Lothar",
+    "Magda",
+    "Norbert",
+    "Ottilie",
+    "Perrin",
+    "Renaud",
+    "Sigrid",
+    "Theda",
+    "Ulrich",
+    "Walda"
   ],
-  "surnoms": [
-    "le Roux",
-    "Main-Sûre",
-    "la Pie",
-    "Sans-Peur",
-    "le Taiseux",
-    "Longue-Échine",
-    "Deux-Lames",
-    "le Boiteux",
-    "l'Aiguille",
-    "Œil-de-Corbeau",
-    "la Ronce",
-    "le Vieux",
-    "Pied-Léger",
-    "Brise-Mottes",
-    "la Fronde"
+  "surnomsGagnes": [
+    {
+      "fait": "rival",
+      "seuil": 1,
+      "texte": "a fait tomber un ennemi juré",
+      "surnoms": [
+        "Tombe-Chefs",
+        "la Revanche",
+        "Coupe-Étendard",
+        "Fin-de-Règne"
+      ]
+    },
+    {
+      "fait": "abattus",
+      "seuil": 4,
+      "texte": "a abattu quatre ennemis dans la même mission",
+      "surnoms": [
+        "Fauche-Bandes",
+        "la Tempête",
+        "Quatre-Tombes",
+        "le Boucher"
+      ]
+    },
+    {
+      "fait": "oeil",
+      "seuil": 1,
+      "texte": "a perdu un œil et n'a pas lâché",
+      "surnoms": [
+        "le Borgne",
+        "Œil-de-Verre",
+        "Demi-Nuit"
+      ]
+    },
+    {
+      "fait": "blesse",
+      "seuil": 2,
+      "texte": "a survécu à sa deuxième blessure grave",
+      "surnoms": [
+        "Dur-à-Cuire",
+        "Deux-Fois-Né",
+        "la Couture",
+        "Vieux-Cuir"
+      ]
+    },
+    {
+      "fait": "abattus-total",
+      "seuil": 10,
+      "texte": "compte dix ennemis abattus",
+      "surnoms": [
+        "Main-Sûre",
+        "Sans-Peur",
+        "la Ronce",
+        "Brise-Mottes"
+      ]
+    },
+    {
+      "fait": "missions",
+      "seuil": 12,
+      "texte": "a survécu à douze missions",
+      "surnoms": [
+        "l'Ancien",
+        "Longue-Route",
+        "le Vieux",
+        "Pied-de-Pierre"
+      ]
+    }
   ]
 }

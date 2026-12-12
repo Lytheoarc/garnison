@@ -1,8 +1,8 @@
 // Sons du jeu (après la V1, 10 décembre) : de petits effets synthétisés avec WebAudio, sans aucun
 // fichier son. Les recettes (voix, fréquences, durées) et le son de chaque événement sont dans
 // data/sons.json. Le navigateur n'ouvre le son qu'après un geste du joueur : avant le premier
-// clic ou la première touche, rien ne joue. Le bouton du bandeau coupe et rend le son ; le choix
-// reste dans le navigateur.
+// clic ou la première touche, rien ne joue. Le menu coupe et rend le son, et règle quatre potards
+// (général, musique, ambiance, bruitages) ; ces choix restent dans le navigateur.
 //
 // Ambiance et musique (11 décembre), toujours en synthèse et réglées dans data/sons.json :
 // une ambiance est faite de nappes qui tournent en boucle (vent, grondement) et de sons épars tirés
@@ -12,6 +12,8 @@
 // le bouton de coupure fait tout taire. Bruitages, ambiance et musique ont chacun leur volume.
 
 const CLE = 'garnison-son';
+const CLE_POTARDS = 'garnison-volumes';
+const FAMILLES = ['bruitages', 'ambiance', 'musique'];
 const PASSES = { bas: 'lowpass', bande: 'bandpass', haut: 'highpass' };
 
 /** Le son d'un événement, ou null : les cas qui dépendent du contenu de l'événement, puis la table. */
@@ -94,6 +96,14 @@ export class Sons {
     } catch {
       this.coupe = false;
     }
+    // Les potards du joueur, de 0 à 1 ; au départ, ceux de data/sons.json.
+    this.potards = { general: 1, musique: 1, ambiance: 1, bruitages: 1, ...this.reglages.potards };
+    try {
+      const gardes = JSON.parse(stockage?.getItem(CLE_POTARDS) ?? '{}');
+      for (const k of Object.keys(this.potards)) if (Number.isFinite(gardes[k])) this.potards[k] = gardes[k];
+    } catch {
+      // Réglage illisible : celui des données.
+    }
     // Jeu caché (autre onglet, fenêtre réduite) ou laissé de côté (la fenêtre a perdu le focus, ce
     // que fait aussi un panneau fermé qui se croit visible) : le son se suspend, et reprend au retour.
     this.horsFocus = false;
@@ -151,10 +161,26 @@ export class Sons {
     return this.coupe;
   }
 
-  /** Le volume d'une famille de sons : bruitages, ambiance ou musique. */
+  /** La position d'un potard, de 0 à 1 : general, musique, ambiance ou bruitages. */
+  reglage(famille) {
+    return this.potards[famille];
+  }
+
+  /** Tourne un potard : on l'entend tout de suite, et le navigateur le garde. */
+  regler(famille, valeur) {
+    this.potards[famille] = Math.min(1, Math.max(0, valeur));
+    try {
+      this.stockage?.setItem(CLE_POTARDS, JSON.stringify(this.potards));
+    } catch {
+      // Stockage refusé : le réglage vaut pour cette page seulement.
+    }
+    if (!this.bus) return;
+    for (const f of FAMILLES) this.bus[f].gain.setTargetAtTime(this.volume(f), this.contexte.currentTime, 0.05);
+  }
+
+  /** Le volume d'une famille de sons : celui des données, réduit par son potard et le potard général. */
   volume(famille) {
-    const defaut = famille === 'bruitages' ? (this.reglages.volume ?? 0.35) : 0.3;
-    return this.reglages.volumes?.[famille] ?? defaut;
+    return (this.reglages.volumes?.[famille] ?? 0.3) * this.potards[famille] * this.potards.general;
   }
 
   /** Une sortie par famille de sons, chacune à son volume. */
@@ -162,7 +188,7 @@ export class Sons {
     if (this.bus?.contexte === this.contexte) return this.bus;
     const ctx = this.contexte;
     this.bus = { contexte: ctx };
-    for (const famille of ['bruitages', 'ambiance', 'musique']) {
+    for (const famille of FAMILLES) {
       const gain = ctx.createGain();
       gain.gain.value = this.volume(famille);
       gain.connect(ctx.destination);

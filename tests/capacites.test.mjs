@@ -10,7 +10,6 @@ import * as K from '../src/core/capacites.js';
 import { preparerRegles } from '../src/core/mission.js';
 import { recalculerProfil, aEffet } from '../src/core/effets.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
-import { etiquettes } from '../src/render/plateau.js';
 import { joueursDuGroupe } from '../src/render/couleurs.js';
 import { donnees, combatDEssai, unite, pos, aleaPour, jouer, trouver } from './outils-combat.mjs';
 
@@ -153,9 +152,8 @@ test('Danse des lames : au coup de l\'écorcheuse, une attaque contre chaque enn
   assert.equal(K.disponibilite(apres, trouver(apres, 'p1'), 'danse-des-lames').epuisee, true);
 });
 
-test('couleurs : un joueur par champion ; ses suivants ont sa couleur et son initiale en minuscule, numérotée', () => {
+test('couleurs : un joueur par champion ; ses suivants ont sa couleur', () => {
   const etat = creerPartie(donnees, { graine: 'couleurs', champions: 3, suivants: 2 });
-  const noms = etiquettes(etat);
   const joueurs = joueursDuGroupe(etat);
   const champions = etat.combattants.filter((u) => u.role === 'champion');
   assert.deepEqual(champions.map((c) => joueurs.get(c.id).nom), ['Joueur 1', 'Joueur 2', 'Joueur 3']);
@@ -163,10 +161,7 @@ test('couleurs : un joueur par champion ; ses suivants ont sa couleur et son ini
   for (const c of champions) {
     const siens = etat.combattants.filter((u) => u.champion === c.id);
     assert.equal(siens.length, 2);
-    siens.forEach((s, k) => {
-      assert.equal(joueurs.get(s.id).couleur, joueurs.get(c.id).couleur);
-      assert.equal(noms.get(s.id), `${noms.get(c.id).toLowerCase()}${k + 1}`);
-    });
+    for (const s of siens) assert.equal(joueurs.get(s.id).couleur, joueurs.get(c.id).couleur);
   }
 });
 

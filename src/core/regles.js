@@ -6,6 +6,12 @@
 /** Une action refusée : l'état ne change pas, un seul événement dit pourquoi. */
 export const refus = (etat, raison) => ({ etat, evenements: [{ type: 'refus', raison }] });
 
+/** Referme une action : le hasard consommé retourne dans l'état, avec les événements. */
+export function fermer(x) {
+  x.s.alea = x.t.alea;
+  return { etat: x.s, evenements: x.ev };
+}
+
 /** Chance de réussir un jet de D6 à un seuil donné. */
 export function chance(seuil) {
   if (seuil == null || seuil > 6) return 0;

@@ -9,7 +9,7 @@
 // data/monde.json et data/rencontres.json.
 
 import { graine as graineDe, Tirage } from './des.js';
-import { refus } from './regles.js';
+import { refus, fermer } from './regles.js';
 import { cle, distance, ligne, centre, depuisPixel, voisins } from './hex.js';
 import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
@@ -26,11 +26,6 @@ function ouvrir(etat, d) {
   s.carte = carte;
   s.regles = regles;
   return { s, t: new Tirage(etat.alea), ev: [], d, c: s.campagne };
-}
-
-function fermer(x) {
-  x.s.alea = x.t.alea;
-  return { etat: x.s, evenements: x.ev };
 }
 
 // ---------- La carte du monde, fixe ----------

@@ -11,6 +11,9 @@ import { texteMods } from '../core/effets.js';
 export const ETATS = { debout: 'Debout', 'a-terre': 'À terre', sonne: 'Sonné', 'hors-de-combat': 'Hors de combat', enfui: 'Sorti de la carte' };
 export const CAMPS = { joueurs: 'Tour des joueurs', ennemis: 'Tour des ennemis' };
 export const RANGS = { chef: 'chef de bande', heros: 'héros', troupe: 'troupe' };
+export const TITRES_CARAC = {
+  MV: 'Mouvement', MEL: 'Mêlée', TIR: 'Tir', FOR: 'Force', ROB: 'Robustesse', PV: 'Points de vie', INI: 'Initiative', ATT: 'Attaques', SF: 'Sang-froid',
+};
 export { NOMS_PHASES };
 
 export const pct = (p) => `${Math.round(p * 100)} %`;

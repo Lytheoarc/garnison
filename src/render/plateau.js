@@ -92,47 +92,12 @@ function tirageDecor(graine) {
 }
 
 /**
- * Étiquette courte de chaque personnage : l'initiale du prénom, ou le numéro d'un ennemi ;
- * deux prénoms qui commencent par la même lettre reçoivent aussi leur rang dans le groupe.
+ * Le nom écrit sous un personnage, raccourci s'il est long. La troupe ennemie n'en porte pas, sinon
+ * une bande serrée devient illisible : il apparaît au survol, sur la carte ou dans la liste.
  */
-export function etiquettes(etat) {
-  const resultat = new Map();
-  const groupe = etat.combattants.filter((u) => u.camp === 'joueurs');
-  // Champion : l'initiale de son prénom (deux lettres si un autre champion a la même) ; ses
-  // suivants : la même en minuscule et leur numéro (b1, b2) ; ce qu'il appelle : deux lettres.
-  const champions = groupe.filter((u) => u.role === 'champion');
-  const une = (u) => u.nom[0].toUpperCase();
-  const deux = (u) => une(u) + (u.nom[1] ?? '').toLowerCase();
-  champions.forEach((c, i) => {
-    const code = champions.filter((x) => une(x) === une(c)).length === 1 ? une(c)
-      : champions.filter((x) => deux(x) === deux(c)).length === 1 ? deux(c) : `${une(c)}${i + 1}`;
-    resultat.set(c.id, code);
-    groupe.filter((u) => u.role === 'suivant' && u.champion === c.id).forEach((u, k) => resultat.set(u.id, `${code.toLowerCase()}${k + 1}`));
-  });
-  for (const u of groupe.filter((x) => x.role === 'invocation')) resultat.set(u.id, (u.metier ?? u.nom).slice(0, 2));
-  // Sans champion (essais) : l'initiale, numérotée si elle revient.
-  const autres = groupe.filter((u) => !resultat.has(u.id));
-  const initiales = autres.map(une);
-  autres.forEach((u, i) => resultat.set(u.id, initiales.filter((x) => x === initiales[i]).length > 1 ? `${initiales[i]}${i + 1}` : initiales[i]));
-  // Ennemis : un code court par type (A, Ar, B, Ch…), puis le numéro quand le type en a plusieurs.
-  const codes = new Map();
-  const pris = new Set();
-  const ennemis = etat.combattants.filter((c) => c.camp === 'ennemis');
-  const nombre = (u) => ennemis.filter((e) => e.archetype === u.archetype).length;
-  // Le type le plus nombreux prend la lettre la plus courte.
-  for (const u of [...ennemis].sort((a, b) => nombre(b) - nombre(a))) {
-    if (codes.has(u.archetype)) continue;
-    const mots = u.nom.replace(/\s*\d+$/, '').split(/\s+/);
-    const essais = [mots[0][0], mots[0].slice(0, 2), mots[0][0] + (mots[1]?.[0] ?? ''), mots[0].slice(0, 3)].map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase());
-    const code = essais.find((x) => !pris.has(x)) ?? u.archetype.slice(0, 3);
-    pris.add(code);
-    codes.set(u.archetype, code);
-  }
-  for (const u of etat.combattants.filter((c) => c.camp === 'ennemis')) {
-    const numero = u.nom.match(/\d+$/);
-    resultat.set(u.id, `${codes.get(u.archetype)}${numero ? numero[0] : ''}`);
-  }
-  return resultat;
+function nomCourt(u, vue) {
+  if (u.camp !== 'joueurs' && (u.rang ?? 'troupe') === 'troupe' && vue.montre !== u.id && vue.survole !== u.id) return '';
+  return u.nom.length > 16 ? `${u.nom.slice(0, 15)}…` : u.nom;
 }
 
 /** Le son d'un coup selon ce qu'il fait (voir data/sons.json). */
@@ -620,14 +585,13 @@ export class Plateau {
     }
 
     // Personnages : en vue inclinée, des figurines debout, dessinées du fond vers l'avant.
-    const noms = etiquettes(etat);
     const presents = etat.combattants.filter((u) => u.etat !== 'hors-de-combat' && u.etat !== 'enfui');
-    if (trois) this.figurerSurScene(etat, vue, presents, noms, maintenant);
+    if (trois) this.figurerSurScene(etat, vue, presents, maintenant);
     else if (this.incline) {
       const places = presents.map((u) => ({ u, y: this.positionAffichee(u, maintenant).y })).sort((a, b) => a.y - b.y);
-      for (const { u } of places) this.figurine(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
+      for (const { u } of places) this.figurine(u, vue, maintenant, nomCourt(u, vue), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
     } else {
-      for (const u of presents) this.personnage(u, vue, maintenant, noms.get(u.id), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
+      for (const u of presents) this.personnage(u, vue, maintenant, nomCourt(u, vue), etat.regles, joueursDuGroupe(etat).get(u.id)?.couleur);
     }
     // La bête à abattre en mission de chasse : un cercle rouge.
     for (const u of presents.filter((k) => k.proie)) {
@@ -710,7 +674,7 @@ export class Plateau {
    * Vue 3D : donne à la scène la place et l'état de chaque personnage, puis trace par-dessus son
    * étiquette, ses effets et ses marques d'état.
    */
-  figurerSurScene(etat, vue, presents, noms, maintenant) {
+  figurerSurScene(etat, vue, presents, maintenant) {
     const R = this.apparence.trois;
     const groupe = joueursDuGroupe(etat);
     const enCours = (a) => maintenant >= a.debut && maintenant < a.debut + a.duree;
@@ -726,6 +690,7 @@ export class Plateau {
       const echelle = !joueur ? (chef ? F.chef : F.ennemi) : u.role === 'invocation' ? F.invocation : u.role === 'suivant' ? F.suivant : u.role === 'champion' ? F.champion : 1;
       const anneaux = [];
       if (vue.selection === u.id) anneaux.push({ couleur: COULEURS.selection, rayon: 0.86, pulse: true });
+      if (vue.montre === u.id) anneaux.push({ couleur: COULEURS.survol, rayon: 0.98, pulse: true });
       if (vue.ciblesOk?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleOk, rayon: 0.86 });
       if (vue.ciblesTir?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleTir, rayon: 0.86 });
       if (vue.choix?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleTir, rayon: 0.94, pulse: true });
@@ -761,33 +726,17 @@ export class Plateau {
       const pieds = this.scene.projeter(d.x, d.y, d.z);
       const couche = d.u.etat === 'a-terre' || d.u.etat === 'sonne';
       const tete = this.scene.projeter(d.x, d.y + (couche ? 0.6 : R.figures.hauteur * d.echelle * 1.08), d.z);
-      this.etiquetteSurScene(d.u, pieds, tete, noms.get(d.u.id), etat.regles, d.couleur);
+      this.etiquetteSurScene(d.u, pieds, tete, nomCourt(d.u, vue), etat.regles, d.couleur, vue.selection === d.u.id || vue.montre === d.u.id);
     }
   }
 
-  /** L'étiquette d'un personnage sur le devant de son socle ; ses effets et son état au-dessus de sa tête. */
-  etiquetteSurScene(u, pieds, tete, lettre, regles, teinte) {
+  /** Le nom d'un personnage devant son socle, à sa couleur ; ses effets et son état au-dessus de sa tête. */
+  etiquetteSurScene(u, pieds, tete, nom, regles, teinte, choisi = false) {
     const ctx = this.ctx;
     const A = this.apparence;
     const t = this.taille;
     const police = this.police;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    if (lettre) {
-      const corps = Math.max(9, Math.round(t * 0.4 * (lettre.length > 2 ? 0.82 : 1)));
-      ctx.font = `700 ${corps}px ${police}`;
-      const largeur = Math.max(corps * 1.25, ctx.measureText(lettre).width + corps * 0.6);
-      const y = pieds.y + t * 0.52;
-      ctx.fillStyle = A.palette.encre;
-      ctx.strokeStyle = teinte;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(pieds.x - largeur / 2, y - corps * 0.68, largeur, corps * 1.36, corps * 0.3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = A.palette.os;
-      ctx.fillText(lettre, pieds.x, y + 0.5);
-    }
+    this.nommer(nom, pieds.x, pieds.y + t * 0.5, u.camp === 'joueurs' ? teinte : '#d98a7c', choisi);
     const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
     if (icones.length && t >= 9) {
       icones.forEach((icone, i) => this.icone(icone, tete.x + (i - (icones.length - 1) / 2) * t * 0.55, tete.y, Math.max(11, t * 0.5), A.palette.os));
@@ -801,6 +750,22 @@ export class Plateau {
       ctx.fillStyle = COULEURS.rouge;
       ctx.fillText(etat, tete.x + t * 0.5, tete.y + t * 0.3);
     }
+  }
+
+  /** Un nom sous un personnage : sans cadre, cerclé d'encre ; en grand quand il est choisi. */
+  nommer(nom, x, y, couleur, choisi = false) {
+    if (!nom) return;
+    const ctx = this.ctx;
+    const corps = Math.max(10, Math.min(15, Math.round(this.taille * (choisi ? 0.5 : 0.4))));
+    ctx.font = `700 ${corps}px ${this.police}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(10, 8, 6, 0.9)';
+    ctx.strokeText(nom, x, y);
+    ctx.fillStyle = choisi ? '#f5ead0' : couleur;
+    ctx.fillText(nom, x, y);
   }
 
   /** Une icône dessinée, centrée en (x, y) ; à défaut de dessin, le caractère lui-même. */
@@ -878,7 +843,7 @@ export class Plateau {
    * Un personnage. Groupe : la couleur de son joueur ; le champion en grand, cerclé de clair,
    * ses suivants en petit, ce qu'il appelle encore plus petit, le mannequin en pointillés.
    */
-  personnage(u, vue, maintenant, lettre, regles, teinte = COULEURS.joueur) {
+  personnage(u, vue, maintenant, nom, regles, teinte = COULEURS.joueur) {
     const ctx = this.ctx;
     const { x, y } = this.positionAffichee(u, maintenant);
     const t = this.taille;
@@ -917,12 +882,7 @@ export class Plateau {
       ctx.textBaseline = 'middle';
     }
 
-    ctx.fillStyle = u.leurre ? teinte : COULEURS.texte;
-    const echelle = Math.min(1, rayon / 0.6);
-    ctx.font = `bold ${Math.max(8, Math.round(t * echelle * (lettre.length > 2 ? 0.42 : lettre.length > 1 ? 0.52 : 0.68)))}px ${this.police}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(lettre, x, y + 1 + (couche ? t * 0.1 : 0));
+    this.nommer(nom, x, y + t * 0.9, joueur ? teinte : '#d98a7c', vue.selection === u.id || vue.montre === u.id);
 
     // Marques d'état
     const marque = u.fuite ? '!' : u.etat === 'sonne' ? '~' : u.etat === 'a-terre' ? '↓' : null;
@@ -943,6 +903,7 @@ export class Plateau {
   anneauxDeVue(u, vue, x, y) {
     const t = this.taille;
     if (vue.selection === u.id) this.anneau(x, y, t * 0.86, COULEURS.selection, 2.5);
+    if (vue.montre === u.id) this.anneau(x, y, t * 0.98, COULEURS.survol, 2.5);
     if (vue.ciblesOk?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleOk, 2);
     if (vue.ciblesTir?.has(u.id)) this.anneau(x, y, t * 0.86, COULEURS.cibleTir, 2);
     if (vue.choix?.has(u.id)) this.anneau(x, y, t * 0.92, COULEURS.cibleTir, 3);
@@ -1345,7 +1306,7 @@ export class Plateau {
    * son archétype), la couleur de son joueur sur le socle et le capuchon, une ombre franche à droite.
    * À terre ou sonnée, elle est couchée. L'étiquette reste lisible sur sa poitrine.
    */
-  figurine(u, vue, maintenant, lettre, regles, teinte = COULEURS.joueur) {
+  figurine(u, vue, maintenant, nom, regles, teinte = COULEURS.joueur) {
     const ctx = this.ctx;
     const A = this.apparence;
     const F = A.figures;
@@ -1385,16 +1346,8 @@ export class Plateau {
     }
     ctx.restore();
 
-    // Étiquette : sur le socle sous un personnage dessiné ; sinon sur la poitrine de la silhouette.
-    const yLettre = this.skins ? y + t * 0.16 : couche ? y - t * 0.12 : y - H * 0.42;
-    ctx.font = `bold ${Math.max(8, Math.round(t * 0.42 * Math.min(1, echelle) * (lettre.length > 2 ? 0.8 : 1)))}px ${this.police}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
+    this.nommer(nom, x, y + t * 0.5, joueur ? teinte : '#d98a7c', vue.selection === u.id || vue.montre === u.id);
     ctx.strokeStyle = encre;
-    ctx.strokeText(lettre, x, yLettre);
-    ctx.fillStyle = u.leurre ? teinte : A.palette.os;
-    ctx.fillText(lettre, x, yLettre);
 
     // Effets en cours au-dessus de la tête (trois au plus), marques d'état.
     const sommet = couche ? y - t * 0.7 : y - H - t * 0.25;

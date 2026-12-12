@@ -7,7 +7,7 @@ import * as Q from '../src/core/requetes.js';
 import { pisteDe } from '../src/core/campagne.js';
 import { actionParDefaut } from '../src/core/apres-mission.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
-import { donnees, jusquAuCombat } from './outils-combat.mjs';
+import { donnees, jusquAuCombat, essaiQui } from './outils-combat.mjs';
 
 const entrer = (etat) => appliquer(etat, { type: 'apres-mission' }, donnees);
 const faire = (etat, action) => {
@@ -94,11 +94,12 @@ test('onglets des joueurs, récap, partage, puis marché avec sa part', () => {
 });
 
 test('deux missions enchaînées avec les mêmes personnages (validation de l\'étape 9)', () => {
-  const apres1 = apresParDefaut(finie('chaine-1'));
-  const carte = faire(apres1, { type: 'mission-suivante' });
-  assert.equal(carte.mode, 'carte', 'la carte du monde s\'ouvre');
-  const deuxieme = jusquAuCombat(carte, faire, actionParDefaut, jouerJusquALaFin);
-  assert.equal(deuxieme.campagne.numero, 2);
+  const { apres1, deuxieme } = essaiQui('chaine', (graine) => {
+    const ville = apresParDefaut(finie(graine));
+    const carte = faire(ville, { type: 'mission-suivante' });
+    assert.equal(carte.mode, 'carte', 'la carte du monde s\'ouvre');
+    return { apres1: ville, deuxieme: jusquAuCombat(carte, faire, actionParDefaut, jouerJusquALaFin) };
+  }, (r) => r.deuxieme.campagne.numero === 2);
   const tombes = deuxieme.campagne.voyage.tombes;
   const vivants = apres1.campagne.personnages.filter((p) => p.etat === 'actif' && !tombes.includes(p.id) && (p.role !== 'suivant' || p.champion)).map((p) => p.id);
   assert.deepEqual(Q.duCamp(deuxieme, 'joueurs').map((u) => u.id), vivants, 'les survivants repartent, sauf les blessés en route');

@@ -38,13 +38,13 @@ export function skinDe(skins, u) {
  * La variation de couleurs d'un personnage (0 à nombre - 1 ; 0 = les couleurs du skin telles
  * qu'écrites). Les ennemis numérotés d'un même type prennent chacun la suivante (« Pillard 1 » la
  * première, « Pillard 2 » la deuxième) ; un personnage du groupe garde la sienne toute la campagne,
- * tirée de son nom.
+ * tirée de son visage (fixé à sa création, même si on le renomme).
  */
 export function variationDe(skins, u) {
   const n = skins.variations.nombre;
   if (Number.isInteger(u.variation)) return ((u.variation % n) + n) % n;
   if (u.camp === 'ennemis' || u.role === 'invocation') return Math.max(0, Number(u.nom?.match(/(\d+)$/)?.[1] ?? 1) - 1) % n;
-  return hacherTexte(`${u.nom}|${u.surnom ?? ''}`) % n;
+  return hacherTexte(u.visage ?? `${u.nom}|${u.surnom ?? ''}`) % n;
 }
 
 /** Les couleurs d'un skin pour une variation donnée. */

@@ -2,7 +2,7 @@
 // la barre de capacités des champions, le journal de combat, la fiche des personnages et la
 // console. Aucune règle ici : tout passe par la session et les lectures de requetes.js et capacites.js.
 
-import { chargerDonnees, CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
+import { chargerDonnees } from '../core/donnees.js';
 import { Sons } from '../render/sons.js';
 import { creerPartie, appliquer, VERSION_ETAT } from '../core/etat.js';
 import { joueurPeutAgir } from '../core/combat.js';
@@ -24,7 +24,7 @@ import { EcranSalon } from './salon.js';
 import { EcranAccueil } from './accueil.js';
 import { brancherInventaire } from './inventaire.js';
 import { Sauvegardes, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
-import { Plateau, etiquettes } from '../render/plateau.js';
+import { Plateau } from '../render/plateau.js';
 import { chargerThree } from '../render/trois.js';
 import { Scene3D } from '../render/scene3d.js';
 import { observerIcones } from '../render/icones.js';
@@ -35,14 +35,16 @@ import { brancherDes } from './des-apres.js';
 import { echapper } from './forme.js';
 import { htmlMonde } from './monde.js';
 import { personneDebout } from '../core/monde.js';
-import { htmlObjet } from './objets.js';
+import { PanneauGroupe } from './groupe.js';
+import { BarreCapacites } from './barre.js';
+import { brancherPotards, htmlPotards } from './potards.js';
 import { productionParBatiment, chantiersEnCours, boisBrule } from '../core/ville.js';
 import { saisonDe, titreSaison, effetsDeSaison } from '../core/saisons.js';
 import { actionParDefaut } from '../core/apres-mission.js';
 import { ConsoleDeDeveloppement } from './console.js';
 import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
-import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase, etatCapacite, texteLimite } from './textes.js';
+import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase } from './textes.js';
 
 const CLE_SALON = 'garnison-salon'; // le salon de l'hôte, pour le rouvrir après un rechargement
 const CLE_PSEUDO = 'garnison-pseudo';
@@ -85,17 +87,6 @@ observerIcones(document.body);
 // ---------- Sons ----------
 // Le navigateur n'ouvre le son qu'après un geste : le premier clic ou la première touche le débloque.
 const sons = new Sons(donnees.sons ?? { sons: {}, evenements: {} });
-function afficherBoutonSon() {
-  const b = $('bouton-son');
-  b.textContent = sons.coupe ? '🔇' : '🔊';
-  b.title = sons.coupe ? 'Rendre le son' : 'Couper le son';
-  b.setAttribute('aria-pressed', String(!sons.coupe));
-}
-afficherBoutonSon();
-$('bouton-son').addEventListener('click', () => {
-  sons.basculer();
-  afficherBoutonSon();
-});
 for (const geste of ['pointerdown', 'keydown']) document.addEventListener(geste, () => sons.debloquer(), { capture: true });
 
 // Un joueur qui arrive dans le salon : un petit air.
@@ -177,26 +168,18 @@ let accueil = null;
 const plateau = new Plateau($('plateau'), donnees.apparence, donnees.skins);
 // Les coups, tirs et chutes sonnent au rythme de leur animation.
 plateau.surSon = (nom) => sons.jouer(nom);
-// Vue du combat (étape 12) : la scène 3D par défaut, la vue de dessus reste à un clic ; le choix est
-// gardé. ?vue=dessus ou ?vue=3d force une vue (essais). Tant que three.js n'est pas chargé, ou s'il
-// ne peut pas l'être, la vue 3D se dessine en 2D de biais.
-const CLE_VUE = 'garnison-vue';
-plateau.vue = (() => {
-  const voulue = parametres.get('vue') ?? (() => { try { return localStorage.getItem(CLE_VUE); } catch { return null; } })() ?? donnees.apparence?.vueParDefaut ?? 'dessus';
-  return voulue === 'dessus' ? 'dessus' : '3d';
-})();
-function afficherBoutonVue() {
-  const b = $('bouton-vue');
-  const relief = plateau.vue !== 'dessus';
-  b.textContent = 'Vue';
-  b.title = relief ? 'Voir le combat de dessus' : 'Voir le combat en relief';
-  b.setAttribute('aria-pressed', String(relief));
+// La scène 3D est la vue du combat. Tant que three.js n'est pas chargé, ou s'il ne peut pas l'être,
+// elle se dessine en 2D de biais ; ?vue=dessus montre la carte à plat, pour les essais.
+plateau.vue = parametres.get('vue') === 'dessus' ? 'dessus' : '3d';
+function placerLaScene() {
   $('scene3d').hidden = !plateau.trois;
   $('plateau').classList.toggle('sur-scene', plateau.trois);
 }
 const journal = new Journal($('journal'));
 const ui = {
-  selection: null, survol: null, souris: null, auto: false, ordre: [], repliArme: null, fiche: null, finVue: null, analyse: null,
+  selection: null, survol: null, souris: null, auto: false, ordre: [], repliArme: null, fiche: null, analyse: null,
+  examine: null, // ennemi dont on regarde la carte, à gauche
+  montre: null, // personnage survolé dans la liste : entouré sur la carte
   capacite: null, // capacité en cours de ciblage : { id, champion }
   coupCapacite: null, // capacité choisie pour le coup en cours au corps à corps
   bulleBarre: null, // capacité survolée dans la barre
@@ -334,7 +317,7 @@ function touchesDeZone(etat, u, def, c) {
 
 function construireVue() {
   const etat = session.etat;
-  const vue = { selection: ui.selection, portee: cache.portee, ciblesOk: cache.ciblesOk, ciblesTir: cache.ciblesTir, survol: null, fleche: null, choix: null };
+  const vue = { selection: ui.selection, portee: cache.portee, ciblesOk: cache.ciblesOk, ciblesTir: cache.ciblesTir, survol: null, fleche: null, choix: null, montre: ui.montre, survole: ui.survol ? combattantSur(etat, ui.survol)?.id : null };
   if (etat.attente === 'choix') vue.choix = new Set(etat.choix.cibles);
   vue.capacite = vueCapacite(etat);
   if (cache.capacite) vue.selection = cache.capacite.u.id;
@@ -452,7 +435,7 @@ function contenuInfobulle(etat) {
     const role = u.rang && u.rang !== 'troupe' ? `${RANGS[u.rang][0].toUpperCase()}${RANGS[u.rang].slice(1)} · ` : '';
     lignes.push(`<strong>${u.nom}${u.surnom ? ` ${u.surnom}` : ''}</strong>`);
     if (u.camp === 'joueurs') lignes.push(appartenance(etat, u));
-    lignes.push(`${role}${u.metier} · ${etatTexte} · PV ${u.pv}/${u.profil.PV}`);
+    lignes.push(`${role}${u.metier} · ${etatTexte}${u.profil.PV > 1 ? ` · PV ${u.pv} sur ${u.profil.PV}` : ''}`);
     for (const e of u.effets ?? []) {
       const def = definition(etat, e.source);
       if (def) lignes.push(`<span class="discret">${def.icone} ${def.nom}</span>`);
@@ -540,41 +523,24 @@ function afficherBandeau(etat) {
   // Hors d'un combat en cours (après-mission, carte du monde), il n'y a pas de phase à passer.
   const aMoi = (etat.mode ?? 'combat') === 'combat' && !etat.issue && etat.attente === 'joueurs' && MOI in etat.prets && !etat.prets[MOI];
   const pret = $('pret');
-  pret.disabled = !aMoi;
+  // Le combat fini, le même bouton mène à la suite : on ne reste jamais bloqué sur la carte.
+  const suite = suiteDuCombat(etat);
+  pret.hidden = (etat.mode ?? 'combat') !== 'combat';
+  pret.textContent = suite ? 'Continuer' : 'Prêt';
+  pret.disabled = !aMoi && !suite;
   // Plus aucune action normale possible : le bouton change de couleur pour inviter à passer.
   const fini = aMoi && !Q.presents(etat, 'joueurs').some((u) => u.joueur === MOI && peutAgir(etat, u));
-  pret.classList.toggle('pret-final', fini);
-  pret.title = !aMoi ? '' : fini ? 'Plus rien à faire dans cette phase : passer à la suivante' : `Fin de la phase ${NOMS_PHASES[etat.phase].toLowerCase()}`;
-  $('repli').disabled = Boolean(etat.issue) || !(etat.joueurs ?? []).some((j) => j.id === MOI);
-  // Chez un client, seul l'hôte lance une nouvelle mission.
+  pret.classList.toggle('pret-final', fini || Boolean(suite));
+  pret.title = suite ? suite.texte : !aMoi ? '' : fini ? 'Plus rien à faire dans cette phase : passer à la suivante' : `Fin de la phase ${NOMS_PHASES[etat.phase].toLowerCase()}`;
+  afficherRepli(etat);
 }
 
-
-/** Petite rangée des capacités d'un champion dans sa fiche du groupe. */
 /** « Joueur 2 · suivant de Bertold », dans la couleur du joueur. */
 function appartenance(etat, u) {
   const j = joueursDuGroupe(etat).get(u.id);
   const champion = u.champion ? Q.combattant(etat, u.champion) : null;
   const role = { champion: 'champion', suivant: `suivant de ${champion?.nom ?? '?'}`, invocation: `appelé par ${champion?.nom ?? '?'}` }[u.role] ?? '';
   return `<span class="joueur-de" style="--joueur-couleur: ${j?.couleur}">● ${j?.nom ?? 'Groupe'}</span>${role ? ` · ${role}` : ''}`;
-}
-
-function rangeeCapacites(etat, u) {
-  return u.capacites.map((c) => {
-    const def = definition(etat, c.id);
-    const d = K.disponibilite(etat, u, c.id, { moment: false });
-    const classe = d.verrouillee ? 'verrou' : d.passive ? 'passive' : d.epuisee ? 'epuisee' : d.recharge ? 'recharge' : d.ok ? 'prete' : 'attente';
-    const marque = d.recharge ? `<sub>${d.recharge}</sub>` : '';
-    return `<span class="mini-capacite ${classe}" title="${def.nom} : ${etatCapacite(etat, u, c.id)}">${def.icone}${marque}</span>`;
-  }).join('');
-}
-
-/** Les cinq actions d'un allié : 🦶 mouvement, ⚡ charge, ⚔️ corps à corps, 🏹 tir, ✨ capacité. */
-const ACTIONS = [['mouvement', '🦶', 'Mouvement'], ['charge', '⚡', 'Charge'], ['corps', '⚔️', 'Corps à corps (se joue seul en fin de tour)'], ['tir', '🏹', 'Tir'], ['capacite', '✨', 'Capacité']];
-const ETATS_ACTION = { maintenant: 'possible maintenant', 'plus-tard': 'possible plus tard dans le tour', fait: 'faite', non: 'pas possible ce tour-ci' };
-function rangeeActions(etat, u) {
-  const r = K.actionsRestantes(etat, u);
-  return `<div class="rangee-actions">${ACTIONS.map(([k, icone, nom]) => `<span class="action-pastille ${r[k]}" title="${nom} : ${ETATS_ACTION[r[k]]}">${icone}</span>`).join('')}</div>`;
 }
 
 // Les portraits sont peints une fois par skin, variation et équipement, puis recopiés.
@@ -595,175 +561,28 @@ function dessinerPortrait(canvas, u) {
 /** Le portrait d'un personnage de la campagne (hors combat : debout, dans le camp des joueurs). */
 const portraitDePerso = (canvas, p) => dessinerPortrait(canvas, { ...p, camp: 'joueurs', etat: 'debout' });
 
-/** Barre de vie : points de vie restants sur le maximum, en crans. */
-function barreDeVie(u) {
-  const max = Math.max(1, u.profil?.PV ?? 1);
-  const pv = Math.max(0, Math.min(max, u.pv ?? max));
-  const niveau = u.etat === 'hors-de-combat' || pv === 0 ? 'vide' : pv / max <= 0.5 ? 'basse' : 'pleine';
-  return `<div class="vie ${niveau}" title="${pv} PV sur ${max}">${Array.from({ length: max }, (_, i) => `<span${i < pv ? ' class="reste"' : ''}></span>`).join('')}</div>`;
-}
-
-function fiche(etat, u, etiquette) {
-  const li = document.createElement('li');
-  li.className = `fiche ${u.camp}${u.role ? ` ${u.role}` : ''}`;
-  if (u.camp === 'joueurs') li.style.setProperty('--joueur-couleur', joueursDuGroupe(etat).get(u.id)?.couleur);
-  if (!Q.surCarte(u)) li.classList.add('hors');
-  if (u.id === ui.selection) li.classList.add('choisie');
-  if (u.camp === 'joueurs' && peutAgir(etat, u)) li.classList.add('a-agir');
-  const etatTexte = u.fuite ? 'En fuite' : ETATS[u.etat];
-  const marques = [];
-  if (u.camp === etat.camp && Q.surCarte(u)) {
-    if (u.tour.charge) marques.push('a chargé');
-    else if (u.tour.desengage) marques.push("s'est désengagé");
-    else if (u.tour.couru) marques.push('a couru');
-    else if (u.tour.bouge) marques.push('a bougé');
-    if (u.tour.tire) marques.push('a tiré');
+// ---------- Panneau du groupe et barre des capacités ----------
+function choisirPersonnage(id) {
+  const u = Q.combattant(session.etat, id);
+  if (u?.camp === 'ennemis') ui.examine = id;
+  else {
+    ui.examine = null;
+    ui.selection = id;
   }
-  const attaques = Q.nombreAttaques(etat, u);
-  const profil = CARACTERISTIQUES.map((c) => {
-    if (c === 'ATT' && attaques > u.profil.ATT) {
-      return `<span class="bonus" title="Deux armes et une main libre : +1 attaque">ATT ${u.profil.ATT}+${attaques - u.profil.ATT}</span>`;
-    }
-    return `<span${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${NOMS_CARAC[c] ?? c} ${u.profil[c]}</span>`;
-  }).join(' ');
-  const equipement = u.equipement.map((id) => htmlObjet(donnees, id)).join(', ');
-  const rang = u.rang && u.rang !== 'troupe' ? `<span class="rang">${RANGS[u.rang]}</span> · ` : '';
-  const role = u.camp === 'joueurs' && u.role ? `${appartenance(etat, u)} · ` : '';
-  // Fiche compacte : portrait, nom, vie et état ; le détail s'ouvre au survol ou à la sélection.
-  li.innerHTML = `
-    <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><div><span class="pastille ${u.camp}">${etiquette}</span> <strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div>${barreDeVie(u)}<div class="discret etat-court"><span class="etat-${u.etat}">${etatTexte}</span>${marques.length ? ` · ${marques.join(', ')}` : ''}</div></div></div>
-    ${u.camp === 'joueurs' && u.camp === etat.camp && Q.surCarte(u) && !etat.issue ? rangeeActions(etat, u) : ''}
-    <div class="fiche-detail">
-      <div class="discret">${role}${rang}${u.metier}</div>
-      <div class="profil">${profil}</div>
-      ${u.capacites ? `<div class="rangee-capacites">${rangeeCapacites(etat, u)}</div>` : ''}
-      <div class="discret">${equipement}</div>
-    </div>`;
-  dessinerPortrait(li.querySelector('.portrait'), u);
-  li.title = 'Double clic : fiche complète';
-  li.addEventListener('click', () => {
-    if (u.camp !== 'joueurs' || !Q.surCarte(u)) return;
-    ui.selection = u.id;
-    rafraichir();
-  });
-  li.addEventListener('dblclick', () => ouvrirFiche(u.id));
-  return li;
+  rafraichir();
 }
 
-/** Le groupe rangé par champion : le champion, puis ses suivants et son chien. */
-function groupeRange(etat) {
-  const groupe = Q.duCamp(etat, 'joueurs');
-  const champions = groupe.filter((u) => u.role === 'champion');
-  if (!champions.length) return groupe;
-  const range = champions.flatMap((c) => [c, ...groupe.filter((u) => u.champion === c.id)]);
-  return [...range, ...groupe.filter((u) => !range.includes(u))];
-}
+const panneauGroupe = new PanneauGroupe({
+  carte: $('carte-choisi'), groupe: $('groupe'), titreGroupe: $('titre-groupe'), ennemis: $('ennemis'), titreEnnemis: $('titre-ennemis'),
+}, {
+  donnees, ui, moi: () => MOI, peutAgir, choisir: choisirPersonnage, ouvrirFiche, dessinerPortrait,
+  renommer: (perso, nom) => session.envoyer({ type: 'renommer', perso, nom, joueur: MOI }),
+  montrer: (id) => { ui.montre = id; redessiner(); },
+});
 
-/** Sur la carte du monde, le groupe vient de la campagne : qui est en route, qui est tombé en route. */
-function fichesDuVoyage(etat) {
-  const c = etat.campagne;
-  const tombes = c.voyage?.tombes ?? [];
-  const gens = c.personnages.filter((p) => p.etat === 'actif' && (p.role !== 'suivant' || p.champion)).map((p) => ({ ...p, camp: 'joueurs', etat: tombes.includes(p.id) ? 'hors-de-combat' : 'debout' }));
-  const couleurs = joueursDuGroupe({ combattants: gens, joueurs: etat.joueurs });
-  const champions = gens.filter((u) => u.role === 'champion');
-  const ranges = champions.flatMap((ch) => [ch, ...gens.filter((u) => u.champion === ch.id)]);
-  return [...ranges, ...gens.filter((u) => !ranges.includes(u))].map((u) => {
-    const j = couleurs.get(u.id);
-    const chef = gens.find((k) => k.id === u.champion);
-    const li = document.createElement('li');
-    li.className = `fiche joueurs ${u.role ?? ''}${u.etat === 'hors-de-combat' ? ' hors' : ''}`;
-    li.style.setProperty('--joueur-couleur', j?.couleur);
-    li.innerHTML = `
-      <div class="fiche-tete"><canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas><div class="identite"><strong>${u.nom}</strong>${u.surnom ? ` <span class="discret">${u.surnom}</span>` : ''}</div></div>
-      <div class="discret"><span class="joueur-de" style="--joueur-couleur: ${j?.couleur}">● ${j?.nom ?? 'Groupe'}</span> · ${u.role === 'champion' ? 'champion' : `suivant de ${chef?.nom ?? '?'}`} · ${u.metier} · ${u.etat === 'hors-de-combat' ? 'Blessé en route' : 'En route'}</div>
-      <div class="profil">${CARACTERISTIQUES.map((k) => `<span>${NOMS_CARAC[k] ?? k} ${u.profil[k]}</span>`).join(' ')}</div>
-      <div class="discret">${u.equipement.map((id) => htmlObjet(donnees, id)).join(', ')}</div>`;
-    dessinerPortrait(li.querySelector('.portrait'), u);
-    return li;
-  });
-}
-
-function afficherFiches(etat) {
-  if (etat.mode === 'carte') {
-    $('groupe').replaceChildren(...fichesDuVoyage(etat));
-    const titre = document.querySelector('#groupe')?.previousElementSibling;
-    if (titre && titre.tagName === 'H2') titre.textContent = 'Groupe en route';
-    $('ennemis').replaceChildren();
-    $('titre-ennemis').textContent = 'Ennemis';
-    return;
-  }
-  const noms = etiquettes(etat);
-  $('groupe').replaceChildren(...groupeRange(etat).map((u) => fiche(etat, u, noms.get(u.id))));
-  const titre = document.querySelector('#groupe')?.previousElementSibling;
-  if (titre && titre.tagName === 'H2') {
-    const libres = etat.camp === 'joueurs' && !etat.issue ? Q.presents(etat, 'joueurs').filter((u) => Object.values(K.actionsRestantes(etat, u)).includes('maintenant') && peutAgir(etat, u)).length : 0;
-    titre.textContent = libres ? `Groupe · ${libres} peu${libres > 1 ? 'vent' : 't'} encore agir` : 'Groupe';
-  }
-  $('ennemis').replaceChildren(...Q.duCamp(etat, 'ennemis').map((u) => fiche(etat, u, noms.get(u.id))));
-  const presents = Q.presents(etat, 'ennemis').length;
-  $('titre-ennemis').textContent = `Ennemis · ${presents} sur ${Q.duCamp(etat, 'ennemis').length}${etat.mission.bande ? ` · ${etat.mission.bande.nom}` : ''}`;
-}
-
-// ---------- Barre de capacités, à la manière d'un jeu de rôle tactique ----------
-const COURT = { joueurs: 'Main', charges: 'Charge', mouvement: 'Mouv.', tir: 'Tir', 'corps-a-corps': 'Corps à corps', passive: 'Passive' };
-
-function afficherBarre(etat) {
-  const barre = $('barre-capacites');
-  const u = championActif(etat);
-  if (etat.issue || (etat.mode ?? 'combat') !== 'combat') {
-    barre.hidden = true;
-    return;
-  }
-  if (!u) {
-    // La barre garde sa place, pour que la carte ne change pas de taille à chaque clic.
-    const s = selectionne(etat);
-    const vide = document.createElement('div');
-    vide.className = 'barre-vide';
-    vide.textContent = s?.camp === 'joueurs' ? `${s.nom} : un suivant n'a pas de capacités. Cliquez sur un champion pour voir les siennes.` : 'Cliquez sur un champion pour voir ses capacités.';
-    barre.hidden = false;
-    barre.replaceChildren(vide);
-    return;
-  }
-  barre.hidden = false;
-  const noms = etiquettes(etat);
-  const tete = document.createElement('div');
-  tete.className = 'barre-tete';
-  tete.style.setProperty('--joueur-couleur', joueursDuGroupe(etat).get(u.id)?.couleur);
-  tete.innerHTML = `<span class="pastille joueurs">${noms.get(u.id)}</span><div><strong>${u.nom}</strong><br><span class="discret">${joueursDuGroupe(etat).get(u.id)?.nom} · ${u.metier}${Q.surCarte(u) ? '' : ' · hors de combat'}</span></div>`;
-  tete.title = 'Double clic : fiche complète';
-  tete.addEventListener('click', () => { if (Q.surCarte(u)) { ui.selection = u.id; rafraichir(); } });
-  tete.addEventListener('dblclick', () => ouvrirFiche(u.id));
-  const cases = u.capacites.map((c, i) => {
-    const def = definition(etat, c.id);
-    const d = K.disponibilite(etat, u, c.id);
-    const b = document.createElement('button');
-    b.type = 'button';
-    const enCiblage = ui.capacite?.id === c.id && ui.capacite?.champion === u.id;
-    const auCoup = etat.attente === 'choix' && ui.coupCapacite === c.id;
-    b.className = ['capacite', d.ok ? 'prete' : '', d.verrouillee ? 'verrou' : '', d.passive ? 'passive' : '', d.epuisee ? 'epuisee' : '', d.recharge ? 'recharge' : '', enCiblage || auCoup ? 'choisie' : ''].filter(Boolean).join(' ');
-    b.innerHTML = `<span class="touche">${i + 1}</span><span class="icone">${def.icone}</span><span class="nom">${def.nom}</span><span class="moment">${COURT[def.phase]}</span>${d.recharge ? `<span class="compte">${d.recharge}</span>` : ''}${d.verrouillee ? '<span class="cadenas">🔒</span>' : ''}`;
-    b.addEventListener('click', () => choisirCapacite(u, c.id));
-    b.addEventListener('mouseenter', () => { ui.bulleBarre = { champion: u.id, id: c.id }; afficherBulleBarre(b); redessiner(); });
-    b.addEventListener('mouseleave', () => { ui.bulleBarre = null; $('bulle-capacite').hidden = true; redessiner(); });
-    return b;
-  });
-  barre.replaceChildren(tete, ...cases);
-}
-
-/** Bulle d'une capacité survolée dans la barre : moment, limite, effet, et pourquoi elle attend. */
-function afficherBulleBarre(bouton) {
-  const etat = session.etat;
-  const u = Q.combattant(etat, ui.bulleBarre.champion);
-  const def = definition(etat, ui.bulleBarre.id);
-  const limite = texteLimite(def, u.capacites.find((c) => c.id === def.id)) || 'toujours active';
-  const bulle = $('bulle-capacite');
-  bulle.innerHTML = `<strong>${def.icone} ${def.nom}</strong> <span class="discret">· ${K.PHASES_CAPACITE[def.phase]} · ${limite}</span><div>${def.description}</div><div class="discret">${etatCapacite(etat, u, def.id)}</div>`;
-  bulle.hidden = false;
-  const zone = $('centre').getBoundingClientRect();
-  const r = bouton.getBoundingClientRect();
-  bulle.style.left = `${Math.max(8, Math.min(r.left - zone.left, zone.width - bulle.offsetWidth - 8))}px`;
-  bulle.style.top = `${r.top - zone.top - bulle.offsetHeight - 8}px`;
-}
+const barreCapacites = new BarreCapacites({ barre: $('barre-capacites'), bulle: $('bulle-capacite'), centre: $('centre') }, {
+  etat: () => session.etat, ui, championActif, selectionne, choisirCapacite, choisir: choisirPersonnage, ouvrirFiche, redessiner, dessinerPortrait,
+});
 
 /** Clic sur une capacité : la préparer (ciblage), la confirmer, ou la choisir pour le coup en cours. */
 function choisirCapacite(u, id) {
@@ -967,49 +786,45 @@ function texteBut(etat) {
   return '';
 }
 
-/** Le bouton de fin de combat : reprendre la route après un combat en route gagné, sinon l'après-mission. */
-function boutonFin(etat) {
+/**
+ * La suite d'un combat fini : reprendre la route après un combat en route gagné, sinon
+ * l'après-mission. Rend { texte, action }, ou null tant que le combat dure.
+ */
+function suiteDuCombat(etat) {
   const i = etat.issue;
-  if (!etat.campagne) return '<button type="button" id="rejouer">Nouvelle mission</button>';
-  if (etat.mission.duel || (etat.mission.petit && i.victoire && personneDebout(etat))) return '<button type="button" id="reprendre-trajet">Reprendre la route</button>';
+  if (!i || (etat.mode ?? 'combat') !== 'combat' || !etat.campagne) return null;
+  if (etat.mission.duel || (etat.mission.petit && i.victoire && personneDebout(etat))) return { texte: 'Reprendre la route', action: { type: 'reprendre-trajet' } };
   const texte = !etat.mission.petit ? 'Après la mission : blessures, expérience, butin' : `${i.victoire ? 'Plus personne debout' : 'Combat perdu'} : rentrer en ville (blessures, expérience, butin)`;
-  return `<button type="button" id="vers-apres">${texte}</button>`;
+  return { texte, action: { type: 'apres-mission' } };
 }
 
+/** L'écran de fin reste devant la carte jusqu'à la suite : un seul chemin, toujours visible. */
 function afficherFin(etat) {
   const ecran = $('fin');
-  if (!etat.issue || etat.mode === 'apres' || etat.mode === 'carte') {
-    ecran.hidden = true;
-    if (!etat.issue) ui.finVue = null;
-    return;
-  }
-  // Montré une seule fois par combat : le joueur peut le fermer pour relire la carte.
-  if (ui.finVue === etat.graine) return;
-  ui.finVue = etat.graine;
+  const suite = suiteDuCombat(etat);
+  ecran.hidden = !suite;
+  if (!suite) return;
   const i = etat.issue;
-  const groupe = Q.duCamp(etat, 'joueurs').map((u) => {
-    const sort = u.etat === 'hors-de-combat' ? 'hors de combat : blessure grave à tirer après la mission' : u.etat === 'enfui' ? 'a quitté le combat, sain et sauf' : `${ETATS[u.etat].toLowerCase()}, sain et sauf`;
-    return `<li><strong>${u.nom}</strong> ${u.surnom} (${u.metier}) : ${sort}</li>`;
+  const groupe = Q.duCamp(etat, 'joueurs').filter((u) => u.role !== 'invocation').map((u) => {
+    const sort = u.etat === 'hors-de-combat' ? 'hors de combat, blessure grave à tirer' : u.etat === 'enfui' ? 'a quitté le combat, sain et sauf' : 'sain et sauf';
+    return `<li class="${u.etat === 'hors-de-combat' ? 'tombe' : ''}"><strong>${echapper(u.nom)}</strong> <span class="discret">${echapper(u.metier)}</span> · ${sort}</li>`;
   }).join('');
   ecran.className = `ecran-fin ${i.victoire ? 'victoire' : 'defaite'}`;
   ecran.innerHTML = `
     <h2>${titreIssue(i)}</h2>
     <p>${resumeIssue(i)}</p>
-    ${i.victoire && etat.campagne?.numero === 1 ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
+    ${i.victoire && etat.campagne.numero === 1 ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
     <p>Pertes : ${i.pertes.joueurs} dans le groupe, ${i.pertes.ennemis} chez l'ennemi.</p>
     <p><strong>${i.ecus} écus</strong> à répartir : ${i.prime} de récompense, ${i.butin} de butin ramassé en route.</p>
     <ul>${groupe}</ul>
-    <div class="boutons">
-      ${boutonFin(etat)}
-      <button type="button" id="fermer-fin" class="secondaire">Revoir la carte et le journal</button>
-      ${session.role === 'client' ? '' : '<button type="button" id="exporter-fin" class="secondaire">Exporter la campagne</button>'}
-    </div>`;
-  ecran.hidden = false;
-  $('vers-apres')?.addEventListener('click', () => session.envoyer({ type: 'apres-mission' }));
-  $('reprendre-trajet')?.addEventListener('click', () => session.envoyer({ type: 'reprendre-trajet' }));
-  $('rejouer')?.addEventListener('click', () => accueil.ouvrir('nouvelle'));
-  $('fermer-fin').addEventListener('click', () => { ecran.hidden = true; });
-  $('exporter-fin')?.addEventListener('click', exporterCampagne);
+    <div class="boutons"><button type="button" id="suite">${suite.texte}</button></div>`;
+  $('suite').addEventListener('click', continuer);
+}
+
+/** Passe à la suite du combat fini. */
+function continuer() {
+  const suite = suiteDuCombat(session.etat);
+  if (suite) session.envoyer({ ...suite.action, joueur: MOI });
 }
 
 // ---------- Fiche d'un personnage (double clic) ----------
@@ -1030,7 +845,7 @@ function afficherFicheOuverte() {
     panneau.hidden = true;
     return;
   }
-  panneau.innerHTML = ficheHtml(session.etat, donnees, u, etiquettes(session.etat).get(u.id));
+  panneau.innerHTML = ficheHtml(session.etat, donnees, u);
   panneau.hidden = false;
   panneau.querySelector('.fermer-fiche').addEventListener('click', fermerFiche);
   // Le personnage en pied, en tête de sa fiche.
@@ -1092,8 +907,8 @@ function rafraichir() {
   ui.analyse = analyseSurvol(etat);
   vue = construireVue();
   afficherBandeau(etat);
-  afficherFiches(etat);
-  afficherBarre(etat);
+  panneauGroupe.afficher(etat);
+  barreCapacites.afficher(etat);
   afficherFrise(etat);
   afficherChoix(etat);
   afficherFin(etat);
@@ -1237,7 +1052,6 @@ function surMiseAJour(etat, evenements) {
     ui.capacite = null;
     ui.coupCapacite = null;
     ui.ordre = [];
-    ui.finVue = null;
     fermerFiche();
     if (!evenements.some((e) => e.type === 'nouvelle-mission' || e.type === 'resync')) journal.vider();
     quartierVille = null;
@@ -1320,8 +1134,7 @@ $('plateau').addEventListener('click', (evenement) => {
   if (etat.attente !== 'joueurs') return;
   const choisi = selectionne(etat);
   if (u?.camp === 'joueurs') {
-    ui.selection = u.id;
-    rafraichir();
+    choisirPersonnage(u.id);
     return;
   }
   if (u && choisi) {
@@ -1385,33 +1198,61 @@ $('plateau').addEventListener('contextmenu', (evenement) => {
 });
 
 // ---------- Boutons ----------
-$('pret').addEventListener('click', () => session.envoyer({ type: 'pret', joueur: MOI }));
+$('pret').addEventListener('click', () => {
+  if (suiteDuCombat(session.etat)) continuer();
+  else session.envoyer({ type: 'pret', joueur: MOI });
+});
+
+/** Le vote du repli : seul, on confirme d'un second clic ; à plusieurs, chacun donne ou retire sa voix. */
+function afficherRepli(etat) {
+  const bouton = $('repli');
+  const enCombat = (etat.mode ?? 'combat') === 'combat' && !etat.issue;
+  bouton.hidden = !enCombat;
+  if (!enCombat) return;
+  const { pour, seuil, joueurs } = Q.votesDeRepli(etat, (etat.joueurs ?? []).filter((j) => !present(j.id)).map((j) => j.id));
+  const aVote = Boolean(etat.replis?.[MOI]);
+  bouton.disabled = !(etat.joueurs ?? []).some((j) => j.id === MOI);
+  bouton.textContent = ui.repliArme ? 'Confirmer le repli' : joueurs > 1 && (pour || aVote) ? `${aVote ? 'Retirer ma voix' : 'Se replier'} · ${pour} sur ${seuil}` : 'Se replier';
+  bouton.classList.toggle('danger', Boolean(ui.repliArme) || (joueurs > 1 && pour > 0));
+  bouton.title = joueurs > 1 ? `Le groupe quitte le combat dès que ${seuil} joueurs sur ${joueurs} l'ont voté` : 'Quitter le combat : la mission est perdue, les survivants sont saufs';
+}
 
 $('repli').addEventListener('click', () => {
-  const bouton = $('repli');
-  if (!ui.repliArme) {
-    bouton.textContent = 'Confirmer le repli';
-    bouton.classList.add('danger');
-    ui.repliArme = setTimeout(() => {
-      ui.repliArme = null;
-      bouton.textContent = 'Se replier';
-      bouton.classList.remove('danger');
-    }, 4000);
+  const etat = session.etat;
+  const seul = (etat.joueurs ?? []).length <= 1;
+  if (seul && !ui.repliArme) {
+    ui.repliArme = setTimeout(() => { ui.repliArme = null; afficherRepli(session.etat); }, 4000);
+    afficherRepli(etat);
     return;
   }
   clearTimeout(ui.repliArme);
   ui.repliArme = null;
-  bouton.textContent = 'Se replier';
-  bouton.classList.remove('danger');
-  session.envoyer({ type: 'se-replier', joueur: MOI });
+  session.envoyer({ type: 'se-replier', joueur: MOI, replier: !etat.replis?.[MOI] });
 });
 
-$('bouton-menu').addEventListener('click', () => {
-  ecranSalon.basculer(false);
+// Le menu de la partie : le son, le jeu à plusieurs, l'accueil et la console.
+function basculerMenu(ouvrir = $('menu-partie').hidden) {
+  $('menu-partie').hidden = !ouvrir;
+  $('bouton-menu').setAttribute('aria-expanded', String(ouvrir));
+  if (ouvrir) {
+    ecranSalon.basculer(false);
+    $('menu-son').innerHTML = htmlPotards(sons);
+  }
+}
+brancherPotards($('menu-partie'), sons, () => { $('menu-son').innerHTML = htmlPotards(sons); });
+$('bouton-menu').addEventListener('click', () => basculerMenu());
+$('bouton-accueil').addEventListener('click', () => {
+  basculerMenu(false);
   accueil.ouvrir();
 });
-
-$('bouton-console').addEventListener('click', () => consoleDev.basculer());
+$('bouton-console').addEventListener('click', () => {
+  basculerMenu(false);
+  consoleDev.basculer();
+});
+$('bouton-salon').addEventListener('click', () => basculerMenu(false));
+document.addEventListener('pointerdown', (e) => {
+  if (!$('menu-partie').hidden && !e.target.closest('#menu-partie, #bouton-menu')) basculerMenu(false);
+});
 
 // Un clic hors de la fiche la ferme.
 $('fiche-perso').addEventListener('click', (e) => e.stopPropagation());
@@ -1435,6 +1276,7 @@ document.addEventListener('keydown', (e) => {
     if (ui.capacite) ui.capacite = null;
     else ui.selection = null;
     ecranSalon.basculer(false);
+    basculerMenu(false);
     rafraichir();
   } else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && ui.souris) {
     // S : signaler la case sous la souris.
@@ -1453,16 +1295,6 @@ window.addEventListener('resize', () => {
   rafraichir();
 });
 
-afficherBoutonVue();
-function basculerVue() {
-  plateau.vue = plateau.vue === 'dessus' ? '3d' : 'dessus';
-  try { localStorage.setItem(CLE_VUE, plateau.vue); } catch { /* stockage indisponible */ }
-  afficherBoutonVue();
-  plateau.ajuster(session.etat.carte);
-  rafraichir();
-}
-$('bouton-vue').addEventListener('click', basculerVue);
-
 // Les polices arrivent après le premier dessin : le plateau se retrace quand elles sont là.
 document.fonts?.ready.then(() => {
   const source = plateau.source?.();
@@ -1473,7 +1305,7 @@ document.fonts?.ready.then(() => {
 etapeDeChargement('Préparation de la scène');
 chargerThree().then((three) => {
   plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins, { capture: parametres.has('capture') });
-  afficherBoutonVue();
+  placerLaScene();
   plateau.ajuster(session.etat.carte);
   rafraichir();
 }).catch(() => { /* pas de WebGL : la vue de biais en 2D reste en place */ })
@@ -1608,7 +1440,7 @@ function remplacerCampagne(etat) {
 
 const importerCampagne = (texte) => remplacerCampagne(lireFichier(texte));
 
-const ecranSalon = new EcranSalon({ panneau: $('salon'), bouton: $('bouton-salon') }, {
+const ecranSalon = new EcranSalon({ panneau: $('salon'), bouton: $('bouton-salon'), temoin: $('bouton-menu') }, {
   session: () => session,
   creer: (pseudo) => creerSalon(pseudo),
   rejoindre: (code, pseudo) => rejoindreSalon(code, pseudo),
@@ -1633,9 +1465,7 @@ accueil = new EcranAccueil($('accueil'), {
   ouvrirSalon: () => ecranSalon.basculer(true),
   quitterSalon,
   pseudo: () => lireStockage(localStorage, CLE_PSEUDO) ?? '',
-  reglages: () => ({ son: !sons.coupe, vue: plateau.vue }),
-  basculerSon: () => { sons.basculer(); afficherBoutonSon(); },
-  basculerVue,
+  sons,
   dessinerPortrait: portraitDePerso,
   // L'accueil ouvert : musique d'accueil, et la partie seule attend qu'on revienne.
   surBascule: () => { sons.pourEcran(accueil.ouvert ? 'accueil' : session.etat.mode ?? 'combat'); planifier(0); },

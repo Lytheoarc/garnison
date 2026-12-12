@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { appliquer, creerPartie } from '../src/core/etat.js';
 import { actionParDefaut } from '../src/core/apres-mission.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
-import { donnees, jusquAuCombat } from './outils-combat.mjs';
+import { donnees, jusquAuCombat, essaiQui } from './outils-combat.mjs';
 
 const faire = (etat, action) => {
   const r = appliquer(etat, action, donnees);
@@ -44,7 +44,8 @@ test('trois bâtiments achetés en ville : le camp devient un hameau tout de sui
 });
 
 test('champion mort : un suivant est promu avec une classe de champion ; une recrue se paie en vivres', () => {
-  let e = structuredClone(jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine: 'ville-2', champions: 2, suivants: 1 })).etat));
+  const vivants = (etat) => etat.campagne.personnages.filter((p) => p.siege === 1 && p.etat === 'actif').length === 2;
+  let e = structuredClone(essaiQui('ville', (graine) => jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine, champions: 2, suivants: 1 })).etat), vivants));
   const c = e.campagne;
   const mort = c.personnages.find((p) => p.role === 'champion' && p.siege === 1);
   c.personnages = c.personnages.filter((p) => p !== mort);

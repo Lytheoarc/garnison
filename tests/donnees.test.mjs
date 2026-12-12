@@ -236,9 +236,11 @@ test('capacités : seize classes de champion, six capacités chacune, deux au d�
   for (const id of ['terrier', 'leurre']) assert.ok(donnees.creatures.some((c) => c.id === id), `${id} : un profil de créature`);
 });
 
-test('noms des recrues : assez de prénoms et de surnoms, sans doublon', () => {
-  const { prenoms, surnoms } = donnees.noms;
+test('noms des recrues : assez de prénoms, des surnoms à gagner, sans doublon', () => {
+  const { prenoms, surnomsGagnes } = donnees.noms;
+  const surnoms = surnomsGagnes.flatMap((k) => k.surnoms);
   assert.ok(prenoms.length >= 12 && surnoms.length >= 6);
+  for (const k of surnomsGagnes) assert.ok(['abattus', 'abattus-total', 'rival', 'oeil', 'blesse', 'missions'].includes(k.fait) && k.seuil > 0 && k.texte, k.fait);
   assert.equal(new Set(prenoms).size, prenoms.length);
   assert.equal(new Set(surnoms).size, surnoms.length);
 });

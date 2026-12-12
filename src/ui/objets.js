@@ -31,6 +31,13 @@ function descriptionObjet(donnees, id) {
 const ligneObjet = (donnees, id) => donnees.armes.find((a) => a.id === id) ?? donnees.armures.find((a) => a.id === id)
   ?? (donnees.objets ?? []).find((o) => o.id === id) ?? donnees.familiers.find((f) => f.id === id);
 
+/** Le rayon d'un objet, sur une fiche : corps à corps, tir, protection, ou le sac. */
+export function rayonDe(donnees, id) {
+  const arme = donnees.armes.find((a) => a.id === id);
+  if (arme) return arme.type === 'tir' ? 'tir' : 'melee';
+  return donnees.armures.some((a) => a.id === id) ? 'protection' : 'objet';
+}
+
 export function nomObjet(donnees, id) {
   return ligneObjet(donnees, id)?.nom ?? id;
 }

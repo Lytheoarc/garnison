@@ -127,9 +127,10 @@ function duelliste(donnees, bande) {
 
 /**
  * Une recrue : un archétype commun, +1 à une caractéristique tirée au hasard (sans dépasser
- * le maximum de son peuple), un prénom et un surnom, l'équipement de départ.
+ * le maximum de son peuple), un nom (le surnom se gagne, voir noms.js), l'équipement de départ.
+ * `visage` fixe son apparence : elle ne change pas quand on le renomme.
  */
-export function creerRecrue(t, donnees, archetype, pris = { prenoms: new Set(), surnoms: new Set() }) {
+export function creerRecrue(t, donnees, archetype, pris = { prenoms: new Set() }) {
   const profil = profilDe(archetype);
   const max = donnees.maximums.find((m) => m.peuple === archetype.peuple);
   const possibles = donnees.combat.bonusRecrue.filter((c) => !max || profil[c] < max[c]);
@@ -140,10 +141,8 @@ export function creerRecrue(t, donnees, archetype, pris = { prenoms: new Set(), 
     return reste.length ? reste : liste;
   };
   const prenom = t.choisir(libres(donnees.noms.prenoms, pris.prenoms));
-  const surnom = t.choisir(libres(donnees.noms.surnoms, pris.surnoms));
   pris.prenoms.add(prenom);
-  pris.surnoms.add(surnom);
-  return { nom: prenom, surnom, archetype: archetype.id, metier: archetype.nom, profil, bonus, equipement: lireListe(archetype.equipement) };
+  return { nom: prenom, surnom: '', visage: `${prenom}|${archetype.id}`, archetype: archetype.id, metier: archetype.nom, profil, bonus, equipement: lireListe(archetype.equipement) };
 }
 
 function combattantDe(base, champs) {
@@ -175,7 +174,7 @@ export function combattantDeCampagne(t, donnees, regles, campagne, p, place, not
   }
   const capacites = capacitesEnCombat(regles, p);
   // Des copies : le combattant ne partage aucun tableau avec son personnage de campagne.
-  const c = combattantDe({ nom: p.nom, surnom: p.surnom, archetype: p.archetype, metier: p.metier, profil, bonus: p.bonus, equipement: [...p.equipement] }, {
+  const c = combattantDe({ nom: p.nom, surnom: p.surnom, visage: p.visage, archetype: p.archetype, metier: p.metier, profil, bonus: p.bonus, equipement: [...p.equipement] }, {
     id: p.id, camp: 'joueurs', joueur: p.joueur, siege: p.siege, comportement: null, role: p.role,
     ...(p.role === 'suivant' ? { champion: p.champion } : {}),
     ...(capacites ? { capacites } : {}),
@@ -260,7 +259,7 @@ export function creerMission(donnees, options = {}) {
     archetypes.push(voulu ?? null);
   }
   for (let i = 0; i < nombre; i++) archetypes[i] ??= tirer('champions');
-    const pris = { prenoms: new Set(), surnoms: new Set() };
+    const pris = { prenoms: new Set() };
     const groupe = archetypes.map((a) => {
       const champion = creerRecrue(t, donnees, a, pris);
       const siens = [];

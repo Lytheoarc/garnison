@@ -126,3 +126,12 @@ export function jusquAuCombat(etat, faire, actionParDefaut, jouerJusquALaFin) {
   }
   throw new Error('pas de combat de mission');
 }
+
+/** Le premier essai (graines « prefixe-1 », « prefixe-2 »…) qui remplit la condition : un test ne tient pas à un seul jet. */
+export function essaiQui(prefixe, essayer, condition) {
+  for (let i = 1; i <= 40; i++) {
+    const r = essayer(`${prefixe}-${i}`);
+    if (condition(r)) return r;
+  }
+  throw new Error(`aucun essai ${prefixe} ne remplit la condition`);
+}

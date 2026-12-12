@@ -555,3 +555,14 @@ export function detailsCorps(etat, u, cible, arme, premierRound = false, options
   }
   return { cible: cible.id, arme: arme.id, toucher, force, blesser, sauvegarde, chance };
 }
+
+/**
+ * Où en est le vote du repli : { pour, seuil, joueurs }. Il faut une part des joueurs présents
+ * (combat.json, repli.partDesVoix) ; les absents, que l'hôte connaît, ne comptent pas.
+ */
+export function votesDeRepli(etat, absents = []) {
+  const presents = etat.joueurs.filter((j) => !(absents ?? []).includes(j.id));
+  const pour = presents.filter((j) => etat.replis[j.id]).length;
+  const part = etat.regles.combat.repli?.partDesVoix ?? 1;
+  return { pour, seuil: Math.max(1, Math.ceil(part * presents.length - 1e-9)), joueurs: presents.length };
+}

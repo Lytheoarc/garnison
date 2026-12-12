@@ -7,8 +7,18 @@
     "objectifSecondaire": 1,
     "_aide": "+1 pour avoir survécu (mort exceptée), +1 par ennemi mis hors de combat (ceux qu'abat une créature appelée comptent pour son champion), +1 pour l'objectif (la victoire), +1 pour l'objectif secondaire s'il y en a un."
   },
-  "paliers": [2, 4, 6, 8, 11, 14, 17, 20, 24, 28, 32, 36, 41, 46, 51, 57, 63, 69, 76, 83, 90],
+  "paliers": [2, 4, 6, 8, 11, 14, 17, 20, 24, 28, 32, 36, 41, 46, 51, 57, 63, 69, 76, 83, 90, 98, 106, 114, 123, 132, 141, 150],
   "_aidePaliers": "La piste d'expérience : chaque palier (case en gras) donne un jet de progression sur 2D6, au champion comme au suivant.",
+  "niveaux": {
+    "_aide": "Niveau d'un personnage, de 1 à 9 : le plus haut entre son expérience et les points de caractéristique gagnés depuis son archétype. Chaque liste donne la valeur à atteindre pour chaque niveau. « paliers » : les niveaux de chaque palier ; les quêtes portent les mêmes noms (data/monde.json).",
+    "experience": [0, 8, 16, 26, 38, 52, 70, 92, 118],
+    "caracteristiques": [0, 3, 5, 7, 10, 13, 16, 19, 22],
+    "paliers": [
+      { "id": "novice", "nom": "Novice", "niveaux": [1, 3] },
+      { "id": "intermediaire", "nom": "Intermédiaire", "niveaux": [4, 6] },
+      { "id": "avance", "nom": "Avancé", "niveaux": [7, 9] }
+    ]
+  },
   "casesDeCapacite": {
     "apresLesPaliers": [1, 3, 5, 7],
     "ajoutees": true,

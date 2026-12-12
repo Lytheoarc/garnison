@@ -359,34 +359,3 @@ export function capacitesDuCoup(etat, u) {
 
 /** Les phases d'un tour, dans l'ordre. */
 export const ORDRE_PHASES = ['recuperation', 'charges', 'mouvement', 'tir', 'corps-a-corps'];
-
-/**
- * Ce qui reste à faire à un allié pendant le tour de son camp, action par action :
- * « maintenant » (possible dans cette phase), « plus-tard » (dans une phase suivante du tour),
- * « fait », ou « non ». Sert à l'indicateur des fiches du groupe.
- */
-export function actionsRestantes(etat, u) {
-  const vide = { charge: 'non', mouvement: 'non', tir: 'non', corps: 'non', capacite: 'non' };
-  if (!Q.surCarte(u) || u.camp !== etat.camp || u.leurre) return vide;
-  const ici = ORDRE_PHASES.indexOf(etat.phase);
-  const selon = (phase, possible) => {
-    const i = ORDRE_PHASES.indexOf(phase);
-    if (!possible || i < ici) return 'non';
-    return i === ici ? 'maintenant' : 'plus-tard';
-  };
-  const r = { ...vide };
-  if (u.tour.charge) r.charge = 'fait';
-  else r.charge = selon('charges', Q.peutCharger(etat, u) && (ici !== ORDRE_PHASES.indexOf('charges') || Q.ciblesCharge(etat, u).length > 0));
-  if (u.tour.bouge && !u.tour.charge) r.mouvement = 'fait';
-  else if (!u.tour.charge) r.mouvement = selon('mouvement', Q.peutBouger(etat, u) && !Q.retenu(etat, u));
-  if (u.tour.tire) r.tir = 'fait';
-  else r.tir = selon('tir', Q.pourquoiPasDeTir(etat, u) === null || (ici < ORDRE_PHASES.indexOf('tir') && Boolean(Q.armeDeTir(etat, u)) && u.etat === 'debout' && !u.tour.charge));
-  // Le corps à corps se joue seul en fin de tour : à venir s'il est au contact (ou vient de charger).
-  r.corps = Q.auContact(etat, u) || u.tour.charge ? (ici <= ORDRE_PHASES.indexOf('corps-a-corps') ? (ici === ORDRE_PHASES.indexOf('corps-a-corps') ? 'maintenant' : 'plus-tard') : 'non') : 'non';
-  if (u.capacites) {
-    if (u.capaciteCeTour) r.capacite = 'fait';
-    else if (utilisablesEnPhase(etat, u, etat.phase).length) r.capacite = 'maintenant';
-    else if (ORDRE_PHASES.slice(ici + 1).some((ph) => utilisablesEnPhase(etat, u, ph).length)) r.capacite = 'plus-tard';
-  }
-  return r;
-}

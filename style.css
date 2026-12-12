@@ -17,6 +17,7 @@
 
 * { box-sizing: border-box; }
 
+html { color-scheme: dark; scrollbar-color: #4a3d2c transparent; }
 html, body {
   margin: 0;
   height: 100%;
@@ -219,54 +220,7 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
 .bulle-capacite { max-width: 24rem; }
 .bulle-capacite div { margin-top: 0.25rem; }
 
-/* Fiches des personnages */
-.fiches { list-style: none; margin: 0 0 1rem; padding: 0; }
-
-.fiche {
-  padding: 0.45rem 0.55rem;
-  margin-bottom: 0.4rem;
-  border: 1px solid var(--bord);
-  border-left: 4px solid var(--joueur);
-  border-radius: 4px;
-  font-size: 0.85rem;
-  line-height: 1.35;
-}
-
-.fiche.ennemis { border-left-color: var(--ennemi); }
-/* Groupe : chaque joueur a sa couleur ; le champion ouvre son bloc, ses suivants sont en retrait. */
-.fiche.joueurs { border-left-color: var(--joueur-couleur, var(--joueur)); }
-.fiche.champion { border-left-width: 7px; margin-top: 0.8rem; }
-.fiche.champion:first-child { margin-top: 0; }
-.fiche.suivant, .fiche.invocation { margin-left: 1.1rem; font-size: 0.8rem; padding: 0.3rem 0.5rem; }
-.joueur-de { color: var(--joueur-couleur, var(--joueur)); font-weight: 700; white-space: nowrap; }
 .rang { color: var(--accent); }
-.rangee-capacites { margin: 0.15rem 0; letter-spacing: 0.1rem; }
-.mini-capacite { display: inline-block; font-size: 0.95rem; position: relative; }
-.mini-capacite sub { font-size: 0.6rem; font-weight: 700; color: var(--texte); }
-.mini-capacite.verrou { opacity: 0.25; }
-.mini-capacite.recharge, .mini-capacite.epuisee { filter: grayscale(1); opacity: 0.55; }
-.mini-capacite.prete { text-shadow: 0 0 6px rgba(185, 142, 232, 0.9); }
-.fiche.joueurs { cursor: pointer; }
-.fiche.choisie { border-color: var(--texte); background: #2c281f; }
-.fiche.joueurs.choisie { border-left-color: var(--joueur-couleur, var(--joueur)); }
-.fiche.a-agir .fiche-tete::after { content: " · à jouer"; color: var(--accent); font-size: 0.8rem; }
-.fiche.hors { opacity: 0.45; }
-.pastille {
-  display: inline-block;
-  min-width: 1.5em;
-  padding: 0 0.25em;
-  border-radius: 1em;
-  text-align: center;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--fond);
-  background: var(--joueur);
-}
-.pastille.joueurs { background: var(--joueur-couleur, var(--joueur)); }
-.pastille.ennemis { background: var(--ennemi); }
-.profil { font-variant-numeric: tabular-nums; font-size: 0.78rem; margin: 0.15rem 0; }
-.profil span { margin-right: 0.15rem; white-space: nowrap; }
-.profil .bonus { color: var(--accent); font-weight: 700; }
 
 /* Infobulle des chances */
 .infobulle {
@@ -543,15 +497,6 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .recap-siege { border-left: 4px solid var(--joueur-couleur); }
 .recap-siege section { margin: 0.3rem 0; padding: 0; border: 0; }
 
-/* ---------- Actions qui restent à chaque allié ---------- */
-.rangee-actions { display: flex; gap: 3px; margin: 0.2rem 0; }
-.action-pastille { display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.3rem; border-radius: 4px; font-size: 0.8rem; border: 1px solid var(--bord); }
-.action-pastille.maintenant { border: 2px solid var(--vert); background: rgba(127, 191, 106, 0.22); }
-.action-pastille.plus-tard { border: 1px dashed var(--accent); }
-.action-pastille.fait { opacity: 0.45; text-decoration: line-through; }
-.action-pastille.fait::after { content: '✓'; font-size: 0.6rem; margin-left: 1px; }
-.action-pastille.non { opacity: 0.15; filter: grayscale(1); }
-
 /* ---------- Ville (étape 10) ---------- */
 .quartiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.6rem; }
 .quartier { border: 1px solid var(--bord); border-radius: 6px; padding: 0.4rem 0.6rem; }
@@ -763,8 +708,6 @@ button.choisi { background: linear-gradient(180deg, #c9a25a, #8a6a32); color: #0
 }
 .barre-capacites .capacite .nom { font-family: var(--titre); }
 
-.fiche { background: rgba(220, 207, 178, 0.025); border-radius: 2px; border-color: #2c241b; }
-
 /* Écrans par-dessus la carte : un fond vignetté, des sections à double filet. */
 .ecran-apres { background: radial-gradient(ellipse at 50% 30%, #1d1713 0%, #0e0c0a 75%); }
 .ecran-apres section {
@@ -842,8 +785,6 @@ body { font-size: 1.04rem; }
 }
 .barre-capacites .capacite .icone { width: 1.5em; height: 1.5em; color: var(--accent); }
 .barre-capacites .capacite.verrou .icone, .barre-capacites .capacite:disabled .icone { color: var(--discret); }
-.mini-capacite .icone { width: 1em; height: 1em; }
-.mini-capacite.prete .icone, .action-pastille.maintenant .icone { color: var(--accent); }
 .ressource .icone, .saison .icone { color: var(--accent); }
 #journal .icone { color: var(--discret); width: 0.95em; height: 0.95em; }
 .icone-capacite .icone { width: 1.4em; height: 1.4em; color: var(--accent); }
@@ -859,29 +800,13 @@ body { font-size: 1.04rem; }
   outline: 1px solid #000;
   background: radial-gradient(circle at 50% 35%, #3a3128 0%, #16120e 85%);
 }
-.fiche.joueurs .portrait { border-color: var(--joueur-couleur, var(--bord)); }
-.fiche.ennemis .portrait { border-color: var(--sang); }
-.fiche-tete { display: flex; align-items: center; gap: 0.45rem; }
-.fiche-tete .identite { min-width: 0; }
+.fiche .portrait { border-color: var(--joueur-couleur, var(--sang)); }
 .figure-fiche { display: block; width: 9rem; height: 11.25rem; margin: 0 auto 0.3rem; }
 .caractere { text-align: center; font-style: italic; margin: 0 0 0.5rem; }
 
 /* ==========================================================================
-   Interface allégée (étape 12) : fiches compactes, frise avec portraits,
-   fenêtre étroite, écran de chargement.
+   Frise avec portraits, fenêtre étroite, écran de chargement.
    ========================================================================== */
-.fiche .identite { flex: 1; display: flex; flex-direction: column; gap: 0.12rem; }
-.fiche .etat-court { font-size: 0.78rem; }
-/* Le détail (métier, profil, capacités, équipement) s'ouvre au survol ou à la sélection. */
-.fiche .fiche-detail { display: none; margin-top: 0.25rem; }
-.fiche:hover .fiche-detail, .fiche.choisie .fiche-detail { display: block; }
-.fiche .rangee-actions { margin-top: 0.2rem; }
-.vie { display: flex; gap: 2px; height: 6px; max-width: 7rem; }
-.vie span { flex: 1; border: 1px solid #000; background: #2a1d18; border-radius: 1px; }
-.vie.pleine span.reste { background: linear-gradient(#8fbf6a, #4f7a3a); }
-.vie.basse span.reste { background: linear-gradient(#e0a24a, #9a5a22); }
-.vie.vide span { background: #241a16; opacity: 0.6; }
-
 .frise { padding-left: 0; list-style: none; }
 .frise li { display: flex; align-items: center; gap: 0.4rem; padding: 0.1rem 0.25rem; border-radius: 3px; }
 .portrait.mini { width: 1.6rem; height: 1.6rem; flex: none; }
@@ -889,10 +814,7 @@ body { font-size: 1.04rem; }
 
 /* Fenêtre étroite : les colonnes rétrécissent, le groupe reste visible ; le journal part en dernier. */
 @media (max-width: 1100px) {
-  .gauche { display: block; width: 12.5rem; padding: 0.5rem; }
   .cote { width: 15rem; }
-  .fiche:hover:not(.choisie) .fiche-detail { display: none; }
-  .fiche.suivant, .fiche.invocation { margin-left: 0.5rem; }
 }
 @media (max-width: 820px) {
   .cote { display: none; }

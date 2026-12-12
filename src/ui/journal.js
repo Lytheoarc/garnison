@@ -7,7 +7,7 @@ import { texteMods } from '../core/effets.js';
 import { CAMPS, resumeIssue } from './textes.js';
 import { echapper } from './forme.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
-import { nomDuSiege } from '../core/sieges.js';
+import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 
 const ICONES = {
   marche: '🥾', course: '🏃', charge: '⚡', desengagement: '↩️', escalade: '🧗', saut: '⤵️', chute: '🪨',
@@ -448,8 +448,11 @@ export class Journal {
       case 'choix':
         this.ligne(`${ICONES.choix} ${n(e.id)} frappe : choisissez ${e.capacites?.length ? 'une capacité ou le coup normal' : 'sa cible'}`, 'j-fort');
         return;
+      case 'renomme':
+        this.ligne(`${ICONES.fait} ${echapper(e.avant)} s'appelle désormais ${n(e.perso)}`, 'j-discret');
+        return;
       case 'repli':
-        this.ligne(`${ICONES.repli} ${e.replier ? 'Le groupe se replie' : 'Le groupe renonce au repli'}`, 'j-fort');
+        this.ligne(`${ICONES.repli} ${echapper(nomDuJoueur(etat, e.joueur))} ${e.replier ? 'vote le repli' : 'retire sa voix'} · ${e.pour} sur ${e.seuil} voix${e.pour >= e.seuil ? ' : le groupe se replie' : ''}`, 'j-fort');
         return;
       case 'console': {
         const texte = { victoire: 'victoire déclarée', repli: 'repli déclaré', capacites: 'toutes les capacités données aux champions', recharger: 'capacités rechargées' }[e.commande] ?? e.texte ?? e.commande;

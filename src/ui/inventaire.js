@@ -4,7 +4,7 @@
 // Les règles du déplacement sont dans src/core/inventaire.js : ici, l'affichage et l'action envoyée.
 
 import { echapper } from './forme.js';
-import { htmlObjet, nomObjet } from './objets.js';
+import { htmlObjet, nomObjet, rayonDe } from './objets.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { naturelle } from '../core/inventaire.js';
 
@@ -15,12 +15,6 @@ const GROUPES = [
   ['protection', '🛡 Armure, casque, bouclier'],
   ['objet', '🎒 Objets'],
 ];
-
-function groupeDe(donnees, id) {
-  const arme = donnees.armes.find((a) => a.id === id);
-  if (arme) return arme.type === 'tir' ? 'tir' : 'melee';
-  return donnees.armures.some((a) => a.id === id) ? 'protection' : 'objet';
-}
 
 // L'objet choisi d'un clic (ou en train d'être glissé) : { objet, de } ; `de` vide pour la réserve.
 let selection = null;
@@ -48,7 +42,7 @@ function boutonPoser(donnees, vers, nom) {
 
 function fichePerso(donnees, p) {
   const emplacements = GROUPES.map(([g, titre]) => {
-    const ici = p.equipement.filter((id) => groupeDe(donnees, id) === g);
+    const ici = p.equipement.filter((id) => rayonDe(donnees, id) === g);
     return `<div class="inv-emplacement"><span class="inv-etiquette">${titre}</span><div class="inv-tuiles">${ici.map((id) => tuile(donnees, id, p.id)).join('') || '<span class="inv-vide">rien</span>'}</div></div>`;
   }).join('');
   const familier = `<div class="inv-emplacement"><span class="inv-etiquette">🐾 Familier</span><div class="inv-tuiles">${p.familier ? tuile(donnees, p.familier, p.id) : '<span class="inv-vide">aucun</span>'}</div></div>`;

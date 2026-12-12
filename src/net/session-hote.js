@@ -69,7 +69,7 @@ export class SessionHote {
 
   /** Une action de l'interface de l'hôte. Rend les événements produits. */
   envoyer(action) {
-    return this.appliquer(action, HOTE);
+    return this.appliquer(this.avecAbsents(action), HOTE);
   }
 
   /** Nouvelle partie ou sauvegarde chargée : les sièges gardent leur joueur, tout le monde reçoit l'état. */
@@ -349,8 +349,14 @@ export class SessionHote {
       j.connexion.envoyer({ t: 'refus', v, n: m.n, raison: 'réservé à l\'hôte' });
       return;
     }
-    const evenements = this.appliquer(action, j.id, m.n);
+    const evenements = this.appliquer(this.avecAbsents(action), j.id, m.n);
     if (evenements[0]?.type === 'refus') j.connexion?.envoyer({ t: 'refus', v, n: m.n, raison: evenements[0].raison });
+  }
+
+  /** Au vote du repli, les joueurs déconnectés ne comptent pas : l'hôte dit au moteur qui manque. */
+  avecAbsents(action) {
+    if (action?.type !== 'se-replier') return action;
+    return { ...action, absents: (this.etat.joueurs ?? []).filter((j) => !this.estPresent(j.id)).map((j) => j.id) };
   }
 
   // ---------- Partie ----------

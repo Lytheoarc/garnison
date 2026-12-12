@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { distance } from '../src/core/hex.js';
 import * as Q from '../src/core/requetes.js';
-import { combatDEssai, unite, cartePlate, aleaPour, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
+import { donnees, combatDEssai, unite, cartePlate, aleaPour, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
 
 const carteLarge = () => cartePlate(30, 30);
 
@@ -217,4 +217,16 @@ test('se replier : mission perdue, survivants saufs, butin gardé', () => {
   const { etat: apres } = jouer(etat, { type: 'se-replier', joueur: 'j1' });
   assert.deepEqual([apres.issue.victoire, apres.issue.raison, apres.issue.ecus, apres.issue.blesses], [false, 'repli', 4, []]);
   assert.equal(apres.attente, 'fin');
+});
+
+test('repli à plusieurs : 65 % des joueurs présents suffisent, une voix se retire, un absent ne compte pas', () => {
+  const seuils = [1, 2, 3, 4, 5, 6].map((n) => Q.votesDeRepli({ joueurs: Array.from({ length: n }, (_, i) => ({ id: `j${i + 1}` })), replis: {}, regles: { combat: donnees.combat } }).seuil);
+  assert.deepEqual(seuils, [1, 2, 2, 3, 4, 4]);
+  const depart = { ...combatDEssai([unite('joueurs', 'spadassin', 12, 20), unite('ennemis', 'affame', 12, 4)]), joueurs: ['j1', 'j2', 'j3', 'j4'].map((id) => ({ id, nom: id })) };
+  const voter = (etat, ...votes) => votes.reduce((e, v) => jouer(e, { type: 'se-replier', ...v }).etat, etat);
+  const deux = voter(depart, { joueur: 'j1' }, { joueur: 'j2' });
+  assert.equal(deux.issue, null);
+  assert.equal(voter(deux, { joueur: 'j2', replier: false }, { joueur: 'j3' }).issue, null, 'une voix retirée ne compte plus');
+  assert.equal(voter(deux, { joueur: 'j3' }).issue.raison, 'repli');
+  assert.equal(voter(depart, { joueur: 'j1', absents: ['j3', 'j4'] }, { joueur: 'j2', absents: ['j3', 'j4'] }).issue.raison, 'repli', 'deux absents sur quatre : les deux présents décident');
 });

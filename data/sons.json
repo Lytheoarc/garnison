@@ -1,6 +1,8 @@
 {
-  "_aide": "Sons du jeu (après la V1, 10 et 11 décembre) : bruitages, ambiances et musique synthétisés par le navigateur, sans fichier son. « volumes » : de 0 à 1, un par famille (bruitages, ambiance, musique) ; le bouton du bandeau coupe tout. « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour ; « fondu » : secondes pour passer d'une ambiance à l'autre. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « attaque » (secondes de montée, 0,01 par défaut), « filtre » (en Hz) avec « passe » (bas par défaut, bande ou haut) et « q » (étroitesse du filtre), « vibrato » (« f » : tremblements par seconde, « ecart » : en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js). Les coups, les tirs, les explosions et les chutes n'y sont pas : ils sonnent à l'instant où l'animation les montre (plateau.js), chacun le sien : « tir » au départ de la flèche, « coup-chair » quand un coup blesse, « coup-metal » quand il est paré ou arrêté par l'armure, « coup-sourd » quand il ne blesse pas, « coup-rate » quand il manque, « explosion », et « chute » quand un combattant tombe hors de combat. Le son se tait quand le jeu est caché (autre onglet, fenêtre réduite) et, si « sourdineHorsFocus » vaut true, dès que la fenêtre du jeu perd le focus ; il reprend au retour.",
-  "volumes": { "bruitages": 0.35, "ambiance": 0.4, "musique": 0.4 },
+  "_aide": "Sons du jeu (après la V1, 10 et 11 décembre) : bruitages, ambiances et musique synthétisés par le navigateur, sans fichier son. « volumes » : de 0 à 1, un par famille (bruitages, ambiance, musique), le plus fort que ses potards laissent passer ; le menu coupe tout. « ecart » : secondes entre deux sons d'une même mise à jour ; « max » : sons au plus par mise à jour ; « fondu » : secondes pour passer d'une ambiance à l'autre. Chaque son est une liste de voix : « type » (sine, triangle, square, sawtooth, ou bruit), « f » (fréquence de départ et d'arrivée, en Hz), « debut » et « duree » (secondes), « gain » (0 à 1), « attaque » (secondes de montée, 0,01 par défaut), « filtre » (en Hz) avec « passe » (bas par défaut, bande ou haut) et « q » (étroitesse du filtre), « vibrato » (« f » : tremblements par seconde, « ecart » : en Hz). « evenements » dit quel son joue pour chaque événement du moteur ; le changement de tour, le « Prêt » et la fin du combat se choisissent dans le code (sons.js). Les coups, les tirs, les explosions et les chutes n'y sont pas : ils sonnent à l'instant où l'animation les montre (plateau.js), chacun le sien : « tir » au départ de la flèche, « coup-chair » quand un coup blesse, « coup-metal » quand il est paré ou arrêté par l'armure, « coup-sourd » quand il ne blesse pas, « coup-rate » quand il manque, « explosion », et « chute » quand un combattant tombe hors de combat. Le son se tait quand le jeu est caché (autre onglet, fenêtre réduite) et, si « sourdineHorsFocus » vaut true, dès que la fenêtre du jeu perd le focus ; il reprend au retour.",
+  "volumes": { "bruitages": 0.4, "ambiance": 0.45, "musique": 0.5 },
+  "_aidePotards": "Position de départ des quatre potards du menu, de 0 à 1 ; le joueur les tourne ensuite, et son navigateur garde son choix.",
+  "potards": { "general": 0.8, "musique": 0.8, "ambiance": 0.5, "bruitages": 0.85 },
   "sourdineHorsFocus": true,
   "fondu": 3,
   "ecart": 0.09,
@@ -145,8 +147,7 @@
   "ambiances": {
     "combat": {
       "nappes": [
-        { "type": "bruit", "filtre": 520, "passe": "bande", "q": 1.2, "gain": 0.5, "houle": [{ "periode": 7, "ampleur": 0.45 }, { "periode": 17, "ampleur": 0.3 }], "balayage": [{ "periode": 11, "ecart": 220 }, { "periode": 23, "ecart": 120 }] },
-        { "type": "bruit", "filtre": 1700, "passe": "bande", "q": 6, "gain": 0.1, "houle": [{ "periode": 13, "ampleur": 0.9 }], "balayage": [{ "periode": 9, "ecart": 500 }] },
+        { "type": "bruit", "filtre": 260, "passe": "bande", "q": 0.8, "gain": 0.12, "houle": [{ "periode": 13, "ampleur": 0.5 }, { "periode": 31, "ampleur": 0.3 }], "balayage": [{ "periode": 23, "ecart": 70 }] },
         { "type": "sawtooth", "f": 49, "desaccord": 14, "filtre": 130, "gain": 0.08, "houle": [{ "periode": 19, "ampleur": 0.5 }] }
       ],
       "epars": [
@@ -157,7 +158,7 @@
     },
     "calme": {
       "nappes": [
-        { "type": "bruit", "filtre": 330, "passe": "bande", "q": 0.8, "gain": 0.3, "houle": [{ "periode": 11, "ampleur": 0.4 }, { "periode": 29, "ampleur": 0.2 }], "balayage": [{ "periode": 19, "ecart": 90 }] }
+        { "type": "bruit", "filtre": 240, "passe": "bande", "q": 0.8, "gain": 0.09, "houle": [{ "periode": 11, "ampleur": 0.4 }, { "periode": 29, "ampleur": 0.2 }], "balayage": [{ "periode": 19, "ecart": 90 }] }
       ],
       "epars": [
         { "son": "braise", "chaque": [0.25, 1.6], "gain": [0.15, 0.8], "cote": 0.3 },

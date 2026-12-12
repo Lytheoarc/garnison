@@ -13,7 +13,7 @@
 // n'agit que dans son onglet ; en essai, tous les sièges sont au même joueur (retour du 7 décembre).
 
 import { Tirage } from './des.js';
-import { refus } from './regles.js';
+import { refus, fermer } from './regles.js';
 import { CARACTERISTIQUES, NOMS_CARAC } from './donnees.js';
 import * as Q from './requetes.js';
 import { tablesAtouts, atoutsDe, meilleurAtout } from './atouts.js';
@@ -28,6 +28,7 @@ import { partDeRecompense } from './objectifs.js';
 import { deplacerObjet } from './inventaire.js';
 import { evenementsDuRetour, effetDeVille, offresExpirees, remplie } from './evenements.js';
 import { ambassadeDeFinDeSaison } from './nations.js';
+import { gagnerSurnom } from './noms.js';
 import { suivreRivaux, oublierLesMorts } from './rivaux.js';
 import { saisonDe, titreSaison, effetsDeSaison, noter, compterBande } from './saisons.js';
 
@@ -39,11 +40,6 @@ function ouvrir(etat, donnees) {
   s.carte = carte;
   s.regles = regles;
   return { s, t: new Tirage(etat.alea), ev: [], d: donnees, c: s.campagne, a: s.apres };
-}
-
-function fermer(x) {
-  x.s.alea = x.t.alea;
-  return { etat: x.s, evenements: x.ev };
 }
 
 const perso = (x, id) => x.c.personnages.find((p) => p.id === id);
@@ -621,6 +617,7 @@ export function entrerApresMission(etat, donnees) {
       }
     }
     const res = blessureGrave(x, p);
+    p.blessuresGraves = (p.blessuresGraves ?? 0) + 1;
     a.blessures.push({ perso: id, ...res, issue: p.etat });
     if (p.etat === 'captif') choixRancon(x, p);
   }
@@ -736,6 +733,14 @@ export function entrerApresMission(etat, donnees) {
     p.abattus += abattus;
     if (victoire) p.victoires += 1;
     a.experience.push({ perso: id, gains, avant, apres: p.xp });
+    // Un exploit donne un surnom : le personnage le garde jusqu'à sa mort.
+    const surnom = gagnerSurnom(x.t, d, c, p, {
+      abattus, rival: juges.xp?.perso === id ? 1 : 0, oeil: p.yeuxPerdus ?? 0, blesse: p.blessuresGraves ?? 0,
+    });
+    if (surnom) {
+      a.moments.push(surnom);
+      noter(d, c, c.numero, surnom);
+    }
     // Les cases de la piste cochées pendant cette mission, dans l'ordre.
     for (const kase of pisteDe(d, p).filter((k) => k.xp > avant && k.xp <= p.xp)) {
       if (kase.type === 'progression') progresser(x, p, kase);

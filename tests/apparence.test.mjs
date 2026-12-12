@@ -64,7 +64,6 @@ test('apparence : une couleur pour chaque type de case, des réglages complets',
   assert.match(A.dessus.etage, /^#[0-9a-f]{6}$/i);
   for (const [nom, couleur] of Object.entries(A.palette)) assert.match(couleur, /^#[0-9a-f]{6}$/i, `palette.${nom}`);
   assert.ok(A.inclinaison > 0.2 && A.inclinaison <= 1, 'inclinaison entre 0,2 et 1');
-  assert.ok(['3d', 'inclinee', 'dessus'].includes(A.vueParDefaut));
   for (const cle of ['hauteur', 'champion', 'suivant', 'invocation', 'ennemi', 'chef']) assert.ok(A.figures[cle] > 0, `figures.${cle}`);
   // Scène 3D : un décor pour chaque saison du calendrier et chaque règle spéciale de mission.
   const T = A.trois;

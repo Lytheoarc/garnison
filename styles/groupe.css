@@ -1,0 +1,97 @@
+/* Panneau de gauche du combat (src/ui/groupe.js) : la carte du personnage choisi, puis le groupe et
+   les ennemis, une ligne courte chacun. Et la barre de capacités, dont la hauteur ne change jamais. */
+
+.gauche { width: 22rem; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.gauche h2 { padding: 0 0.8rem; }
+.gauche .fiches { margin: 0; padding: 0 0.8rem 0.8rem; list-style: none; }
+.gauche-liste { flex: 1; min-height: 0; overflow: auto; padding-top: 0.5rem; }
+
+/* La carte : toujours à la même place, une hauteur minimale pour que la liste ne bouge pas. */
+.carte-choisi {
+  flex: none;
+  min-height: 19.5rem;
+  max-height: 56%;
+  overflow: auto;
+  padding: 0.8rem;
+  border-left: 5px solid var(--joueur-couleur, var(--bord));
+  border-bottom: 3px double var(--bord);
+  background: linear-gradient(180deg, rgba(220, 207, 178, 0.06), rgba(220, 207, 178, 0.015));
+}
+.carte-tete { display: flex; gap: 0.8rem; align-items: flex-start; line-height: 1.3; }
+.portrait.grand { width: 5.2rem; height: 5.2rem; }
+.carte-choisi .portrait { border-color: var(--joueur-couleur); }
+.carte-nom { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+.carte-nom strong { font-family: var(--gothique); font-size: 1.6rem; font-weight: 600; line-height: 1.1; color: var(--joueur-couleur, var(--texte)); }
+.carte-choisi.ennemis .carte-nom strong { color: #d98a7c; }
+.carte-nom button { padding: 0.05rem 0.45rem; font-size: 0.72rem; }
+.carte-nom input { width: 100%; font: inherit; font-size: 1.15rem; padding: 0.15rem 0.4rem; background: var(--fond); color: var(--texte); border: 1px solid var(--accent); }
+.carte-surnom { font-style: italic; color: var(--accent); }
+.carte-situation { color: var(--ennemi); font-weight: 700; font-size: 0.9rem; }
+
+/* Les neuf caractéristiques, sur une ligne : le nom au-dessus, la valeur en grand. */
+.caracs { display: grid; grid-template-columns: repeat(9, 1fr); margin: 0.7rem 0; border: 1px solid var(--bord); background: rgba(0, 0, 0, 0.3); }
+.carac { display: flex; flex-direction: column; align-items: center; padding: 0.2rem 0 0.25rem; border-right: 1px solid var(--bord); line-height: 1.15; cursor: help; }
+.carac:last-child { border-right: 0; }
+.carac span { font-family: var(--titre); font-size: 0.64rem; color: var(--discret); }
+.carac b { font-size: 1.15rem; }
+.carac.hausse b { color: var(--vert); }
+.carac.baisse b { color: var(--erreur); }
+
+.rayons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.9rem; font-size: 0.88rem; line-height: 1.35; }
+.rayon h4 { margin: 0 0 0.1rem; font-family: var(--titre); font-size: 0.78rem; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--bord); }
+.rayon ul { list-style: none; margin: 0; padding: 0; }
+.rayon .chiffres { display: block; font-size: 0.76rem; color: var(--discret); padding-left: 1.3em; }
+.carte-effets { margin: 0.6rem 0 0; padding: 0.4rem 0 0 1rem; border-top: 1px solid var(--bord); font-size: 0.8rem; }
+
+/* Les lignes du groupe et des ennemis. */
+.groupe-joueur { margin: 0.6rem 0 0.25rem; font-family: var(--titre); font-size: 0.8rem; color: var(--joueur-couleur); }
+.groupe-joueur:first-child { margin-top: 0; }
+.fiche { display: flex; gap: 0.6rem; align-items: center; padding: 0.35rem 0.5rem; margin-bottom: 0.3rem; border: 1px solid #2c241b; border-left: 4px solid var(--joueur-couleur, var(--joueur)); border-radius: 2px; background: rgba(220, 207, 178, 0.025); font-size: 0.85rem; line-height: 1.3; cursor: pointer; }
+.fiche.ennemis { border-left-color: var(--ennemi); }
+.fiche.suivant, .fiche.invocation { margin-left: 1rem; }
+.fiche.champion { border-left-width: 6px; }
+.fiche:hover { border-color: var(--accent); }
+.fiche.choisie { background: #2c281f; border-color: var(--texte); }
+.fiche.joueurs.choisie { border-left-color: var(--joueur-couleur); }
+.fiche.hors { opacity: 0.45; }
+.fiche.a-agir .nom-ligne::after { content: "à jouer"; margin-left: auto; font-size: 0.7rem; color: #0e0c0a; background: var(--accent); padding: 0 0.35rem; border-radius: 2px; }
+.fiche .identite { flex: 1; min-width: 0; }
+.fiche .discret b { color: var(--texte); font-weight: 400; }
+.nom-ligne { display: flex; align-items: center; gap: 0.4rem; font-size: 0.98rem; }
+.niveau { min-width: 1.25rem; text-align: center; font-size: 0.72rem; font-weight: 700; line-height: 1.25rem; border: 1px solid currentColor; border-radius: 50%; color: var(--discret); }
+.niveau.intermediaire { color: var(--accent); }
+.niveau.avance { color: #e8d9a8; background: #5b241f; }
+.armes-courtes { display: flex; flex-wrap: wrap; gap: 0 0.7rem; font-size: 0.78rem; color: var(--discret); }
+
+/* Barre de capacités : la même hauteur et le même début de rangée pour chacun. */
+.barre-capacites { height: 6.4rem; align-items: stretch; }
+.barre-tete { width: 10rem; min-width: 10rem; overflow: hidden; }
+.barre-tete .portrait { border-color: var(--joueur-couleur); }
+.barre-tete div { min-width: 0; }
+.barre-tete .discret { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre-capacites .capacite { flex: 1 1 0; min-width: 0; max-width: 6.6rem; justify-content: center; overflow: hidden; }
+.barre-capacites .capacite .nom { height: 2.3em; display: flex; align-items: center; }
+
+/* Le menu de la partie et ses potards. */
+.menu-nouvelle h3 { margin: 0 0 0.4rem; font-family: var(--titre); font-size: 0.95rem; color: var(--accent); }
+.menu-entrees { display: grid; gap: 0.4rem; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--bord); }
+.menu-nouvelle label.potard, .potard { display: grid; grid-template-columns: 1fr 8rem 3rem; align-items: center; gap: 0.6rem; margin: 0.35rem 0; font-size: 0.9rem; color: var(--texte); }
+.menu-nouvelle .potard input, .potard input { width: 100%; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+.potard output { text-align: right; color: var(--discret); font-variant-numeric: tabular-nums; }
+.potards { max-width: 30rem; }
+.potards.coupe .potard { opacity: 0.45; }
+#bouton-menu[data-liaison="ok"] { border-color: var(--vert); }
+#bouton-menu[data-liaison="perdue"] { border-color: var(--erreur); color: var(--erreur); }
+
+.ecran-fin li.tombe { color: var(--erreur); }
+
+@media (max-width: 1280px) {
+  .gauche { width: 18.5rem; }
+  .rayons { grid-template-columns: 1fr; }
+  .portrait.grand { width: 4rem; height: 4rem; }
+}
+@media (max-width: 1100px) {
+  .gauche { width: 15.5rem; }
+  .carac b { font-size: 0.95rem; }
+  .fiche.suivant, .fiche.invocation { margin-left: 0.4rem; }
+}

@@ -153,7 +153,7 @@ export function proposerRecrues(t, d, regles, c) {
   // Le repenti : une recrue de plus, qui arrive avec un trait négatif.
   let marquees = c.recruesMarquees ?? 0;
   c.recruesMarquees = 0;
-  const pris = { prenoms: new Set(c.personnages.map((p) => p.nom)), surnoms: new Set(c.personnages.map((p) => p.surnom)) };
+  const pris = { prenoms: new Set(c.personnages.map((p) => p.nom)) };
   // Au premier passage en ville, la garnison offre ses premiers suivants disponibles.
   if (!c.premiersDisponibles) {
     c.premiersDisponibles = true;
@@ -569,7 +569,7 @@ export function chantiersEnCours(d, ville) {
 export function ajouterHeros(t, d, regles, c, voulu = null) {
   const pool = archetypesDeChampion(d, regles);
   const a = pool.find((k) => k.id === voulu) ?? t.choisir(pool);
-  const pris = { prenoms: new Set(), surnoms: new Set() };
+  const pris = { prenoms: new Set() };
   const siege = Math.max(0, ...c.sieges.map((k) => k.numero)) + 1;
   const joueur = c.sieges[0]?.joueur ?? 'j1';
   const champion = personnageDe(t, d, regles, creerRecrue(t, d, a, pris), { id: `p${c.prochainId++}`, siege, joueur, role: 'champion' });

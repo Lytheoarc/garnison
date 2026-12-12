@@ -6,15 +6,12 @@ import * as Q from '../core/requetes.js';
 import * as K from '../core/capacites.js';
 import { forceArme, seuilSauvegarde } from '../core/regles.js';
 import { CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
-import { ETATS, etatCapacite, texteEffet, texteLimite, RANGS } from './textes.js';
+import { ETATS, etatCapacite, texteEffet, texteLimite, RANGS, TITRES_CARAC } from './textes.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
 import { htmlPiste, prochainesCases } from './piste.js';
 import { echapper, ICONE } from './forme.js';
 import { rivalDe, portrait } from '../core/rivaux.js';
 
-const TITRES_CARAC = {
-  MV: 'Mouvement', MEL: 'Mêlée', TIR: 'Tir', FOR: 'Force', ROB: 'Robustesse', PV: 'Points de vie', INI: 'Initiative', ATT: 'Attaques', SF: 'Sang-froid',
-};
 const COMPORTEMENTS = {
   brute: 'brute : charge le plus proche',
   chef: 'chef : reste en retrait et prête son Sang-froid',
@@ -113,7 +110,7 @@ function tableauCapacites(etat, u) {
 }
 
 /** HTML de la fiche d'un personnage. */
-export function ficheHtml(etat, donnees, u, etiquette) {
+export function ficheHtml(etat, donnees, u) {
   const joueur = u.camp === 'joueurs';
   const modele = joueur ? donnees.archetypes.find((a) => a.id === u.archetype) : donnees.ennemis.find((e) => e.id === u.archetype);
   const peuple = joueur ? modele?.peuple : null;
@@ -132,7 +129,7 @@ export function ficheHtml(etat, donnees, u, etiquette) {
   const perso = joueur ? etat.campagne?.personnages.find((p) => p.id === u.id) ?? null : null;
   const xp = perso?.xp ?? u.xp ?? 0;
   const progressions = perso?.progressions ?? 0;
-  sections.push(`<p><strong>${etat_}</strong> · PV ${u.pv} sur ${u.profil.PV}${joueur && u.role !== 'invocation' ? ` · expérience ${xp}${progressions ? `, ${progressions} progression${progressions > 1 ? 's' : ''}` : ''}${perso?.missions ? ` · ${perso.missions} mission${perso.missions > 1 ? 's' : ''}, ${perso.abattus} ennemi${perso.abattus > 1 ? 's' : ''} abattu${perso.abattus > 1 ? 's' : ''}` : ''}` : ''}</p>`);
+  sections.push(`<p><strong>${etat_}</strong>${u.profil.PV > 1 ? ` · PV ${u.pv} sur ${u.profil.PV}` : ''}${joueur && u.role !== 'invocation' ? ` · expérience ${xp}${progressions ? `, ${progressions} progression${progressions > 1 ? 's' : ''}` : ''}${perso?.missions ? ` · ${perso.missions} mission${perso.missions > 1 ? 's' : ''}, ${perso.abattus} ennemi${perso.abattus > 1 ? 's' : ''} abattu${perso.abattus > 1 ? 's' : ''}` : ''}` : ''}</p>`);
   if (perso && u.role !== 'invocation') {
     const { progression, capacite } = prochainesCases(donnees, perso);
     const suite = [progression ? `prochain palier à ${progression.xp} XP` : '', capacite ? `prochaine case de capacité à ${capacite.xp} XP` : ''].filter(Boolean).join(', ');
@@ -175,7 +172,6 @@ export function ficheHtml(etat, donnees, u, etiquette) {
 
   return `
     <div class="fiche-entete">
-      <span class="pastille ${u.camp}"${siege ? ` style="--joueur-couleur: ${siege.couleur}"` : ''}>${echapper(etiquette ?? '')}</span>
       <h2>${echapper(u.nom)}${u.surnom ? ` <span class="discret">${echapper(u.surnom)}</span>` : ''}</h2>
       <button type="button" class="secondaire fermer-fiche">Fermer</button>
     </div>

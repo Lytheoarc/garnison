@@ -25,7 +25,7 @@ export function duelDArene(t, etat, donnees, perso) {
   const carte = { largeur: cote, hauteur: cote, types: new Array(cote * cote).fill('sol'), h: new Array(cote * cote).fill(0), acces: {} };
   const { profil, atouts } = profilDeMission(t, donnees, perso);
   const capacites = capacitesEnCombat(etat.regles, perso);
-  const heros = combattant({ nom: perso.nom, surnom: perso.surnom, archetype: perso.archetype, metier: perso.metier, profil, bonus: null, equipement: [...perso.equipement] }, {
+  const heros = combattant({ nom: perso.nom, surnom: perso.surnom, visage: perso.visage, archetype: perso.archetype, metier: perso.metier, profil, bonus: null, equipement: [...perso.equipement] }, {
     id: perso.id, camp: 'joueurs', joueur: perso.joueur, siege: perso.siege, comportement: null, role: perso.role,
     ...(capacites ? { capacites } : {}),
     atouts, ...versAxial(Math.floor(cote / 2), cote - 3),
