@@ -3,6 +3,7 @@
 // pas perdue. Du rangement seulement : aucune règle ici.
 
 import { exporter, importer } from '../core/etat.js';
+import { desamorcer, formeDePartie } from '../core/assainir.js';
 
 export const EMPLACEMENTS = [1, 2];
 const CLES = { 1: 'garnison-combat', 2: 'garnison-combat-2' };
@@ -16,6 +17,8 @@ export class Sauvegardes {
   constructor(donnees, stockage = globalThis.localStorage) {
     this.donnees = donnees;
     this.stockage = stockage;
+    // Partie d'essai (lien avec ?graine=) : rien ne s'enregistre par-dessus la campagne du joueur.
+    this.suspendues = false;
   }
 
   lireCle(cle) {
@@ -68,6 +71,7 @@ export class Sauvegardes {
 
   /** La partie passe à une autre étape : on garde son état de départ. */
   marquerEtape(etat, { cle, nom }) {
+    if (this.suspendues) return;
     const e = this.etape();
     if (e?.cle === cle && e.graine === etat.campagne?.graine) return;
     const fait = this.ecrireCle(CLE_ETAPE, exporter(etat));
@@ -93,7 +97,7 @@ export class Sauvegardes {
   }
 
   ecrire(etat, n = this.actif) {
-    if (!this.ecrireCle(CLES[n], exporter(etat))) return;
+    if (this.suspendues || !this.ecrireCle(CLES[n], exporter(etat))) return;
     const r = this.registre();
     this.ecrireCle(CLE_REGISTRE, JSON.stringify({ ...r, quand: { ...r.quand, [n]: Date.now() } }));
   }
@@ -113,9 +117,25 @@ export function fichierTexte(etat, legende = '') {
   return `# Garnison, sauvegarde du ${date}${legende ? ` · ${legende}` : ''}\n${exporter(etat)}`;
 }
 
-/** Relit un fichier texte, avec ou sans sa ligne lisible (les fichiers d'avant la V2 n'en ont pas). */
+const FICHIER_MAX = 5_000_000;
+
+/**
+ * Relit un fichier texte, avec ou sans sa ligne lisible (les fichiers d'avant la V2 n'en ont pas).
+ * Il a pu être écrit par n'importe qui : il est nettoyé, et refusé s'il n'a pas la forme d'une partie.
+ */
 export function lireFichier(texte, donnees) {
-  return importer(String(texte).split('\n').filter((l) => !l.startsWith('#')).join('\n').trim(), donnees);
+  const brut = String(texte);
+  if (brut.length > FICHIER_MAX) throw new Error('fichier trop gros');
+  let lu;
+  try {
+    lu = desamorcer(JSON.parse(brut.split('\n').filter((l) => !l.startsWith('#')).join('\n')));
+  } catch {
+    throw new Error('sauvegarde illisible');
+  }
+  const etat = importer(JSON.stringify(lu), donnees);
+  const defaut = formeDePartie(etat);
+  if (defaut) throw new Error(`sauvegarde abîmée (${defaut})`);
+  return etat;
 }
 
 /** Propose le fichier au téléchargement. */

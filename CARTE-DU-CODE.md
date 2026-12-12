@@ -53,6 +53,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `ameliorations.js` · Équipement évolutif : chaque arme et chaque protection a trois crans de plus
 - `apres-mission.js` · Après-mission : blessures graves, expérience, progression, exploration, récompenses et revers, partage du butin et marché, puis la mission suivante · **gros**
 - `arene.js` · Jeté dans l'arène (blessure grave) : un duel joué par le moteur de combat, le personnage mené par l'IA du groupe contre le champion de l'arène, sur…
+- `assainir.js` · Ce qui vient d'ailleurs (un salon, un fichier donné par quelqu'un) est nettoyé avant d'entrer dans la page
 - `atouts.js` · Atouts d'un personnage : ce que ses compétences, ses traits, son familier, ses séquelles et son équipement changent, en combat comme après la mission
 - `autojeu.js` · Jeu automatique du groupe : l'IA joue les personnages des joueurs avec le style « joueur »
 - `batisses.js` · Les bâtisses des quartiers, une fonction chacune : elle pose ses cases sur son lot, avec leurs hauteurs
@@ -94,6 +95,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/net : sessions et transports : jeu local, hôte, client
 
+- `garde.js` · La garde du salon : ce que l'hôte accepte d'un navigateur qu'il ne connaît pas
 - `horloge.js` · Minuteries qui tiennent quand l'onglet passe en arrière-plan
 - `protocole.js` · Protocole du jeu à plusieurs : messages JSON entre l'hôte et chaque client, en étoile
 - `session-client.js` · Session d'un client : même interface que SessionLocale pour l'interface (etat, envoyer, ecouter)

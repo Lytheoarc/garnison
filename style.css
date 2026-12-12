@@ -595,6 +595,9 @@ ul.cartes-perso { list-style: none; padding: 0; display: grid; grid-template-col
 .point-liaison { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--discret); }
 .salon-joueurs .present .point-liaison { background: var(--vert); }
 .salon-joueurs .absent { color: var(--discret); }
+.salon-joueurs button { margin-left: auto; }
+.vie-privee { margin-top: 0.8rem; }
+.vie-privee summary { cursor: pointer; color: var(--discret); font-size: 0.9rem; }
 .salon-sieges { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .salon-sieges td { padding: 0.3rem 0.3rem; border-top: 1px solid var(--bord); vertical-align: middle; }
 .salon-sieges td:last-child { text-align: right; }

@@ -4,6 +4,7 @@
 
 import { echapper } from './forme.js';
 import { brancherPotards, htmlPotards } from './potards.js';
+import { htmlViePrivee } from './salon.js';
 import { EMPLACEMENTS, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
 import { saisonDe, titreSaison } from '../core/saisons.js';
 import { normaliserCode } from '../net/protocole.js';
@@ -234,7 +235,7 @@ export class EcranAccueil {
 
   // ---------- Réglages ----------
   htmlReglages() {
-    return `<h2>Réglages</h2>${htmlPotards(this.api.sons)}`;
+    return `<h2>Réglages</h2>${htmlPotards(this.api.sons)}${htmlViePrivee()}`;
   }
 
   // ---------- Commandes ----------

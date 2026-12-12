@@ -192,7 +192,7 @@ function sectionRecompense(etat, file) {
   return `<section><h3>Récompense ou revers</h3><p class="ligne-jet">${jet} <span class="${classeResultat(cle)}">: <strong>${echapper(r.nom)}</strong> <span class="discret">(${echapper(r.texte)})</span>${r.notes.length ? `<br><span class="detail">${echapper(r.notes.join(' ; '))}</span>` : ''}</span></p>${blocChoix(etat, choix)}${notes}</section>`;
 }
 
-function sectionPartage(etat, donnees) {
+function sectionPartage(etat, donnees, moi) {
   const a = etat.apres;
   const noms = joueursDuGroupe(etat);
   const nomSiege = (n) => [...noms.values()].find((j) => j.numero === Number(n))?.nom ?? `Joueur ${n}`;
@@ -200,17 +200,19 @@ function sectionPartage(etat, donnees) {
   const lignesButin = a.butin.lignes.map((l) => `<li>${echapper(l.texte)} : ${l.ecus} écus</li>`).join('');
   const parts = sieges.map((n) => {
     const autres = sieges.filter((o) => o !== n);
-    const donneur = autres.filter((o) => a.partage[o] > 0).sort((p, q) => a.partage[q] - a.partage[p])[0];
+    // À plusieurs, chacun ne donne que de sa part.
+    const aMoi = (o) => !moi || moi.includes(Number(o));
+    const donneur = autres.filter((o) => a.partage[o] > 0 && aMoi(o)).sort((p, q) => a.partage[q] - a.partage[p])[0];
     const receveur = autres.sort((p, q) => a.partage[p] - a.partage[q])[0];
     const boutons = a.etape === 'partage' && autres.length ? `
-      <button type="button" class="mini" ${a.partage[n] > 0 && receveur ? action({ type: 'partager', de: n, vers: receveur, ecus: 1 }) : 'disabled'} title="Donner un écu">−</button>
-      <button type="button" class="mini" ${donneur ? action({ type: 'partager', de: donneur, vers: n, ecus: 1 }) : 'disabled'} title="Prendre un écu">+</button>` : '';
+      <button type="button" class="mini" ${a.partage[n] > 0 && receveur && aMoi(n) ? action({ type: 'partager', de: n, vers: receveur, ecus: 1 }) : 'disabled'} title="Donner un écu">−</button>
+      <button type="button" class="mini" ${donneur ? action({ type: 'partager', de: donneur, vers: n, ecus: 1 }) : 'disabled'} title="Lui donner un écu d'une autre part">+</button>` : '';
     return `<li><span class="pastille-siege" style="background: ${couleurSiege(n)}"></span> ${echapper(nomSiege(n))} : <strong>${a.partage[n]}</strong> écus ${boutons}</li>`;
   }).join('');
   const vivants = etat.campagne.personnages.filter((p) => p.etat === 'actif' || p.etat === 'captif');
   const objets = a.objets.map((o) => {
     const choixPerso = vivants.filter((p) => o.genre !== 'familier' || !p.familier || o.attribue === p.id)
-      .map((p) => `<option value="${p.id}" ${o.attribue === p.id ? 'selected' : ''}>${echapper(p.nom)}</option>`).join('');
+      .map((p) => `<option value="${echapper(p.id)}" ${o.attribue === p.id ? 'selected' : ''}>${echapper(p.nom)}</option>`).join('');
     return `<li>${htmlObjet(donnees, o.objet)} <span class="discret">(${echapper(o.origine)})</span>
       <select data-modele="${echapper(JSON.stringify({ type: 'attribuer', objet: o.id }))}" data-champ="perso"><option value="">à la réserve</option>${choixPerso}</select></li>`;
   }).join('');
@@ -258,7 +260,7 @@ function sectionMarche(etat, donnees, siege) {
   const vivants = c.personnages.filter((p) => p.etat === 'actif' && p.siege === Number(siege));
   const bourse = c.bourses[siege] ?? 0;
   const pour = vivants.length
-    ? `<label>Acheter pour <select data-pour="marche" ${ferme ? 'disabled' : ''}>${vivants.map((p) => `<option value="${p.id}">${echapper(p.nom)}</option>`).join('')}</select></label>`
+    ? `<label>Acheter pour <select data-pour="marche" ${ferme ? 'disabled' : ''}>${vivants.map((p) => `<option value="${echapper(p.id)}">${echapper(p.nom)}</option>`).join('')}</select></label>`
     : '<span class="discret">aucun personnage pour acheter</span>';
   const bouton = (modele, prix, texte = 'Acheter') => `<button type="button" class="secondaire mini-texte" data-achat="${echapper(JSON.stringify(modele))}" ${ferme || !vivants.length || prix > bourse ? 'disabled' : ''} title="${prix > bourse ? `Il manque ${prix - bourse} écus` : ''}">${texte}${prix ? ` · ${prix} écus` : ''}</button>`;
   const offres = a.marche.offres.map((o) => `<li>${htmlObjet(donnees, o.objet)} <span class="discret">(${echapper(o.origine)})</span> ${bouton({ type: 'acheter', offre: o.id }, o.prix)}</li>`).join('');
@@ -322,7 +324,7 @@ function sectionRetour(etat) {
   if (a.trophee) lignes.push(`<div class="avis-de-prime"><canvas data-portrait-ennemi="${a.trophee.monstre}" width="96" height="96" aria-hidden="true"></canvas><p><strong>Trophée : ${echapper(a.trophee.nom)}</strong>. Sa dépouille est pendue en ville.${a.trophee.notes.length ? ` En prime : ${echapper(a.trophee.notes.join(' ; '))}.` : ''}</p></div>`);
   const o = a.objectifSecondaire;
   if (o) lignes.push(`<p>${info(ICONE.objectif, `<strong>Objectif secondaire, ${echapper(o.nom)}</strong> : ${o.reussi ? 'rempli' : 'manqué'}${o.reussi && o.notes.length ? ` · ${echapper(o.notes.join(' ; '))}, +1 XP chacun` : ''}`)}</p>`);
-  if (a.saison) lignes.push(`<p>${info(a.saison.icone || ICONE.nouvelle, `<strong>Changement de saison</strong> : ${echapper(a.saison.fin)} › ${echapper(a.saison.debut)}`)}</p>`);
+  if (a.saison) lignes.push(`<p>${info(echapper(a.saison.icone || ICONE.nouvelle), `<strong>Changement de saison</strong> : ${echapper(a.saison.fin)} › ${echapper(a.saison.debut)}`)}</p>`);
   for (const n of a.nouvelles ?? []) lignes.push(`<p class="detail">${info(ICONE.nouvelle, echapper(n))}</p>`);
   for (const ev of a.evenements ?? []) {
     const k = ev.choixId ? a.choix.find((c) => c.id === ev.choixId) : null;
@@ -418,7 +420,7 @@ export function htmlApres(etat, donnees, options = {}) {
     bouton = jets.length ? boutonJets(jets.length) : reste ? boutonVoir('.choix-a-faire', `Encore ${reste} choix à faire`)
       : `<button type="button" ${action({ type: 'etape-suivante' })}>Valider le partage et ouvrir le marché</button>`;
     const autres = a.choix.filter((c) => !c.perso && !c.ville && c.type === 'effets' && ![a.recompense?.nom, a.exploration?.lieu?.nom].includes(c.origine));
-    corps = `${sectionRetour(etat)}${groupe}${blocChoix(etat, autres)}${sectionPartage(etat, donnees)}`;
+    corps = `${sectionRetour(etat)}${groupe}${blocChoix(etat, autres)}${sectionPartage(etat, donnees, moi)}`;
   }
   return `<header class="apres-tete">
       <h2>Après la mission ${a.numero} : ${a.victoire ? 'victoire' : 'défaite'}</h2>

@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Garnison</title>
+  <!-- Le verrou de la page : seuls nos scripts tournent, plus PeerJS quand on joue à plusieurs. Un texte
+       trafiqué ne peut ni s'exécuter, ni envoyer quoi que ce soit ailleurs. blob: sert à three.js
+       (empreinte vérifiée avant l'exécution) et aux minuteries. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js; worker-src blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="styles/groupe.css">

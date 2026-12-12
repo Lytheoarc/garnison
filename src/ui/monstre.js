@@ -39,7 +39,7 @@ export function htmlBarreMonstre(etat) {
   const annonce = coup
     ? `<p class="coup-annonce"><strong>${echapper(coup.nom)}</strong> au prochain tour ennemi : il ${echapper(coup.signe.replace(/^il /, ''))}. ${coup.forme === 'appel' ? 'Tenez-vous sur les cases rouges pour les boucher.' : `Quittez les cases rouges${coup.sol ? ', ou montez d\'un étage' : ''} : s'écarter de lui est sans risque.`}</p>`
     : `<p class="discret">${prochaine ? `Prochaine partie à briser : ${echapper(prochaine.nom)}, à ${prochaine.seuil} PV.` : 'Il ne tient plus que par la colère.'}</p>`;
-  return `<button type="button" class="nom-monstre" data-fiche="${u.id}" title="Sa fiche : ses coups, ses parties, ce qu'il craint">${echapper(u.nom)}</button>
+  return `<button type="button" class="nom-monstre" data-fiche="${echapper(u.id)}" title="Sa fiche : ses coups, ses parties, ce qu'il craint">${echapper(u.nom)}</button>
     <div class="vie-monstre" role="img" aria-label="${u.pv} points de vie sur ${u.monstre.pvMax}"><b style="width: ${part(u.pv)}"></b>${crans}<span>${u.pv} / ${u.monstre.pvMax}</span></div>${annonce}`;
 }
 

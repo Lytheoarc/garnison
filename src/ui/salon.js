@@ -19,6 +19,12 @@ function lignesDeSieges(etat) {
   });
 }
 
+/** Ce que le jeu envoie, à qui, et ce qui reste dans le navigateur (salon et Réglages). */
+export const htmlViePrivee = () => `<details class="vie-privee"><summary>Vie privée</summary>
+  <p class="discret"><strong>Seul</strong> : rien ne quitte ton navigateur. Pas de compte, pas de cookie, pas de mesure d'audience ; tes parties et ton pseudo y restent enregistrés.</p>
+  <p class="discret"><strong>À plusieurs</strong> : les navigateurs se parlent directement, sans serveur de jeu. Les joueurs du salon voient ton pseudo, et un curieux peut y lire ton adresse IP, comme dans tout appel direct. Deux services extérieurs servent à se trouver : le serveur public de PeerJS et jsDelivr. N'entre que dans les salons de gens que tu connais.</p>
+</details>`;
+
 export class EcranSalon {
   /**
    * `api` : { session() ; creer(pseudo) ; rejoindre(code, pseudo) ; quitter() ; exporter() ;
@@ -32,6 +38,7 @@ export class EcranSalon {
     this.occupe = null;
     this.erreur = null;
     this.message = null;
+    this.arme = null; // le joueur qu'un second clic exclut
     bouton.addEventListener('click', () => this.basculer());
     panneau.addEventListener('click', (e) => this.clic(e));
     panneau.addEventListener('change', (e) => this.changement(e));
@@ -111,11 +118,12 @@ export class EcranSalon {
         </div>
       </div>
       ${this.etat()}
+      ${htmlViePrivee()}
       ${this.htmlSauvegarde(true)}`;
   }
 
-  htmlJoueurs(infos, moi) {
-    return `<ul class="salon-joueurs">${(infos?.joueurs ?? []).map((j) => `<li class="${j.connecte ? 'present' : 'absent'}"><span class="point-liaison"></span>${echapper(j.nom)}${j.hote ? ' <span class="discret">(hôte)</span>' : ''}${j.id === moi ? ' <span class="discret">(toi)</span>' : ''}${j.connecte ? '' : ' <span class="discret">absent</span>'}</li>`).join('')}</ul>`;
+  htmlJoueurs(infos, moi, parJoueur = () => '') {
+    return `<ul class="salon-joueurs">${(infos?.joueurs ?? []).map((j) => `<li class="${j.connecte ? 'present' : 'absent'}"><span class="point-liaison"></span>${echapper(j.nom)}${j.hote ? ' <span class="discret">(hôte)</span>' : ''}${j.id === moi ? ' <span class="discret">(toi)</span>' : ''}${j.connecte ? '' : ' <span class="discret">absent</span>'}${parJoueur(j)}</li>`).join('')}</ul>`;
   }
 
   /** Une ligne par siège : couleur, champion, suivants, et le joueur qui le tient (ou le choix de l'hôte). */
@@ -141,10 +149,13 @@ export class EcranSalon {
       const valeur = l.joueur === 'j1' ? (libre ? 'libre' : 'j1') : l.joueur;
       return `<select data-siege="${l.numero}" aria-label="Joueur du siège ${l.numero}">${options.map(([id, nom]) => `<option value="${id}" ${id === valeur ? 'selected' : ''}>${echapper(nom)}</option>`).join('')}</select>${qui && !qui.connecte && !qui.hote ? ' <span class="discret">absent : il compte comme prêt</span>' : ''}`;
     };
+    const exclure = (j) => (j.hote ? '' : `<button type="button" class="petit ${this.arme === j.id ? 'danger' : 'secondaire'}" data-salon="exclure" data-joueur="${echapper(j.id)}">${this.arme === j.id ? 'Confirmer' : 'Exclure'}</button>`);
     return `<h3>Salon <span class="code-salon">${echapper(s.code)}</span></h3>
       <p class="discret">Donne ce code à tes amis, ou le lien : <span class="lien-salon">${echapper(lien)}</span></p>
       <div class="boutons"><button type="button" class="secondaire" data-salon="copier">Copier le lien</button></div>
-      <h4>Joueurs</h4>${this.htmlJoueurs(infos, 'j1')}
+      <h4>Joueurs</h4>${this.htmlJoueurs(infos, 'j1', exclure)}
+      <label class="menu-case"><input type="checkbox" id="salon-porte" ${infos.porteFermee ? 'checked' : ''}> Porte fermée : personne de nouveau n'entre</label>
+      <p class="discret">Ferme la porte quand tout le monde est là. Un ami coupé retrouve sa place quand même.</p>
       <h4>Sièges</h4>
       <p class="discret">Un siège est un champion et ses suivants. Chacun prend le sien ; les sièges libres restent à toi. Un absent compte comme prêt, et au corps à corps l'IA choisit sa cible après 10 secondes.</p>
       ${this.htmlSieges(s, infos, choix)}
@@ -256,6 +267,14 @@ export class EcranSalon {
       case 'quitter': this.api.quitter(); this.afficher(true); break;
       case 'prendre': s.prendreSiege?.(Number(b.dataset.numero)); break;
       case 'rendre': s.rendreSiege?.(Number(b.dataset.numero)); break;
+      case 'exclure':
+        if (this.arme === b.dataset.joueur) {
+          this.arme = null;
+          this.message = 'Joueur exclu. La porte est fermée, pour qu\'il ne revienne pas.';
+          s.exclure(b.dataset.joueur);
+        } else this.arme = b.dataset.joueur;
+        this.afficher(true);
+        break;
       case 'garnison': s.envoyer({ type: 'garnison', joueur: s.joueur ?? 'j1', perso: b.dataset.perso }); break;
       case 'exporter': this.api.exporter(); break;
       case 'copier':
@@ -272,6 +291,10 @@ export class EcranSalon {
     const s = this.api.session();
     if (e.target.matches('select[data-siege]') && s.role === 'hote') {
       s.attribuer({ [e.target.dataset.siege]: e.target.value });
+      return;
+    }
+    if (e.target.id === 'salon-porte' && s.role === 'hote') {
+      s.fermerLaPorte(e.target.checked);
       return;
     }
     if (e.target.id === 'salon-fichier' && e.target.files?.[0]) {

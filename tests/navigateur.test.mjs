@@ -159,8 +159,10 @@ test('deux onglets : salon, siège, « Prêt » et signal validés par l\'hôte,
     assert.match(code, /^[A-Z0-9]{4,}$/);
     await a.evaluer(`localStorage.setItem('garnison-pseudo', 'Ami B'); window.__signaux = []; ${S}.ecouterSignaux((s) => window.__signaux.push(s)); true`);
 
-    // L'onglet B suit le lien du salon : il rejoint tout seul, son pseudo étant connu.
+    // L'onglet B suit le lien du salon : il n'entre pas tout seul, il clique sur « Rejoindre ».
     const b = await ouvrirOnglet(dt, `${base}?salon=${code}&transport=onglets`, erreursB);
+    await b.attendre(`document.querySelector('[data-salon="rejoindre"]') && ${S}.role !== 'client'`);
+    await b.evaluer(`document.querySelector('[data-salon="rejoindre"]').click(); true`);
     await b.attendre(`${S}?.role === 'client' && ${S}.statut === 'connecte' && ${S}.etat?.carte`);
     const jB = await b.evaluer(`${S}.joueur`);
     assert.ok(jB && jB !== 'j1');
@@ -181,6 +183,14 @@ test('deux onglets : salon, siège, « Prêt » et signal validés par l\'hôte,
 
     // Les deux onglets voient la même révision de la partie.
     await b.attendre(`${S}.rev === ${await a.evaluer(`${S}.rev`)}`);
+
+    // Le verrou de la page : une balise piégée ne s'exécute pas. Puis l'hôte met B dehors, qui le voit.
+    const piege = `(async () => { const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__piege = 1">'; document.body.append(d); await new Promise((ok) => setTimeout(ok, 300)); d.remove(); return window.__piege ?? null; })()`;
+    assert.equal(await b.evaluer(piege), null);
+    erreursB.length = 0; // le navigateur signale ce refus dans sa console
+    await a.evaluer(`${S}.exclure(${JSON.stringify(jB)}); true`);
+    await b.attendre(`${S}.statut === 'refuse'`);
+    assert.equal(await a.evaluer(`${S}.etat.campagne.sieges.find((k) => k.numero === 2).joueur`), 'j1');
     assert.deepEqual(erreursA, []);
     assert.deepEqual(erreursB, []);
   } finally {

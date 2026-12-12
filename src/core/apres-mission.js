@@ -1040,10 +1040,10 @@ function ouvrirMarche(etat, donnees) {
 
 function partager(etat, action, donnees) {
   if (etat.apres.etape !== 'partage') return refus(etat, "le partage se fait à l'étape du partage");
-  const { de, vers } = action;
-  const ecus = Number(action.ecus);
+  const [de, vers, ecus] = [Number(action.de), Number(action.vers), Number(action.ecus)];
   if (!Number.isInteger(ecus) || ecus <= 0) return refus(etat, 'somme illisible');
-  if (!(de in etat.apres.partage) || !(vers in etat.apres.partage) || String(de) === String(vers)) return refus(etat, 'joueur inconnu');
+  if (!Object.hasOwn(etat.apres.partage, de) || !Object.hasOwn(etat.apres.partage, vers) || de === vers) return refus(etat, 'joueur inconnu');
+  if (horsDeSonOnglet(etat, action, de)) return refus(etat, 'chacun ne donne que de sa part');
   if (etat.apres.partage[de] < ecus) return refus(etat, "pas assez d'écus dans cette part");
   const x = ouvrir(etat, donnees);
   x.a.partage[de] -= ecus;

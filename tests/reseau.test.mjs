@@ -17,6 +17,11 @@ import { SessionClient } from '../src/net/session-client.js';
 import {
   tirerCode, normaliserCode, decouper, Recolleur, ALPHABET, TAILLE_MORCEAU, difference, appliquerDifference, verifierMessage,
 } from '../src/net/protocole.js';
+import { jouerJusquALaFin } from '../src/core/autojeu.js';
+import { actionParDefaut } from '../src/core/apres-mission.js';
+import { actionDuClient } from '../src/net/garde.js';
+import { lireFichier } from '../src/ui/sauvegardes.js';
+import { exporter } from '../src/core/etat.js';
 import { donnees, unite, combatDEssai, trouver } from './outils-combat.mjs';
 
 const version = { jeu: 4, donnees: 'essai' };
@@ -208,4 +213,76 @@ test('sièges dans le moteur : la campagne garde les joueurs d\'une mission à l
   assert.deepEqual(ordre(false).ids, ['e1', 'p1'], 'sans pieux, le chargeur frappe d\'abord');
   assert.deepEqual(ordre(true).ids, ['p1', 'e1'], 'avec les pieux, l\'Initiative décide');
   assert.ok(trouver(combatDEssai([p, e]), 'e1'));
+});
+
+test('un client malhonnête : ni triche, ni panne chez l\'hôte, ni action réservée', () => {
+  // Une partie arrivée au partage, à deux joueurs, avec des écus à voler.
+  let etat = creerPartie(donnees, { graine: 'garde', champions: 2, suivants: 1 });
+  etat = appliquer(etat, { type: 'sieges', attribution: { 1: 'j1', 2: 'j2' }, joueurs: [] }).etat;
+  etat = appliquer(jouerJusquALaFin(etat).etat, { type: 'apres-mission' }, donnees).etat;
+  while (etat.apres.etape !== 'partage') etat = appliquer(etat, actionParDefaut(etat), donnees).etat;
+  etat.apres.partage = { 1: 20, 2: 5 };
+  const agir = (action, joueur = 'j2') => {
+    const propre = actionDuClient(etat, action, joueur);
+    return propre && appliquer(etat, propre, donnees);
+  };
+  for (const type of ['console', 'sieges', 'lancer', 'choisir-mission', 'avancer', 'constructor']) assert.equal(agir({ type, commande: 'ecus' }), null, type);
+  for (const mauvais of [{}, [1], Infinity, 'x'.repeat(500)]) assert.equal(agir({ type: 'partager', de: 2, vers: 1, ecus: mauvais }), null);
+  assert.equal(agir({ type: 'partager', de: 2, vers: 1, ecus: 1, joueur: 'j1', absents: ['j1'] }).etat.apres.partage[1], 21);
+  // Fausse monnaie, part d'un autre, affaires d'un suivant sans maître : refusés.
+  for (const de of ['constructor', '__proto__', 'toString', 1]) assert.equal(agir({ type: 'partager', de, vers: 2, ecus: 5 }).evenements[0].type, 'refus', String(de));
+  const marche = structuredClone(etat);
+  marche.apres.etape = 'marche';
+  const seul = { ...structuredClone(marche.campagne.personnages[0]), id: 'sans-maitre', siege: null, joueur: null, champion: null };
+  marche.campagne.personnages.push(seul);
+  assert.equal(appliquer(marche, { type: 'vendre', perso: seul.id, objet: seul.equipement[0], joueur: 'j2' }, donnees).evenements[0].type, 'refus');
+});
+
+test('la garde du salon : porte fermée, exclusion, faux nom, avalanche de messages, morceaux piégés', async () => {
+  const { reseau, horloge, hote, clients, code } = await salonAQuatre('garde-salon');
+  const venir = async (pseudo, jeton = null) => {
+    const c = new SessionClient({ transport: reseau, code, pseudo, jeton, version, horloge });
+    await Promise.allSettled([c.connecter(), reseau.calme()]);
+    return c;
+  };
+  // Personne ne prend le nom d'un autre ; porte fermée, un inconnu reste dehors, un ancien revient.
+  const faux = await venir('ana');
+  assert.equal(hote.infosSalon().joueurs.find((j) => j.id === faux.joueur).nom, 'ana 2');
+  hote.fermerLaPorte();
+  assert.equal((await venir('Inconnu')).statut, 'refuse');
+  assert.equal((await venir('Bea', clients[0].jeton)).joueur, clients[0].joueur);
+  // Exclu : ses sièges se libèrent, son jeton ne vaut plus rien.
+  const exclu = clients[1];
+  hote.fermerLaPorte(false);
+  hote.exclure(exclu.joueur);
+  await reseau.calme();
+  assert.equal(exclu.statut, 'refuse');
+  assert.ok(hote.porteFermee && hote.siegesLibres().includes(3));
+  assert.equal((await venir('Cid', exclu.jeton)).statut, 'refuse');
+  // Une avalanche : l'hôte en laisse passer une part, puis coupe ; les autres jouent toujours.
+  const avant = hote.rev;
+  for (let i = 0; i < 600; i++) clients[2].connexion?.envoyer({ t: 'action', v: 1, n: i, action: { type: 'pret', pret: i % 2 === 0 } });
+  await reseau.calme();
+  assert.ok(hote.rev - avant <= 80, `${hote.rev - avant} actions acceptées`);
+  assert.equal(hote.estPresent(clients[2].joueur), false);
+  // Des morceaux hors cadre ou sans fin ne remplissent pas la mémoire.
+  const r = new Recolleur();
+  for (const m of [{ id: 1, i: -1, n: 2, d: 'x' }, { id: 1, i: 5, n: 2, d: 'x' }, { id: 1, i: 0, n: 2, d: 'x'.repeat(TAILLE_MORCEAU + 1) }, { id: {}, i: 0, n: 2, d: 'x' }]) r.recevoir(JSON.stringify({ t: 'morceau', ...m }));
+  assert.equal(r.enCours.size, 0);
+  for (let id = 0; id < 500; id++) r.recevoir(JSON.stringify({ t: 'morceau', id, i: 0, n: 2, d: 'x' }));
+  assert.ok(r.enCours.size <= 4);
+});
+
+test('une sauvegarde piégée est nettoyée, une sauvegarde abîmée est refusée', () => {
+  const etat = creerPartie(donnees, { graine: 'piege', champions: 2, suivants: 1 });
+  assert.deepEqual(lireFichier(exporter(etat), donnees), etat, 'une vraie partie ne change pas');
+  const piege = structuredClone(etat);
+  piege.campagne.personnages[0].metier = '<img src=x onerror="alert(1)">';
+  Object.values(piege.regles.capacites)[0].nom = '"><script>alert(1)</script>';
+  assert.ok(!/[<>]/.test(exporter(lireFichier(exporter(piege), donnees))));
+  for (const casser of [(e) => { e.campagne.personnages = 'x'; }, (e) => { e.campagne.bourses[1] = 'beaucoup'; }, (e) => { e.combattants = [null]; }]) {
+    const abime = structuredClone(etat);
+    casser(abime);
+    assert.throws(() => lireFichier(exporter(abime), donnees), /sauvegarde|campagne/);
+  }
 });

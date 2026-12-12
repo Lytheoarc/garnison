@@ -79,7 +79,7 @@ try {
     return reponse.text();
   });
 } catch (erreur) {
-  $('journal').innerHTML = `<li class="erreur">Données illisibles : ${erreur.message}</li>`;
+  $('journal').innerHTML = `<li class="erreur">Données illisibles : ${echapper(erreur.message)}</li>`;
   etapeDeChargement(`Données illisibles : ${erreur.message}`);
   throw erreur;
 }
@@ -110,11 +110,13 @@ function aMoiSeul(etat) {
   return appliquer(etat, { type: 'sieges', attribution: Object.fromEntries(sieges.map((k) => [k.numero, 'j1'])) }).etat;
 }
 
-/** Le salon que l'hôte avait ouvert avant de recharger la page (moins de 24 heures). */
+/** Le salon que l'hôte avait ouvert avant de recharger la page (moins de 24 heures ; plus vieux, il s'efface). */
 function lireSalonSauve() {
   try {
     const s = JSON.parse(localStorage.getItem(CLE_SALON));
-    return s?.code && Date.now() - s.quand < 24 * 3600 * 1000 ? s : null;
+    if (s?.code && Date.now() - s.quand < 24 * 3600 * 1000) return s;
+    localStorage.removeItem(CLE_SALON);
+    return null;
   } catch {
     return null;
   }
@@ -145,7 +147,11 @@ const optionsDeLAdresse = () => ({
   suivants: parametres.has('suivants') ? Number(parametres.get('suivants')) : 1,
   toutes: ['1', 'oui', 'toutes'].includes(parametres.get('toutes')),
 });
-const etatInitial = (!parametres.has('graine') && !parametres.has('champions') && sauvegardes.lire()) || nouvellePartie(optionsDeLAdresse());
+// Un lien avec ?graine= ou ?champions= ouvre une partie d'essai. S'il y a déjà une campagne ici, l'essai
+// ne s'enregistre pas : le lien d'un inconnu ne peut pas l'effacer.
+const partieDuLien = parametres.has('graine') || parametres.has('champions');
+sauvegardes.suspendues = partieDuLien && sauvegardes.occupe(sauvegardes.actif);
+const etatInitial = (!partieDuLien && sauvegardes.lire()) || nouvellePartie(optionsDeLAdresse());
 const ARCHETYPES = archetypesDeChampion(donnees, preparerRegles(donnees));
 // Version du jeu et des données : un client doit avoir les mêmes que l'hôte.
 const VERSION = { jeu: VERSION_ETAT, donnees: empreinte(JSON.stringify(donnees)) };
@@ -438,9 +444,9 @@ function contenuInfobulle(etat) {
   if (u) {
     const etatTexte = u.fuite ? 'En fuite' : ETATS[u.etat];
     const role = u.rang && u.rang !== 'troupe' ? `${RANGS[u.rang][0].toUpperCase()}${RANGS[u.rang].slice(1)} · ` : '';
-    lignes.push(`<strong>${u.nom}${u.surnom ? ` ${u.surnom}` : ''}</strong>`);
+    lignes.push(`<strong>${echapper(u.nom)}${u.surnom ? ` ${echapper(u.surnom)}` : ''}</strong>`);
     if (u.camp === 'joueurs') lignes.push(appartenance(etat, u));
-    lignes.push(`${role}${u.metier} · ${etatTexte}${u.profil.PV > 1 ? ` · PV ${u.pv} sur ${u.profil.PV}` : ''}`);
+    lignes.push(`${role}${echapper(u.metier)} · ${etatTexte}${u.profil.PV > 1 ? ` · PV ${u.pv} sur ${u.profil.PV}` : ''}`);
     for (const e of u.effets ?? []) {
       const def = definition(etat, e.source);
       if (def) lignes.push(`<span class="discret">${def.icone} ${def.nom}</span>`);
@@ -846,7 +852,7 @@ function afficherFin(etat) {
   ecran.className = `ecran-fin ${i.victoire ? 'victoire' : 'defaite'}`;
   ecran.innerHTML = `
     <h2>${titreIssue(i)}</h2>
-    <p>${resumeIssue(i)}</p>
+    <p>${echapper(resumeIssue(i))}</p>
     ${i.victoire && etat.campagne.numero === 1 ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
     <p>Pertes : ${i.pertes.joueurs} dans le groupe, ${i.pertes.ennemis} chez l'ennemi.</p>
     <p><strong>${i.ecus} écus</strong> à répartir : ${i.prime} de récompense, ${i.butin} de butin ramassé en route.</p>
@@ -982,8 +988,8 @@ function envoyerPour(a) {
   let joueur = MOI;
   if (session.role === 'hote' && c) {
     const choix = a.choix ? session.etat.apres?.choix.find((k) => k.id === a.choix) : null;
-    const vises = [a.perso, a.champion, a.suivant, a.de, a.vers, choix?.perso].filter(Boolean);
-    const siege = a.siege ?? [...c.personnages, ...c.cimetiere].find((p) => vises.includes(p.id))?.siege;
+    const vises = [a.perso, a.champion, a.suivant, choix?.perso].filter(Boolean);
+    const siege = a.siege ?? a.de ?? [...c.personnages, ...c.cimetiere].find((p) => vises.includes(p.id))?.siege;
     const tenant = c.sieges.find((k) => k.numero === Number(siege))?.joueur;
     if (tenant && !present(tenant)) joueur = tenant;
   }
@@ -1538,6 +1544,7 @@ function exporterCampagne() {
 /** Une campagne remplace la partie en cours (et s'enregistre dans l'emplacement en cours). */
 function remplacerCampagne(etat) {
   if (session.role === 'client') throw new Error('Seul l\'hôte charge une campagne.');
+  sauvegardes.suspendues = false;
   session.remplacer(session.role === 'hote' ? etat : aMoiSeul(etat), 'chargement');
 }
 
@@ -1561,7 +1568,10 @@ accueil = new EcranAccueil($('accueil'), {
   sauvegardes,
   donnees,
   archetypes: ARCHETYPES,
-  lancer: (options) => session.remplacer(nouvellePartie(options), 'nouvelle-partie'),
+  lancer: (options) => {
+    sauvegardes.suspendues = false;
+    session.remplacer(nouvellePartie(options), 'nouvelle-partie');
+  },
   remplacer: remplacerCampagne,
   creer: (pseudo) => creerSalon(pseudo),
   rejoindre: (code, pseudo) => rejoindreSalon(code, pseudo),
@@ -1622,23 +1632,26 @@ ajusterSelection(session.etat);
 rafraichir();
 journal.ajouter([{ type: 'chargement' }], session.etat);
 consoleDev.ecrire('Console de développement. Tape « aide ».');
+if (sauvegardes.suspendues) deblocage.annoncer('Partie d\'essai ouverte par un lien : elle ne s\'enregistre pas, ta campagne est intacte.');
 // L'accueil s'ouvre au lancement, sauf pour un lien d'essai (?graine=, ?champions=, ?capture=, ?accueil=non),
 // le lien d'un salon, ou un hôte qui recharge sa page.
 if (!['graine', 'champions', 'personnages', 'salon', 'capture'].some((p) => parametres.has(p)) && parametres.get('accueil') !== 'non' && !salonSauve) accueil.ouvrir();
 planifier(0);
 ecranSalon.afficher();
 
-// Le lien d'un ami (?salon=CODE) : on rejoint tout de suite si le pseudo est connu, sinon le panneau s'ouvre.
+// Le lien d'un ami (?salon=CODE) ouvre le panneau, code rempli : on n'entre chez quelqu'un qu'en cliquant
+// sur « Rejoindre ». Un onglet rechargé, qui a déjà sa place (son jeton), y revient tout seul.
 // Un hôte qui recharge sa page rouvre son salon sous le même code ; ses amis reviennent seuls.
 if (codeDeLAdresse) {
   const pseudo = lireStockage(localStorage, CLE_PSEUDO);
-  if (pseudo) {
+  if (pseudo && lireStockage(sessionStorage, cleJeton(codeDeLAdresse))) {
     ecranSalon.occupe = `Connexion au salon ${codeDeLAdresse}…`;
     ecranSalon.basculer(true);
     rejoindreSalon(codeDeLAdresse, pseudo)
       .catch((erreur) => { ecranSalon.erreur = erreur.message; })
       .finally(() => { ecranSalon.occupe = null; ecranSalon.afficher(true); });
   } else {
+    ecranSalon.message = `Tu es invité au salon ${codeDeLAdresse} : clique sur « Rejoindre » pour y entrer.`;
     ecranSalon.basculer(true);
   }
 } else if (salonSauve) {

@@ -3,10 +3,14 @@
 // partie : les clients envoient des actions et affichent l'état reçu. Voir l'onglet « Réseau »
 // du GDD.
 
+import { CLES_INTERDITES, estObjet } from '../core/assainir.js';
+
 export const VERSION_PROTOCOLE = 1;
 
 /** Taille maximale d'un message reçu, en caractères. Un état de campagne pèse quelques dizaines de Ko. */
 const TAILLE_MAX = 3_000_000;
+/** Ce qu'un client peut envoyer d'un coup à l'hôte : ses messages sont courts et ne se découpent jamais. */
+const TAILLE_MAX_CLIENT = 4_000;
 
 /** Morceaux d'un long message : assez petits pour tous les navigateurs, même avec des accents. */
 export const TAILLE_MORCEAU = 15_000;
@@ -23,16 +27,6 @@ export const SILENCE_MAX_MS = 15000;
 /** Au corps à corps, l'IA choisit la cible d'un joueur déconnecté après ce délai. */
 export const DELAI_CHOIX_ABSENT_MS = 10000;
 
-/**
- * Actions que seul l'hôte envoie : la console, les dés libres, les sièges, et le choix de la mission
- * (« le groupe choisit à l'oral, l'hôte valide dans le jeu »). « avancer » fait avancer le combat :
- * il est à l'hôte aussi, sauf sur la carte du monde, où il fait avancer le groupe d'une case.
- */
-const ACTIONS_DE_L_HOTE = new Set(['console', 'lancer', 'sieges', 'choisir-mission']);
-
-/** Cette action est-elle réservée à l'hôte, dans cet état ? */
-export const reserveeALHote = (etat, action) => ACTIONS_DE_L_HOTE.has(action.type) || (action.type === 'avancer' && etat.mode !== 'carte');
-
 /** Messages attendus dans chaque sens. */
 const DU_CLIENT = new Set(['bonjour', 'action', 'resync', 'prendre-siege', 'rendre-siege', 'signal', 'ping', 'pong']);
 const DE_L_HOTE = new Set(['bienvenue', 'refus-connexion', 'maj', 'etat', 'refus', 'sieges', 'signal', 'ping', 'pong']);
@@ -40,8 +34,11 @@ const DE_L_HOTE = new Set(['bienvenue', 'refus-connexion', 'maj', 'etat', 'refus
 /** Un joueur ne signale pas plus d'une case par demi-seconde. */
 export const SIGNAL_MIN_MS = 500;
 
+/** Un nombre dans [0, 1[ que personne ne peut prévoir (Math.random se devine) : codes et jetons. */
+const hasardSecret = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+
 /** Tire un code de salon. `hasard` rend un nombre dans [0, 1[. */
-export function tirerCode(hasard = Math.random) {
+export function tirerCode(hasard = hasardSecret) {
   let code = '';
   for (let i = 0; i < LONGUEUR_CODE; i++) code += ALPHABET[Math.floor(hasard() * ALPHABET.length)];
   return code;
@@ -56,7 +53,7 @@ export function normaliserCode(texte) {
 }
 
 /** Jeton de reconnexion : 16 caractères au hasard. */
-export function tirerJeton(hasard = Math.random) {
+export function tirerJeton(hasard = hasardSecret) {
   let jeton = '';
   for (let i = 0; i < 16; i++) jeton += ALPHABET[Math.floor(hasard() * ALPHABET.length)];
   return jeton;
@@ -71,8 +68,6 @@ export function empreinte(texte) {
   }
   return h.toString(36);
 }
-
-const estObjet = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 /**
  * Contrôle de forme d'un message reçu. `sens` : 'client' pour ce que reçoit l'hôte, 'hote' pour ce
@@ -114,8 +109,6 @@ export function verifierMessage(m, sens) {
 // L'hôte n'envoie que ce qui a changé depuis la mise à jour précédente : une liste d'opérations
 // { c: chemin, v: valeur } (poser), { c, x: 1 } (retirer une clé) ou { c, l: longueur } (raccourcir
 // une liste). Les deux états sont du JSON pur (passés par JSON.stringify).
-
-const CLES_INTERDITES = new Set(['__proto__', 'prototype', 'constructor']);
 
 /** Les opérations qui changent `a` en `b`. */
 export function difference(a, b) {
@@ -194,6 +187,18 @@ export function decouper(message, id) {
   return Array.from({ length: n }, (_, i) => JSON.stringify({ t: 'morceau', id, i, n, d: texte.slice(i * TAILLE_MORCEAU, (i + 1) * TAILLE_MORCEAU) }));
 }
 
+const EN_COURS_MAX = 4;
+
+/** Le message d'un client, tel que l'hôte le lit : court et d'un seul tenant, ou null. */
+export function lireMessageDeClient(texte) {
+  if (typeof texte !== 'string' || texte.length > TAILLE_MAX_CLIENT) return null;
+  try {
+    return JSON.parse(texte);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Recolle les morceaux reçus. `recevoir(texte)` rend le message complet, ou null tant qu'il en
  * manque ; un texte trop long ou illisible est ignoré.
@@ -213,9 +218,15 @@ export class Recolleur {
     }
     if (m?.t !== 'morceau') return m;
     const { id, i, n, d } = m;
-    if (!Number.isInteger(i) || !Number.isInteger(n) || n < 1 || n * TAILLE_MORCEAU > TAILLE_MAX || typeof d !== 'string') return null;
-    if (!this.enCours.has(id)) this.enCours.set(id, { n, parts: [], recus: 0 });
+    if (!Number.isInteger(id) || !Number.isInteger(i) || !Number.isInteger(n) || i < 0 || i >= n || n * TAILLE_MORCEAU > TAILLE_MAX) return null;
+    if (typeof d !== 'string' || d.length > TAILLE_MORCEAU) return null;
+    if (!this.enCours.has(id)) {
+      // Peu de messages se chevauchent sur un canal ordonné : au-delà, le plus ancien est abandonné.
+      if (this.enCours.size >= EN_COURS_MAX) this.enCours.delete(this.enCours.keys().next().value);
+      this.enCours.set(id, { n, parts: [], recus: 0 });
+    }
     const e = this.enCours.get(id);
+    if (e.n !== n) return null;
     if (e.parts[i] == null) e.recus += 1;
     e.parts[i] = d;
     if (e.recus < e.n) return null;

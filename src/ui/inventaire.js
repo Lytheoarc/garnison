@@ -46,8 +46,8 @@ function fichePerso(donnees, p) {
     return `<div class="inv-emplacement"><span class="inv-etiquette">${titre}</span><div class="inv-tuiles">${ici.map((id) => tuile(donnees, id, p.id)).join('') || '<span class="inv-vide">rien</span>'}</div></div>`;
   }).join('');
   const familier = `<div class="inv-emplacement"><span class="inv-etiquette">🐾 Familier</span><div class="inv-tuiles">${p.familier ? tuile(donnees, p.familier, p.id) : '<span class="inv-vide">aucun</span>'}</div></div>`;
-  return `<article class="inv-perso${p.role === 'champion' ? ' champion' : ''}" data-inv-vers="${p.id}" style="--joueur-couleur: ${couleurSiege(p.siege)}">
-    <header><canvas class="portrait" width="96" height="96" aria-hidden="true" data-portrait-perso="${p.id}"></canvas>
+  return `<article class="inv-perso${p.role === 'champion' ? ' champion' : ''}" data-inv-vers="${echapper(p.id)}" style="--joueur-couleur: ${couleurSiege(p.siege)}">
+    <header><canvas class="portrait" width="96" height="96" aria-hidden="true" data-portrait-perso="${echapper(p.id)}"></canvas>
       <div><strong>${echapper(p.nom)}</strong>${p.surnom ? ` <span class="discret">${echapper(p.surnom)}</span>` : ''}<br><span class="discret">${p.role === 'champion' ? 'champion' : 'suivant'} · ${echapper(p.metier ?? '')}</span></div></header>
     <div class="inv-emplacements">${emplacements}${familier}</div>
     ${boutonPoser(donnees, p.id, p.nom)}

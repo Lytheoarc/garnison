@@ -7,14 +7,18 @@
 import { appliquer } from '../core/etat.js';
 import { deciderCoup } from '../core/ia.js';
 import { nettoyerNom } from '../core/sieges.js';
+import { refus } from '../core/regles.js';
+import { actionDuClient, Debit } from './garde.js';
 import {
-  VERSION_PROTOCOLE as v, reserveeALHote, PING_MS, SILENCE_MAX_MS, DELAI_CHOIX_ABSENT_MS,
+  VERSION_PROTOCOLE as v, PING_MS, SILENCE_MAX_MS, DELAI_CHOIX_ABSENT_MS,
   verifierMessage, tirerCode, tirerJeton, difference, SIGNAL_MIN_MS,
 } from './protocole.js';
 import { plusTard, regulierement } from './horloge.js';
 
 export const HOTE = 'j1';
 const MAX_JOUEURS = 6;
+/** Connexions qui ne se sont pas encore présentées : au-delà, la porte ne s'ouvre plus. */
+const MAX_VISITES = 12;
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -46,6 +50,8 @@ export class SessionHote {
     this.joueurs = new Map([[HOTE, { id: HOTE, nom: 'Hôte', jeton: null, connexion: null, hote: true }]]);
     // Les sièges que l'hôte garde pour lui ; les autres sièges qu'il mène sont libres pour les arrivants.
     this.siegesDeLHote = new Set();
+    // Porte fermée : seuls ceux qui sont déjà venus (leur jeton le prouve) peuvent entrer.
+    this.porteFermee = false;
     this.prochain = 2;
     this.envoyes = { carte: null, regles: null };
     // L'état tel que les clients l'ont, sans carte ni règles : la prochaine mise à jour n'envoie que la différence.
@@ -59,6 +65,7 @@ export class SessionHote {
       }
       for (const n of reprise.siegesDeLHote ?? []) this.siegesDeLHote.add(Number(n));
       this.prochain = Math.max(this.prochain, Number(reprise.prochain) || 2);
+      this.porteFermee = Boolean(reprise.porteFermee);
     } else {
       const premier = Object.entries(siegesDe(etat)).find(([, j]) => j === HOTE);
       if (premier) this.siegesDeLHote.add(Number(premier[0]));
@@ -180,6 +187,7 @@ export class SessionHote {
       joueurs: [...this.joueurs.values()].map((j) => ({ id: j.id, nom: j.nom, connecte: this.estPresent(j.id), hote: Boolean(j.hote) })),
       sieges: siegesDe(this.etat),
       libres: this.siegesLibres(),
+      porteFermee: this.porteFermee,
     };
   }
 
@@ -227,6 +235,50 @@ export class SessionHote {
     this.attribuer({ [numero]: 'libre' });
   }
 
+  /** Ferme ou rouvre la porte aux nouveaux venus. Ceux qui sont déjà venus retrouvent toujours leur place. */
+  fermerLaPorte(fermee = true) {
+    this.porteFermee = Boolean(fermee);
+    this.diffuserSalon();
+    this.sauver();
+  }
+
+  /** L'hôte met un joueur dehors : son jeton ne vaut plus rien, ses sièges se libèrent, la porte se ferme. */
+  exclure(id) {
+    const j = this.joueurs.get(id);
+    if (!j || j.hote) return;
+    const { connexion } = j;
+    this.joueurs.delete(id);
+    this.porteFermee = true;
+    if (connexion) this.congedier(connexion, 'l\'hôte t\'a retiré du salon');
+    this.attribuer(Object.fromEntries(Object.entries(siegesDe(this.etat)).filter(([, qui]) => qui === id).map(([n]) => [n, 'libre'])));
+    this.gererAbsents();
+  }
+
+  /** Dit pourquoi on refuse une connexion, puis la ferme, le temps que le message parte. */
+  congedier(connexion, raison) {
+    connexion.envoyer({ t: 'refus-connexion', v, raison });
+    this.horloge.plusTard(() => connexion.fermer(), 500);
+  }
+
+  /** Un nom que personne d'autre ne porte : on ne se fait pas passer pour un autre joueur. */
+  nomLibre(pseudo, j) {
+    const voulu = nettoyerNom(pseudo, `Joueur ${j.id.slice(1)}`);
+    const pris = new Set([...this.joueurs.values()].filter((k) => k !== j).map((k) => k.nom?.toLowerCase()));
+    if (!pris.has(voulu.toLowerCase())) return voulu;
+    for (let n = 2; ; n++) {
+      const nom = `${voulu.slice(0, 20).trim()} ${n}`;
+      if (!pris.has(nom.toLowerCase())) return nom;
+    }
+  }
+
+  /** Une place pour un nouveau venu : au besoin, celle d'un absent qui ne tient aucun siège. */
+  faireDeLaPlace() {
+    if (this.joueurs.size < MAX_JOUEURS) return true;
+    const tenus = new Set(Object.values(siegesDe(this.etat)));
+    const parti = [...this.joueurs.values()].find((j) => !this.estPresent(j.id) && !tenus.has(j.id));
+    return Boolean(parti) && this.joueurs.delete(parti.id);
+  }
+
   /** Reporte les noms des joueurs dans l'état, quand ils ont changé. */
   majNoms() {
     const connus = new Map((this.etat.campagne?.joueurs ?? []).map((j) => [j.id, j.nom]));
@@ -241,6 +293,7 @@ export class SessionHote {
       joueurs: [...this.joueurs.values()].filter((j) => !j.hote).map((j) => ({ id: j.id, nom: j.nom, jeton: j.jeton })),
       siegesDeLHote: [...this.siegesDeLHote],
       prochain: this.prochain,
+      porteFermee: this.porteFermee,
       quand: Date.now(),
     });
   }
@@ -248,14 +301,27 @@ export class SessionHote {
   // ---------- Connexions ----------
 
   accueillir(connexion) {
-    const visite = { connexion, joueur: null, arrivee: Date.now() };
+    if (this.visites.size >= MAX_VISITES) {
+      connexion.fermer();
+      return;
+    }
+    const visite = { connexion, joueur: null, arrivee: Date.now(), debit: new Debit() };
     this.visites.add(visite);
-    connexion.surMessage((m) => this.recevoir(visite, m));
+    connexion.surMessage((m) => {
+      // Un message tordu ne doit jamais arrêter la partie des autres.
+      try {
+        this.recevoir(visite, m);
+      } catch (erreur) {
+        console.error('message d\'un joueur ignoré :', erreur);
+      }
+    });
     connexion.surFermeture(() => this.deconnecte(visite));
   }
 
   recevoir(visite, m) {
-    if (verifierMessage(m, 'client')) return;
+    const passe = visite.debit.passer(m?.t);
+    if (passe === 'couper') visite.connexion.fermer();
+    if (passe !== 'oui' || verifierMessage(m, 'client')) return;
     const j = visite.joueur ? this.joueurs.get(visite.joueur) : null;
     if (j?.connexion === visite.connexion) j.nouvelles = Date.now();
     if (m.t === 'ping') {
@@ -280,17 +346,18 @@ export class SessionHote {
 
   bonjour(visite, m) {
     if (visite.joueur) return;
-    const refuser = (raison) => {
-      visite.connexion.envoyer({ t: 'refus-connexion', v, raison });
-      this.horloge.plusTard(() => visite.connexion.fermer(), 500);
-    };
+    const refuser = (raison) => this.congedier(visite.connexion, raison);
     if (m.jeu !== this.version.jeu || m.donnees !== this.version.donnees) {
       refuser('version différente de celle de l\'hôte : rechargez la page (Ctrl+F5), l\'hôte aussi');
       return;
     }
     let j = m.jeton ? [...this.joueurs.values()].find((k) => k.jeton && k.jeton === m.jeton) : null;
     if (!j) {
-      if (this.joueurs.size >= MAX_JOUEURS) {
+      if (this.porteFermee) {
+        refuser('la porte du salon est fermée : demande à l\'hôte de l\'ouvrir');
+        return;
+      }
+      if (!this.faireDeLaPlace()) {
         refuser('salon plein : six joueurs au plus');
         return;
       }
@@ -298,7 +365,7 @@ export class SessionHote {
       this.joueurs.set(j.id, j);
     }
     const ancienne = j.connexion;
-    j.nom = nettoyerNom(m.pseudo, `Joueur ${j.id.slice(1)}`);
+    j.nom = this.nomLibre(m.pseudo, j);
     // Les noms passent dans l'état avant l'accueil : l'arrivant reçoit un état déjà à jour.
     this.majNoms();
     j.connexion = visite.connexion;
@@ -343,9 +410,8 @@ export class SessionHote {
   }
 
   actionDuClient(j, m) {
-    // Le joueur vient de la connexion, jamais du message.
-    const action = { ...m.action, joueur: j.id };
-    if (reserveeALHote(this.etat, action)) {
+    const action = actionDuClient(this.etat, m.action, j.id);
+    if (!action) {
       j.connexion.envoyer({ t: 'refus', v, n: m.n, raison: 'réservé à l\'hôte' });
       return;
     }
@@ -364,7 +430,15 @@ export class SessionHote {
   /** Applique une action ; si elle est acceptée, tout le monde reçoit le nouvel état. Rend les événements. */
   appliquer(action, auteur, n = null) {
     const avant = this.etat;
-    const { etat, evenements } = appliquer(avant, action, this.donnees);
+    let suite;
+    try {
+      suite = appliquer(avant, action, this.donnees);
+    } catch (erreur) {
+      // Le moteur ne modifie pas l'état reçu : la partie continue comme si rien n'avait été demandé.
+      console.error('action impossible :', action.type, erreur);
+      suite = refus(avant, 'action impossible');
+    }
+    const { etat, evenements } = suite;
     if (etat === avant && evenements[0]?.type === 'refus') {
       if (auteur === HOTE) this.prevenir(evenements);
       return evenements;

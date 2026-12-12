@@ -244,7 +244,7 @@ function texteEffets(donnees, effets) {
 function lignesSpeciales(mission, donnees) {
   const r = mission.regle;
   const o = mission.objectifSecondaire;
-  return `${r ? `<p class="special">${info(r.icone ?? ICONE.regle, `<strong>${echapper(r.nom)}</strong> : ${echapper(r.texte)}`, 'Règle spéciale de la mission')}</p>` : ''}${o ? `<p class="special">${info(ICONE.objectif, `<strong>${echapper(o.nom)}</strong> : ${echapper(o.texte)} · ${echapper(texteEffets(donnees, o.recompense))}, +${donnees.monde.objectifsSecondaires.xp} XP chacun`, 'Objectif secondaire, facultatif')}</p>` : ''}`;
+  return `${r ? `<p class="special">${info(echapper(r.icone ?? ICONE.regle), `<strong>${echapper(r.nom)}</strong> : ${echapper(r.texte)}`, 'Règle spéciale de la mission')}</p>` : ''}${o ? `<p class="special">${info(ICONE.objectif, `<strong>${echapper(o.nom)}</strong> : ${echapper(o.texte)} · ${echapper(texteEffets(donnees, o.recompense))}, +${donnees.monde.objectifsSecondaires.xp} XP chacun`, 'Objectif secondaire, facultatif')}</p>` : ''}`;
 }
 
 /** Relais des éclaireurs niveau 2 : la menace de la bande, en points, pour le groupe de référence. */

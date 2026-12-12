@@ -117,7 +117,7 @@ export class PanneauGroupe {
     li.className = ['fiche', u.camp, u.role ?? '', hors ? 'hors' : '', u.id === this.montre ? 'choisie' : '', aJouer ? 'a-agir' : ''].filter(Boolean).join(' ');
     if (joueur) li.style.setProperty('--joueur-couleur', this.couleurs.get(u.id)?.couleur);
     const niveau = this.niveau(u);
-    const qui = joueur ? u.metier : u.rang && u.rang !== 'troupe' ? majuscule(RANGS[u.rang]) : '';
+    const qui = joueur ? echapper(u.metier) : u.rang && u.rang !== 'troupe' ? majuscule(RANGS[u.rang]) : '';
     const situation = this.situation(etat, u);
     const armes = [['melee', '⚔️'], ['tir', '🏹']].map(([rayon, icone]) => {
       const noms = this.equipement(u, rayon).map((id) => api.donnees.armes.find((a) => a.id === id)?.nom ?? id);

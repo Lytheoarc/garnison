@@ -33,6 +33,7 @@ export function remplirMarche(x) {
 /** Le marché est dans l'onglet de chaque joueur, pour son champion et ses suivants. */
 function marcheOuvert(etat, action, p) {
   if (etat.apres.etape !== 'marche') return 'le marché ouvre après le partage';
+  if (p.siege == null) return 'ce suivant attend à la garnison : un champion doit le prendre';
   if (horsDeSonOnglet(etat, action, p.siege)) return "ce n'est pas ton personnage";
   if (etat.apres.termines[p.siege]) return 'cet onglet est terminé';
   return null;

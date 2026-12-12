@@ -7,6 +7,7 @@ import {
   VERSION_PROTOCOLE as v, PING_MS, SILENCE_MAX_MS, verifierMessage, appliquerDifference,
 } from './protocole.js';
 import { plusTard, regulierement } from './horloge.js';
+import { desamorcer } from '../core/assainir.js';
 
 const DELAI_ACCUEIL_MS = 15000;
 const DELAI_RECONNEXION_MS = 3000;
@@ -115,7 +116,7 @@ export class SessionClient {
         ko(new Error('l\'hôte ne répond pas'));
       }, DELAI_ACCUEIL_MS);
       this.accueil = { ok: () => { annuler(); ok(); }, ko: (e) => { annuler(); ko(e); } };
-      connexion.surMessage((m) => this.recevoir(connexion, m));
+      connexion.surMessage((m) => this.lire(connexion, m));
       connexion.surFermeture(() => this.perdu(connexion));
       connexion.envoyer({ t: 'bonjour', v, pseudo: this.pseudo, jeton: this.jeton, jeu: this.version.jeu, donnees: this.version.donnees });
     });
@@ -129,6 +130,18 @@ export class SessionClient {
     this.connexion?.fermer();
     this.connexion = null;
     this.changerStatut('deconnecte');
+  }
+
+  /** Un message de l'hôte, nettoyé (on ne connaît pas forcément l'hôte) ; s'il ne s'applique pas, on redemande tout. */
+  lire(connexion, m) {
+    try {
+      this.recevoir(connexion, desamorcer(m));
+    } catch (erreur) {
+      console.error('message de l\'hôte ignoré :', erreur);
+      if (m?.t !== 'maj' || this.attendResync) return;
+      this.attendResync = true;
+      connexion.envoyer({ t: 'resync', v, rev: this.rev });
+    }
   }
 
   recevoir(connexion, m) {

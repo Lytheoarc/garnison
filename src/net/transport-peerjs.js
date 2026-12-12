@@ -3,7 +3,7 @@
 // PeerJS se charge depuis un CDN, version figée et vérifiée, seulement quand on joue à plusieurs :
 // le jeu seul n'en dépend pas. Les messages longs partent en morceaux (protocole.js).
 
-import { PREFIXE_PAIR, decouper, Recolleur } from './protocole.js';
+import { PREFIXE_PAIR, decouper, Recolleur, lireMessageDeClient } from './protocole.js';
 
 const URL_PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
 const INTEGRITE_PEERJS = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';
@@ -29,8 +29,12 @@ function chargerPeerJS() {
   return chargement;
 }
 
-/** Enveloppe une connexion PeerJS ouverte : même interface que la connexion en mémoire. */
+/**
+ * Enveloppe une connexion PeerJS ouverte : même interface que la connexion en mémoire. Chez l'hôte,
+ * un message illisible ou trop long est transmis comme null : il compte dans le débit du client.
+ */
 function envelopper(conn, pairAFermer = null) {
+  const chezLHote = !pairAFermer;
   const recolleur = new Recolleur();
   const ecouteursMessage = [];
   const ecouteursFermeture = [];
@@ -42,8 +46,8 @@ function envelopper(conn, pairAFermer = null) {
     ecouteursFermeture.forEach((f) => f());
   };
   conn.on('data', (donnee) => {
-    const m = recolleur.recevoir(typeof donnee === 'string' ? donnee : null);
-    if (m) ecouteursMessage.forEach((f) => f(m));
+    const m = chezLHote ? lireMessageDeClient(donnee) : recolleur.recevoir(donnee);
+    if (m || chezLHote) ecouteursMessage.forEach((f) => f(m));
   });
   conn.on('close', fermee);
   conn.on('error', fermee);
