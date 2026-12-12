@@ -12,4 +12,5 @@ couard	negatif	Couard	-1 SF	SF:-1	oui
 lourdaud	negatif	Lourdaud	-1 INI pour escalader et sauter	ini-escalade:-1	oui
 maladroit	negatif	Maladroit	-1 TIR	TIR:-1	oui
 fragile	negatif	Fragile	+1 aux jets de blessure qu'il subit	blessure-subie:1	oui
+peur-du-noir	negatif	Peur du noir	-1 MÊL dans les missions de nuit	nuit-mel:-1	oui
 engelures	negatif	Engelures	-1 MÊL ; vient du grand froid de l'hiver	MEL:-1	non

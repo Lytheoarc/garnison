@@ -237,7 +237,8 @@ function appliquerEffets(x, effets, ctx) {
     if (e.traitPrecis) {
       const cible = p ?? x.t.choisir(participantsLibres(x));
       const trait = d.traits.find((k) => k.id === e.traitPrecis);
-      if (cible && trait && !cible.traits.includes(trait.id)) {
+      if (cible && trait?.tirage === 'oui' && !cible.traits.includes(trait.id)) gagnerTrait(x, cible, trait.genre, ctx.origine ?? 'mission', ctx.notes, trait);
+      else if (cible && trait && !cible.traits.includes(trait.id)) {
         cible.traits.push(trait.id);
         ligne(ctx.notes, `${cible.nom} : ${trait.nom}`);
       }
@@ -262,7 +263,7 @@ function retirerTrait(x, p, genre, ctx) {
   ligne(ctx.notes, `${q.nom} oublie « ${d.traits.find((t) => t.id === id)?.nom ?? id} »`);
 }
 
-/** Objets rares de la V1 (rareté chiffrée) : aucun pour l'instant, les armes à poudre viendront après. */
+/** Les objets rares : ceux qui ont une rareté chiffrée. */
 const objetsRares = (d) => equipementV1(d).filter((o) => typeof o.rarete === 'number');
 
 function ajouterObjet(x, sorte, ctx) {
@@ -275,7 +276,7 @@ function ajouterObjet(x, sorte, ctx) {
   if (sorte === 'arme-au-choix' || sorte === 'armure-au-choix' || sorte === 'rare') {
     const liste = sorte === 'rare' ? (objetsRares(d).length ? objetsRares(d) : equipementV1(d)) : equipementV1(d, sorte === 'arme-au-choix' ? 'arme' : 'armure');
     creerChoix(x, {
-      type: 'objet', titre: sorte === 'rare' ? 'Un objet rare (pas encore d\'objet rare dans la V1 : au choix)' : `${ctx.origine ?? 'Trouvaille'} : ${sorte === 'arme-au-choix' ? 'une arme' : 'une armure'} au choix`,
+      type: 'objet', titre: sorte === 'rare' ? `${ctx.origine ?? 'Trouvaille'} : un objet rare au choix` : `${ctx.origine ?? 'Trouvaille'} : ${sorte === 'arme-au-choix' ? 'une arme' : 'une armure'} au choix`,
       options: liste.map((o) => ({ valeur: o.id, libelle: `${o.nom} (${o.prix} écus)` })), origine: ctx.origine ?? null,
     });
     ligne(ctx.notes, 'un objet au choix');
@@ -291,8 +292,9 @@ function ajouterFamilier(x, sorte, ctx) {
     let tirage = x.t.entre(1, 100);
     rarete = d.apresMission.familiers.rarete.find((r) => (tirage -= r.chance) <= 0)?.id ?? 'commun';
   }
-  const candidats = d.familiers.filter((f) => f.rarete === rarete);
-  const f = x.t.choisir(candidats.length ? candidats : d.familiers);
+  const actifs = d.familiers.filter((f) => f.v1 === 'oui');
+  const candidats = actifs.filter((f) => f.rarete === rarete);
+  const f = x.t.choisir(candidats.length ? candidats : actifs);
   a.objets.push({ id: `o${a.prochainObjet++}`, objet: f.id, genre: 'familier', origine: ctx.origine ?? 'trouvaille', attribue: null });
   ligne(ctx.notes, `${f.nom} (familier ${d.apresMission.familiers.rarete.find((r) => r.id === f.rarete)?.nom ?? f.rarete})`);
 }
@@ -309,12 +311,12 @@ function tester(x, e, ctx) {
 }
 
 /** Un trait de plus ; au-delà du maximum, il en remplace un du même genre, au hasard. */
-function gagnerTrait(x, p, genre, raison, notes = []) {
+function gagnerTrait(x, p, genre, raison, notes = [], precis = null) {
   const { d, a } = x;
   const g = genre === 'hasard' ? (x.t.d6() <= 3 ? 'negatif' : 'positif') : genre;
   const libres = traitsDuGenre(d, g).filter((t) => !p.traits.includes(t.id));
   if (!libres.length) return;
-  const trait = x.t.choisir(libres);
+  const trait = precis ?? x.t.choisir(libres);
   const siens = p.traits.filter((id) => d.traits.find((t) => t.id === id)?.genre === g);
   let remplace = null;
   if (siens.length >= d.apresMission.traits.maximum[g]) {
@@ -591,6 +593,7 @@ export function entrerApresMission(etat, donnees) {
   a.butin.ecus = (s.issue.butin ?? 0) + (s.issue.prime ?? 0) + (voyage?.butin ?? 0);
   for (const id of voyage?.objets ?? []) a.objets.push({ id: `o${a.prochainObjet++}`, objet: id, genre: genreObjet(d, id), origine: 'trouvé en route', attribue: null });
   a.xpEnRoute = { ...(voyage?.xp ?? {}) };
+  for (const { perso: id, genre } of voyage?.traits ?? []) if (perso(x, id)) gagnerTrait(x, perso(x, id), genre, 'une rencontre en route');
   // La récompense en ressources : toute en cas de victoire ; sinon la part des caisses rentrées ou
   // des coffres pillés ; double si le camp a été pillé assez tôt.
   const part = partDeRecompense(s, victoire);

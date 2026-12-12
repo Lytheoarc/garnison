@@ -1,5 +1,5 @@
 {
- "_aide": "Briques du générateur de rencontres (étape 11). genre : exploration, decouverte, objet, evenement (sur le trajet) ou arrivee (avant le combat de la mission). terrains : les cases où la situation peut sortir (toutes si absent). exige : un fait de la chronique de la campagne. Chaque choix peut demander une classe (champion ou archétype), une classe de ville, une compétence, un objet ou un peuple ; un test se règle sur la meilleure caractéristique du groupe (D6, 2D6 pour le Sang-froid). Effets : ressource, ecus, objet (commun, rare ou un id), xp (qui : tous, hasard), bonus ou malus pour la prochaine mission, fait, budget (combat de la mission), combat (petit combat tout de suite), recrue.",
+ "_aide": "Briques du générateur de rencontres (étape 11). genre : exploration, decouverte, objet, evenement (sur le trajet) ou arrivee (avant le combat de la mission). terrains : les cases où la situation peut sortir (toutes si absent). exige : un fait de la chronique de la campagne. Chaque choix peut demander une classe (champion ou archétype), une classe de ville, une compétence, un objet ou un peuple ; un test se règle sur la meilleure caractéristique du groupe (D6, 2D6 pour le Sang-froid). Effets : ressource, ecus, objet (commun, rare ou un id), xp (qui : tous, hasard), bonus ou malus pour la prochaine mission, fait, budget (combat de la mission), combat (petit combat tout de suite), recrue, trait (positif ou negatif, gagné au retour).",
  "situations": [
   {
    "id": "grange",
@@ -801,6 +801,641 @@
      "texte": "Faire le tour",
      "effets": {
       "resultat": "Le combat s'engage normalement."
+     }
+    }
+   ]
+  },
+  {
+   "id": "moulin-noye",
+   "genre": "exploration",
+   "texte": "Un moulin à demi noyé tourne encore, pour personne.",
+   "choix": [
+    {
+     "texte": "Entrer par la roue",
+     "effets": {
+      "ressource": {
+       "V": 150,
+       "B": 50
+      },
+      "resultat": "De la farine sèche à l'étage, et de bonnes poutres."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "malus": {
+       "stat": "MV",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "La roue emporte une jambe : -1 MV pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Démonter ce qui dépasse",
+     "effets": {
+      "ressource": {
+       "B": 50
+      },
+      "resultat": "Des planches, un peu vertes."
+     }
+    },
+    {
+     "texte": "Le laisser tourner",
+     "effets": {
+      "resultat": "Rien de plus."
+     }
+    }
+   ],
+   "terrains": [
+    "marais",
+    "plaine"
+   ]
+  },
+  {
+   "id": "tour-abandonnee",
+   "genre": "exploration",
+   "texte": "Une tour de guet à moitié écroulée domine le chemin.",
+   "choix": [
+    {
+     "texte": "Monter au sommet",
+     "effets": {
+      "budget": 0.9,
+      "resultat": "De là-haut, on compte les feux de l'ennemi et l'on choisit son heure."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "malus": {
+       "stat": "MV",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "Une marche cède : -1 MV pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Monter par la corde",
+     "effets": {
+      "budget": 0.9,
+      "resultat": "La vue est belle, et l'ennemi bien visible."
+     },
+     "requiert": {
+      "objet": "corde-et-grappin"
+     }
+    },
+    {
+     "texte": "Emporter les pierres tombées",
+     "effets": {
+      "ressource": {
+       "P": 100
+      },
+      "resultat": "La tour perdait ses dents : la ville en aura l'usage."
+     }
+    }
+   ],
+   "terrains": [
+    "colline",
+    "montagne",
+    "lande"
+   ]
+  },
+  {
+   "id": "ossuaire",
+   "genre": "exploration",
+   "texte": "Un ossuaire ouvert : des crânes rangés par taille, et une bougie encore tiède.",
+   "choix": [
+    {
+     "texte": "Entrer sans un bruit",
+     "effets": {
+      "objet": "rare",
+      "resultat": "Derrière les crânes, une niche, et dans la niche, un objet de prix."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "trait": "negatif",
+      "qui": "hasard",
+      "resultat": "Quelqu'un a vu un crâne tourner. Les autres, non."
+     }
+    },
+    {
+     "texte": "Redresser la bougie et repartir",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "resultat": "Un geste simple, et le cœur plus léger."
+     }
+    },
+    {
+     "texte": "Ne pas s'arrêter",
+     "effets": {
+      "resultat": "Personne ne se retourne."
+     }
+    }
+   ],
+   "terrains": [
+    "lande",
+    "montagne",
+    "foret"
+   ]
+  },
+  {
+   "id": "arbre-aux-rubans",
+   "genre": "decouverte",
+   "texte": "Un arbre couvert de rubans, un par vœu. Certains ont cent ans.",
+   "choix": [
+    {
+     "texte": "Nouer un ruban",
+     "effets": {
+      "bonus": {
+       "stat": "INI",
+       "valeur": 1
+      },
+      "qui": "hasard",
+      "resultat": "Le vœu reste secret : +1 INI pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Découdre les pièces des rubans",
+     "effets": {
+      "ecus": 10,
+      "fait": "rubans-voles",
+      "resultat": "Une poignée de vieilles pièces, et un drôle de silence."
+     }
+    },
+    {
+     "texte": "Passer dessous",
+     "effets": {
+      "resultat": "Les rubans frôlent les casques."
+     }
+    }
+   ]
+  },
+  {
+   "id": "verger-oublie",
+   "genre": "decouverte",
+   "texte": "Un verger oublié ploie sous les fruits.",
+   "choix": [
+    {
+     "texte": "Remplir les sacs",
+     "effets": {
+      "ressource": {
+       "V": 150
+      },
+      "resultat": "De quoi faire des tartes jusqu'à l'hiver."
+     }
+    },
+    {
+     "texte": "Le halfelin dirige la cueillette",
+     "effets": {
+      "ressource": {
+       "V": 250
+      },
+      "resultat": "Il connaît chaque variété, et la meilleure façon de toutes les manger."
+     },
+     "requiert": {
+      "peuple": "halfelin"
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline"
+   ]
+  },
+  {
+   "id": "feu-de-camp",
+   "genre": "decouverte",
+   "texte": "Le groupe s'arrête tôt. Autour du feu, quelqu'un parle de ceux qui ne sont plus là.",
+   "choix": [
+    {
+     "texte": "Écouter jusqu'au bout",
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "resultat": "Personne ne pleure, presque : +1 XP pour chacun."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "Les mots restent en travers de la gorge : -1 SF pour la prochaine mission."
+     }
+    },
+    {
+     "texte": "Raconter plutôt une bêtise",
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "hasard",
+      "resultat": "Le feu rit avec eux : +1 SF pour l'un du groupe."
+     }
+    }
+   ]
+  },
+  {
+   "id": "epee-du-tertre",
+   "genre": "objet",
+   "texte": "Une épée plantée dans un tertre, propre, sans une tache de rouille.",
+   "choix": [
+    {
+     "texte": "La prendre",
+     "effets": {
+      "objet": "epee",
+      "xp": 1,
+      "qui": "hasard",
+      "fait": "epee-du-tertre",
+      "resultat": "Elle sort sans effort, comme si elle attendait."
+     }
+    },
+    {
+     "texte": "Creuser le tertre",
+     "effets": {
+      "objet": "rare",
+      "fait": "epee-du-tertre",
+      "resultat": "Quelqu'un dormait là, avec ce qu'il avait de plus cher."
+     },
+     "test": {
+      "stat": "FOR"
+     },
+     "echec": {
+      "resultat": "Le tertre est plus profond que la patience du groupe."
+     }
+    },
+    {
+     "texte": "La saluer et passer",
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "hasard",
+      "resultat": "Un signe de tête, et la route reprend : +1 SF pour l'un du groupe."
+     }
+    }
+   ],
+   "terrains": [
+    "lande",
+    "colline",
+    "plaine"
+   ]
+  },
+  {
+   "id": "sac-suspendu",
+   "genre": "objet",
+   "texte": "Un sac pend à une branche, bien trop haut pour être là par hasard.",
+   "choix": [
+    {
+     "texte": "Secouer l'arbre",
+     "effets": {
+      "objet": "commun",
+      "resultat": "Le sac tombe, et pas seulement des feuilles."
+     },
+     "test": {
+      "stat": "FOR"
+     },
+     "echec": {
+      "resultat": "L'arbre ne bronche pas. Les oiseaux se moquent."
+     }
+    },
+    {
+     "texte": "Le grimpeur va le chercher",
+     "effets": {
+      "objet": "commun",
+      "ecus": 6,
+      "resultat": "Il redescend avec le sac, et la bourse cachée dessous."
+     },
+     "requiert": {
+      "competence": "grimpeur"
+     }
+    },
+    {
+     "texte": "Le laisser pendre",
+     "effets": {
+      "resultat": "Ce n'était sûrement rien."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "marais"
+   ]
+  },
+  {
+   "id": "fillette",
+   "genre": "evenement",
+   "texte": "Une fillette marche seule sur la route et refuse de dire d'où elle vient.",
+   "choix": [
+    {
+     "texte": "La raccompagner au hameau",
+     "effets": {
+      "xp": 1,
+      "qui": "tous",
+      "fait": "fillette-ramenee",
+      "resultat": "Elle ne dit toujours rien, mais elle fait au revoir de la main."
+     }
+    },
+    {
+     "texte": "Lui laisser de quoi manger",
+     "effets": {
+      "ressource": {
+       "V": -50
+      },
+      "resultat": "Elle compte les galettes et repart."
+     }
+    },
+    {
+     "texte": "Presser le pas",
+     "effets": {
+      "resultat": "On la voit longtemps, au bout du chemin."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline",
+    "foret"
+   ]
+  },
+  {
+   "id": "joueurs-de-des",
+   "genre": "evenement",
+   "texte": "Des mercenaires au repos jouent aux dés sur un tambour. Une place est libre.",
+   "choix": [
+    {
+     "texte": "S'asseoir et garder un visage de pierre",
+     "effets": {
+      "ecus": 12,
+      "resultat": "Les mercenaires paient en grognant."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "ecus": -8,
+      "resultat": "Le visage de pierre a fondu au troisième lancer."
+     }
+    },
+    {
+     "texte": "Regarder une partie",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "resultat": "On apprend plus en regardant qu'en jouant."
+     }
+    },
+    {
+     "texte": "Continuer",
+     "effets": {
+      "resultat": "Les dés roulent derrière le groupe."
+     }
+    }
+   ],
+   "terrains": [
+    "plaine",
+    "colline"
+   ]
+  },
+  {
+   "id": "son-nom-dans-la-nuit",
+   "genre": "evenement",
+   "texte": "Au bivouac, l'un du groupe entend son nom, dit tout bas, derrière les arbres.",
+   "choix": [
+    {
+     "texte": "Se lever et répondre",
+     "effets": {
+      "trait": "positif",
+      "qui": "hasard",
+      "resultat": "Il n'y avait personne, et il n'a pas reculé."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "trait": "negatif",
+      "qui": "hasard",
+      "resultat": "Il revient au feu sans un mot, et ne dort plus."
+     }
+    },
+    {
+     "texte": "Se boucher les oreilles",
+     "effets": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "La nuit est longue : -1 SF pour la prochaine mission."
+     }
+    }
+   ],
+   "terrains": [
+    "foret",
+    "marais",
+    "lande"
+   ]
+  },
+  {
+   "id": "gardien-du-tertre",
+   "genre": "evenement",
+   "texte": "Un vieil homme en armes barre la route. Il réclame ce qui a été pris au tertre.",
+   "choix": [
+    {
+     "texte": "Payer sa garde",
+     "effets": {
+      "ecus": -10,
+      "resultat": "Il compte les pièces, et les enterre devant vous."
+     }
+    },
+    {
+     "texte": "Refuser",
+     "effets": {
+      "combat": 1,
+      "resultat": "Il n'était pas seul."
+     }
+    },
+    {
+     "texte": "Soutenir son regard",
+     "effets": {
+      "xp": 1,
+      "qui": "hasard",
+      "resultat": "Il baisse les yeux le premier, et s'efface."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "combat": 1,
+      "resultat": "Il lit la peur, et siffle les siens."
+     }
+    }
+   ],
+   "exige": "epee-du-tertre",
+   "poids": 3
+  },
+  {
+   "id": "rubans-noirs",
+   "genre": "evenement",
+   "texte": "Un ruban noir est noué à chaque arbre du chemin. Le dernier porte le compte exact des pièces volées.",
+   "choix": [
+    {
+     "texte": "Rendre les pièces",
+     "effets": {
+      "ecus": -10,
+      "resultat": "Au matin, les rubans ont disparu."
+     }
+    },
+    {
+     "texte": "Arracher les rubans",
+     "effets": {
+      "trait": "negatif",
+      "qui": "hasard",
+      "resultat": "Le vent se lève, et l'un du groupe ne dort plus."
+     }
+    }
+   ],
+   "exige": "rubans-voles",
+   "poids": 3
+  },
+  {
+   "id": "pere-de-la-fillette",
+   "genre": "decouverte",
+   "texte": "Un bûcheron attend au carrefour depuis deux jours. Il a une fillette sur les épaules.",
+   "choix": [
+    {
+     "texte": "Accepter son cadeau",
+     "effets": {
+      "objet": "commun",
+      "ressource": {
+       "V": 50
+      },
+      "resultat": "Un paquet mal ficelé, et une galette."
+     }
+    },
+    {
+     "texte": "Lui proposer une place en ville",
+     "effets": {
+      "recrue": 1,
+      "resultat": "Il dit oui avant la fin de la phrase."
+     }
+    }
+   ],
+   "exige": "fillette-ramenee",
+   "poids": 3
+  },
+  {
+   "id": "trop-calme",
+   "genre": "arrivee",
+   "texte": "Plus un bruit. L'ennemi dort, ou il attend.",
+   "choix": [
+    {
+     "texte": "Avancer sans un bruit",
+     "effets": {
+      "budget": 0.85,
+      "resultat": "Il dormait : le réveil sera rude."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "budget": 1.1,
+      "resultat": "Il attendait."
+     }
+    },
+    {
+     "texte": "Crier un défi",
+     "effets": {
+      "bonus": {
+       "stat": "SF",
+       "valeur": 1
+      },
+      "qui": "tous",
+      "resultat": "L'écho fait de six voix une armée : +1 SF pour chacun."
+     },
+     "test": {
+      "stat": "SF"
+     },
+     "echec": {
+      "malus": {
+       "stat": "SF",
+       "valeur": -1
+      },
+      "qui": "hasard",
+      "resultat": "La voix se casse au milieu : -1 SF pour l'un du groupe."
+     }
+    },
+    {
+     "texte": "Attendre l'aube",
+     "effets": {
+      "resultat": "Le combat s'engage normalement."
+     }
+    }
+   ]
+  },
+  {
+   "id": "dispute",
+   "genre": "arrivee",
+   "texte": "Deux ennemis se disputent à voix haute, une gourde entre eux.",
+   "choix": [
+    {
+     "texte": "Attendre qu'ils en viennent aux mains",
+     "effets": {
+      "budget": 0.9,
+      "resultat": "Trois repartent fâchés, et ne se battront pas aujourd'hui."
+     }
+    },
+    {
+     "texte": "Planter une flèche entre eux",
+     "effets": {
+      "budget": 0.8,
+      "resultat": "Chacun croit que c'est l'autre."
+     },
+     "test": {
+      "stat": "TIR"
+     },
+     "echec": {
+      "budget": 1.1,
+      "resultat": "La flèche se plante dans la gourde : les voilà réconciliés."
+     }
+    }
+   ]
+  },
+  {
+   "id": "banquet",
+   "genre": "arrivee",
+   "texte": "Des tambours battent dans le camp ennemi : on y fête quelque chose.",
+   "choix": [
+    {
+     "texte": "Attaquer en pleine fête",
+     "effets": {
+      "budget": 0.85,
+      "resultat": "La moitié d'entre eux cherche encore ses bottes."
+     }
+    },
+    {
+     "texte": "Vider leur réserve d'abord",
+     "effets": {
+      "ressource": {
+       "V": 150
+      },
+      "resultat": "Les provisions changent de camp pendant le refrain."
+     },
+     "test": {
+      "stat": "INI"
+     },
+     "echec": {
+      "budget": 1.1,
+      "resultat": "Le cuisinier donne l'alerte à coups de louche."
      }
     }
    ]

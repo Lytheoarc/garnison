@@ -900,6 +900,642 @@
           }
         }
       ]
+    },
+    {
+      "id": "semailles",
+      "nom": "Semailles",
+      "saison": "printemps",
+      "exige": {
+        "batiment": "ferme"
+      },
+      "texte": "La terre est prête, et il manque des bras pour semer.",
+      "choix": [
+        {
+          "libelle": "Tout le monde aux champs : Ferme +25 % cette saison, le groupe repart fourbu (-1 MV à la prochaine mission)",
+          "effets": [
+            {
+              "pourLaSaison": {
+                "productionBatiments": {
+                  "ferme": 25
+                }
+              },
+              "texte": "Semailles : Ferme +25 %"
+            },
+            {
+              "temporaire": {
+                "MV": -1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "Laisser les paysans se débrouiller",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "degel",
+      "nom": "Dégel",
+      "saison": "printemps",
+      "texte": "La neige fond et rend ce qu'elle cachait : un soldat assis contre un arbre, son arme sur les genoux.",
+      "choix": [
+        {
+          "libelle": "Prendre son arme : celui qui s'en charge teste son Sang-froid, et pourrait en garder un trait négatif",
+          "effets": [
+            {
+              "objet": "arme"
+            },
+            {
+              "test": "SF",
+              "reussi": [],
+              "rate": [
+                {
+                  "trait": "negatif"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "L'enterrer avec elle : +1 XP pour le groupe",
+          "effets": [
+            {
+              "xpVille": 1,
+              "qui": "groupe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nuit-d-orage",
+      "nom": "Nuit d'orage",
+      "saison": "ete",
+      "texte": "Le tonnerre roule toute la nuit sur {ville}. Quelqu'un ne dort pas, et compte les secondes entre l'éclair et le bruit.",
+      "effets": [
+        {
+          "test": "SF",
+          "reussi": [
+            {
+              "trait": "positif"
+            }
+          ],
+          "rate": [
+            {
+              "trait": "negatif"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lutte-au-gue",
+      "nom": "Lutte au gué",
+      "saison": "ete",
+      "texte": "Les plus jeunes défient les anciens à la lutte, de l'eau jusqu'à la taille.",
+      "choix": [
+        {
+          "libelle": "Relever le défi : un test de Force, +2 XP s'il gagne, -1 MV à la prochaine mission s'il perd",
+          "effets": [
+            {
+              "test": "FOR",
+              "reussi": [
+                {
+                  "xpVille": 2
+                }
+              ],
+              "rate": [
+                {
+                  "temporaire": {
+                    "MV": -1
+                  },
+                  "missions": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Regarder depuis la berge",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "voix-dans-la-brume",
+      "nom": "Voix dans la brume",
+      "saison": "automne",
+      "negatif": true,
+      "texte": "Trois nuits de suite, des voix appellent depuis la lande. Elles connaissent des prénoms.",
+      "choix": [
+        {
+          "libelle": "Envoyer quelqu'un voir : test de Sang-froid, un trait positif s'il tient, « Peur du noir » s'il cède",
+          "effets": [
+            {
+              "test": "SF",
+              "reussi": [
+                {
+                  "trait": "positif"
+                }
+              ],
+              "rate": [
+                {
+                  "traitPrecis": "peur-du-noir"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Fermer les portes et attendre : personne ne dort bien (-1 SF pour le groupe à la prochaine mission)",
+          "effets": [
+            {
+              "temporaire": {
+                "SF": -1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cueillette",
+      "nom": "Cueillette",
+      "saison": "automne",
+      "texte": "Après la pluie, le bois se couvre de champignons, des bons et des autres.",
+      "choix": [
+        {
+          "libelle": "Tout ramasser : +300 Vivres, un goûteur teste sa Robustesse (-1 MV pendant 2 missions si elle lâche)",
+          "effets": [
+            {
+              "ressource": {
+                "V": 300
+              }
+            },
+            {
+              "test": "ROB",
+              "reussi": [],
+              "rate": [
+                {
+                  "temporaire": {
+                    "MV": -1
+                  },
+                  "missions": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Ne garder que les sûrs : +100 Vivres",
+          "effets": [
+            {
+              "ressource": {
+                "V": 100
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "histoires-de-fantomes",
+      "nom": "Histoires de fantômes",
+      "saison": "hiver",
+      "texte": "Un vieil homme raconte la chute de l'ancienne cité. Les enfants rient. Un guerrier, non.",
+      "choix": [
+        {
+          "libelle": "Le laisser finir : +1 XP pour le groupe, et l'un d'eux rêve mal (-1 SF à la prochaine mission)",
+          "effets": [
+            {
+              "xpVille": 1,
+              "qui": "groupe"
+            },
+            {
+              "temporaire": {
+                "SF": -1
+              },
+              "missions": 1,
+              "qui": "hasard"
+            }
+          ]
+        },
+        {
+          "libelle": "Changer de sujet et servir à boire : -50 Vivres, +1 SF pour le groupe à la prochaine mission",
+          "requiert": {
+            "stock": {
+              "V": 50
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -50
+              }
+            },
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "traineau-perdu",
+      "nom": "Traîneau perdu",
+      "saison": "hiver",
+      "texte": "Des traces de patins quittent la route et plongent dans un ravin.",
+      "choix": [
+        {
+          "libelle": "Descendre voir : test d'Initiative, +200 Bois et +100 Fer, ou une chute (-1 MV pendant 2 missions)",
+          "effets": [
+            {
+              "test": "INI",
+              "reussi": [
+                {
+                  "ressource": {
+                    "B": 200,
+                    "F": 100
+                  }
+                }
+              ],
+              "rate": [
+                {
+                  "temporaire": {
+                    "MV": -1
+                  },
+                  "missions": 2
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Laisser le ravin tranquille",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "dette-de-jeu",
+      "nom": "Dette de jeu",
+      "saison": "toutes",
+      "texte": "Deux membres du groupe en viennent aux mains pour une dette de dés.",
+      "choix": [
+        {
+          "libelle": "Les laisser régler ça : un trait négatif sur 1 ou 2, positif sur 5 ou 6",
+          "effets": [
+            {
+              "tirage": "D6",
+              "resultats": [
+                {
+                  "de": [
+                    1,
+                    2
+                  ],
+                  "effets": [
+                    {
+                      "trait": "negatif"
+                    }
+                  ]
+                },
+                {
+                  "de": [
+                    3,
+                    4
+                  ],
+                  "effets": []
+                },
+                {
+                  "de": [
+                    5,
+                    6
+                  ],
+                  "effets": [
+                    {
+                      "trait": "positif"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Payer la dette : 100 ressources",
+          "requiert": {
+            "total": 100
+          },
+          "effets": [
+            {
+              "payer": 100
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "les-noms-des-morts",
+      "nom": "Les noms des morts",
+      "saison": "toutes",
+      "exige": {
+        "batiment": "cimetiere"
+      },
+      "texte": "Quelqu'un passe ses nuits au Cimetière, à redire les noms un par un.",
+      "choix": [
+        {
+          "libelle": "Veiller avec lui : un trait négatif oublié",
+          "effets": [
+            {
+              "retirerTrait": "negatif"
+            }
+          ]
+        },
+        {
+          "libelle": "L'envoyer travailler : +100 Bois et +100 Pierre",
+          "effets": [
+            {
+              "ressource": {
+                "B": 100,
+                "P": 100
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soir-de-paie",
+      "nom": "Soir de paie",
+      "saison": "toutes",
+      "exige": {
+        "batiment": "taverne"
+      },
+      "texte": "La Taverne déborde jusque dans la rue, et tout le monde a quelque chose à raconter.",
+      "choix": [
+        {
+          "libelle": "Payer la tournée : -100 Vivres, +1 SF pour le groupe à la prochaine mission",
+          "requiert": {
+            "stock": {
+              "V": 100
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -100
+              }
+            },
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "Tendre l'oreille : un camp à piller apparaît sur la carte",
+          "effets": [
+            {
+              "offre": {
+                "type": "pillage",
+                "lieu": "proche",
+                "expireDans": 2
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carte-d-ecolier",
+      "nom": "Carte d'écolier",
+      "saison": "toutes",
+      "exige": {
+        "batiment": "ecole"
+      },
+      "texte": "Les élèves de l'École ont dessiné les environs. Un grenier oublié figure sur leur carte, et sur aucune autre.",
+      "effets": [
+        {
+          "desEnPlus": 1
+        }
+      ]
+    },
+    {
+      "id": "concours-de-tir",
+      "nom": "Concours de tir",
+      "saison": "toutes",
+      "exige": {
+        "batiment": "atelier-d-arcs"
+      },
+      "texte": "L'Atelier d'arcs organise un concours. La cible est une pomme, posée sur la tête d'un épouvantail.",
+      "effets": [
+        {
+          "test": "TIR",
+          "reussi": [
+            {
+              "objet": "fleches-de-chasse"
+            }
+          ],
+          "rate": []
+        }
+      ]
+    },
+    {
+      "id": "guerisseur-ambulant",
+      "nom": "Guérisseur ambulant",
+      "saison": "toutes",
+      "texte": "Un homme en robe verte jure qu'il sait chasser les idées noires.",
+      "choix": [
+        {
+          "libelle": "Le payer 200 ressources : un trait négatif oublié, sauf sur 1 ou 2 (il file avec la bourse)",
+          "requiert": {
+            "total": 200
+          },
+          "effets": [
+            {
+              "payer": 200
+            },
+            {
+              "tirage": "D6",
+              "resultats": [
+                {
+                  "de": [
+                    1,
+                    2
+                  ],
+                  "effets": []
+                },
+                {
+                  "de": [
+                    3,
+                    6
+                  ],
+                  "effets": [
+                    {
+                      "retirerTrait": "negatif"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Lui montrer la route",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "statue-sans-visage",
+      "nom": "Statue sans visage",
+      "saison": "toutes",
+      "texte": "En creusant, les ouvriers tombent sur une statue. Quelqu'un a pris le temps de lui effacer le visage.",
+      "choix": [
+        {
+          "libelle": "La dresser sur la place : +1 SF pour le groupe à la prochaine mission",
+          "effets": [
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 1,
+              "qui": "groupe"
+            }
+          ]
+        },
+        {
+          "libelle": "La casser : +300 Pierre, et quelqu'un en rêve (trait négatif)",
+          "effets": [
+            {
+              "ressource": {
+                "P": 300
+              }
+            },
+            {
+              "trait": "negatif"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mineurs-ensevelis",
+      "nom": "Mineurs ensevelis",
+      "saison": "toutes",
+      "texte": "Une galerie de Grisefonte s'est effondrée. Les survivants demandent des vivres, pas de l'or.",
+      "choix": [
+        {
+          "libelle": "Envoyer 200 Vivres (+1 avec Grisefonte)",
+          "requiert": {
+            "stock": {
+              "V": 200
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -200
+              }
+            },
+            {
+              "relation": {
+                "nation": "grisefonte",
+                "valeur": 1
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "Leur racheter leur Fer à bas prix : +300 Fer (-1 avec Grisefonte)",
+          "effets": [
+            {
+              "ressource": {
+                "F": 300
+              }
+            },
+            {
+              "relation": {
+                "nation": "grisefonte",
+                "valeur": -1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "passeuse-des-marais",
+      "nom": "Passeuse des marais",
+      "saison": "toutes",
+      "texte": "Une passeuse des Marais-Lents cherche un abri pour sa barque et troque ses remèdes.",
+      "choix": [
+        {
+          "libelle": "Lui bâtir un abri : -100 Bois, 2 Herbes de soin (+1 avec les Marais-Lents)",
+          "requiert": {
+            "stock": {
+              "B": 100
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "B": -100
+              }
+            },
+            {
+              "objet": "herbes-de-soin",
+              "nombre": 2
+            },
+            {
+              "relation": {
+                "nation": "marais-lents",
+                "valeur": 1
+              }
+            }
+          ]
+        },
+        {
+          "libelle": "La renvoyer à ses roseaux",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "chanson-du-groupe",
+      "nom": "La chanson du groupe",
+      "saison": "toutes",
+      "texte": "Un barde de passage a mis les exploits du groupe en vers. Il a beaucoup inventé.",
+      "choix": [
+        {
+          "libelle": "Le laisser chanter : l'un d'eux finit par y croire (trait positif)",
+          "effets": [
+            {
+              "trait": "positif"
+            }
+          ]
+        },
+        {
+          "libelle": "L'envoyer chanter plus loin : une recrue de plus à la saison suivante",
+          "effets": [
+            {
+              "recrueSaisonSuivante": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "retour": [
@@ -983,6 +1619,86 @@
         {
           "marchand": true,
           "prix": 1
+        }
+      ]
+    },
+    {
+      "id": "nuit-dans-les-ruines",
+      "nom": "Nuit dans les ruines",
+      "texte": "La nuit surprend le groupe au milieu des ruines. Quelque chose marche sur les tuiles.",
+      "choix": [
+        {
+          "libelle": "Monter la garde : test de Sang-froid, un trait positif s'il tient, « Peur du noir » s'il cède",
+          "effets": [
+            {
+              "test": "SF",
+              "reussi": [
+                {
+                  "trait": "positif"
+                }
+              ],
+              "rate": [
+                {
+                  "traitPrecis": "peur-du-noir"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Repartir dans le noir : une cheville tordue (-1 MV à la prochaine mission)",
+          "effets": [
+            {
+              "temporaire": {
+                "MV": -1
+              },
+              "missions": 1,
+              "qui": "hasard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "champ-de-bataille",
+      "nom": "Champ de bataille",
+      "texte": "Des corbeaux tournent au-dessus d'un champ de bataille que personne n'a enterré.",
+      "choix": [
+        {
+          "libelle": "Ramasser le fer : +150 Fer, quelqu'un teste son Sang-froid (-1 SF à la prochaine mission s'il rate)",
+          "effets": [
+            {
+              "ressource": {
+                "F": 150
+              }
+            },
+            {
+              "test": "SF",
+              "reussi": [],
+              "rate": [
+                {
+                  "temporaire": {
+                    "SF": -1
+                  },
+                  "missions": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "libelle": "Passer au large",
+          "effets": []
+        }
+      ]
+    },
+    {
+      "id": "chanson-de-route",
+      "nom": "Chanson de route",
+      "texte": "Quelqu'un se met à chanter, faux. Au refrain, tout le monde reprend.",
+      "effets": [
+        {
+          "retirerTrait": "negatif"
         }
       ]
     }
@@ -1247,8 +1963,94 @@
           ]
         }
       ]
+    },
+    {
+      "id": "fievre-des-puits",
+      "nom": "La fièvre des puits",
+      "saison": "ete",
+      "genre": "catastrophe naturelle",
+      "poids": 2,
+      "texte": "L'eau a tourné avec la chaleur. La moitié de {ville} est couchée, l'autre porte des seaux.",
+      "choix": [
+        {
+          "libelle": "Faire venir de l'eau propre : 400 ressources",
+          "requiert": {
+            "total": 400
+          },
+          "effets": [
+            {
+              "payer": 400
+            }
+          ]
+        },
+        {
+          "libelle": "Condamner le quartier touché : un bâtiment endommagé",
+          "effets": [
+            {
+              "endommager": "hasard"
+            }
+          ]
+        },
+        {
+          "libelle": "Laisser passer la fièvre : 2 recrues perdues et un trait négatif",
+          "effets": [
+            {
+              "desertion": 2
+            },
+            {
+              "trait": "negatif"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anniversaire-de-la-ville",
+      "nom": "L'anniversaire de {ville}",
+      "saison": "toutes",
+      "genre": "fête",
+      "poids": 1,
+      "texte": "Cela fait une saison de plus que {ville} tient debout. Quelqu'un a retrouvé la première planche du camp.",
+      "choix": [
+        {
+          "libelle": "Une grande fête : -300 Vivres, +1 SF pour le groupe pendant 2 missions et un trait négatif oublié",
+          "requiert": {
+            "stock": {
+              "V": 300
+            }
+          },
+          "effets": [
+            {
+              "ressource": {
+                "V": -300
+              }
+            },
+            {
+              "temporaire": {
+                "SF": 1
+              },
+              "missions": 2,
+              "qui": "groupe"
+            },
+            {
+              "retirerTrait": "negatif"
+            }
+          ]
+        },
+        {
+          "libelle": "Une journée de chantier : +300 Bois et +300 Pierre",
+          "effets": [
+            {
+              "ressource": {
+                "B": 300,
+                "P": 300
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "_aidePuits": "« pertes » sur un effet : le Puits en réduit les pertes de ressources (-50 %, -75 % au niveau 2). « negatif » : l'Hôtel de ville (niveau 2) relance un tel événement une fois par saison.",
-  "_aideGrands": "Un grand événement par saison au moins (contenu de la V1) : la grande crue au printemps, les représailles en été, le tribut de Hohenbrand ou la grande tempête en automne, la disette en hiver. Celui de la saison qui finit est tiré en premier ; sinon n'importe lequel qui convient. Un ennemi juré (« exige.rival » : true, ou sa faction) apporte {rival}, {deRival} (avec « de » ou « d' »), {rivalId}, {rivalTitre}, {rivalRepaire} (le type de mission pour le débusquer) et {bandeId} ; « rival » dans une offre le met à la tête de la bande, « rivalMonte » le fait monter en grade."
+  "_aideGrands": "Un grand événement par saison au moins (contenu de la V1) : la grande crue au printemps, les représailles ou la fièvre des puits en été, le tribut de Hohenbrand ou la grande tempête en automne, la disette en hiver. Celui de la saison qui finit est tiré en premier ; sinon n'importe lequel qui convient. Un ennemi juré (« exige.rival » : true, ou sa faction) apporte {rival}, {deRival} (avec « de » ou « d' »), {rivalId}, {rivalTitre}, {rivalRepaire} (le type de mission pour le débusquer) et {bandeId} ; « rival » dans une offre le met à la tête de la bande, « rivalMonte » le fait monter en grade."
 }

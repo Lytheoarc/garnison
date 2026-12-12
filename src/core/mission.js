@@ -11,7 +11,7 @@ import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capac
 import { recalculerProfil } from './effets.js';
 import { creerCampagne, partants, profilDeMission } from './campagne.js';
 import { saisonDe } from './saisons.js';
-import { atoutsDesCodes } from './atouts.js';
+import { atoutsDesCodes, atout, aAtout } from './atouts.js';
 import { joueursDesPersonnages } from './sieges.js';
 import { rivalDe, ligneDuRival, portrait } from './rivaux.js';
 
@@ -313,6 +313,13 @@ export function creerMission(donnees, options = {}) {
     for (const u of combattants) {
       u.profil.MV = Math.max(1, u.profil.MV + m.regle.mv);
       if (u.base) u.base.MV = Math.max(1, u.base.MV + m.regle.mv);
+    }
+  }
+  // Peur du noir : la nuit, la main tremble.
+  if (m.regle?.id === 'nuit') {
+    for (const u of combattants.filter((k) => aAtout(k, 'nuit-mel'))) {
+      for (const profil of [u.profil, u.base]) profil.MEL = Math.max(1, profil.MEL + atout(u, 'nuit-mel'));
+      notes.push(`${u.nom} : peur du noir, ${atout(u, 'nuit-mel')} MÊL`);
     }
   }
   // Cases libres et praticables pour poser un objectif : du côté de l'ennemi, ou dans son camp.

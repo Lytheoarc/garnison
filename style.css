@@ -577,7 +577,7 @@ b.objet { cursor: help; text-decoration: underline dotted var(--discret); }
 .rayon .rarete { font-size: 0.75rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 3px; }
 
 /* ---------- Carte du monde (étape 11) ---------- */
-.monde { display: grid; grid-template-columns: minmax(420px, 1.25fr) minmax(300px, 1fr); gap: 0.9rem; align-items: start; }
+.monde { display: grid; grid-template-columns: minmax(320px, 1.25fr) minmax(260px, 1fr); gap: 0.9rem; align-items: start; }
 .plan-monde { width: 100%; display: block; background: #1b1a16; border: 1px solid var(--bord); border-radius: 6px; }
 .plan-monde polygon { stroke: #00000033; stroke-width: 0.6; }
 .plan-monde .route { fill: none; stroke-linejoin: round; }

@@ -333,6 +333,11 @@ function appliquerEffets(x, e) {
   }
   if (e.fait && !c.chronique.faits.includes(e.fait)) c.chronique.faits.push(e.fait);
   if (e.budget) v.modifBudget *= e.budget;
+  // Ce qu'on a vu en chemin marque : le trait se gagne au retour, avec les autres.
+  if (e.trait) for (const p of qui()) {
+    (v.traits ??= []).push({ perso: p.id, genre: e.trait });
+    notes.push(`${p.nom} : un trait ${e.trait === 'positif' ? 'positif' : 'négatif'} au retour`);
+  }
   if (e.combat) v.combatEnAttente = { force: e.combat };
   if (e.recrue) c.recrues = (c.recrues ?? 0) + e.recrue;
   return notes;

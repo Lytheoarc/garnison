@@ -149,6 +149,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `combat-coups.test.mjs` · Étape 5 · Combat, coups : tir, corps à corps par charge puis Initiative, parade, blessures, états, moral, déroute et fin du combat
 - `combat-deplacements.test.mjs` · Étape 4 · Combat, déplacements : tours des deux camps, « Prêt », marche, course, charge, ligne de vue, hauteur et chutes
 - `combat-ennemis.test.mjs` · Étape 6 · Combat, ennemis : comportements de l'IA, tour ennemi automatique, mission 1 complète
+- `contenu.test.mjs` · Contenu écrit : événements de ville, rencontres en route et traits
 - `depot.test.mjs` · Garde-fous du dépôt : règle de propriété et structure minimale
 - `des.test.mjs` · Dés à graine : reproductibles, dans les bornes, expressions comprises
 - `donnees.test.mjs` · Cohérence des données de data/ : chaque tableau se lit et se tient avec les autres
