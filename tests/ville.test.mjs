@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { appliquer, creerPartie } from '../src/core/etat.js';
 import { actionParDefaut } from '../src/core/apres-mission.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
+import { htmlVille } from '../src/ui/ville.js';
 import { donnees, jusquAuCombat, essaiQui } from './outils-combat.mjs';
 
 const faire = (etat, action) => {
@@ -67,4 +68,20 @@ test('champion mort : un suivant est promu avec les capacités de sa classe ; un
   e = faire(e, { type: 'recruter', recrue: recrue.id, champion: promu.id });
   assert.ok(e.campagne.stock.V < 500, 'la recrue a coûté des vivres');
   assert.equal(e.campagne.personnages.find((p) => p.id === recrue.id).champion, promu.id);
+});
+
+test('vue de la ville : chaque rang et chaque saison se dessinent, la colline se bâtit, les trophées pendent au rempart', () => {
+  const e = jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine: 'vue', champions: 2, suivants: 1 })).etat);
+  const { rythme, niveaux } = donnees.economie;
+  const tailles = niveaux.map((n, rang) => {
+    const k = structuredClone(e);
+    k.campagne.ville.niveau = n.id;
+    k.campagne.numero = 1 + (rang % 4) * rythme.missionsParSaison;
+    k.campagne.trophees = Object.keys(donnees.monstres.liste).slice(0, rang).map((monstre) => ({ monstre, nom: 'Lothar', mission: 3, lieu: 'les bois' }));
+    const svg = htmlVille(k, donnees);
+    assert.doesNotMatch(svg, /NaN|undefined|null/, `rang ${rang}`);
+    assert.equal(svg.split('class="trophee"').length - 1, rang);
+    return svg.length;
+  });
+  for (let i = 1; i < tailles.length; i++) assert.ok(tailles[i] > tailles[i - 1], `le rang ${i} n'ajoute rien à la vue`);
 });

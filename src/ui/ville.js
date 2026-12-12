@@ -9,6 +9,7 @@ import { archetypesDeChampion } from '../core/mission.js';
 import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
+import { saisonDe } from '../core/saisons.js';
 import { effetsDesNations } from '../core/nations.js';
 import { portrait } from '../core/rivaux.js';
 import { aPromouvoir } from '../core/secours.js';
@@ -85,6 +86,11 @@ function plan(etat, donnees, ouvert) {
     tombes: c.cimetiere.map((m) => ({ champion: m.role === 'champion' })),
     vivants,
     saisons,
+    saison: saisonDe(donnees, c.numero).id,
+    trophees: (c.trophees ?? []).map((t) => ({
+      crane: donnees.monstres.liste[t.monstre]?.trophee,
+      bulle: `Tête de ${donnees.monstres.liste[t.monstre]?.titre ?? t.monstre}, abattu par ${t.nom} (mission ${t.mission}, ${t.lieu})`,
+    })),
   });
 }
 

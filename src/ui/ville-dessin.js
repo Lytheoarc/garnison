@@ -6,6 +6,7 @@
 
 import { GLYPHES } from '../render/icones.js';
 import { echapper } from './forme.js';
+import { CHAMPS, villeHaute, pont, rive, solDeSaison, rueVivante, devantVivant, tropheesAuMur } from './ville-vie.js';
 import { C, r1, forme, boite, trait, plein, rond, ovale, SANS, FIN, MOYEN, glyphe, lueur, ombre, porte, fenetre, lanterne, tente, feuDeCamp, silhouette, sapin, dessinBatisse, largeurBatisse, hauteurBatisse, chaumiere, quartierGeneral } from './ville-batisses.js';
 
 const LARGEUR = 1280;
@@ -278,8 +279,8 @@ function tombe(i, champion) {
 }
 
 /** Le cimetière sur sa colline, hors les murs : une tombe par mort. */
-function cimetiere(tombes) {
-  let s = plein(COLLINE, '#20261e', ' class="terrain"');
+function cimetiere(tombes, saison) {
+  let s = plein(COLLINE, saison === 'hiver' ? '#4a5455' : '#20261e', ' class="terrain"');
   s += trait('M1040 266q30 -22 64 -30M1180 216q40 8 62 40', `${FIN} opacity="0.4"`);
   // L'arbre mort et son corbeau.
   s += trait('M1238 250q-3 -24 2 -48M1239 224q-13 -8 -15 -24M1240 213q11 -10 13 -26M1227 209l-10 -5M1251 196l9 -2M1240 204q-4 -13 -2 -24', ' stroke-width="3.6"') + corbeauPose(1225, 199, 0.95);
@@ -314,13 +315,14 @@ function chronique(saisons) {
 }
 
 /** Les champs et l'épouvantail des Fermes ; le blé lève quand la Ferme est debout. */
-function champs(cultive) {
+function champs(cultive, saison) {
+  const [ble, pousses] = CHAMPS[saison] ?? CHAMPS.automne;
   const sillons = (g, d, hg, hd, n, fill) => {
     let lignes = '';
     for (let i = 1; i < n; i++) lignes += `M${r1(g + (d - g) * i / n)} 301L${r1(hg + (hd - hg) * i / n)} 222`;
     return forme([[g, 301], [d, 301], [hd, 222], [hg, 222]], fill, MOYEN) + trait(lignes, `${FIN} opacity="0.55"`);
   };
-  let s = sillons(22, 148, 60, 160, 7, cultive ? '#75663a' : '#2e281b') + sillons(158, 306, 170, 286, 8, cultive ? '#56622f' : '#282d1c');
+  let s = sillons(22, 148, 60, 160, 7, cultive ? ble : '#2e281b') + sillons(158, 306, 170, 286, 8, cultive ? pousses : '#282d1c');
   // L'épouvantail et son corbeau.
   s += trait('M232 282V244M218 253h28', ` stroke="${C.bois[0]}" stroke-width="2.8"`) + forme([[221, 253], [243, 253], [241, 269], [235, 264], [230, 271], [224, 265]], C.toile[1], FIN) + rond(232, 243, 4.5, C.chaume[0], MOYEN) + corbeauPose(245, 252, 0.9);
   // La clôture.
@@ -340,7 +342,8 @@ function foret() {
 /**
  * La ville dessinée. `v` décrit ce qu'il faut montrer, sans règle :
  * { nom, nomRang, rang, ouvert, murs: 'rien' | 'bois' | 'pierre', pieux, zones: { id: { titre, lignes,
- *   batiments: [{ id, nom, bulle, classe, niveau, ameliorable }] } }, tombes: [{ champion }], vivants, saisons }.
+ *   batiments: [{ id, nom, bulle, classe, niveau, ameliorable }] } }, tombes: [{ champion }], vivants, saisons,
+ *   saison: 'printemps' | 'ete' | 'automne' | 'hiver', trophees: [{ crane, bulle }] }.
  */
 export function dessinVille(v) {
   const bat = (id) => Object.values(v.zones).flatMap((z) => z.batiments).find((b) => b.id === id);
@@ -380,6 +383,7 @@ export function dessinVille(v) {
   const enceinte = [remparts.map((k) => k[0]).join(''), remparts.map((k) => k[1]).join('')];
 
   const rang = v.rang;
+  const [bord, roue] = rive(rang);
   const rues = (rang >= 1 ? lanterne(600, 450, 24) : '') + (rang >= 2 ? lanterne(672, 426, 22) + lanterne(404, 448, 24) + lanterne(890, 448, 24) : '') + (rang >= 3 ? lanterne(500, 426, 22) + lanterne(790, 426, 22) + lanterne(612, 590, 26) + lanterne(664, 590, 26) : '');
 
   return `<svg class="plan-ville dessin rang-${rang}" viewBox="0 0 ${LARGEUR} ${HAUTEUR}" role="group" aria-label="${echapper(`${v.nom}, ${v.nomRang} : vue de la ville. Choisissez un quartier.`)}">
@@ -393,17 +397,20 @@ export function dessinVille(v) {
     <filter id="ville-terrain" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="bruit"/><feDisplacementMap in="SourceGraphic" in2="bruit" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
   <g class="encre" stroke="${C.encre}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-    <g class="decor" filter="url(#ville-encre)" aria-hidden="true">${paysage(rang)}
+    <g class="decor" filter="url(#ville-encre)" aria-hidden="true">${paysage(rang)}${solDeSaison(v.saison)}${villeHaute(rang)}${bord}${pont(rang)}
       ${plein(`M${A}L${Bd}L${Cd}L${D}L${E}L${F}Z`, '#28231b', SANS)}
       ${plein('M334 424H966L972 448H326Z', rang >= 3 ? '#4d463a' : '#40362a', ' stroke-width="1.4" stroke-dasharray="11 8"')}
       ${fond}${faubourg(rang)}${rues}</g>
-    ${zone('Fermes', champs(debout('ferme')))}
+    ${rueVivante(rang, v.vivants)}
+    ${zone('Fermes', champs(debout('ferme'), v.saison))}
     ${zone('Chantiers', foret())}
-    ${zone('Cimetière', cimetiere(v.tombes))}
+    ${zone('Cimetière', cimetiere(v.tombes, v.saison))}
     ${zone('Sanctuaire')}${zone('Conseil')}${zone('Artisans')}
     ${zone('Militaire')}${zone('Garnison', place(rang, v.vivants))}${zone('Marché')}
     ${zone('Remparts', ['', ''], { avec: ['palissade', 'murailles'], apres: enceinte })}
     ${zone('Chronique', chronique(v.saisons))}
+    ${v.trophees.length ? `<g class="trophees" role="img" aria-label="${echapper(`Trophées : ${v.trophees.map((t) => t.bulle).join(' ; ')}`)}">${tropheesAuMur(v.trophees)}</g>` : ''}
+    ${devantVivant(rang, { murs: m, saison: v.saison, roue })}
   </g>
   <text class="nom-ville" x="30" y="58" fill="#b8924a" font-size="40">${echapper(v.nom)}<tspan class="rang-ville" dx="10" font-size="21" fill="#dccfb2">· ${echapper(v.nomRang)}</tspan></text>
   <rect class="vignette" x="0" y="0" width="${LARGEUR}" height="${HAUTEUR}" fill="url(#ville-ombre)" pointer-events="none"/>

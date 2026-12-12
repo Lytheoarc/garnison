@@ -148,6 +148,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
 - `ville-batisses.js` · Les bâtisses de la ville, dessinées à l'encre : aplats sourds, ombre franche à gauche (la lune est à droite), fenêtres et lanternes chaudes
 - `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
+- `ville-vie.js` · Ce qui fait vivre la vue de la ville : la ville haute, qui pousse sur sa colline avec le rang (une ruine au départ, une citadelle à la fin), la rive…
 - `ville.js` · Écran de la ville, dernier temps de l'après-mission
 
 ### styles : feuilles de style par écran (style.css, à la racine, garde le commun)

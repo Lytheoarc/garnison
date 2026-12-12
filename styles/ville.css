@@ -119,7 +119,44 @@ svg.plan-ville.dessin .dessus g:nth-child(3n) > .lueur { animation-delay: 2.3s; 
   70% { opacity: 0.9; }
 }
 svg.plan-ville.dessin .fumee { stroke-dasharray: 5 6; }
+/* La vie de la ville (src/ui/ville-vie.js) : passants, moutons, roue du moulin, saison. */
+svg.plan-ville.dessin .vie { pointer-events: none; }
+svg.plan-ville.dessin .passant { animation: ville-aller 24s linear infinite; }
+svg.plan-ville.dessin .pas { animation: ville-pas 0.62s ease-in-out infinite; }
+svg.plan-ville.dessin .broute { animation: ville-broute 5.2s ease-in-out infinite; }
+svg.plan-ville.dessin .roue-moulin { animation: ville-roue 14s linear infinite; }
+svg.plan-ville.dessin .grain { animation: ville-chute 14s linear infinite; }
+svg.plan-ville.dessin .grain.feuille, svg.plan-ville.dessin .grain.petale { animation-name: ville-voltige; }
+svg.plan-ville.dessin .grain.luciole { animation: ville-luciole 7s ease-in-out infinite; }
+svg.plan-ville.dessin .trophee { cursor: help; }
+@keyframes ville-aller {
+  0%, 4% { transform: translate(0, 0); }
+  46%, 54% { transform: translate(var(--dx), var(--dy)); }
+  96%, 100% { transform: translate(0, 0); }
+}
+@keyframes ville-pas { 50% { transform: translateY(-1.4px) rotate(1.5deg); } }
+@keyframes ville-broute { 0%, 60%, 100% { transform: none; } 75%, 88% { transform: translateY(1px) rotate(5deg); } }
+@keyframes ville-roue { to { transform: rotate(-360deg); } }
+@keyframes ville-chute {
+  0% { transform: translate(0, -70px); opacity: 0; }
+  12%, 85% { opacity: 0.85; }
+  100% { transform: translate(-46px, 170px); opacity: 0; }
+}
+@keyframes ville-voltige {
+  0% { transform: translate(0, -60px) rotate(0); opacity: 0; }
+  15%, 80% { opacity: 0.8; }
+  50% { transform: translate(60px, 40px) rotate(220deg); }
+  100% { transform: translate(90px, 150px) rotate(430deg); opacity: 0; }
+}
+@keyframes ville-luciole {
+  0%, 100% { transform: translate(0, 0); opacity: 0.1; }
+  30% { transform: translate(16px, -12px); opacity: 0.95; }
+  55% { transform: translate(30px, 3px); opacity: 0.15; }
+  78% { transform: translate(10px, 9px); opacity: 0.9; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  svg.plan-ville.dessin .vie * { animation: none; }
   svg.plan-ville.dessin .dessus .signal, svg.plan-ville.dessin .dessus .lueur { animation: none; }
 }
 
