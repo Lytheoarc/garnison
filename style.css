@@ -650,7 +650,9 @@ button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
 .gauche { border-right: 3px double var(--bord); }
 .cote { border-left: 3px double var(--bord); }
 .barre-capacites { border-top: 3px double var(--bord); }
-#plateau { background: var(--fond); }
+/* Le fond est au cadre, jamais au canvas : Chrome garderait pour opaque un canvas né avec un fond
+   plein, et la scène 3D du dessous resterait noire. */
+.centre { background: var(--fond); }
 
 .barre h1 {
   font-family: var(--titre);
