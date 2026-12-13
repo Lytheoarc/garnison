@@ -13,12 +13,13 @@ const ACTIONS_DES_CLIENTS = new Set([
   // Carte du monde et trajet.
   'choisir-route', 'avancer', 'repondre', 'duel', 'refuser-duel', 'combattre', 'demi-tour', 'retour-ville', 'reprendre-trajet',
   // À tout moment.
-  'renommer', 'garnison',
+  'renommer', 'garnison', 'creer-personnage',
 ]);
 
 const CHAMPS = [
   'id', 'cible', 'q', 'r', 'capacite', 'pret', 'replier', 'choix', 'option', 'siege', 'perso', 'nom', 'a', 'objet', 'offre', 'familier',
   'de', 'vers', 'ecus', 'batiment', 'recrue', 'champion', 'suivant', 'classe', 'donne', 'recoit', 'fois', 'route',
+  'archetype', 'bonus', 'qualite', 'defaut', 'etoffe', 'peau', 'cheveux', 'coupe', 'barbe',
 ];
 const TEXTE_MAX = 80;
 

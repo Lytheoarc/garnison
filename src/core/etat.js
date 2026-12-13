@@ -12,6 +12,7 @@ import { ajouterHeros } from './ville.js';
 import { attribuerSieges } from './sieges.js';
 import { prendreDansLaGarnison } from './renforts.js';
 import { renommer } from './noms.js';
+import { creerPersonnage } from './creation.js';
 import { migrer } from './migration.js';
 
 export { VERSION_ETAT };
@@ -32,6 +33,7 @@ export function appliquer(etat, action, donnees = null) {
   if (action.type === 'lancer') return lancerDes(etat, action);
   if (action.type === 'sieges') return attribuerSieges(etat, action);
   if (action.type === 'renommer') return renommer(etat, action);
+  if (action.type === 'creer-personnage') return creerPersonnage(etat, action, donnees);
   if (action.type === 'garnison') return prendreDansLaGarnison(etat, action, donnees);
   if (action.type === 'apres-mission') return entrerApresMission(etat, donnees);
   if (action.type === 'console' && action.commande === 'heros') return herosDEssai(etat, action, donnees);

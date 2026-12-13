@@ -1,0 +1,87 @@
+/* Création d'un personnage (13 décembre) : la figure en pied à gauche, les choix à droite. Sert à la
+   nouvelle campagne (accueil) et à la carte du champion avant la première mission. */
+
+.creation { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.4rem; }
+
+/* La figure reste en vue pendant qu'on fait défiler les choix. */
+.creation-figure { position: sticky; top: 0; align-self: start; text-align: center; }
+.creation-figure canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: radial-gradient(ellipse 60% 14% at 50% 93%, rgba(0, 0, 0, 0.7), transparent 75%), radial-gradient(ellipse at 50% 45%, #3a2b1c 0%, #17120d 62%, #0d0a08 100%);
+  border: 1px solid var(--bord);
+}
+.creation-mot { margin: 0.5rem 0; min-height: 2.6em; font-style: italic; color: var(--discret); }
+
+.creation-choix h3 { margin: 1rem 0 0.4rem; font-family: var(--titre); font-size: 1rem; letter-spacing: 0.05em; color: var(--accent); }
+.creation-choix h3 small { display: block; font-family: var(--corps); font-size: 0.82rem; font-weight: 400; letter-spacing: 0; color: var(--discret); }
+
+.creation-nom { display: flex; align-items: flex-end; gap: 0.6rem; }
+.creation .creation-nom label { flex: 1; margin: 0; }
+.creation .creation-nom input { font-family: var(--titre); font-size: 1.2rem; }
+
+.creation-classes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; }
+.creation-classes button { display: grid; justify-items: center; align-content: start; gap: 0.2rem; padding: 0.3rem 0.2rem; font-family: var(--corps); font-size: 0.78rem; line-height: 1.1; letter-spacing: 0; }
+.creation-classes canvas { width: 2.9rem; height: 2.9rem; background: #0b0907; border: 1px solid #000; }
+.creation-classe { margin: 0.6rem 0 0.2rem; }
+.creation-classe strong { font-family: var(--titre); font-size: 1.15rem; }
+.creation-armes { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin: 0.2rem 0; }
+.creation-capacites { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.creation-capacites li { padding: 0.15rem 0.5rem; font-size: 0.85rem; background: rgba(0, 0, 0, 0.35); border: 1px solid #6b5a3e; cursor: help; }
+.creation-capacites li.plus-tard { opacity: 0.55; border-color: var(--bord); border-style: dashed; }
+
+.creation-profil { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 0.25rem; }
+.creation-profil button { display: grid; justify-items: center; padding: 0.25rem 0; letter-spacing: 0; }
+.creation-profil small { font-size: 0.72rem; color: var(--discret); }
+.creation-profil b { font-size: 1.15rem; }
+.creation-profil button:disabled { opacity: 0.55; }
+
+.creation-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.creation-liste { display: grid; gap: 0.25rem; }
+.creation-liste button { display: block; padding: 0.25rem 0.5rem; text-align: left; letter-spacing: 0; }
+.creation-liste b { font-family: var(--titre); font-size: 0.92rem; }
+.creation-liste small { display: block; font-family: var(--corps); font-size: 0.8rem; color: var(--discret); }
+
+.creation-apparence { display: grid; gap: 0.45rem; }
+.creation-apparence > div { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; }
+.creation-apparence > div > div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.creation .pastille { width: 2rem; height: 2rem; min-width: 0; padding: 0; border-radius: 50%; }
+
+/* Un seul signe pour tout ce qui est choisi : le filet doré. */
+.creation button[aria-pressed] { color: var(--texte); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--bord); }
+.creation button[aria-pressed]:hover:not(:disabled) { border-color: #8a6f42; }
+.creation button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: rgba(201, 162, 90, 0.14); }
+.creation button[aria-pressed="true"] b { color: var(--accent); }
+.creation .creation-liste button.negatif[aria-pressed="true"] { border-color: #c4493a; box-shadow: 0 0 0 1px #c4493a; background: rgba(196, 73, 58, 0.14); }
+.creation .creation-liste button.negatif[aria-pressed="true"] b { color: #e08b7c; }
+
+/* Nouvelle campagne : un médaillon par champion, le choisi s'ouvre dessous. */
+.groupe-creation { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 1rem; }
+.groupe-creation button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 0.5rem; min-width: 8.5rem; padding: 0.3rem 0.6rem 0.3rem 0.3rem; text-align: left; letter-spacing: 0; color: var(--texte); background: rgba(0, 0, 0, 0.3); border: 1px solid var(--bord); }
+.groupe-creation button:hover { border-color: #8a6f42; }
+.groupe-creation button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.groupe-creation canvas { grid-row: 1 / 3; width: 2.6rem; height: 2.6rem; background: #0b0907; border: 1px solid #000; }
+.groupe-creation small { font-family: var(--corps); color: var(--discret); }
+.groupe-creation .ajouter { display: block; min-width: 0; padding: 0.3rem 0.8rem; color: var(--accent); border-style: dashed; }
+.creation-pied { position: sticky; bottom: -1.2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin: 1.2rem -1.4rem -1.2rem; padding: 0.8rem 1.4rem; background: #0e0c0a; border-top: 1px solid var(--bord); }
+#lancer-mission { padding: 0.4rem 1.1rem; font-size: 1.05rem; }
+.options-campagne { margin-top: 1.2rem; }
+.options-campagne summary { cursor: pointer; color: var(--accent); }
+
+/* La création ouverte pendant la première mission, à plusieurs. */
+.creation-en-jeu { position: fixed; inset: 0; z-index: 45; overflow: auto; padding: 2rem; background: rgba(8, 6, 5, 0.9); }
+.creation-en-jeu[hidden] { display: none; }
+.creation-en-jeu .cadre { max-width: 62rem; margin: 0 auto; padding: 1.2rem 1.4rem; background: #14110d; border: 1px solid var(--bord); }
+.creation-en-jeu h2 { margin: 0 0 0.8rem; font-family: var(--titre); letter-spacing: 0.06em; color: var(--accent); }
+.creation-en-jeu .creation-pied { bottom: -2rem; }
+.creation-en-jeu label { display: block; font-size: 0.9rem; color: var(--discret); }
+.creation-en-jeu input { display: block; width: 100%; margin-top: 0.3rem; padding: 0.25rem 0.4rem; font: inherit; color: var(--texte); background: var(--fond); border: 1px solid var(--bord); }
+
+@media (max-width: 900px) {
+  .creation { grid-template-columns: 1fr; }
+  .creation-figure { position: static; }
+  .creation-figure canvas { width: 12rem; margin: 0 auto; }
+  .creation-traits { grid-template-columns: 1fr; }
+  .creation-classes { grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); }
+}

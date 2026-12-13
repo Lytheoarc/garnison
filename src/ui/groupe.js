@@ -20,7 +20,8 @@ const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
 export class PanneauGroupe {
   /**
    * `zones` : { carte, groupe, titreGroupe, ennemis, titreEnnemis } ; `api` : { donnees, ui, moi(),
-   * peutAgir(etat, u), choisir(id), ouvrirFiche(id), dessinerPortrait(canvas, u), renommer(id, nom), montrer(id) }.
+   * peutAgir(etat, u), choisir(id), ouvrirFiche(id), dessinerPortrait(canvas, u), renommer(id, nom), montrer(id),
+   * peutCreer(etat, p), creer(id) }.
    */
   constructor(zones, api) {
     this.zones = zones;
@@ -28,6 +29,7 @@ export class PanneauGroupe {
     this.montre = null; // le dernier personnage montré : la carte ne se vide pas entre deux choix
     this.saisie = false; // un nom est en train d'être écrit : la carte ne se redessine pas
     zones.carte.addEventListener('click', (e) => { if (e.target.closest('[data-renommer]')) this.ecrireLeNom(); });
+    zones.carte.addEventListener('click', (e) => { const b = e.target.closest('[data-creer-perso]'); if (b) api.creer(b.dataset.creerPerso); });
     zones.carte.addEventListener('dblclick', (e) => { if (this.montre && !e.target.closest('input, button')) api.ouvrirFiche(this.montre); });
   }
 
@@ -168,11 +170,15 @@ export class PanneauGroupe {
     const effets = (u.effets ?? []).map((e) => texteEffet(etat, e)).filter(Boolean);
     const role = { champion: 'champion', suivant: 'suivant', invocation: 'appelé' }[u.role] ?? (RANGS[u.rang] ?? '');
     const situation = this.situation(etat, u);
+    // Avant la première mission, son joueur le crée (nom compris) ; ensuite, il le renomme.
+    const bouton = !perso ? '' : this.api.peutCreer(etat, perso)
+      ? `<button type="button" class="petit" data-creer-perso="${perso.id}" title="Nom, classe, apparence, point fort, qualité et défaut">Créer</button>`
+      : '<button type="button" class="petit secondaire" data-renommer title="Changer son nom">Renommer</button>';
     carte.innerHTML = `
       <div class="carte-tete">
         <canvas class="portrait grand" width="96" height="96" aria-hidden="true"></canvas>
         <div>
-          <div class="carte-nom"><strong>${echapper(u.nom)}</strong>${perso ? '<button type="button" class="petit secondaire" data-renommer title="Changer son nom">Renommer</button>' : ''}</div>
+          <div class="carte-nom"><strong>${echapper(u.nom)}</strong>${bouton}</div>
           ${u.surnom ? `<div class="carte-surnom">${echapper(u.surnom)}</div>` : ''}
           <div>${echapper(u.metier)}${role ? ` <span class="discret">· ${role}</span>` : ''}</div>
           ${niveau ? `<div class="discret">${niveau.palier.nom} · niveau ${niveau.niveau} · ${perso.xp} XP${niveau.prochain ? ` sur ${niveau.prochain}` : ''}</div>` : ''}

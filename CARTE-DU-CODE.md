@@ -62,6 +62,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `carte.js` · Carte de combat : cases typées avec une hauteur, coûts de déplacement, ligne de vue et couvert
 - `combat-capacites.js` · Résolution des capacités et des actions données par les compétences, les familiers et les objets : ce que chacune fait au combat
 - `combat.js` · Moteur du combat : tours des deux camps, phases, déplacements, charges, tir, corps à corps, blessures, moral, capacités des champions et fin du combat · **gros**
+- `creation.js` · Création des personnages
 - `des.js` · Dés à graine
 - `donnees.js` · Lecture des données du jeu : tableaux .tsv et fichiers .json du dossier data/
 - `effets.js` · Effets à durée posés par les capacités : bonus et malus de caractéristiques, marque, défi, garde, riposte, entrave
@@ -131,6 +132,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
 - `barre.js` · Barre de capacités sous la carte de combat, à la manière d'un jeu de rôle tactique : le personnage, puis une plaque par capacité
 - `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
+- `creation.js` · Création d'un personnage : sa figure en pied, son nom, sa classe, ses caractéristiques avec leur +1, une qualité, un défaut et son apparence
 - `deblocage.js` · Rien ne doit bloquer un joueur : ici, tout ce qui l'aide à repartir
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
 - `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
@@ -156,6 +158,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 ### styles : feuilles de style par écran (style.css, à la racine, garde le commun)
 
 - `accueil.css` · Écran d'accueil : le titre gothique sur la scène du combat assombrie, une brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle…
+- `creation.css` · Création d'un personnage : la figure en pied à gauche, les choix à droite
 - `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
 - `groupe.css` · Panneau de gauche du combat (src/ui/groupe.js) : la carte du personnage choisi, puis le groupe et les ennemis, une ligne courte chacun
 - `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
@@ -184,6 +187,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `combat-deplacements.test.mjs` · Étape 4 · Combat, déplacements : tours des deux camps, « Prêt », marche, course, charge, ligne de vue, hauteur et chutes
 - `combat-ennemis.test.mjs` · Étape 6 · Combat, ennemis : comportements de l'IA, tour ennemi automatique, mission 1 complète
 - `contenu.test.mjs` · Contenu écrit : événements de ville, rencontres en route et traits
+- `creation.test.mjs` · Création des personnages et fondation du camp par la première mission
 - `depot.test.mjs` · Garde-fous du dépôt : règle de propriété et structure minimale
 - `des.test.mjs` · Dés à graine : reproductibles, dans les bornes, expressions comprises
 - `donnees.test.mjs` · Cohérence des données de data/ : chaque tableau se lit et se tient avec les autres
@@ -208,4 +212,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creation.json`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

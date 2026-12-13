@@ -7,14 +7,14 @@ import { refus } from './regles.js';
 const LONGUEUR = 22;
 
 /** Un nom écrit par un joueur : lettres, chiffres, espaces, traits d'union et apostrophes seulement. */
-const nettoyer = (texte) => String(texte ?? '').replace(/[^\p{L}\p{N} '’.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, LONGUEUR).trim();
+export const nomPropre = (texte) => String(texte ?? '').replace(/[^\p{L}\p{N} '’.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, LONGUEUR).trim();
 
 /** Renomme un personnage, à tout moment de la partie : seul son joueur le peut. */
 export function renommer(etat, action) {
   const p = etat.campagne?.personnages.find((k) => k.id === action.perso);
   if (!p) return refus(etat, 'personnage inconnu');
   if (action.joueur && p.joueur && p.joueur !== action.joueur) return refus(etat, `${p.nom} est mené par un autre joueur`);
-  const nom = nettoyer(action.nom);
+  const nom = nomPropre(action.nom);
   if (!nom) return refus(etat, 'un nom, en lettres');
   if (nom === p.nom) return refus(etat, 'il porte déjà ce nom');
   const { carte, regles, ...reste } = etat;

@@ -18,6 +18,8 @@
   animation: accueil-entree 0.6s ease both;
 }
 .accueil[hidden] { display: none; }
+.accueil.large { grid-template-columns: minmax(13rem, 17rem) minmax(0, 62rem); gap: 2rem; padding: 2rem; }
+.accueil.large .accueil-titre { font-size: clamp(3rem, 5vw, 4.2rem); }
 .accueil.sortie { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
 @keyframes accueil-entree { from { opacity: 0; } }
 
@@ -105,10 +107,7 @@
 .accueil-alerte { font-size: 0.9rem; color: var(--erreur); }
 
 /* Nouvelle campagne */
-.choix-archetypes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; margin-top: 0.5rem; }
-.choix-archetypes select { padding: 0.2rem; font: inherit; font-size: 0.85rem; color: var(--texte); background: var(--fond); border: 1px solid var(--bord); }
 .case-a-cocher { display: flex !important; align-items: center; gap: 0.4rem; color: var(--texte) !important; }
-#lancer-mission { margin-top: 0.9rem; padding: 0.4rem 1.1rem; font-size: 1.05rem; }
 
 /* Sauvegardes : une carte par emplacement, les portraits du groupe dans des médaillons. */
 .emplacements { display: grid; gap: 0.8rem; }

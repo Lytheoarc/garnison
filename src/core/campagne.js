@@ -26,16 +26,18 @@ function tirerTraits(t, donnees, genre, combien, deja = []) {
 export function personnageDe(t, donnees, regles, recrue, { id, siege, joueur, role, champion = null, toutes = false }) {
   const archetype = donnees.archetypes.find((a) => a.id === recrue.archetype);
   const depart = donnees.apresMission.traits.depart;
-  const traits = [
-    ...tirerTraits(t, donnees, 'positif', depart.positif),
-    ...tirerTraits(t, donnees, 'negatif', depart.negatif),
-  ];
+  // Les traits choisis à la création d'abord (creation.js), puis ceux que le sort tire.
+  const traits = ['positif', 'negatif'].flatMap((genre) => {
+    const choisis = recrue.traitsChoisis?.[genre] ?? [];
+    return [...choisis, ...tirerTraits(t, donnees, genre, depart[genre] - choisis.length, choisis)];
+  });
   const p = {
     id, siege, joueur, role, champion,
     nom: recrue.nom, surnom: recrue.surnom, visage: recrue.visage, archetype: recrue.archetype, metier: recrue.metier, peuple: archetype?.peuple ?? 'humain',
     bonus: recrue.bonus, profil: { ...recrue.profil }, equipement: [...recrue.equipement],
     xp: 0, progressions: 0, competences: [], traits, sequelles: [], temporaires: [], familier: null, yeuxPerdus: 0,
     missions: 0, victoires: 0, abattus: 0, etat: 'actif',
+    ...(recrue.apparence ? { apparence: { ...recrue.apparence } } : {}),
   };
   if (role === 'champion') p.capacites = capacitesDeDepart(regles, recrue.archetype, toutes).map(({ id: c, debloquee }) => ({ id: c, debloquee }));
   return p;

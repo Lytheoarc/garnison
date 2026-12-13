@@ -8,14 +8,18 @@ import { htmlViePrivee } from './salon.js';
 import { EMPLACEMENTS, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
 import { saisonDe, titreSaison } from '../core/saisons.js';
 import { normaliserCode } from '../net/protocole.js';
+import { EditeurDePersonnage, figureDe, personnageAuSort } from './creation.js';
 
 const MENU = [
   ['continuer', 'Continuer'],
-  ['nouvelle', 'Nouvelle campagne', 'Choisir ses champions et partir'],
+  ['nouvelle', 'Nouvelle campagne', 'Créer ses champions et fonder le camp'],
   ['plusieurs', 'Jouer à plusieurs', 'Héberger un salon ou rejoindre des amis'],
   ['sauvegardes', 'Sauvegardes', 'Deux emplacements, fichiers texte'],
   ['reglages', 'Réglages', 'Musique, ambiance et bruitages'],
 ];
+
+/** Combien de champions au départ : un par joueur. */
+const CHAMPIONS = { min: 2, depart: 4, max: 6 };
 
 /** Ce qu'on montre d'une partie : la mission, la saison, où en est le groupe, ses portraits. */
 function resumePartie(etat, donnees) {
@@ -36,7 +40,7 @@ const dateLisible = (t) => new Date(t).toLocaleString('fr-FR', { day: 'numeric',
 
 export class EcranAccueil {
   /**
-   * `api` : { session() ; sauvegardes ; donnees ; archetypes ; lancer(options) ; charger(n) ;
+   * `api` : { session() ; sauvegardes ; donnees ; regles ; archetypes ; dessinerFigure(ctx, u, options) ; lancer(options) ; charger(n) ;
    * remplacer(etat) ; creer(pseudo) ; rejoindre(code, pseudo) ; ouvrirSalon() ; quitterSalon() ;
    * pseudo() ; sons ; dessinerPortrait(canvas, p) ;
    * surBascule(ouvert) }. Les fonctions qui touchent au réseau sont asynchrones.
@@ -49,7 +53,8 @@ export class EcranAccueil {
     this.erreur = null;
     this.occupe = null;
     this.arme = null; // l'emplacement dont l'effacement attend sa confirmation
-    this.nouvelle = { champions: 4, suivants: 1, archetypes: [], toutes: false, graine: '', emplacement: null };
+    this.nouvelle = { groupe: [], choisi: 0, suivants: 1, toutes: false, graine: '', emplacement: null, options: false };
+    this.editeur = new EditeurDePersonnage({ ...api, groupe: () => this.nouvelle.groupe, surChangement: () => this.afficherGroupe() });
     this.saisi = { pseudo: null, code: '' }; // gardés quand le panneau se redessine
     panneau.addEventListener('click', (e) => this.clic(e));
     brancherPotards(panneau, api.sons, () => this.afficher());
@@ -119,6 +124,12 @@ export class EcranAccueil {
         <p class="accueil-credits">Polices Grenze Gotisch et Alegreya (licence SIL OFL) · rendu 3D three.js (licence MIT)</p>
       </div>
       ${vues[this.vue] ? `<div class="accueil-vue">${vues[this.vue]()}</div>` : ''}`;
+    this.panneau.classList.toggle('large', this.vue === 'nouvelle');
+    if (this.vue === 'nouvelle') {
+      this.editeur.montrer(this.nouvelle.groupe[this.nouvelle.choisi]);
+      this.panneau.querySelector('#creation-ici').append(this.editeur.element);
+      this.afficherGroupe();
+    }
     for (const canvas of this.panneau.querySelectorAll('canvas[data-portrait]')) {
       const [n, i] = canvas.dataset.portrait.split(':').map(Number);
       const etat = n ? this.api.sauvegardes.lire(n) : this.session.etat;
@@ -155,20 +166,55 @@ export class EcranAccueil {
   // ---------- Nouvelle campagne ----------
   htmlNouvelle() {
     const n = this.nouvelle;
+    while (n.groupe.length < CHAMPIONS.depart) n.groupe.push(personnageAuSort(this.api.donnees, this.api.regles, n.groupe));
     const sauve = this.api.sauvegardes;
     const ici = n.emplacement ?? sauve.actif;
     const nombres = (cle, valeurs) => valeurs.map((v) => `<button type="button" class="secondaire${n[cle] === v ? ' choisi' : ''}" data-nouvelle="${cle}" data-valeur="${v}">${v}</button>`).join('');
-    const choix = Array.from({ length: n.champions }, (_, i) => `<select data-archetype="${i}" aria-label="Champion ${i + 1}"><option value="hasard">Au hasard</option>${this.api.archetypes.map((a) => `<option value="${a.id}" ${n.archetypes[i] === a.id ? 'selected' : ''}>${echapper(a.nom)}</option>`).join('')}</select>`).join('');
     const emplacements = EMPLACEMENTS.map((k) => `<button type="button" class="secondaire${k === ici ? ' choisi' : ''}" data-nouvelle="emplacement" data-valeur="${k}">${k}${sauve.occupe(k) ? ' (occupé)' : ' (vide)'}</button>`).join('');
-    return `<h2>Nouvelle campagne</h2>
-      <p>Champions (un par joueur) :</p><div class="boutons">${nombres('champions', [2, 3, 4, 5, 6])}</div>
-      <div class="choix-archetypes">${choix}</div>
-      <p>Suivants par champion :</p><div class="boutons">${nombres('suivants', [0, 1, 2])}</div>
-      <p>Emplacement de sauvegarde :</p><div class="boutons">${emplacements}</div>
-      ${sauve.occupe(ici) ? `<p class="accueil-alerte">La campagne de l'emplacement ${ici} sera remplacée. Télécharge-la d'abord si tu veux la garder.</p>` : ''}
-      <label class="case-a-cocher"><input id="accueil-toutes" type="checkbox" ${n.toutes ? 'checked' : ''}> Les six capacités dès le départ (essais)</label>
-      <label>Graine (facultative) <input id="accueil-graine" autocomplete="off" spellcheck="false" placeholder="au hasard" value="${echapper(n.graine)}"></label>
-      <div class="boutons"><button type="button" id="lancer-mission" data-accueil-faire="lancer">Lancer la campagne</button></div>`;
+    return `<h2>Ceux qui vont fonder la garnison</h2>
+      <p class="discret">Un champion par joueur, de ${CHAMPIONS.min} à ${CHAMPIONS.max}. Ses suivants se présenteront au départ.</p>
+      <div class="groupe-creation">${this.htmlGroupe()}</div>
+      <div id="creation-ici"></div>
+      <details class="options-campagne" ${n.options ? 'open' : ''}><summary>Réglages de la campagne</summary>
+        <p>Suivants par champion :</p><div class="boutons">${nombres('suivants', [0, 1, 2])}</div>
+        <p>Emplacement de sauvegarde :</p><div class="boutons">${emplacements}</div>
+        <label class="case-a-cocher"><input id="accueil-toutes" type="checkbox" ${n.toutes ? 'checked' : ''}> Les six capacités dès le départ (essais)</label>
+        <label>Graine (facultative) <input id="accueil-graine" autocomplete="off" spellcheck="false" placeholder="au hasard" value="${echapper(n.graine)}"></label>
+      </details>
+      <div class="creation-pied">
+        ${sauve.occupe(ici) ? `<span class="accueil-alerte">La campagne de l'emplacement ${ici} sera remplacée. Télécharge-la d'abord si tu veux la garder.</span>` : '<span></span>'}
+        <button type="button" id="lancer-mission" data-accueil-faire="lancer">Partir fonder le camp</button>
+      </div>`;
+  }
+
+  /** Les champions du groupe, en médaillons : on clique pour créer, on en ajoute ou on en retire. */
+  htmlGroupe() {
+    const { groupe, choisi } = this.nouvelle;
+    const classe = (id) => this.api.archetypes.find((a) => a.id === id)?.nom ?? '';
+    return `${groupe.map((k, i) => `<button type="button" data-champion="${i}" aria-pressed="${i === choisi}"><canvas width="96" height="96" aria-hidden="true"></canvas><b>${echapper(k.nom || 'Sans nom')}</b><small>${echapper(classe(k.archetype))}</small></button>`).join('')}
+      ${groupe.length < CHAMPIONS.max ? '<button type="button" class="ajouter" data-champion="ajouter">Ajouter</button>' : ''}
+      ${groupe.length > CHAMPIONS.min ? `<button type="button" class="ajouter" data-champion="retirer">Retirer ${echapper(groupe[choisi].nom || 'ce champion')}</button>` : ''}`;
+  }
+
+  afficherGroupe() {
+    const zone = this.panneau.querySelector('.groupe-creation');
+    if (!zone) return;
+    zone.innerHTML = this.htmlGroupe();
+    for (const b of zone.querySelectorAll('[data-champion] canvas')) this.api.dessinerPortrait(b, figureDe(this.api.donnees, this.nouvelle.groupe[Number(b.parentElement.dataset.champion)]));
+  }
+
+  /** Un clic sur un médaillon : choisir, ajouter ou retirer un champion. */
+  choisirChampion(quoi) {
+    const n = this.nouvelle;
+    if (quoi === 'ajouter') {
+      n.groupe.push(personnageAuSort(this.api.donnees, this.api.regles, n.groupe));
+      n.choisi = n.groupe.length - 1;
+    } else if (quoi === 'retirer') {
+      n.groupe.splice(n.choisi, 1);
+      n.choisi = Math.min(n.choisi, n.groupe.length - 1);
+    } else n.choisi = Number(quoi);
+    this.editeur.montrer(n.groupe[n.choisi]);
+    this.afficherGroupe();
   }
 
   // ---------- Jouer à plusieurs ----------
@@ -249,8 +295,11 @@ export class EcranAccueil {
       this.arme = null;
       return this.afficher();
     }
+    const champion = e.target.closest('[data-champion]');
+    if (champion) return this.choisirChampion(champion.dataset.champion);
     const nombre = e.target.closest('[data-nouvelle]');
     if (nombre) {
+      this.nouvelle.options = true;
       this.nouvelle[nombre.dataset.nouvelle] = Number(nombre.dataset.valeur);
       return this.afficher();
     }
@@ -260,7 +309,6 @@ export class EcranAccueil {
 
   changement(e) {
     const t = e.target;
-    if (t.dataset.archetype != null) this.nouvelle.archetypes[Number(t.dataset.archetype)] = t.value;
     if (t.id === 'accueil-toutes') this.nouvelle.toutes = t.checked;
     if (t.dataset.importer && t.files?.[0]) this.importer(t.files[0], Number(t.dataset.importer));
   }
@@ -290,7 +338,8 @@ export class EcranAccueil {
     if (quoi === 'lancer') {
       const o = this.nouvelle;
       sauve.choisir(o.emplacement ?? sauve.actif);
-      this.api.lancer({ champions: Array.from({ length: o.champions }, (_, i) => o.archetypes[i] ?? 'hasard'), suivants: o.suivants, toutes: o.toutes, graine: o.graine.trim() });
+      this.api.lancer({ champions: o.groupe, suivants: o.suivants, toutes: o.toutes, graine: o.graine.trim() });
+      Object.assign(o, { groupe: [], choisi: 0, options: false });
       o.graine = '';
       o.emplacement = null;
       this.vue = 'menu';

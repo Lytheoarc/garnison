@@ -463,6 +463,9 @@ export class Journal {
       case 'choix':
         this.ligne(`${ICONES.choix} ${n(e.id)} frappe : choisissez ${e.capacites?.length ? 'une capacité ou le coup normal' : 'sa cible'}`, 'j-fort');
         return;
+      case 'personnage-cree':
+        this.ligne(`${ICONES.fait} ${n(e.perso)}, ${echapper(e.classe)}, ${e.avant === e.nom ? 'se présente' : `rejoint le groupe à la place de ${echapper(e.avant)}`}`, 'j-discret');
+        return;
       case 'renomme':
         this.ligne(`${ICONES.fait} ${echapper(e.avant)} s'appelle désormais ${n(e.perso)}`, 'j-discret');
         return;

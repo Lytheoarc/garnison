@@ -29,7 +29,34 @@ export function hacherTexte(texte = '') {
 /** Le skin d'un personnage : celui de son archétype, sinon celui par défaut de son camp. */
 export function skinDe(skins, u) {
   const id = skins.skins[u.archetype] ? u.archetype : u.camp === 'ennemis' ? skins.defauts.ennemi : skins.defauts.joueur;
-  return { id, ...skins.skins[id] };
+  const skin = { id, ...skins.skins[id] };
+  return u.apparence ? { ...skin, extras: extrasChoisis(skins, skin, u.apparence) } : skin;
+}
+
+/** Les accessoires d'un skin, avec la coupe et la barbe choisies à la création (skins.json, apparence). */
+function extrasChoisis(skins, skin, { coupe, barbe }) {
+  let extras = skin.extras ?? [];
+  for (const [liste, id] of [[skins.apparence.coupes, coupe], [skins.apparence.barbes, barbe]]) {
+    const choisi = liste.find((k) => k.id === id);
+    if (!choisi) continue;
+    const famille = liste.flatMap((k) => k.extras);
+    extras = [...extras.filter((x) => !famille.includes(x)), ...choisi.extras];
+  }
+  return extras;
+}
+
+/**
+ * Ce qui se choisit vraiment pour une classe (pas de coupe sous un voile, ni de peau pour un
+ * homme-lézard) et, dans `defaut`, la coupe et la barbe qu'elle porte quand rien n'est choisi.
+ */
+export function choixVisibles(skins, archetype) {
+  const skin = skins.skins[archetype] ?? {};
+  const visage = !['lezard', 'cagoule'].includes(skin.tete);
+  const barbe = skins.apparence.barbes.find((k) => k.extras.some((x) => skin.extras?.includes(x)));
+  return {
+    etoffe: true, peau: !skin.peau && visage, cheveux: visage, coupe: visage && skin.tete !== 'voile', barbe: visage,
+    defaut: { coupe: skin.tete === 'oreilles' ? 'longue' : 'courte', barbe: barbe?.id ?? 'rase' },
+  };
 }
 
 /**
@@ -40,13 +67,14 @@ export function skinDe(skins, u) {
  */
 export function variationDe(skins, u) {
   const n = skins.variations.nombre;
+  if (Number.isInteger(u.apparence?.etoffe)) return u.apparence.etoffe % n;
   if (Number.isInteger(u.variation)) return ((u.variation % n) + n) % n;
   if (u.camp === 'ennemis' || u.role === 'invocation') return Math.max(0, Number(u.nom?.match(/(\d+)$/)?.[1] ?? 1) - 1) % n;
   return hacherTexte(u.visage ?? `${u.nom}|${u.surnom ?? ''}`) % n;
 }
 
-/** Les couleurs d'un skin pour une variation donnée. */
-export function paletteDe(skins, skin, variation = 0) {
+/** Les couleurs d'un skin pour une variation donnée, avec la peau et les cheveux choisis s'il y en a. */
+export function paletteDe(skins, skin, variation = 0, apparence = null) {
   const V = skins.variations;
   const table = V[skin.nuances ?? 'etoffes'];
   const teinte = table.teintes[variation % table.teintes.length];
@@ -60,14 +88,15 @@ export function paletteDe(skins, skin, variation = 0) {
     metal: de('metal'),
     jambes: nuancer(de('jambes'), teinte * 0.3, clarte * 0.3),
     pelage: nuancer(de('pelage'), teinte, clarte),
-    peau: skin.peau ? nuancer(skin.peau, teinte * 0.25, clarte * 0.5) : V.peaux[(variation * 7 + 3) % V.peaux.length],
-    cheveux: skin.cheveux ?? V.cheveux[(variation * 5 + 1) % V.cheveux.length],
+    peau: skin.peau ? nuancer(skin.peau, teinte * 0.25, clarte * 0.5) : V.peaux[apparence?.peau] ?? V.peaux[(variation * 7 + 3) % V.peaux.length],
+    cheveux: V.cheveux[apparence?.cheveux] ?? skin.cheveux ?? V.cheveux[(variation * 5 + 1) % V.cheveux.length],
   };
 }
 
 /** Ce qui change le dessin d'un personnage : skin, variation, équipement. */
 export function cleDeFigure(skins, u) {
-  return `${skinDe(skins, u).id}|${variationDe(skins, u)}|${(u.equipement ?? []).join('+')}${u.monstre?.brisees ? `|${u.monstre.brisees}` : ''}`;
+  const a = u.apparence;
+  return `${skinDe(skins, u).id}|${variationDe(skins, u)}${a ? `|${[a.peau, a.cheveux, a.coupe, a.barbe].join('.')}` : ''}|${(u.equipement ?? []).join('+')}${u.monstre?.brisees ? `|${u.monstre.brisees}` : ''}`;
 }
 
 // ---------- Armes ----------
@@ -585,8 +614,8 @@ function tete(ctx, s, c, q, casqueEquipe, extras) {
   // Le cou.
   if (type !== 'lezard') membre(ctx, [[q.E[0], q.E[1] + 1], [x - t * 0.15, y + t * 0.6]], t * 0.62, c.peau);
 
-  if (cheveux || type === 'tonsure') {
-    const longs = type === 'oreilles' || type === 'tresses';
+  if ((cheveux || type === 'tonsure') && !extras.has('chauve')) {
+    const longs = extras.has('cheveux-longs') || (!extras.has('cheveux-courts') && (type === 'oreilles' || type === 'tresses'));
     forme(ctx, ell(ctx, x - t * 0.28, y + (type === 'tonsure' ? t * 0.25 : -t * 0.12), t * 0.98, t * (type === 'tonsure' ? 0.75 : 1.02)), c.cheveux, { decal: 3 });
     if (longs) forme(ctx, poly(ctx, [[x - t * 1.2, y - t * 0.2], [x - t * 0.1, y - t * 0.4], [x - t * 0.2, y + t * 1.9], [x - t * 1.3, y + t * 1.7]]), c.cheveux, { decal: 3 });
   }
@@ -785,7 +814,7 @@ function peindre(ctx, skins, skin, c, equipement, brisees = 0) {
  */
 export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = false, pose = 'repos' } = {}) {
   const skin = skinDe(skins, u);
-  const c = paletteDe(skins, skin, variationDe(skins, u));
+  const c = paletteDe(skins, skin, variationDe(skins, u), u.apparence);
   ctx.save();
   ctx.scale(echelle, echelle);
   ctx.translate(TOILE.piedsX, TOILE.piedsY);
@@ -812,7 +841,7 @@ export function peindreFigure(ctx, skins, u, { echelle = 1, sens = 1, couche = f
 /** Peint le portrait d'un personnage (sa tête et ses épaules) dans un carré de `cote` pixels. */
 export function peindrePortrait(ctx, skins, u, cote) {
   const skin = skinDe(skins, u);
-  const c = paletteDe(skins, skin, variationDe(skins, u));
+  const c = paletteDe(skins, skin, variationDe(skins, u), u.apparence);
   // Un premier passage hors champ donne la place de la tête ; le second la cadre.
   ctx.save();
   ctx.beginPath();

@@ -13,13 +13,30 @@
     "couleurs": { "tissu": "#4a4038", "accent": "#b8924a", "cuir": "#3d2b1d", "metal": "#8d9096", "jambes": "#2a241f", "pelage": "#5c564e" },
     "allure": { "souffle": 0.012, "rythme": 0.45, "balance": 0.006 }
   },
+  "apparence": {
+    "_aide": "Ce qu'un joueur choisit à la création de son personnage (13 décembre). etoffes, peaux et cheveux : un nom par couleur, dans l'ordre de « variations » (teintes des étoffes, peaux, cheveux). coupes et barbes : ce que chaque choix dessine (« extras »), à la place de ce que porte la classe.",
+    "etoffes": ["D'origine", "Deuxième teinture", "Troisième teinture", "Quatrième teinture", "Cinquième teinture", "Sixième teinture"],
+    "peaux": ["Hâlée", "Cuivrée", "Claire", "Brune", "Rosée"],
+    "cheveux": ["Noirs", "Châtains", "Blonds", "Gris fer", "Roux", "Blancs"],
+    "coupes": [
+      { "id": "courte", "nom": "Courte", "extras": ["cheveux-courts"] },
+      { "id": "longue", "nom": "Longue", "extras": ["cheveux-longs"] },
+      { "id": "chauve", "nom": "Crâne nu", "extras": ["chauve"] }
+    ],
+    "barbes": [
+      { "id": "rase", "nom": "Aucune", "extras": [] },
+      { "id": "moustache", "nom": "Moustache", "extras": ["moustache"] },
+      { "id": "barbe", "nom": "Barbe", "extras": ["barbe"] },
+      { "id": "longue", "nom": "Longue barbe", "extras": ["barbe-longue"] }
+    ]
+  },
   "tenue": {
     "_aide": "Ce que l'équipement change au dessin (12 décembre). Les classes des joueurs (evolue : true) n'ont que leur linge tant qu'elles n'ont pas d'armure. sansArmure : l'habit qui reste (habits : exceptions par habit), les coiffes retirées (tetes), les accessoires gardés. linge : sa couleur. Les listes suivantes vont du cran 0 au cran 3 de la Forge : metal et dorure (couleurs, vide : celles du skin), extrasDuCran (accessoires ajoutés par une armure), casques (dessin de tête). lueur : halo d'un objet au cran 3.",
     "sansArmure": {
       "habit": "linge",
       "habits": { "gladiateur": "pagne", "pagne": "pagne" },
       "tetes": { "tricorne": "nu", "chapeau-plume": "nu", "chapeau-mou": "nu", "capuche": "nu" },
-      "extrasGardes": ["barbe", "barbe-longue", "moustache", "queue", "chaines", "livre", "pioche", "pelle", "carquois", "os"]
+      "extrasGardes": ["barbe", "barbe-longue", "moustache", "queue", "chaines", "livre", "pioche", "pelle", "carquois", "os", "cheveux-courts", "cheveux-longs", "chauve"]
     },
     "linge": "#8f8268",
     "metal": ["", "#9fa6ad", "#b3bac1", "#c2bba4"],

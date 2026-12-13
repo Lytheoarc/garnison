@@ -22,6 +22,8 @@ import { plusTard } from '../net/horloge.js';
 import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 import { EcranSalon } from './salon.js';
 import { EcranAccueil } from './accueil.js';
+import { CreationEnJeu } from './creation.js';
+import { pourquoiPasCreer } from '../core/creation.js';
 import { brancherInventaire } from './inventaire.js';
 import { Sauvegardes, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
 import { Plateau } from '../render/plateau.js';
@@ -152,7 +154,8 @@ const optionsDeLAdresse = () => ({
 const partieDuLien = parametres.has('graine') || parametres.has('champions');
 sauvegardes.suspendues = partieDuLien && sauvegardes.occupe(sauvegardes.actif);
 const etatInitial = (!partieDuLien && sauvegardes.lire()) || nouvellePartie(optionsDeLAdresse());
-const ARCHETYPES = archetypesDeChampion(donnees, preparerRegles(donnees));
+const REGLES = preparerRegles(donnees);
+const ARCHETYPES = archetypesDeChampion(donnees, REGLES);
 // Version du jeu et des données : un client doit avoir les mêmes que l'hôte.
 const VERSION = { jeu: VERSION_ETAT, donnees: empreinte(JSON.stringify(donnees)) };
 const codeDeLAdresse = normaliserCode(parametres.get('salon'));
@@ -580,6 +583,9 @@ function dessinerPortrait(canvas, u) {
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
 }
 
+/** La figure en pied d'un personnage, sur sa toile. */
+const dessinerFigure = (ctx, u, options) => peindreFigure(ctx, donnees.skins, u, options);
+
 /** Le portrait d'un personnage de la campagne (hors combat : debout, dans le camp des joueurs). */
 const portraitDePerso = (canvas, p) => dessinerPortrait(canvas, { ...p, camp: 'joueurs', etat: 'debout' });
 
@@ -609,6 +615,14 @@ const panneauGroupe = new PanneauGroupe({
   donnees, ui, moi: () => MOI, peutAgir, choisir: choisirPersonnage, ouvrirFiche, dessinerPortrait,
   renommer: (perso, nom) => session.envoyer({ type: 'renommer', perso, nom, joueur: MOI }),
   montrer: (id) => { ui.montre = id; redessiner(); },
+  peutCreer: (etat, p) => p.joueur === MOI && !pourquoiPasCreer(etat, p.id),
+  creer: (id) => creation.ouvrir(id),
+});
+
+// La création d'un personnage au début de la première mission (src/ui/creation.js).
+const creation = new CreationEnJeu($('creation'), {
+  donnees, regles: REGLES, archetypes: ARCHETYPES, dessinerFigure, dessinerPortrait, etat: () => session.etat,
+  creer: (perso, choix) => session.envoyer({ type: 'creer-personnage', perso, ...choix, joueur: MOI }),
 });
 
 const barreCapacites = new BarreCapacites({ barre: $('barre-capacites'), bulle: $('bulle-capacite'), centre: $('centre') }, {
@@ -967,7 +981,7 @@ function rafraichir() {
   });
   for (const [nom, afficher] of [
     ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['la barre du monstre', afficherMonstre], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
-    ['la frise', afficherFrise], ['le choix du coup', afficherChoix], ['la fin du combat', afficherFin], ["l'après-mission", afficherApres], ['la carte du monde', afficherMonde],
+    ['la frise', afficherFrise], ['le choix du coup', afficherChoix], ['la fin du combat', afficherFin], ["l'après-mission", afficherApres], ['la carte du monde', afficherMonde], ['la création', () => creation.verifier(etat)],
     ['la fiche', () => ui.fiche && afficherFicheOuverte()], ["l'infobulle", afficherInfobulle],
   ]) prudemment(nom, () => afficher(etat));
   // Le décor du combat suit la saison de la campagne et la règle spéciale de la mission
@@ -1567,7 +1581,9 @@ accueil = new EcranAccueil($('accueil'), {
   session: () => session,
   sauvegardes,
   donnees,
+  regles: REGLES,
   archetypes: ARCHETYPES,
+  dessinerFigure,
   lancer: (options) => {
     sauvegardes.suspendues = false;
     session.remplacer(nouvellePartie(options), 'nouvelle-partie');
