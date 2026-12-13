@@ -12,6 +12,11 @@ import { archetypesDesNations, sommeNations, effetNations, productionDesNations,
 
 const villeDeDepart = () => ({ batiments: {}, chantiers: [], niveau: 'camp' });
 
+/** Le camp est-il fondé ? Non tant que la première mission n'est pas gagnée (fondation.js). */
+export const estFonde = (c) => c.ville?.fondee !== false;
+/** Le nom de la ville : celui que ses fondateurs lui ont donné, sinon celui de la carte du monde. */
+export const nomDeLaVille = (d, c) => (!estFonde(c) ? d.fondation.sansNom : c.ville?.nom || d.carteDuMonde.ville.nom);
+
 /** Les bâtiments de la V1, dans l'ordre des données. */
 export const batimentsV1 = (d) => d.batiments.filter((b) => b.v1 === 'oui');
 const rangDe = (d, id) => d.economie.niveaux.findIndex((n) => n.id === id);
@@ -58,7 +63,8 @@ export function etatBatiment(d, c, id) {
   // Le niveau 1 s'ouvre au palier du bâtiment ; le niveau 2, au niveau de ville suivant.
   const requis = prochain ? rangDe(d, b.palier) + (prochain - 1) : null;
   const manque = Object.entries(cout).filter(([k, v]) => (c.stock[k] ?? 0) < v);
-  if (endommage) res.raison = endommage === 'printemps' ? "fermé par le froid jusqu'au printemps" : "endommagé : à réparer avant de l'améliorer";
+  if (!estFonde(c)) res.raison = "le camp n'est pas encore fondé";
+  else if (endommage) res.raison = endommage === 'printemps' ? "fermé par le froid jusqu'au printemps" : "endommagé : à réparer avant de l'améliorer";
   else if (chantier) res.raison = 'en chantier, fini au retour de la mission';
   else if (!prochain) res.raison = 'au niveau 2';
   else if (prochain === 2 && lireRegles(b.regles2).some((r) => r.code === 'apres-v1')) res.raison = 'niveau 2 après la V1';

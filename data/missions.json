@@ -4,6 +4,7 @@
     "nom": "Ouvrir le camp",
     "lieu": "Ruines du gué",
     "objectif": "Chasser les pillards affamés installés dans les ruines où naîtra l'avant-poste.",
+    "fondation": true,
     "difficulte": 1,
     "palier": "novice",
     "effectifConseille": 4,
@@ -28,6 +29,16 @@
       "arbres": 0.04,
       "rochers": 0.03,
       "murets": 3
+    },
+    "objectifSecondaire": {
+      "id": "etendard",
+      "nom": "Planter l'étendard",
+      "texte": "atteindre la place des ruines, marquée sur la carte",
+      "condition": "point",
+      "place": "centre",
+      "recompense": [
+        { "ressource": { "V": 200 } }
+      ]
     },
     "recompense": {
       "ecus": 20,

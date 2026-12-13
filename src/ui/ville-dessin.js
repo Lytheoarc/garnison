@@ -6,7 +6,7 @@
 
 import { GLYPHES } from '../render/icones.js';
 import { echapper } from './forme.js';
-import { CHAMPS, villeHaute, pont, rive, solDeSaison, rueVivante, devantVivant, tropheesAuMur } from './ville-vie.js';
+import { CHAMPS, villeHaute, pont, rive, solDeSaison, rueVivante, devantVivant, tropheesAuMur, traceDuSite, etendard } from './ville-vie.js';
 import { C, r1, forme, boite, trait, plein, rond, ovale, SANS, FIN, MOYEN, glyphe, lueur, ombre, porte, fenetre, lanterne, tente, feuDeCamp, silhouette, sapin, dessinBatisse, largeurBatisse, hauteurBatisse, chaumiere, quartierGeneral } from './ville-batisses.js';
 
 const LARGEUR = 1280;
@@ -255,12 +255,12 @@ function faubourg(rang) {
   return s;
 }
 
-/** La place de la garnison : la maison de la garnison selon le rang, le feu, ceux qui veillent. Rend [dessin, halos]. */
-function place(rang, vivants) {
+/** La place de la garnison : la maison de la garnison selon le rang, l'étendard, le feu, ceux qui veillent. Rend [dessin, halos]. */
+function place(rang, vivants, couleurs) {
   let s = ovale(640, 498, 82, 20, rang >= 2 ? '#4d463a' : '#40362a', ' stroke-width="1.4" stroke-dasharray="9 6"');
   if (rang >= 2) s += trait('M580 494h14m10 4h16m52 -6h14m12 5h12M596 506h18m48 2h20M614 487h12m34 -2h14', `${FIN} opacity="0.4"`);
   const [qg, feuxQg] = poser('translate(624 492) scale(1.15)', quartierGeneral(rang));
-  s += qg + feuDeCamp(694, 496, 40);
+  s += qg + (couleurs ? etendard(574, 492, 0.92, couleurs) : '') + feuDeCamp(694, 496, 40);
   const autour = [[676, 490, true], [712, 492, false], [682, 503, false], [706, 504, true], [720, 499, false], [666, 499, false], [694, 508, false], [658, 506, true], [714, 486, false], [674, 510, false]];
   autour.slice(0, Math.min(vivants, autour.length)).sort((a, b) => a[1] - b[1]).forEach(([x, y, lance]) => { s += silhouette(x, y, lance); });
   const [art, feux] = separer(s);
@@ -397,7 +397,7 @@ export function dessinVille(v) {
     <filter id="ville-terrain" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4" result="bruit"/><feDisplacementMap in="SourceGraphic" in2="bruit" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
   </defs>
   <g class="encre" stroke="${C.encre}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-    <g class="decor" filter="url(#ville-encre)" aria-hidden="true">${paysage(rang)}${solDeSaison(v.saison)}${villeHaute(rang)}${bord}${pont(rang)}
+    <g class="decor" filter="url(#ville-encre)" aria-hidden="true">${paysage(rang)}${solDeSaison(v.saison)}${villeHaute(rang)}${traceDuSite(v.site)}${bord}${pont(rang)}
       ${plein(`M${A}L${Bd}L${Cd}L${D}L${E}L${F}Z`, '#28231b', SANS)}
       ${plein('M334 424H966L972 448H326Z', rang >= 3 ? '#4d463a' : '#40362a', ' stroke-width="1.4" stroke-dasharray="11 8"')}
       ${fond}${faubourg(rang)}${rues}</g>
@@ -406,7 +406,7 @@ export function dessinVille(v) {
     ${zone('Chantiers', foret())}
     ${zone('Cimetière', cimetiere(v.tombes, v.saison))}
     ${zone('Sanctuaire')}${zone('Conseil')}${zone('Artisans')}
-    ${zone('Militaire')}${zone('Garnison', place(rang, v.vivants))}${zone('Marché')}
+    ${zone('Militaire')}${zone('Garnison', place(rang, v.vivants, v.etendard))}${zone('Marché')}
     ${zone('Remparts', ['', ''], { avec: ['palissade', 'murailles'], apres: enceinte })}
     ${zone('Chronique', chronique(v.saisons))}
     ${v.trophees.length ? `<g class="trophees" role="img" aria-label="${echapper(`Trophées : ${v.trophees.map((t) => t.bulle).join(' ; ')}`)}">${tropheesAuMur(v.trophees)}</g>` : ''}

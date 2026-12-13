@@ -72,6 +72,9 @@ test('expérience : un jet à chaque palier, une capacité sur la case du champi
 
 test('onglets des joueurs, récap, partage, puis marché avec sa part', () => {
   let e = entrer(finie('marche-1')).etat;
+  // La première mission gagnée : le camp se fonde avant les onglets.
+  assert.equal(e.apres.etape, 'fondation');
+  e = faire(e, actionParDefaut(e));
   assert.equal(e.apres.etape, 'joueurs');
   const [s1, s2] = e.apres.sieges;
   assert.equal(appliquer(e, { type: 'etape-suivante' }, donnees).evenements[0].type, 'refus', 'pas de récap avant que tous aient fini');

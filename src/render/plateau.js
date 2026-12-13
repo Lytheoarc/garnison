@@ -581,8 +581,7 @@ export class Plateau {
       ctx.setLineDash([]);
       ctx.restore();
       this.icone('✦', p.x, p.y, this.taille * 0.85, '#e8c35a');
-      ctx.save();
-      ctx.restore();
+      this.nommer(etat.objectif.nom, p.x, p.y + this.taille * 1.15, '#e8c35a');
     }
 
     // Les cases où va tomber le coup annoncé d'un monstre.

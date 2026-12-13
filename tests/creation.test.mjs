@@ -2,10 +2,16 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { donnees } from './outils-combat.mjs';
+import { donnees, jusquAuCombat } from './outils-combat.mjs';
 import { creerPartie, appliquer } from '../src/core/etat.js';
 import { actionDuClient } from '../src/net/garde.js';
 import { cleDeFigure } from '../src/render/figures.js';
+import { actionParDefaut } from '../src/core/apres-mission.js';
+import { jouerJusquALaFin } from '../src/core/autojeu.js';
+import { etatBatiment, estFonde, nomDeLaVille } from '../src/core/ville.js';
+import { migrer } from '../src/core/migration.js';
+import { htmlApres } from '../src/ui/apres-mission.js';
+import { htmlMonde } from '../src/ui/monde.js';
 
 const MOI = { archetype: 'sergent', nom: '  Brune<b>haut  ', bonus: 'FOR', qualite: 'hardi', defaut: 'cupide', etoffe: 2, peau: 1, cheveux: 4, coupe: 'chauve', barbe: 'longue' };
 const champions = (etat) => etat.campagne.personnages.filter((p) => p.role === 'champion');
@@ -49,4 +55,60 @@ test('à plusieurs, chacun crée son champion avant que la première mission com
   const bouge = structuredClone(etat);
   bouge.combattants.find((u) => u.id === autre.id).tour.bouge = true;
   assert.match(appliquer(bouge, recue, donnees).evenements[0].raison, /déjà agi/);
+});
+
+/** Le premier combat, terminé d'office, puis l'après-mission menée jusqu'à l'étape voulue. */
+const faire = (etat, action) => {
+  const r = appliquer(etat, action, donnees);
+  assert.notEqual(r.evenements[0]?.type, 'refus', `${action.type} : ${r.evenements[0]?.raison}`);
+  return r.etat;
+};
+const finir = (etat, issue) => faire(faire(etat, { type: 'console', commande: issue }), { type: 'apres-mission' });
+const jusquA = (etat, etape) => {
+  let e = etat;
+  while (e.apres.etape !== etape) e = faire(e, actionParDefaut(e));
+  return e;
+};
+
+test('la première mission gagnée fonde le camp : nom, place et étendard, dont la ville et la carte se souviennent', () => {
+  const depart = creerPartie(donnees, { graine: 'fondation', champions: 2 });
+  assert.ok(depart.objectif && depart.mission.objectifSecondaire.id === 'etendard', 'une case marquée où planter l\'étendard');
+  const ruines = finir(depart, 'victoire');
+  assert.equal(nomDeLaVille(donnees, ruines.campagne), donnees.fondation.sansNom);
+  assert.deepEqual([ruines.apres.etape, ruines.apres.evenements], ['fondation', []]);
+  assert.equal(appliquer(ruines, { type: 'fonder', site: 'lune' }, donnees).evenements[0].type, 'refus');
+  const recue = actionDuClient(ruines, { type: 'fonder', nom: ' Dorn<i>wacht ', site: 'ruines', couleur: 'nuit', embleme: 'constructor' }, 'j1');
+  const e = faire(ruines, recue);
+  const { ville, stock } = e.campagne;
+  assert.deepEqual([ville.fondee, ville.nom, ville.site, ville.etendard], [true, 'Dorniwacht', 'ruines', { couleur: 'nuit', embleme: 'aigle' }]);
+  assert.equal(stock.P - ruines.campagne.stock.P, donnees.fondation.sites.find((k) => k.id === 'ruines').gain.P);
+  assert.equal(appliquer(e, recue, donnees).evenements[0].type, 'refus', 'on ne fonde qu\'une fois');
+  const enVille = jusquA(e, 'ville');
+  assert.ok(etatBatiment(donnees, enVille.campagne, 'cabane-de-chasseur').possible, 'un premier bâtiment se paie tout de suite');
+  assert.ok(htmlApres(enVille, donnees).includes('Dorniwacht'));
+  const carte = faire(enVille, { type: 'mission-suivante' });
+  assert.equal(carte.campagne.offres.length, donnees.monde.paliers.liste.length);
+  assert.ok(htmlMonde(carte, donnees).includes('Environs de Dorniwacht'));
+});
+
+test('perdue, la première mission se refait sur place et rien ne se bâtit ; une sauvegarde d\'avant garde son camp', () => {
+  const perdue = jusquA(finir(creerPartie(donnees, { graine: 'defaite', champions: 2 }), 'repli'), 'ville');
+  assert.equal(perdue.apres.fondation, false);
+  assert.match(appliquer(perdue, { type: 'construire', batiment: 'cabane-de-chasseur' }, donnees).evenements[0].raison, /pas encore fondé/);
+  const carte = faire(perdue, { type: 'mission-suivante' });
+  assert.deepEqual(carte.campagne.offres.map((o) => [o.nom, o.distance]), [[donnees.missions['mission-1'].nom, 0]]);
+  const combat = jusquAuCombat(carte, faire, actionParDefaut, jouerJusquALaFin);
+  assert.deepEqual([combat.campagne.numero, combat.mission.fondation], [2, true]);
+  assert.equal(finir(combat, 'victoire').apres.etape, 'fondation');
+  // Avant le format 6, rien ne disait si le camp était fondé.
+  const ancienne = (etat) => {
+    const s = structuredClone(etat);
+    s.campagne.format = 5;
+    delete s.campagne.ville.fondee;
+    delete s.mission.fondation;
+    return migrer(s, donnees);
+  };
+  assert.equal(estFonde(ancienne(creerPartie(donnees, { graine: 'ancienne', champions: 2 })).campagne), false);
+  const avancee = ancienne(carte);
+  assert.deepEqual([estFonde(avancee.campagne), nomDeLaVille(donnees, avancee.campagne)], [true, donnees.carteDuMonde.ville.nom]);
 });

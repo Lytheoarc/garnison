@@ -7,7 +7,7 @@
 import { saisonDe, bandeRecurrente } from './saisons.js';
 import { demandeQuelquUn, acteursPossibles } from './rencontres.js';
 import { meilleurAtout } from './atouts.js';
-import { batimentsEnBois, endommager, aCode, sommeCode, NOMS_RESSOURCES } from './ville.js';
+import { batimentsEnBois, nomDeLaVille, endommager, aCode, sommeCode, NOMS_RESSOURCES } from './ville.js';
 import { offreSpeciale } from './monde.js';
 import { rivauxDisponibles, monterEnGrade, nomComplet, deRival, titreDe } from './rivaux.js';
 
@@ -62,7 +62,7 @@ function lier(objet, valeurs) {
 
 /** L'événement tiré, prêt à présenter : noms liés, choix trop chers retirés. */
 function instancier(t, d, c, ev, saison, grand = false) {
-  const valeurs = { ville: d.carteDuMonde.ville.nom };
+  const valeurs = { ville: nomDeLaVille(d, c) };
   const brut = JSON.stringify(ev);
   if (ev.exige?.batimentEnBois) {
     const id = t.choisir(batimentsEnBois(d, c.ville));

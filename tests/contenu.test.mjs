@@ -49,6 +49,7 @@ test('événements : chacun se tire, et chacun de ses choix se joue', () => {
   const tous = [...donnees.evenements.ville, ...donnees.evenements.retour, ...donnees.evenements.grands].filter((e) => !e.exige?.rival && !e.exige?.bandeRecurrente);
   const etat = structuredClone(fini);
   etat.campagne.stock = { B: 2000, P: 2000, F: 2000, V: 2000, R: 1 };
+  etat.campagne.ville.fondee = true;
   Object.assign(etat.campagne.ville.batiments, { palissade: 1, puits: 1 });
   for (const e of tous) {
     const d = { ...donnees, evenements: { ...donnees.evenements, chance: 100, chanceRetour: 0, ville: [{ ...e, special: false, saison: 'toutes', exige: e.exige?.batimentEnBois ? e.exige : undefined }, donnees.evenements.ville.find((k) => k.id === 'le-froid')] } };

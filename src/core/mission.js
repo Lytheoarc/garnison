@@ -7,7 +7,7 @@ import { lireListe, lireRegles, CARACTERISTIQUES } from './donnees.js';
 import { baseDe } from './ameliorations.js';
 import { normaliserTypes, typeCase, hauteurCase, chemins } from './carte.js';
 import { genererCarte, positionsDeploiement } from './generation.js';
-import { toutesLesCases, cle, distance } from './hex.js';
+import { toutesLesCases, versAxial, cle, distance } from './hex.js';
 import { VERSION_ETAT, tourVide, demarrer } from './combat.js';
 import { preparerCapacites, capacitesDeDepart, capacitesEnCombat } from './capacites.js';
 import { recalculerProfil } from './effets.js';
@@ -278,7 +278,7 @@ export function creerMission(donnees, options = {}) {
       for (let k = 0; k < parChampion; k++) siens.push(creerRecrue(t, donnees, tirer('suivants'), pris));
       return { champion, suivants: siens };
     });
-    return creerCampagne(t, donnees, regles, groupe, { joueurs, toutes, graine, mission: idMission });
+    return creerCampagne(t, donnees, regles, groupe, { joueurs, toutes, graine, mission: idMission, fondee: !m.fondation });
   }
 
   // Le groupe : les personnages libres de la campagne, avec leur profil et leurs atouts de mission.
@@ -354,16 +354,21 @@ export function creerMission(donnees, options = {}) {
     const cote = libres.filter((k) => Math.abs(k.r - milieu(bandes.ennemis)) < Math.abs(k.r - milieu(bandes.joueurs)));
     return cote.length ? cote : libres;
   };
+  // Les quelques cases libres les plus proches du milieu du champ de bataille.
+  const auCentre = () => {
+    const c = versAxial(Math.floor(carte.largeur / 2), Math.round((milieu(bandes.joueurs) + milieu(bandes.ennemis)) / 2));
+    return toutesLesCases(carte).filter(praticable).sort((a, b) => distance(a, c) - distance(b, c)).slice(0, 4);
+  };
   const poserSur = (liste) => {
     if (!liste.length) return null;
     const k = t.choisir(liste);
     prises.add(cle(k.q, k.r));
     return k;
   };
-  // Objectif secondaire à atteindre : une case marquée.
+  // Objectif secondaire à atteindre : une case marquée, du côté de l'ennemi sauf si la mission la veut au centre.
   let objectif = null;
   if (m.objectifSecondaire?.condition === 'point') {
-    const k = poserSur(cotEnnemi());
+    const k = poserSur(m.objectifSecondaire.place === 'centre' ? auCentre() : cotEnnemi());
     if (k) objectif = { id: m.objectifSecondaire.id, nom: m.objectifSecondaire.nom, q: k.q, r: k.r, atteint: false };
   }
   // Objectif principal du type de mission : caisses à ramener, coffres à piller dans le camp ennemi,
@@ -404,7 +409,7 @@ export function creerMission(donnees, options = {}) {
     mission: {
       id: idMission, nom: m.nom, lieu: m.lieu, objectif: m.objectif, difficulte: m.difficulte,
       effectifConseille: m.effectifConseille, recompense: m.recompense,
-      petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null, palier: m.palier ?? null, xpObjectif: m.xpObjectif ?? 0, partEnDefaite: cfgTas.partEnDefaite,
+      fondation: Boolean(m.fondation), petit: Boolean(m.petit), roundsMax: m.roundsMax ?? null, lieuId: m.lieuId ?? null, typeId: m.typeId ?? null, palier: m.palier ?? null, xpObjectif: m.xpObjectif ?? 0, partEnDefaite: cfgTas.partEnDefaite,
       bande: { id: m.ennemis.bande, nom: bande.nom, deroute: bande.deroute ?? null, ...(bande.monstre ? { monstre: bande.monstre } : {}) }, menace: { budget, depense },
       regle: m.regle ?? null, objectifSecondaire: m.objectifSecondaire ?? null, duel: Boolean(m.duel),
       // L'ennemi juré qui mène la bande, en une phrase.

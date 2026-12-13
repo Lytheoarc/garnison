@@ -20,6 +20,7 @@ const CONSEILS = {
 };
 
 const ETAPES_APRES = {
+  fondation: 'Les ruines sont prises : choisir le nom, la place et l\'étendard du camp, puis « Fonder le camp ».',
   joueurs: 'Chaque joueur lance ses dés, fait ses choix, puis termine son onglet.',
   recap: 'Le récap : lancer les dés du groupe, puis passer au partage.',
   partage: 'Le partage : régler les choix du groupe, donner les objets, puis valider.',

@@ -6,7 +6,7 @@
 // (src/core/ville.js), le tracé de src/ui/ville-dessin.js.
 
 import { archetypesDeChampion } from '../core/mission.js';
-import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, tauxDeTroc, sommeCode, aCode } from '../core/ville.js';
+import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, tauxDeTroc, sommeCode, aCode, estFonde, nomDeLaVille } from '../core/ville.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { nomDuSiege } from '../core/sieges.js';
 import { saisonDe } from '../core/saisons.js';
@@ -16,6 +16,7 @@ import { aPromouvoir } from '../core/secours.js';
 import { htmlSecours } from './secours.js';
 import { htmlObjet } from './objets.js';
 import { action, echapper, info, infos, ICONE } from './forme.js';
+import { etendardDe } from './fondation.js';
 import { dessinVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-dessin.js';
 
 
@@ -75,7 +76,9 @@ function plan(etat, donnees, ouvert) {
   }
   const niveau = (id) => (c.ville.batiments[id] ?? 0);
   return dessinVille({
-    nom: 'Krähenfurt',
+    nom: nomDeLaVille(donnees, c),
+    site: c.ville.site,
+    etendard: estFonde(c) ? etendardDe(donnees, c.ville.etendard) : null,
     nomRang: nomNiveau(donnees, c.ville.niveau),
     rang: Math.max(0, donnees.economie.niveaux.findIndex((n) => n.id === c.ville.niveau)),
     ouvert,
@@ -100,6 +103,9 @@ function enTete(etat, donnees) {
   const retour = etat.apres.ville;
   const suivant = niveauSuivant(donnees, v);
   const lignes = [];
+  const { attente, premierChantier } = donnees.fondation;
+  if (!estFonde(c)) return `${legendeVille()}<p class="avis-quete">${echapper(attente)}</p>`;
+  if (!Object.keys(v.batiments).length) lignes.push(`<strong>${echapper(premierChantier)}</strong>`);
   if (suivant) lignes.push(`Pour devenir ${suivant.nom.toLowerCase()} : ${suivant.manque ? `encore ${suivant.manque} bâtiment${suivant.manque > 1 ? 's' : ''}` : 'assez de bâtiments'}${suivant.requis.length ? `, avec ${suivant.requis.map((r) => echapper(donnees.batiments.find((b) => b.id === r)?.nom ?? r)).join(' et ')}` : ''}.`);
   if (retour?.finis.length) lignes.push(`Chantiers finis au retour : ${retour.finis.map((k) => `${echapper(donnees.batiments.find((b) => b.id === k.id)?.nom)}${k.niveau === 2 ? ' (niveau 2)' : ''}`).join(', ')}.`);
   if (retour && retour.avant !== retour.apres) lignes.push(`<strong>La ville passe ${echapper(nomNiveau(donnees, retour.apres).toLowerCase())}.</strong>`);

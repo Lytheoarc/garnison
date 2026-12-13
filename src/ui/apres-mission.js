@@ -10,6 +10,7 @@ import { nomDuSiege } from '../core/sieges.js';
 import { siegeDe } from '../core/outils-apres.js';
 import { htmlPiste, textePiste } from './piste.js';
 import { htmlVille } from './ville.js';
+import { htmlFondation } from './fondation.js';
 import { sectionInventaire } from './inventaire.js';
 import { action, echapper, info, ICONE } from './forme.js';
 import { htmlObjet, nomObjet, CHIFFRES_DE_CRAN } from './objets.js';
@@ -20,7 +21,7 @@ import { htmlSecours } from './secours.js';
 import { partants } from '../core/campagne.js';
 import { NOMS_RESSOURCES, catalogue, verrouMarchandise, siegesSansChampion, prixEnVille, familiersEnVente } from '../core/ville.js';
 
-const ETAPES = [['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché'], ['ville', 'Ville']];
+const ETAPES = [['fondation', 'Fondation'], ['joueurs', 'Onglets des joueurs'], ['recap', 'Récap'], ['partage', 'Partage des ressources'], ['marche', 'Marché'], ['ville', 'Ville']];
 
 function nomPerso(etat, id) {
   const p = etat.campagne.personnages.find((k) => k.id === id) ?? etat.campagne.cimetiere.find((k) => k.id === id);
@@ -351,7 +352,7 @@ export function htmlApres(etat, donnees, options = {}) {
   retenirRendu(() => htmlApres(etat, donnees, options));
   const sieges = a.sieges ?? [];
   const nom = (n) => echapper(noms?.[n] ?? nomDuSiege(etat, n));
-  const etapes = ETAPES.map(([id, nom]) => `<span class="etape ${a.etape === id ? 'active' : ''}">${nom}</span>`).join(' › ');
+  const etapes = ETAPES.filter(([id]) => id !== 'fondation' || a.fondation).map(([id, nom]) => `<span class="etape ${a.etape === id ? 'active' : ''}">${nom}</span>`).join(' › ');
   let bouton;
   let corps;
   // Les jets qui restent à lancer sur cet écran : « Tout lancer » les révèle d'un coup.
@@ -380,7 +381,8 @@ export function htmlApres(etat, donnees, options = {}) {
       <p class="discret">${moi ? 'Chacun termine son onglet.' : 'Partie locale : tous les onglets sont ouverts.'} En attente : ${attente.map(nom).join(', ') || 'personne'}.</p>`;
     return { courant, tete, barre, finis: !attente.length, page };
   };
-  if (a.etape === 'joueurs') {
+  if (a.etape === 'fondation') ({ corps, bouton } = htmlFondation(etat, donnees));
+  else if (a.etape === 'joueurs') {
     const { courant, tete, barre, page } = ongletsDe((siege) => {
       // Un onglet terminé n'a plus rien à lancer : tout y est montré.
       const file = a.termines[siege] ? null : creerFile();

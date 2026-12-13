@@ -4,7 +4,7 @@
 // monstres abattus, pendus au rempart. Aucune règle : src/ui/ville-dessin.js pose ces couches, et
 // styles/ville.css les anime (rien ne bouge si le joueur a demandé moins d'animations).
 
-import { C, r1, forme, boite, trait, plein, rond, ovale, SANS, FIN, MOYEN, lueur, porte, fenetre, lanterne, silhouette, sapin, chaumiere } from './ville-batisses.js';
+import { C, r1, forme, boite, trait, plein, rond, ovale, SANS, FIN, MOYEN, glyphe, lueur, porte, fenetre, lanterne, silhouette, sapin, chaumiere } from './ville-batisses.js';
 import { echapper } from './forme.js';
 
 const pose = (x, y, e, svg) => `<g transform="translate(${r1(x)} ${r1(y)}) scale(${e})">${svg}</g>`;
@@ -106,6 +106,37 @@ export function rive(rang) {
     roue += trait(`M${r1(-cx)} ${r1(-cy)}L${r1(cx)} ${r1(cy)}`, ` stroke="${C.bois[0]}" stroke-width="2.4"`);
   }
   return [s, `<g transform="translate(962 660)"><g class="roue-moulin">${roue}</g></g>`];
+}
+
+// ---------- La fondation ----------
+
+/** L'étendard du camp, planté en (x, y). `e` : { fond, signe, embleme } (fondation.js). */
+export const etendard = (x, y, echelle, e) => pose(x, y, echelle, boite(-2, -98, 4, 100, C.bois[0], MOYEN) + forme([[-4, -97], [0, -106], [4, -97]], C.fer[0], MOYEN)
+  + boite(-24, -90, 48, 4, C.bois[1], MOYEN) + plein('M-21 -86h42v56l-10 -8l-11 12l-11 -12l-10 8z', e.fond, ` stroke="${C.encre}" stroke-width="2"`)
+  + plein('M-21 -86h9v51l-9 5z', C.encre, `${SANS} opacity="0.22"`) + trait('M-17 -80h34', ` stroke="${e.signe}" stroke-width="1.4" opacity="0.7"`) + glyphe(e.embleme, 0, -60, 28, e.signe));
+
+/** Un pan de mur en ruine, large de 46. */
+const murEnRuine = pose(0, 0, 1, forme([[0, 0], [0, -32], [7, -39], [13, -27], [21, -31], [29, -13], [38, -15], [46, 0]], C.pierre[0], MOYEN) + forme([[0, 0], [0, -32], [7, -39], [8, 0]], C.pierre[1], SANS) + trait('M9 -8h14M18 -17h9M10 -24h7M29 -7h9', FIN));
+
+/** Ce que la place choisie à la fondation laisse devant la ville, côté rivière : barques et nasses, murs ouverts, ou lisière. */
+export function traceDuSite(site) {
+  if (site === 'gue') {
+    let s = barque(470, 698, 1.1, true) + barque(398, 706, 0.9);
+    for (const [x, y] of [[310, 654], [326, 658], [342, 653]]) s += ovale(x, y, 7, 5, C.ocre[1], MOYEN) + trait(`M${x - 6} ${y}h12M${x} ${y - 5}v10`, FIN);
+    return s + trait('M60 650v-30M112 650v-30M56 622h60', MOYEN) + [68, 78, 88, 98, 106].map((x) => ovale(x, 631, 2.2, 7, C.os, FIN)).join('');
+  }
+  if (site === 'ruines') {
+    return pose(40, 640, 1.2, murEnRuine) + pose(276, 640, 1.1, murEnRuine)
+      + pose(182, 642, 1.1, plein('M-26 0V-34A26 26 0 0 1 8 -59L4 -49A16 16 0 0 0 -14 -34V0Z', C.pierre[0], MOYEN) + forme([[14, 0], [14, -24], [20, -30], [27, -22], [27, 0]], C.pierre[1], MOYEN) + trait('M-26 -12h12M-26 -24h12M14 -11h13', FIN))
+      + [[118, 650], [236, 652], [252, 647]].map(([x, y]) => ovale(x, y, 8, 4.5, C.pierre[1], MOYEN)).join('');
+  }
+  if (site === 'lisiere') {
+    let s = '';
+    for (const [x, y, h] of [[34, 640, 60], [70, 630, 48], [98, 648, 66], [138, 636, 52], [296, 642, 60], [326, 632, 50]]) s += sapin(x, y, h);
+    for (const [x, y] of [[178, 646], [212, 650], [246, 644]]) s += boite(x - 6, y - 8, 12, 8, C.bois[1], MOYEN) + ovale(x, y - 8, 6, 2.6, C.bois[0], MOYEN);
+    return s;
+  }
+  return '';
 }
 
 // ---------- La saison ----------

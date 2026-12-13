@@ -20,7 +20,7 @@ const [CAMPAGNES = 20, MISSIONS = 10, GRAINE = 'robot'] = process.argv.slice(2);
 /** Clics sans que l'écran change d'étape avant de parler de blocage. */
 const PATIENCE = 400;
 /** Les boutons qui font avancer la partie : le robot y revient souvent. */
-const AVANCER = new Set(['terminer', 'etape-suivante', 'mission-suivante', 'choisir-mission', 'choisir-route', 'avancer', 'combattre', 'repondre', 'duel', 'refuser-duel', 'secours', 'demi-tour']);
+const AVANCER = new Set(['fonder', 'terminer', 'etape-suivante', 'mission-suivante', 'choisir-mission', 'choisir-route', 'avancer', 'combattre', 'repondre', 'duel', 'refuser-duel', 'secours', 'demi-tour']);
 
 const donnees = await chargerDonnees((f) => readFile(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const QUARTIERS = [...new Set(donnees.batiments.map((b) => b.quartier))];

@@ -45,9 +45,10 @@ export function personnageDe(t, donnees, regles, recrue, { id, siege, joueur, ro
 
 /**
  * Nouvelle campagne. `groupe` : [{ champion: recrue, suivants: [recrue] }], un élément par siège.
+ * `fondee` : faux quand la campagne s'ouvre par la mission qui fonde le camp (fondation.js).
  * Chaque joueur part avec la bourse de ses personnages (2D6 écus chacun pour les archétypes actuels).
  */
-export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1', nom: 'Joueur 1' }], toutes = false, graine = 'garnison', mission = 'mission-1' } = {}) {
+export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1', nom: 'Joueur 1' }], toutes = false, graine = 'garnison', mission = 'mission-1', fondee = true } = {}) {
   const personnages = [];
   const bourses = {};
   let n = 0;
@@ -71,7 +72,7 @@ export function creerCampagne(t, donnees, regles, groupe, { joueurs = [{ id: 'j1
     joueurs: joueurs.map((j) => ({ id: j.id, nom: j.nom })),
     bourses,
     stock: { B: 0, P: 0, F: 0, V: 0, R: 0, ...depart },
-    ville: { batiments: {}, chantiers: [], niveau: 'camp' },
+    ville: { batiments: {}, chantiers: [], niveau: 'camp', fondee },
     garnison: [],
     cimetiere: [],
     reserve: [],

@@ -15,7 +15,7 @@ import { creerMission } from './mission.js';
 import { partants } from './campagne.js';
 import { abandonner } from './combat.js';
 
-import { affecter, liberer, sommeCode } from './ville.js';
+import { affecter, liberer, sommeCode, estFonde, nomDeLaVille } from './ville.js';
 import { secourir } from './secours.js';
 import { lieuxFermes, menaceDuLieu, sommeNations } from './nations.js';
 import { saisonDe, noter, compterBande } from './saisons.js';
@@ -150,14 +150,25 @@ export function anneauVisible(d, c) {
   return Math.min(dernier, (d.monde.offres.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1) + sommeCode(d, c.ville, 'guet'));
 }
 
+/** La première mission, à refaire tant qu'elle n'est pas gagnée : sur place, sans trajet. */
+function missionDeFondation(d, c, monde) {
+  c.prochaineOffre = (c.prochaineOffre ?? 0) + 1;
+  return { ...structuredClone(d.missions[c.mission]), id: `o${c.prochaineOffre}`, lieuId: monde.ville.id, typeId: null, anneau: 0, distance: 0, terrain: d.monde.carte.terrainParDefaut, expire: c.numero + 1, speciale: true };
+}
+
 /**
  * Complète les missions proposées, sans doublon de lieu : une par palier de quête, plus celles des
  * bâtiments, au palier du groupe. Les offres trop anciennes disparaissent.
  */
 export function completerOffres(t, d, c) {
   const cfg = d.monde.offres;
-  c.offres = (c.offres ?? []).filter((o) => o.expire > c.numero);
   const monde = carteDuMonde(d);
+  // Pas encore de camp : il n'y a qu'une chose à faire, reprendre les ruines.
+  if (!estFonde(c)) {
+    c.offres = [missionDeFondation(d, c, monde)];
+    return;
+  }
+  c.offres = (c.offres ?? []).filter((o) => o.expire > c.numero);
   const max = anneauVisible(d, c);
   const pris = new Set(c.offres.map((o) => o.lieuId));
   // Le Relais des éclaireurs : une mission de plus. Une nation hostile ferme les routes de ses lieux.
@@ -211,7 +222,7 @@ export function offreSpeciale(t, d, c, spec) {
   const max = d.monde.offres.anneauMaxParNiveau[c.ville?.niveau ?? 'camp'] ?? 1;
   let lieu;
   if (spec.lieu === 'ville') {
-    lieu = { ...monde.ville, type: d.monde.defense.carte, terrain: d.monde.carte.terrainParDefaut, anneau: max };
+    lieu = { ...monde.ville, nom: nomDeLaVille(d, c), type: d.monde.defense.carte, terrain: d.monde.carte.terrainParDefaut, anneau: max };
     // La Tour de guet annonce l'attaque : une mission de plus pour s'y préparer.
     spec = { ...spec, carte: carteDeLaVille(d, c), pieux: sommeCode(d, c.ville, 'pieux') > 0, expireDans: (spec.expireDans ?? 1) + sommeCode(d, c.ville, 'annonce') };
   }

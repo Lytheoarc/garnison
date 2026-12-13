@@ -23,6 +23,7 @@ import { nomDuJoueur, nomDuSiege } from '../core/sieges.js';
 import { EcranSalon } from './salon.js';
 import { EcranAccueil } from './accueil.js';
 import { CreationEnJeu } from './creation.js';
+import { Prologue, brancherFondation } from './fondation.js';
 import { pourquoiPasCreer } from '../core/creation.js';
 import { brancherInventaire } from './inventaire.js';
 import { Sauvegardes, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
@@ -515,7 +516,7 @@ function afficherBandeau(etat) {
     $('bandeau-phase').textContent = !v ? 'Choisir une mission' : v.route == null ? 'Choisir la route' : 'En route';
   } else if (etat.mode === 'apres') {
     $('bandeau-camp').textContent = 'Après la mission';
-    $('bandeau-phase').textContent = { joueurs: 'Onglets des joueurs', recap: 'Récap', partage: 'Partage des ressources', marche: 'Marché', ville: 'Ville' }[etat.apres.etape];
+    $('bandeau-phase').textContent = { fondation: 'Fondation du camp', joueurs: 'Onglets des joueurs', recap: 'Récap', partage: 'Partage des ressources', marche: 'Marché', ville: 'Ville' }[etat.apres.etape];
   } else if (etat.issue) {
     $('bandeau-camp').textContent = 'Combat terminé';
     $('bandeau-phase').textContent = titreIssue(etat.issue);
@@ -541,7 +542,8 @@ function afficherBandeau(etat) {
   const suite = suiteDuCombat(etat);
   pret.hidden = (etat.mode ?? 'combat') !== 'combat';
   pret.textContent = suite ? 'Continuer' : 'Prêt';
-  pret.disabled = !aMoi && !suite;
+  // Derrière le prologue, on ne voit pas encore la carte : pas de phase à passer par mégarde.
+  pret.disabled = prologue.ouvert || (!aMoi && !suite);
   // Plus aucune action normale possible : le bouton change de couleur pour inviter à passer.
   const fini = aMoi && !Q.presents(etat, 'joueurs').some((u) => u.joueur === MOI && peutAgir(etat, u));
   pret.classList.toggle('pret-final', fini || Boolean(suite));
@@ -624,6 +626,11 @@ const creation = new CreationEnJeu($('creation'), {
   donnees, regles: REGLES, archetypes: ARCHETYPES, dessinerFigure, dessinerPortrait, etat: () => session.etat,
   creer: (perso, choix) => session.envoyer({ type: 'creer-personnage', perso, ...choix, joueur: MOI }),
 });
+
+// L'histoire, le but et le groupe, avant la première mission ; une partie d'essai s'en passe.
+const prologue = new Prologue($('prologue'), {
+  donnees, moi: () => MOI, creer: (id) => creation.ouvrir(id), redessiner: rafraichir, dessinerPortrait: portraitDePerso,
+}, partieDuLien ? etatInitial.campagne.graine : null);
 
 const barreCapacites = new BarreCapacites({ barre: $('barre-capacites'), bulle: $('bulle-capacite'), centre: $('centre') }, {
   etat: () => session.etat, ui, championActif, selectionne, choisirCapacite, choisir: choisirPersonnage, ouvrirFiche, redessiner, dessinerPortrait,
@@ -867,7 +874,7 @@ function afficherFin(etat) {
   ecran.innerHTML = `
     <h2>${titreIssue(i)}</h2>
     <p>${echapper(resumeIssue(i))}</p>
-    ${i.victoire && etat.campagne.numero === 1 ? '<p>Le camp de l\'avant-poste est fondé.</p>' : ''}
+    ${etat.mission.fondation ? `<p>${echapper(i.victoire ? donnees.fondation.victoire : donnees.fondation.defaite)}</p>` : ''}
     <p>Pertes : ${i.pertes.joueurs} dans le groupe, ${i.pertes.ennemis} chez l'ennemi.</p>
     <p><strong>${i.ecus} écus</strong> à répartir : ${i.prime} de récompense, ${i.butin} de butin ramassé en route.</p>
     ${texteTas(etat)}
@@ -980,7 +987,7 @@ function rafraichir() {
     vue = construireVue();
   });
   for (const [nom, afficher] of [
-    ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['la barre du monstre', afficherMonstre], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
+    ['le prologue', () => prologue.afficher(etat)], ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['la barre du monstre', afficherMonstre], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
     ['la frise', afficherFrise], ['le choix du coup', afficherChoix], ['la fin du combat', afficherFin], ["l'après-mission", afficherApres], ['la carte du monde', afficherMonde], ['la création', () => creation.verifier(etat)],
     ['la fiche', () => ui.fiche && afficherFicheOuverte()], ["l'infobulle", afficherInfobulle],
   ]) prudemment(nom, () => afficher(etat));
@@ -1078,6 +1085,9 @@ $('apres').addEventListener('keydown', (evenement) => {
 
 // L'inventaire (marché et ville) : clic ou glisser-déposer, le moteur valide (src/core/inventaire.js).
 brancherInventaire($('apres'), { envoyer: envoyerPour, redessiner: () => afficherApres(session.etat) });
+
+// La fondation du camp : nom, place et étendard se choisissent à l'écran, puis partent ensemble.
+brancherFondation($('apres'), () => afficherApres(session.etat));
 
 // Les dés de l'après-mission : un clic les lance, l'écran se redessine quand ils tombent.
 brancherDes($('apres'), () => afficherApres(session.etat), { son: () => sons.jouer('des') });

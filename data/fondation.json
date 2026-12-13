@@ -1,0 +1,40 @@
+{
+  "_aide": "Fondation du camp (13 décembre). La mission 1 (missions.json, « fondation »: true) ouvre la campagne : gagnée, le groupe fonde le camp (nom, place, étendard) avant les onglets des joueurs ; perdue, elle est la seule mission proposée jusqu'à la victoire, et rien ne se bâtit. Chaque place donne « gain » une fois, dans le stock de la ville. Un emblème est une icône de src/render/icones.js. Sans nom choisi, le camp prend celui de carte-du-monde.json.",
+  "sansNom": "Bivouac",
+  "prologue": {
+    "titre": "Fonder l'avant-poste",
+    "texte": [
+      "Le gué n'a plus de maître. Des maisons qui le gardaient, il reste des murs ouverts et des caves noires, et une bande d'affamés y dort.",
+      "Vous êtes venus y planter un camp. Chassez-les, tenez la place, et ce feu entre deux pierres portera un nom."
+    ],
+    "etapes": [
+      "Chasser les pillards des ruines.",
+      "Planter l'étendard sur la case marquée, si vous en avez le temps.",
+      "Fonder le camp : son nom, sa place et ses couleurs."
+    ]
+  },
+  "victoire": "Les ruines sont à vous. Reste à fonder le camp.",
+  "defaite": "Les affamés tiennent toujours les ruines. Pas de camp sans elles : il faudra y retourner.",
+  "attente": "Le camp n'est pas encore fondé : rien ne se bâtit tant que les ruines ne sont pas prises. On soigne, on recrute, et on y retourne.",
+  "premierChantier": "Premier bâtiment : la Cabane de chasseur, le Bûcheron et la Carrière rapportent à chaque retour ; la Cantine rend les recrues moins chères.",
+  "sites": [
+    { "id": "gue", "nom": "Au bord du gué", "texte": "Un bac, des nasses, et tous ceux qui traversent passent par vous.", "gain": { "V": 300 } },
+    { "id": "ruines", "nom": "Au cœur des ruines", "texte": "Des murs à moitié levés, et de la pierre taillée qu'il suffit de ramasser.", "gain": { "P": 300 } },
+    { "id": "lisiere", "nom": "À la lisière du bois", "texte": "Le bois est à portée de hache. Ce qui vit dedans est à portée de flèche.", "gain": { "B": 300 } }
+  ],
+  "couleurs": [
+    { "id": "sang", "nom": "Rouge sang", "fond": "#8e2f27", "signe": "#e0cfa6" },
+    { "id": "or", "nom": "Or vieilli", "fond": "#b08a3e", "signe": "#1d1712" },
+    { "id": "nuit", "nom": "Bleu nuit", "fond": "#2f4a63", "signe": "#dccfb2" },
+    { "id": "sapin", "nom": "Vert sapin", "fond": "#3c5a3e", "signe": "#e0cfa6" },
+    { "id": "os", "nom": "Blanc d'os", "fond": "#cfc2a4", "signe": "#7a2721" }
+  ],
+  "emblemes": [
+    { "id": "aigle", "nom": "Aigle" },
+    { "id": "loup", "nom": "Loup" },
+    { "id": "cerf", "nom": "Cerf" },
+    { "id": "epees", "nom": "Épées croisées" },
+    { "id": "flamme", "nom": "Feu" },
+    { "id": "crane", "nom": "Crâne" }
+  ]
+}

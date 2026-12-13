@@ -69,6 +69,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `etat.js` · État de partie
 - `evenements.js` · Événements de ville et grand événement de fin de saison
 - `faits.js` · Faits marquants : après chaque mission, un personnage de chaque joueur vit un moment lié à ce qui s'est passé au combat, et un dé dit s'il en tire…
+- `fondation.js` · Fondation du camp : la première mission chasse les pillards des ruines
 - `generation.js` · Génération des cartes de mission : l'élément propre au lieu d'abord, puis les maisons, puis les petits obstacles, et toujours un chemin entre les…
 - `hex.js` · Grille hexagonale à pointe en haut
 - `ia.js` · Comportements de l'IA
@@ -136,6 +137,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `deblocage.js` · Rien ne doit bloquer un joueur : ici, tout ce qui l'aide à repartir
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
 - `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
+- `fondation.js` · Les deux écrans de la première mission (data/fondation.json, règles dans src/core/fondation.js) : le prologue, avant que quiconque agisse…
 - `forme.js` · Mise en forme commune des textes courts : un titre, puis une information par pastille, chacune précédée de son icône, pour lire d'un coup d'œil
 - `groupe.js` · Panneau de gauche : la carte du personnage choisi (portrait, niveau, caractéristiques, armes rangées par corps à corps et tir, protections, sac),…
 - `inventaire.js` · Écran d'inventaire : chaque personnage d'un joueur, son portrait et son équipement rangé par emplacement, comme une feuille de bande
@@ -160,6 +162,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `accueil.css` · Écran d'accueil : le titre gothique sur la scène du combat assombrie, une brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle…
 - `creation.css` · Création d'un personnage : la figure en pied à gauche, les choix à droite
 - `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
+- `fondation.css` · La première mission : le prologue, puis la fondation du camp (src/ui/fondation.js)
 - `groupe.css` · Panneau de gauche du combat (src/ui/groupe.js) : la carte du personnage choisi, puis le groupe et les ennemis, une ligne courte chacun
 - `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
@@ -212,4 +215,4 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creation.json`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creation.json`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `fondation.json`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`

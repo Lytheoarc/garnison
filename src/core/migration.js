@@ -77,6 +77,13 @@ const ETAPES = [
       delete p.qualite;
     }
   },
+  // 6 · Le camp se fonde après la première mission gagnée. Une campagne plus avancée a déjà le sien ;
+  // une première mission en cours pourra fonder le sien.
+  (etat) => {
+    const enCours = etat.campagne.numero === 1 && (etat.mode ?? 'combat') === 'combat';
+    if (etat.campagne.ville) etat.campagne.ville.fondee = !enCours;
+    if (etat.mission) etat.mission.fondation = enCours;
+  },
 ];
 
 /** Le format d'une campagne créée aujourd'hui. */

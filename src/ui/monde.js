@@ -12,7 +12,7 @@ import { centre, cle, coins, distance } from '../core/hex.js';
 import { htmlObjet, nomObjet } from './objets.js';
 import { action, echapper, info, infos, ICONE } from './forme.js';
 import { htmlComposition } from './ville.js';
-import { aCode, sommeCode, NOMS_RESSOURCES } from '../core/ville.js';
+import { aCode, sommeCode, nomDeLaVille, NOMS_RESSOURCES } from '../core/ville.js';
 import { lieuxFermes } from '../core/nations.js';
 import { palierDuGroupe } from '../core/niveaux.js';
 import { rivalDe, nomComplet, titreDe, portrait } from '../core/rivaux.js';
@@ -46,6 +46,7 @@ function connaissance(donnees, c, monde, appeles) {
 function plan(etat, donnees) {
   const monde = carteDuMonde(donnees);
   const c = etat.campagne;
+  const laVille = nomDeLaVille(donnees, c);
   const v = c.voyage;
   const px = (h) => centre(h.q, h.r, TAILLE);
   const offres = new Map((v ? [] : c.offres ?? []).map((o, i) => [o.lieuId, i + 1]));
@@ -106,7 +107,7 @@ function plan(etat, donnees) {
   const longueur = nCases * largeurCase;
   const xRegle = pourEchelle.droite ? x1 - marge - 14 * u - longueur : x0 + marge + 14 * u;
   const regle = echelle(xRegle, y1 - marge - 10 * u, largeurCase, nCases, u, `${nCases} cases · ${lieues} lieues`);
-  const titre = `Environs de ${monde.ville.nom}`;
+  const titre = `Environs de ${laVille}`;
   const largeurTitre = (titre.length * 6.4 + 34) * u;
   const banderole = cartouche((x0 + x1) / 2, y0 + 13.5 * u, largeurTitre, 17 * u, u, echapper(titre));
   const habillage = [
@@ -128,12 +129,12 @@ function plan(etat, donnees) {
   };
   const largeurTexte = (nom, taille) => nom.length * taille * 0.6 * u;
   const yVille = vp.y + 9.5 * eVille + 11 * u;
-  const nomVille = texte(poser(vp.x, yVille, largeurTexte(monde.ville.nom, 15), 15 * u, true), yVille, 'nom-ville-monde', 15, echapper(monde.ville.nom), 3.4);
+  const nomVille = texte(poser(vp.x, yVille, largeurTexte(laVille, 15), 15 * u, true), yVille, 'nom-ville-monde', 15, echapper(laVille), 3.4);
   // Une mission de défense se joue sur place : son numéro s'affiche contre la ville.
   const ici = offres.get(monde.ville.id);
   const sceau = (x, y, numero, classe) => `<circle class="sceau ${classe}" cx="${f(x)}" cy="${f(y)}" r="${f(7 * u)}" style="stroke-width:${f(1.1 * u)}px"/>${texte(x, y + 3.6 * u, 'numero-offre', 10.5, numero, 0)}`;
   const halo = (x, y, r) => `<ellipse class="halo-lieu" cx="${f(x)}" cy="${f(y)}" rx="${f(r)}" ry="${f(0.8 * r)}"/>`;
-  const ville = `<g class="ville-monde"><title>${echapper(monde.ville.nom)}</title>${halo(vp.x, vp.y - 3 * eVille, 24 * eVille)}${dessinBourg(vp.x, vp.y + 3 * eVille, eVille)}${nomVille}${ici ? sceau(vp.x - 19 * eVille, vp.y - 12 * eVille, ici, 'offre-ville') : ''}</g>`;
+  const ville = `<g class="ville-monde"><title>${echapper(laVille)}</title>${halo(vp.x, vp.y - 3 * eVille, 24 * eVille)}${dessinBourg(vp.x, vp.y + 3 * eVille, eVille)}${nomVille}${ici ? sceau(vp.x - 19 * eVille, vp.y - 12 * eVille, ici, 'offre-ville') : ''}</g>`;
   const auBord = (p) => p.x < x0 + bord || p.x > x1 - bord || p.y < y0 + bord || p.y > y1 - bord;
   const lieux = visibles.map(({ l, p, n, ici: arrivee, grand, e }) => {
     const taille = grand ? 11.5 : 9;
@@ -211,10 +212,10 @@ function plan(etat, donnees) {
 
   // Ce que montre la carte, dit en clair pour qui ne la voit pas.
   const resume = v && !v.routes.some((r) => r.longueur)
-    ? `${monde.ville.nom} : la mission se joue sur place, sans trajet.`
+    ? `${laVille} : la mission se joue sur place, sans trajet.`
     : v
-    ? `${monde.ville.nom}, puis ${v.routes.length > 1 ? `${v.routes.length} routes` : 'une route'} vers ${monde.lieux.find((l) => l.id === but)?.nom ?? monde.ville.nom}${v.route != null ? ` ; le groupe est à la case ${v.position} sur ${v.routes[v.route].longueur}` : ''}.`
-    : `${monde.ville.nom} au centre. Missions proposées : ${(c.offres ?? []).map((o, i) => `${i + 1}, ${o.lieu}`).join(' ; ') || 'aucune'}.`;
+    ? `${laVille}, puis ${v.routes.length > 1 ? `${v.routes.length} routes` : 'une route'} vers ${monde.lieux.find((l) => l.id === but)?.nom ?? laVille}${v.route != null ? ` ; le groupe est à la case ${v.position} sur ${v.routes[v.route].longueur}` : ''}.`
+    : `${laVille} au centre. Missions proposées : ${(c.offres ?? []).map((o, i) => `${i + 1}, ${o.lieu}`).join(' ; ') || 'aucune'}.`;
 
   const fond = `x="${f(x0)}" y="${f(y0)}" width="${f(large)}" height="${f(haut)}"`;
   return `<svg class="plan-monde" viewBox="${f(x0)} ${f(y0)} ${f(large)} ${f(haut)}" role="img" aria-label="Carte du monde" aria-describedby="carte-resume" style="--u:${u.toFixed(3)}px;--trait:${Math.min(1.1 * u, 0.62).toFixed(3)}px">
@@ -277,7 +278,7 @@ function carteOffre(o, i, etat, donnees, details, groupe, personne) {
     <h4><span class="numero">${i + 1}</span> ${type?.icone ?? ''} ${echapper(o.nom.split(' · ')[0])}</h4>
     <p class="but">${echapper(o.objectif)}</p>
     ${infos(info(ICONE.lieu, `${echapper(o.lieu)} · ${echapper(o.quartier ?? donnees.monde.carte.terrains[o.terrain] ?? o.terrain)}`, 'Où l\'on se bat'), info(ICONE.distance, o.distance ? `${o.distance} cases` : 'sans trajet'), info(ICONE.ennemis, echapper(bandeDe(donnees, o.ennemis.bande)?.nom ?? o.ennemis.bande), 'Qui on affronte'))}
-    ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), p.xp ? info(ICONE.xp, `+${p.xp} XP pour l'objectif`) : '', info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
+    ${infos(info(ICONE.recompense, echapper(texteRecompense(o)), 'Récompense de la mission, avec le butin'), p.xp ? info(ICONE.xp, `+${p.xp} XP pour l'objectif`) : '', o.fondation ? '' : info(ICONE.delai, `jusqu'à la mission ${o.expire}`, 'Dernière mission pour laquelle on peut la prendre'))}
     ${avisDePrime(donnees, o.ennemis.bande)}${avis}${details ? ligneDetails(o, donnees) : ''}
     ${ligneRival(etat.campagne, o, donnees)}${lignesSpeciales(o, donnees)}
     <button type="button" ${personne ? 'disabled title="Personne ne peut partir"' : action({ type: 'choisir-mission', offre: o.id })}>Partir pour cette mission</button></div>`;

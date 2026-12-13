@@ -142,8 +142,11 @@ export class Journal {
         this.titre(`Après la mission ${e.numero}`, 'j-round');
         this.ligne(`${ICONES.apres} ${e.victoire ? 'Victoire' : 'Défaite'} : blessures graves, expérience, exploration et butin`, 'j-fort');
         return;
+      case 'camp-fonde':
+        this.ligne(`🚩 Le camp est fondé : ${echapper(e.nom)}, ${echapper(e.site.toLowerCase())} (+${echapper(e.gain)})`, 'j-fort');
+        return;
       case 'apres-etape':
-        this.ligne(`${ICONES.apres} ${{ recap: 'Tous les joueurs ont terminé : le récap', partage: 'Partage des ressources', marche: 'Le marché ouvre', ville: 'Retour en ville : chantiers et recrues' }[e.etape]}`, 'j-discret');
+        this.ligne(`${ICONES.apres} ${{ joueurs: 'Chaque joueur ouvre son onglet', recap: 'Tous les joueurs ont terminé : le récap', partage: 'Partage des ressources', marche: 'Le marché ouvre', ville: 'Retour en ville : chantiers et recrues' }[e.etape]}`, 'j-discret');
         return;
       case 'chantier':
       case 'chantier-annule':

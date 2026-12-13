@@ -77,7 +77,7 @@ test('nations, Relais des éclaireurs, Ambassade et Murailles (point 11)', () =>
   const arme = catalogue(donnees).find((o) => o.genre === 'arme' && o.prix >= 10);
   assert.equal(prixEnVille(donnees, c, arme), 2 * prixEnVille(donnees, base, arme));
   assert.ok(lieuxFermes(donnees, c).has('col-de-grisefonte'));
-  c.ville = { ...c.ville, niveau: 'ville', batiments: { ...c.ville.batiments, 'relais-des-eclaireurs': 1, ambassade: 1, murailles: 1, palissade: 1 } };
+  c.ville = { ...c.ville, fondee: true, niveau: 'ville', batiments: { ...c.ville.batiments, 'relais-des-eclaireurs': 1, ambassade: 1, murailles: 1, palissade: 1 } };
   c.offres = [];
   completerOffres(t, donnees, c);
   assert.equal(c.offres.length, donnees.monde.paliers.liste.length + 1, 'le Relais : une mission de plus');

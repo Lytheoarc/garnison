@@ -140,6 +140,7 @@
     "vente": "pieces",
     "troc": "pieces",
     "chantier": "chantier",
+    "camp-fonde": "renfort",
     "reparation": "chantier",
     "evenement-ville": "cloche"
   },

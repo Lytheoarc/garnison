@@ -5,7 +5,7 @@
 // traits.tsv, familiers.tsv.
 //
 // L'état garde le dernier combat (carte, combattants, issue) et ajoute `apres` :
-// étapes « joueurs » (un onglet par joueur : ses personnages et ses choix ; chacun le termine),
+// étapes « fondation » (la première victoire seulement : fondation.js), « joueurs » (un onglet par joueur : ses personnages et ses choix ; chacun le termine),
 // « recap » (ce qui est arrivé à chacun, pour tout le monde), « partage » (lots de la ville, écus,
 // objets trouvés, choix du groupe), « marche » (un onglet par joueur : achats et ventes pour ses
 // personnages, avec sa part), « ville » (chantiers et recrues, étape 10), puis l'action
@@ -22,7 +22,7 @@ import { maximumsDe, famillesDe, traitsDuGenre, pisteDe, partants } from './camp
 import { duelDArene } from './arene.js';
 import { ouvrirLaCarte, actionParDefautMonde, personneDebout } from './monde.js';
 import { NOMS_RESSOURCES, sommeCode, troquer, benir } from './ville.js';
-import { retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
+import { estFonde, retourEnVille, lancerChantier, annulerChantier, proposerRecrues, engager, promouvoir, reparer, rouvrirAuPrintemps, affecter, liberer, changerALaGuilde } from './ville.js';
 import { objectifRempli } from './monde.js';
 import { partDeRecompense, materiauxRamenes } from './objectifs.js';
 import { ouvrir, perso, lancer, vivant, libre, siegeDe, horsDeSonOnglet, participantsLibres, nomObjet, genreObjet } from './outils-apres.js';
@@ -33,6 +33,7 @@ import { ambassadeDeFinDeSaison } from './nations.js';
 import { gagnerSurnom } from './noms.js';
 import { tirerFaits, vecu } from './faits.js';
 import { secourir } from './secours.js';
+import { fonder } from './fondation.js';
 import { suivreRivaux, oublierLesMorts } from './rivaux.js';
 import { saisonDe, titreSaison, noter, compterBande } from './saisons.js';
 
@@ -571,8 +572,10 @@ export function entrerApresMission(etat, donnees) {
   s.tableau ??= {};
   for (const [id, n] of Object.entries(voyage?.tableau ?? {})) s.tableau[id] = (s.tableau[id] ?? 0) + n;
   s.mode = 'apres';
+  // La première mission gagnée : avant tout le reste, le groupe fonde son camp.
+  const aFonder = victoire && Boolean(s.mission.fondation) && !estFonde(c);
   x.a = s.apres = {
-    etape: 'joueurs', numero: c.numero, victoire, participants,
+    etape: aFonder ? 'fondation' : 'joueurs', fondation: aFonder, numero: c.numero, victoire, participants,
     sieges: [...new Set(c.personnages.map((p) => p.siege).filter((n) => n != null))].sort((p, q) => p - q), termines: {}, echanges: [],
     blessures: [], familiers: [], experience: [], progressions: [], traitsGagnes: [], moments: [],
     exploration: null, recompense: null, choix: [], notes: [],
@@ -678,7 +681,8 @@ export function entrerApresMission(etat, donnees) {
     if (reussi) appliquerEffets(x, os.recompense, { perso: null, notes: a.objectifSecondaire.notes, origine: os.nom, titre: os.nom });
     noter(d, c, c.numero, `Objectif secondaire, ${os.nom} : ${reussi ? 'rempli' : 'manqué'}`);
   }
-  a.evenements = evenementsDuRetour(x.t, d, c, c.numero, { froid: a.ville.froid });
+  // Sans camp, ou le jour de sa fondation, il ne se passe encore rien en ville.
+  a.evenements = estFonde(c) ? evenementsDuRetour(x.t, d, c, c.numero, { froid: a.ville.froid }) : [];
   // Fin de saison : l'Ambassade rapproche la ville des nations les plus fâchées.
   const saisonFinie = saisonDe(d, c.numero);
   if (saisonFinie.rang === saisonFinie.parSaison) {
@@ -828,6 +832,7 @@ function enterrer(x, p, cause) {
 export function appliquerApres(etat, action, donnees) {
   if (!donnees) return refus(etat, "les tables de l'après-mission manquent");
   switch (action.type) {
+    case 'fonder': return fonder(etat, action, donnees);
     case 'resoudre': return resoudre(etat, action, donnees);
     case 'etape-suivante': return etapeSuivante(etat, donnees);
     case 'terminer': return terminer(etat, action, donnees);
@@ -984,6 +989,7 @@ function terminer(etat, action, donnees) {
 
 function etapeSuivante(etat, donnees) {
   const a = etat.apres;
+  if (a.etape === 'fondation') return refus(etat, "il faut d'abord fonder le camp");
   if (a.etape === 'joueurs') return refus(etat, 'chaque joueur termine d\'abord son onglet');
   if (a.etape === 'partage') return ouvrirMarche(etat, donnees);
   if (a.etape === 'marche') return allerEnVille(etat, donnees);
@@ -1116,6 +1122,7 @@ export function actionParDefaut(etat) {
     return etat.mission?.petit && etat.issue.victoire && personneDebout(etat) ? { type: 'reprendre-trajet' } : { type: 'apres-mission' };
   }
   const a = etat.apres;
+  if (a.etape === 'fondation') return { type: 'fonder' };
   if (a.etape === 'joueurs') {
     const choix = a.choix.find((k) => k.resolu == null && k.perso && !a.termines[siegeDe(etat, k.perso)]);
     if (choix) return { type: 'resoudre', choix: choix.id, option: optionParDefaut(etat, choix) };
