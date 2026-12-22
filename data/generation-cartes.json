@@ -332,7 +332,7 @@
     },
     "col-de-montagne": {
       "nom": "Col de montagne",
-      "element": "deux falaises (murs) laissent un passage de 8 m ; éboulis",
+      "element": "deux falaises (murs) laissent un passage de 8 m au moins ; éboulis",
       "batiments": [0, 0],
       "arbres": 0.02,
       "rochers": 0.07,
@@ -343,7 +343,8 @@
       "elements": [
         {
           "falaises": {
-            "passage": 8
+            "passage": 8,
+            "partMax": 0.4
           }
         }
       ]
@@ -626,7 +627,7 @@
       { "id": "halles", "nom": "Les Halles", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [2, 2], "ilot": { "largeur": [5, 8], "profondeur": [4, 5] }, "etage": 2, "poids": { "halle": 3, "atelier": 4, "auberge": 2, "grenier": 3, "bloc": 2, "maison": 1 }, "reperes": ["halle", "auberge"], "encombrement": 0.12, "passerelles": 0.5 } }] } }
     ]
   },
-  "_aideDiversite": "Diversité des cartes (9 décembre) : la taille suit le groupe, puis le lieu (echelleLargeur, echelleProfondeur) et la variation au hasard ; chaque lieu pose ses éléments dans l'ordre : riviere (profonde, largeur, ponts, largeurPont), foret (part, densite), bosquets (nombre, rayon, densite, type), flaques (part, rayon, type), falaises (passage), enceinte (type, autour : ennemis, joueurs ou centre, portes, largeur), rangees (type, nombre, longueur, ecart), aqueduc, rue, quartier (voir quartiers). bloquantesMax relève la part de cases infranchissables (30 % d'ordinaire).",
+  "_aideDiversite": "Diversité des cartes (9 décembre) : la taille suit le groupe, puis le lieu (echelleLargeur, echelleProfondeur) et la variation au hasard ; chaque lieu pose ses éléments dans l'ordre : riviere (profonde, largeur, ponts, largeurPont), foret (part, densite), bosquets (nombre, rayon, densite, type), flaques (part, rayon, type), falaises (passage, en mètres, élargi pour qu'elles ne couvrent pas plus de partMax de la carte), enceinte (type, autour : ennemis, joueurs ou centre, portes, largeur), rangees (type, nombre, longueur, ecart), aqueduc, rue, quartier (voir quartiers). bloquantesMax relève la part de cases infranchissables (30 % d'ordinaire).",
   "variation": {
     "largeur": [0.85, 1.25],
     "profondeur": [0.9, 1.12]

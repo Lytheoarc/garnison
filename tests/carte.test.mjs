@@ -128,3 +128,19 @@ test('mini-villes : chaque quartier a ses bâtisses, ses hauteurs, et chaque cas
   assert.ok(liste.length >= 10, 'dix quartiers au moins');
   assert.ok(genres.size >= 14, `seulement ${genres.size} sortes de bâtisses : ${[...genres].join(', ')}`);
 });
+
+test('lieux en défense : la rivière traverse toute la carte avec son pont, le col reste ouvert, les maisons promises sont là', () => {
+  const lieux = donnees.generationCartes.lieux;
+  const { maisons: _m, rue, enceinte, murailles, ...ville } = lieux.ville;
+  const essais = { pont: lieux.pont, 'bac-sur-la-riviere': lieux['bac-sur-la-riviere'], 'col-de-montagne': lieux['col-de-montagne'], cimetiere: lieux.cimetiere, ville: { ...ville, tour: true, elements: [{ rue }, { enceinte }] }, murailles: { ...ville, elements: [{ rue }, { enceinte: murailles }] } };
+  for (const [id, reglages] of Object.entries(essais)) for (const [largeur, hauteur] of [[20, 23], [30, 30], [43, 50]]) for (let i = 0; i < 15; i++) {
+    const nom = `${id}-${largeur}x${hauteur}-${i}`;
+    const { carte: c } = generation.genererCarte(new Tirage(graine(nom)), { ...reglages, largeur, hauteur, deploiement: 'defense' }, regles);
+    if (reglages.elements.some((e) => e.riviere)) {
+      for (let col = 0; col < largeur; col++) assert.ok(c.types.some((t, k) => k % largeur === col && ['eau-profonde', 'pont'].includes(t)), `${nom} : rivière coupée à la colonne ${col}`);
+      assert.ok(c.types.includes('pont'), `${nom} : pas de pont`);
+    }
+    if (reglages.batiments[0] > 0) assert.ok(c.types.includes('ruine'), `${nom} : aucune maison`);
+    if (id === 'col-de-montagne') assert.ok(c.types.filter((t) => regles.cases[t].cout == null).length < 0.5 * largeur * hauteur, `${nom} : col bouché`);
+  }
+});

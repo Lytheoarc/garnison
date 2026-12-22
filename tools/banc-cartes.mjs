@@ -28,6 +28,7 @@ const ENFERME_SOUS = 20; // enfermé : moins de 20 cases atteignables autour de 
 const ABSENT_SI_MOYENNE = 0.03; // élément du lieu absent : un type de case qui couvre d'ordinaire 3 % du lieu ou plus, et aucune case ici
 const BUDGET = 100000; // mètres de marche : assez pour traverser n'importe quelle carte
 const GRAINES_MONTREES = 8;
+const LIT = new Set(['eau', 'eau-profonde', 'pont']); // les cases d'une rivière
 
 const options = process.argv.slice(2).filter((a) => a.startsWith('--'));
 const arguments_ = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -151,6 +152,15 @@ function examiner({ etat, def }) {
   if (bloquantes > (def.carte.bloquantesMax ?? 0.3) + 1e-9) problemes.add('trop de cases bloquantes');
   if (decor / total < VIDE_SOUS) problemes.add('carte presque vide');
   if (principale.size / total < BOUCHEE_SOUS) problemes.add('carte presque bouchée');
+  // La rivière va d'un bord à l'autre (une tour ou une bâtisse peut l'enjamber) et garde son pont.
+  const riviere = def.carte.elements?.find((e) => e.riviere)?.riviere;
+  if (riviere) {
+    const colonnes = Array.from({ length: carte.largeur }, (_, c) => Array.from({ length: carte.hauteur }, (_x, l) => l * carte.largeur + c));
+    if (!colonnes.every((k) => k.some((i) => LIT.has(carte.types[i]) || carte.h[i] > 0))) problemes.add('rivière coupée');
+    if (riviere.profonde && !carte.types.includes('pont')) problemes.add('rivière profonde sans pont');
+  }
+  // Une maison laisse toujours des gravats derrière elle.
+  if ((def.carte.batiments?.[0] ?? 0) > 0 && !types.ruine) problemes.add('aucune maison');
   return {
     largeur: carte.largeur, hauteur: carte.hauteur, types, hauteurs,
     marchable: marchables / total, atteinte: principale.size / total, decor: decor / total, problemes: [...problemes], principale,

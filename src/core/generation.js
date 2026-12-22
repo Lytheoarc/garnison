@@ -41,6 +41,8 @@ export function genererCarte(tirage, parametres, regles) {
   const poser = (c, l, type) => { if (dedans(c, l)) carte.types[idx(c, l)] = type; };
   const entre = (v) => (Array.isArray(v) ? tirage.entre(v[0], v[1]) : v);
   const ligneAuMilieu = (marge = 0) => tirage.entre(haut + marge, Math.max(haut + marge, bas - marge));
+  // Les bandes de lignes d'un seul tenant : tout le milieu face à face ; en défense, une de chaque côté du groupe.
+  const etendues = deploiement === 'defense' ? [[haut, bandes.joueurs[0] - 2], [bandes.joueurs[1] + 2, bas]] : [[haut, bas]];
   const occupees = new Set();
   const occuper = (c, l) => { const a = versAxial(c, l); occupees.add(cle(a.q, a.r)); };
   // Les cases à `r` pas ou moins d'un centre, en colonnes et lignes.
@@ -58,20 +60,23 @@ export function genererCarte(tirage, parametres, regles) {
 
   const ELEMENTS = {
     // Une rivière d'un bord à l'autre, entre les camps, avec ses ponts et des roseaux sur les berges.
+    // En défense, elle coule d'un seul côté du groupe : elle ne traverse jamais sa zone de départ.
     riviere(e) {
-      const large = entre(e.largeur ?? [2, 3]);
+      const [a, b] = etendues.length > 1 ? tirage.choisir(etendues) : etendues[0];
+      const large = Math.min(entre(e.largeur ?? [2, 3]), b - a + 1);
       const type = e.profonde ? 'eau-profonde' : 'eau';
-      let centre = ligneAuMilieu(1);
+      const dansLeLit = (l) => Math.max(a, Math.min(b - large + 1, l));
+      let centre = dansLeLit(tirage.entre(a + 1, Math.max(a + 1, b - 1)));
       const lit = [];
       for (let c = 0; c < L; c++) {
-        if (c > 0 && tirage.entre(1, 4) === 1) centre = Math.max(haut, Math.min(Math.max(haut, bas - large + 1), centre + tirage.choisir([-1, 1])));
+        if (c > 0 && tirage.entre(1, 4) === 1) centre = dansLeLit(centre + tirage.choisir([-1, 1]));
         lit.push(centre);
-        for (let l = centre; l < centre + large; l++) if (!protegee(l)) poser(c, l, type);
+        for (let l = centre; l < centre + large; l++) poser(c, l, type);
       }
       const lp = e.largeurPont ?? 3;
       for (let n = 0, ponts = entre(e.ponts ?? [1, 2]); n < ponts; n++) {
         const c0 = tirage.entre(1, Math.max(1, L - lp - 1));
-        for (let c = c0; c < c0 + lp && c < L; c++) for (let l = lit[c]; l < lit[c] + large; l++) if (!protegee(l)) poser(c, l, 'pont');
+        for (let c = c0; c < c0 + lp && c < L; c++) for (let l = lit[c]; l < lit[c] + large; l++) poser(c, l, 'pont');
       }
       for (let c = 0; c < L; c++) for (const l of [lit[c] - 1, lit[c] + large]) if (libre(c, l) && tirage.nombre() < (e.roseaux ?? 0.25)) poser(c, l, 'roseaux');
     },
@@ -108,11 +113,14 @@ export function genererCarte(tirage, parametres, regles) {
         }
       }
     },
-    // Deux falaises ne laissent qu'un passage au milieu.
+    // Deux falaises ne laissent qu'un passage au milieu. Il s'élargit quand elles couvriraient plus de
+    // `partMax` de la carte : en défense, elles longent toute sa profondeur.
     falaises(e) {
-      const bord = Math.max(2, Math.floor((L - (e.passage ?? 8)) / 2));
-      for (let l = haut; l <= bas; l++) {
-        if (protegee(l)) continue;
+      const lignes = [];
+      for (let l = haut; l <= bas; l++) if (!protegee(l)) lignes.push(l);
+      const passage = Math.max(e.passage ?? 8, Math.ceil(L - ((e.partMax ?? 1) * L * H) / lignes.length));
+      const bord = Math.max(2, Math.floor((L - passage) / 2));
+      for (const l of lignes) {
         const g = bord + tirage.entre(-1, 1);
         const d = L - bord + tirage.entre(-1, 1);
         for (let c = 0; c < L; c++) if (c < g || c >= d) poser(c, l, e.type ?? 'mur');
@@ -209,19 +217,15 @@ export function genererCarte(tirage, parametres, regles) {
   // Maisons en ruine : murs autour, gravats dedans, deux brèches.
   const nbMaisons = entre(batiments);
   const grandes = Boolean(parametres.grandesMaisons);
-  for (let n = 0, essais = 0; n < nbMaisons && essais < 80; essais++) {
-    const largeur = grandes ? tirage.entre(5, 7) : tirage.entre(4, 5);
-    const hauteur = grandes ? 4 : 3;
-    const c0 = tirage.entre(1, Math.max(1, L - largeur - 1));
-    const l0 = tirage.entre(haut, Math.max(haut, bas - hauteur + 1));
-    let place = true;
-    for (let l = l0 - 1; l <= l0 + hauteur && place; l++) {
-      for (let c = c0 - 1; c <= c0 + largeur && place; c++) {
-        const a = versAxial(c, l);
-        if (!libre(c, l) || occupees.has(cle(a.q, a.r)) || [...voisins(a.q, a.r)].some((v) => occupees.has(cle(v.q, v.r)))) place = false;
-      }
-    }
-    if (!place) continue;
+  const hauteur = grandes ? 4 : 3;
+  let maisons = 0;
+  const isolee = (c, l) => { const a = versAxial(c, l); return ![a, ...voisins(a.q, a.r)].some((v) => occupees.has(cle(v.q, v.r))); };
+  /** Toutes les cases du rectangle, élargi de `marge`, conviennent-elles ? */
+  const tient = (c0, l0, largeur, marge, convient) => {
+    for (let l = l0 - marge; l < l0 + hauteur + marge; l++) for (let c = c0 - marge; c < c0 + largeur + marge; c++) if (!convient(c, l) || !isolee(c, l)) return false;
+    return true;
+  };
+  const batirMaison = (c0, l0, largeur) => {
     const bord = [];
     for (let l = l0; l < l0 + hauteur; l++) {
       for (let c = c0; c < c0 + largeur; c++) {
@@ -236,7 +240,24 @@ export function genererCarte(tirage, parametres, regles) {
       const [c, l] = bord.splice(tirage.entre(0, bord.length - 1), 1)[0];
       poser(c, l, 'ruine');
     }
-    n++;
+    maisons++;
+  };
+  // D'abord au hasard, sur du sol nu et bien dégagé.
+  for (let essais = 0; maisons < nbMaisons && essais < 80; essais++) {
+    const largeur = grandes ? tirage.entre(5, 7) : tirage.entre(4, 5);
+    const c0 = tirage.entre(1, Math.max(1, L - largeur - 1));
+    const l0 = tirage.entre(haut, Math.max(haut, bas - hauteur + 1));
+    if (tient(c0, l0, largeur, 1, libre)) batirMaison(c0, l0, largeur);
+  }
+  // Il en manque sous le minimum du lieu (petite carte, enceinte, rangées de tombes) : la plus petite
+  // maison prend une des places restantes, quitte à remplacer de petits obstacles.
+  const cedeLaPlace = (c, l) => dedans(c, l) && !protegee(l) && carte.h[idx(c, l)] === 0 && CEDENT_LA_PLACE.has(carte.types[idx(c, l)]);
+  while (maisons < (Array.isArray(batiments) ? batiments[0] : batiments)) {
+    const largeur = grandes ? 5 : 4;
+    const places = [];
+    for (let l = haut; l <= bas - hauteur + 1; l++) for (let c = 1; c < L - largeur; c++) if (tient(c, l, largeur, 0, cedeLaPlace)) places.push([c, l]);
+    if (!places.length) break;
+    batirMaison(...tirage.choisir(places), largeur);
   }
 
   // Murets : segments de 3 cases dans une direction au hasard.
@@ -287,6 +308,9 @@ export function genererCarte(tirage, parametres, regles) {
   }
   return { carte, bandes };
 }
+
+/** Les petits obstacles qu'une maison peut remplacer quand la place manque. */
+const CEDENT_LA_PLACE = new Set(['sol', 'arbre', 'rocher', 'muret', 'roseaux', 'glace']);
 
 /** Ce que devient une case bloquante qu'on ouvre : brèche, gué, porte. */
 function ouvrir(type) {
