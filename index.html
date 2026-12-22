@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="styles/monstre.css">
   <link rel="stylesheet" href="styles/creation.css">
   <link rel="stylesheet" href="styles/fondation.css">
+  <link rel="stylesheet" href="styles/tutoriel.css">
 </head>
 <body>
   <div id="chargement" class="chargement" role="status" aria-live="polite">
@@ -52,8 +53,11 @@
       <div id="menu-son"></div>
       <h3>Carte</h3>
       <label class="menu-case"><input id="menu-hauteurs" type="checkbox"> Montrer les hauteurs (touche V)</label>
+      <h3>Aide</h3>
+      <label class="menu-case"><input id="menu-tutoriel" type="checkbox"> <span id="menu-tutoriel-texte">Conseils de la première mission</span></label>
       <div class="menu-entrees">
         <button id="bouton-salon" type="button" class="secondaire bouton-salon">Jouer à plusieurs</button>
+        <button id="bouton-conseils" type="button" class="secondaire">Relire les conseils</button>
         <button id="bouton-accueil" type="button" class="secondaire">Accueil, sauvegardes et réglages</button>
         <button id="bouton-console" type="button" class="secondaire">Console de développement</button>
       </div>
@@ -99,6 +103,7 @@
   </main>
 
   <section id="creation" class="creation-en-jeu" role="dialog" aria-label="Création du personnage" hidden></section>
+  <aside id="tutoriel" class="tutoriel" aria-label="Conseils" hidden></aside>
   <p id="annonce" class="annonce" role="status" aria-live="assertive" hidden></p>
   <section id="deblocage" class="panneau-deblocage" role="dialog" aria-label="Que faire ?" hidden></section>
   <section id="console" class="console" hidden>

@@ -13,9 +13,11 @@ Le GDD (document de conception, Claude Doc « Projet Garnison ») est la seule r
 - Commencer par `CARTE-DU-CODE.md` : où changer quoi, et le rôle de chaque fichier.
 - Un gros fichier ne se lit pas en entier : `node tools/entretien.mjs <fichier>` donne son sommaire avec les numéros de ligne, puis on lit la plage utile. Pour un nom précis, chercher (grep) plutôt que lire.
 - Les données : `data/README.md`.
-- Essayer le jeu dans le navigateur : le savoir-faire `essayer` (`.claude/skills/essayer/`). Le grand ménage périodique : le savoir-faire `entretien`.
+- Essayer le jeu dans le navigateur : le savoir-faire `essayer` (`.claude/skills/essayer/`). Sans le navigateur intégré : `node tools/photo.mjs` (photo d'un écran), `tools/navigateur.mjs` (piloter Chrome sans fenêtre depuis un script) et `npm run mesures` (chargement, fluidité, coût d'une action, à relancer avant et après une optimisation). Le grand ménage périodique : le savoir-faire `entretien`.
 
 ## Méthode
+
+- Le dépôt doit rester lisible par quelqu'un qui n'a pas Claude : `GUIDE.md` (lancer, comprendre, modifier, publier) se tient à jour comme le code. Une commande, une recette ou un piège qui change s'y reporte dans la même étape.
 
 - Une session, une étape, un test. On ne passe à l'étape suivante qu'une fois la précédente validée.
 - Une idée nouvelle en cours d'étape va dans « Après la V1 » du GDD, pas dans le code.

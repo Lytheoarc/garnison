@@ -34,6 +34,7 @@
 | L'allure (polices, couleurs, mise en page) | | `style.css`, `styles/` | |
 | Textes et mise en forme communs | | `src/ui/textes.js`, `src/ui/forme.js` (échappement, pastilles, data-action) | |
 | Commandes de développement (`auto`, `victoire`) | | `src/ui/console.js` | |
+| Le tutoriel de la première mission (conseils, moment où ils arrivent) | `src/core/tutoriel.js` (la situation du joueur, le conseil dû) | `src/ui/tutoriel.js`, `styles/tutoriel.css` | `tutoriel.json` |
 
 Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'interface ne contient aucune règle et parle au moteur par une session (`src/net`).
 
@@ -93,6 +94,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `saisons.js` · Saisons et chronique
 - `secours.js` · Secours : ce qui remet une partie en route quand plus aucun geste normal ne le peut
 - `sieges.js` · Sièges de joueurs : chaque siège est un champion et ses suivants
+- `tutoriel.js` · Le tutoriel : quel conseil montrer, selon où en est la partie pour un joueur
 - `ville.js` · Ville et garnison : bâtiments à deux niveaux, chantiers payés sur le stock de la ville et finis au retour de la mission suivante, production à chaque…
 
 ### src/net : sessions et transports : jeu local, hôte, client
@@ -152,6 +154,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `sauvegardes.js` · Les deux emplacements de sauvegarde du navigateur, et le fichier texte d'une campagne
 - `secours.js` · Le secours montré au joueur (src/core/secours.js) : un volontaire quand son champion est mort et que personne ne peut le remplacer, une évasion quand…
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
+- `tutoriel.js` · Le tutoriel de la première mission : un conseil à la fois, dans un volet qui glisse depuis le bord droit de l'écran
 - `ville-batisses.js` · Les bâtisses de la ville, dessinées à l'encre : aplats sourds, ombre franche à gauche (la lune est à droite), fenêtres et lanternes chaudes
 - `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
 - `ville-vie.js` · Ce qui fait vivre la vue de la ville : la ville haute, qui pousse sur sa colline avec le rang (une ruine au départ, une citadelle à la fin), la rive…
@@ -167,6 +170,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
 - `monstre.css` · Les traques : la barre du monstre au-dessus du plateau, son avis de prime, ses sections de fiche
+- `tutoriel.css` · Le tutoriel de la première mission : un volet posé contre le bord droit de l'écran, qui glisse à l'arrivée d'un conseil et se replie dans un onglet…
 - `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
 
 ### tools : outils à lancer avec node : simulations, bancs d’essai, entretien
@@ -174,7 +178,11 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `banc-cartes.mjs` · Banc d'essai des cartes de combat : génère des centaines de cartes par lieu avec le générateur du jeu (src/core/generation.js, réglages de…
 - `dessiner-carte.mjs` · Dessine la carte du monde (data/carte-du-monde.json) en image SVG, pour la relire
 - `entretien.mjs` · Entretien du code : une carte du code qui suit le code (CARTE-DU-CODE.md) et un bilan de ce qui traîne (code mort, doublons, CSS orphelin, réglages…
+- `mesures.mjs` · Mesures du jeu dans un vrai navigateur (`npm run mesures`) : ce que pèse le chargement, le temps avant de pouvoir jouer, la fluidité, le coût d'une…
+- `navigateur.mjs` · Un vrai navigateur sans fenêtre (Chrome ou Chromium), piloté depuis Node par le protocole DevTools, sans aucune dépendance (le WebSocket est celui de…
+- `photo.mjs` · Photo d'un écran du jeu, sans ouvrir de fenêtre : pour juger d'un dessin ou d'une mise en page
 - `robot.mjs` · Robot de déblocage : il joue des campagnes en ne touchant que ce que l'interface montre
+- `serveur.mjs` · Petit serveur local pour jouer et essayer le jeu sans rien installer : `npm start`, puis ouvrir l'adresse affichée
 - `simulation-combat.mjs` · Simulation des combats d'une mission joués par l'IA des deux côtés
 - `simulation-rythme.mjs` · Simulation du rythme de la ville
 
@@ -211,8 +219,9 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `robot.test.mjs` · Aucun écran ne bloque un joueur : le robot (tools/robot.mjs) joue en ne cliquant que sur ce que l'interface montre, avec des groupes décimés, et ne…
 - `saisons.test.mjs` · Saisons, événements de ville et chronique : un seul essai automatique
 - `sauvegardes.test.mjs` · Sauvegardes : deux emplacements dans le navigateur, le premier sous la clé d'avant la V2
+- `tutoriel.test.mjs` · Le tutoriel de la première mission : des conseils bien formés, qui arrivent au bon moment d'une vraie partie, et un volet qui se ferme, se replie et…
 - `ville.test.mjs` · Ville et garnison : la validation (la ville gagne un niveau), puis la promotion d'un suivant et le prix des recrues en vivres
 
 ### data : chiffres, tableaux et textes du jeu (le détail est dans data/README.md)
 
-`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creation.json`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `fondation.json`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`
+`actions.tsv`, `ameliorations.json`, `apparence.json`, `apres-mission.json`, `archetypes.tsv`, `armes.tsv`, `armures.tsv`, `bandes.json`, `batiments.tsv`, `blessures-graves.json`, `capacites.tsv`, `carte-du-monde.json`, `carte-du-monde.svg`, `combat.json`, `competences.tsv`, `creation.json`, `creatures.tsv`, `economie.json`, `ennemis.tsv`, `evenements.json`, `exploration.json`, `faits.json`, `familiers.tsv`, `fondation.json`, `generation-cartes.json`, `maximums.tsv`, `missions.json`, `monde.json`, `monstres.json`, `noms.json`, `objets.tsv`, `rencontres.json`, `rivaux.json`, `skins.json`, `sons.json`, `traits.tsv`, `tutoriel.json`

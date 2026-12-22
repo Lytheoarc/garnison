@@ -1,0 +1,170 @@
+# Reprendre Garnison sans Claude
+
+Ce guide est fait pour quelqu'un qui ouvre ce dossier seul, sans assistant : lancer le jeu, comprendre comment il tourne, changer quelque chose sans rien casser, et publier.
+
+Trois autres documents le complètent :
+
+- [`CARTE-DU-CODE.md`](CARTE-DU-CODE.md) : « où changer quoi », puis le rôle de chaque fichier, en une ligne.
+- [`data/README.md`](data/README.md) : ce que contient chaque tableau de chiffres.
+- [`README.md`](README.md) : la présentation du projet et le jeu à plusieurs.
+
+## 1. Ce qu'il faut sur l'ordinateur
+
+- **Node.js 22** ou plus récent ([nodejs.org](https://nodejs.org)). Il sert à lancer le jeu chez soi et les tests.
+- Un navigateur (Chrome, Firefox, Safari, Edge).
+- Un éditeur de texte. Visual Studio Code convient très bien.
+- **git**, seulement pour publier.
+
+Il n'y a rien à installer d'autre. Le jeu n'a aucune dépendance et aucune étape de compilation : les fichiers du dossier sont ceux que le navigateur lit.
+
+## 2. Lancer le jeu
+
+Dans un terminal ouvert sur ce dossier :
+
+```
+npm start
+```
+
+Puis ouvrir http://127.0.0.1:8765 dans le navigateur. `Ctrl+C` arrête le serveur. Une modification se voit en rechargeant la page.
+
+- Le navigateur range la sauvegarde par adresse, port compris. `npm start -- 8766` lance le jeu sur un autre port, donc avec une autre partie : pratique pour essayer sans toucher à sa campagne.
+- `?graine=demo&champions=4` à la fin de l'adresse ouvre une partie d'essai qui ne s'enregistre pas. Ajouter `&tutoriel=oui` pour y voir les conseils de la première mission.
+- La touche `²` ouvre la console du jeu. `aide` liste les commandes ; `victoire` gagne le combat en cours ; `auto` fait jouer le groupe tout seul.
+
+## 3. Les commandes
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `npm start` | sert le jeu sur cet ordinateur |
+| `npm test` | lance tous les tests (une dizaine de secondes) |
+| `npm run entretien` | bilan du code : code mort, copies, styles orphelins, gros fichiers |
+| `npm run carte-du-code` | remet `CARTE-DU-CODE.md` à jour après un fichier ajouté, retiré ou renommé |
+| `npm run mesures` | chiffres du chargement, de la fluidité et du coût d'une action, dans un vrai navigateur |
+| `node tools/photo.mjs ecran.png "?graine=demo&champions=4"` | photo d'un écran du jeu, sans ouvrir de fenêtre |
+| `npm run simulation` | simule le rythme de la ville sur une campagne |
+| `npm run robot` | un robot joue des campagnes entières et signale les écrans bloqués |
+
+`npm run mesures`, la photo et un des tests ont besoin de Chrome ou de Chromium sur l'ordinateur.
+
+## 4. Où est quoi
+
+| Dossier | Contenu | Quand y aller |
+| --- | --- | --- |
+| `data/` | tous les chiffres et presque tous les textes du jeu | rééquilibrer, écrire du contenu |
+| `src/core/` | les règles. Aucun affichage ici | changer ce que fait le jeu |
+| `src/net/` | les sessions : partie locale, hôte, client | le jeu à plusieurs |
+| `src/render/` | le dessin : plateau, 3D, personnages, icônes, sons | changer l'allure du combat |
+| `src/ui/` | les écrans et les panneaux. Aucune règle ici | changer un écran |
+| `styles/`, `style.css` | l'habillage, une feuille par grand écran | couleurs, tailles, mise en page |
+| `tests/` | les tests automatiques | vérifier, ou comprendre une règle par l'exemple |
+| `tools/` | outils hors jeu : serveur local, simulations, entretien, photos | voir le tableau des commandes |
+| `vendor/`, `polices/` | three.js et les polices, recopiés tels quels | ne pas toucher |
+
+Chaque fichier commence par un commentaire qui dit à quoi il sert. Pour le sommaire d'un gros fichier, avec les numéros de ligne : `node tools/entretien.mjs src/ui/app.js`.
+
+## 5. Comment le jeu tourne : le trajet d'un clic
+
+1. Le joueur clique. `src/ui/app.js` traduit le clic en **action**, un petit objet : `{ type: 'deplacer', id: 'p1', q: 4, r: 7 }`.
+2. L'action part dans la **session** : `session.envoyer(action)`. En solo, c'est `src/net/session-locale.js` ; à plusieurs, l'hôte reçoit les actions de tout le monde.
+3. La session appelle le **moteur** : `appliquer(etat, action, donnees)` dans `src/core/etat.js`. Il aiguille vers le combat (`combat.js`), le retour de mission (`apres-mission.js`) ou la carte du monde (`monde.js`).
+4. Le moteur rend un **nouvel état** et une liste d'**événements** (« untel a bougé », « jet de dés : 4 »). Il ne modifie jamais l'état reçu. Une action interdite rend un événement `refus` avec sa raison.
+5. La session prévient l'interface (`surMiseAJour` dans `app.js`) : la partie s'enregistre, le journal raconte les événements, le plateau les anime, puis `rafraichir()` redessine tous les panneaux d'après le nouvel état.
+
+Trois règles tiennent tout le projet :
+
+- **Une règle du jeu s'écrit dans `src/core/`**, jamais dans un écran. L'interface lit l'état et envoie des actions, rien d'autre.
+- **Un chiffre s'écrit dans `data/`**, jamais dans le code.
+- **Le hasard vient de l'état** (les dés à graine, `src/core/des.js`) : la même partie rejouée donne les mêmes dés. Ne jamais appeler `Math.random()` dans une règle.
+
+## 6. Recettes
+
+### Changer un chiffre
+
+1. Trouver le fichier dans [`data/README.md`](data/README.md). Exemple : le prix d'une arme est dans `data/armes.tsv`, le nombre de rounds d'un combat dans `data/combat.json` (`roundsMax`).
+2. Changer la valeur. Dans un `.tsv`, les colonnes sont séparées par des tabulations : garder les tabulations, ne pas mettre d'espaces à la place.
+3. Lancer `npm test`. Un tableau mal rempli fait échouer un test, qui nomme le fichier et la ligne.
+4. Recharger la page et regarder.
+
+### Changer un texte
+
+La plupart des textes sont dans `data/` : les rencontres (`rencontres.json`), les événements (`evenements.json`), le prologue et la fondation (`fondation.json`), les conseils du tutoriel (`tutoriel.json`). Les libellés des boutons et des panneaux sont dans `src/ui/`, dans le fichier de l'écran concerné. Pour retrouver une phrase vue à l'écran : chercher ses premiers mots dans tout le dossier avec l'éditeur.
+
+Les textes de l'interface n'utilisent pas de tiret long.
+
+### Ajouter un conseil au tutoriel
+
+Ouvrir `data/tutoriel.json` et copier un bloc de la liste `conseils`. Lui donner un `id` neuf, un `titre`, un ou deux paragraphes dans `texte`, et une situation dans `quand` (les lignes possibles sont décrites en tête du fichier). L'ordre de la liste donne la priorité. `npm test` vérifie que le conseil est bien formé.
+
+### Ajouter une arme, une armure, un bâtiment
+
+Ajouter une ligne au tableau (`armes.tsv`, `armures.tsv`, `batiments.tsv`) en recopiant une ligne voisine, puis changer ses valeurs. L'`id` doit être unique, en minuscules, sans espace. La colonne `codes` relie la ligne à des règles déjà écrites (`data/README.md` les liste) : un code inventé ne fait rien tant que la règle n'existe pas dans `src/core/`. `npm test` dit ce qui manque (icône inconnue, colonne vide, renvoi vers un élément absent).
+
+### Ajouter une action de jeu (du code)
+
+1. Écrire la règle dans `src/core/` : une fonction qui reçoit l'état et l'action, et rend `{ etat, evenements }`, ou `refus(etat, 'la raison')`. Copier l'état avant de le changer : les fonctions voisines montrent comment.
+2. La relier à l'aiguillage : `appliquerCombat` (`combat.js`), `appliquerApres` (`apres-mission.js`) ou `appliquerMonde` (`monde.js`).
+3. **L'autoriser pour le jeu à plusieurs** : ajouter son `type` à `ACTIONS_DES_CLIENTS` dans `src/net/garde.js`, et ses champs à `CHAMPS`. Sans cela, l'action marche en solo et l'hôte la refuse à ses amis.
+4. Dans l'écran, ajouter le bouton qui envoie l'action par la session.
+5. Écrire un test dans `tests/`, en copiant un test voisin.
+
+### Changer la forme de la sauvegarde
+
+Une partie enregistrée doit rester lisible après une mise à jour. Si un champ de l'état change de nom ou de sens, ajouter une étape à la liste `ETAPES` de `src/core/migration.js` : elle reçoit une ancienne partie et la met au format du jour. Ne jamais modifier une étape existante.
+
+## 7. Vérifier avant de publier
+
+```
+npm test
+npm run entretien
+```
+
+Tous les tests doivent passer. Si le test « carte du code à jour » échoue, lancer `npm run carte-du-code`. Puis jouer quelques minutes : une mission, son retour, un tour en ville.
+
+## 8. Publier
+
+Le site public est le dépôt GitHub lui-même. Chaque envoi sur la branche `main` lance les tests sur GitHub, puis met le site en ligne s'ils passent.
+
+```
+git add -A
+git commit -m "Ce qui a changé, en une phrase"
+git push
+```
+
+L'onglet **Actions** du dépôt montre où en est la mise en ligne (deux à trois minutes). Si les tests échouent là-bas, rien n'est publié : le site garde sa version d'avant.
+
+Pour annuler une publication, `git revert HEAD` crée un envoi qui défait le dernier, puis `git push`.
+
+Rien de secret ne doit entrer dans le dépôt : il est public. Aucun livre de règles ni PDF non plus (voir « Règle de propriété » dans le README).
+
+## 9. Quand quelque chose ne marche pas
+
+| Ce qu'on voit | Où regarder |
+| --- | --- |
+| Page blanche, ou le chargement ne finit pas | la console du navigateur (touche F12, onglet Console) : la première ligne rouge nomme le fichier et la ligne |
+| « Le port 8765 est déjà pris » | un autre serveur tourne déjà : le fermer, ou `npm start -- 8766` |
+| Une modification ne se voit pas | recharger en vidant le cache (Ctrl+Maj+R, ou Cmd+Maj+R sur Mac) |
+| Un panneau ne s'affiche plus, le reste marche | la console du jeu (touche `²`) : « Affichage en panne » dit lequel et pourquoi |
+| Le jeu refuse un geste | le message en bas de l'écran donne la raison ; le bouton « Que faire ? » propose des sorties |
+| Un test échoue | lire son message : il nomme le fichier de test, la ligne, et ce qui était attendu |
+| La partie ne se charge plus après une modification | la forme de l'état a changé : voir « Changer la forme de la sauvegarde ». L'ancienne partie est gardée dans le navigateur sous la clé `garnison-combat-illisible` |
+| Le jeu à plusieurs ne relie pas deux joueurs | le serveur public de PeerJS ou le réseau : essayer `?transport=onglets` dans deux onglets pour vérifier que le jeu lui-même marche |
+
+## 10. Petit lexique du code
+
+Le code est écrit en français. Quelques mots reviennent partout :
+
+| Mot | Sens |
+| --- | --- |
+| `etat` | toute la partie à un instant : carte, combattants, campagne, dés |
+| `action` | ce qu'un joueur demande : `{ type, … }` |
+| `evenements` | ce qui vient de se passer, pour le journal, les sons et les animations |
+| `donnees` | les tableaux de `data/`, lus au chargement |
+| `regles` | les mêmes tableaux, rangés par identifiant pour le moteur |
+| `session` | le lien entre l'interface et le moteur ; la même en solo et à plusieurs |
+| `graine` | le texte d'où sortent tous les dés d'une campagne |
+| `siege` | la place d'un joueur : un champion et ses suivants |
+| `champion`, `suivant` | le personnage principal d'un joueur, et ceux qui l'accompagnent |
+| `apres` | le retour de mission (blessures, expérience, butin, marché, ville) |
+| `monde` | la carte du monde et le voyage |
+| `refus` | la réponse du moteur à une action interdite |
+| `q`, `r` | les deux coordonnées d'une case hexagonale (`src/core/hex.js`) |

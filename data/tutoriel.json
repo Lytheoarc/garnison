@@ -1,0 +1,199 @@
+{
+  "_aide": "Tutoriel de la première mission (22 décembre). Chaque conseil se montre une fois par campagne, la première fois que sa situation « quand » se présente ; l'ordre de la liste donne la priorité. « quand » : toutes ses lignes doivent être vraies. ecran : combat, fin, fondation, joueurs, recap, partage, marche, ville, carte. Pendant un combat : phase (charges, mouvement, tir), main (c'est à ce joueur de jouer), ennemis (les ennemis jouent), coup (il choisit la cible d'un coup au corps à corps), aBouge (un des siens a bougé ce round), cibleDeCharge, cibleDeTir, capacite (un de ses champions a une capacité utilisable), etendard (un objectif à atteindre sur la carte), tombe (un des siens est à terre, sonné ou hors de combat), mal (la moitié du groupe est hors de combat), vue3d, roundMin (round au moins égal). apres : conseils déjà vus. « montre » : l'endroit de l'écran que le bouton « Me montrer » éclaire (sélecteur CSS). « touches » : un aide-mémoire, touche puis effet. Le tutoriel se lance pour une campagne dont le camp n'est pas encore fondé ; ce qu'un joueur a vu reste dans son navigateur, pas dans la partie.",
+  "textes": {
+    "titre": "Conseil",
+    "onglet": "Conseils",
+    "compris": "Compris",
+    "montrer": "Me montrer",
+    "replier": "Replier le volet : les conseils attendront dans l'onglet",
+    "couper": "Ne plus montrer de conseils",
+    "coupe": "Conseils coupés. Le menu les rallume quand vous voulez.",
+    "avant": "Conseil précédent",
+    "apres": "Conseil suivant",
+    "menu": "Conseils de la première mission",
+    "relire": "Relire les conseils"
+  },
+  "conseils": [
+    {
+      "id": "tour",
+      "quand": { "ecran": "combat", "main": true },
+      "titre": "À vous de jouer",
+      "texte": [
+        "Un round se joue en quatre temps : charges, mouvement, tir, puis corps à corps. Votre groupe joue d'abord, les ennemis ensuite.",
+        "Le bandeau du haut dit où en est le round. Ici, il faut chasser les pillards des ruines."
+      ],
+      "montre": "#bandeau"
+    },
+    {
+      "id": "mouvement",
+      "quand": { "ecran": "combat", "main": true, "phase": "mouvement", "apres": ["tour"] },
+      "titre": "Se déplacer",
+      "texte": [
+        "Un de vos personnages est déjà choisi : sa fiche est encadrée à gauche. Les cases éclairées sont celles qu'il peut atteindre. Cliquez sur l'une d'elles pour l'y envoyer.",
+        "Pour en choisir un autre, cliquez sur lui ou sur sa fiche."
+      ],
+      "touches": [["Clic droit ou Échap", "annuler le choix"], ["Double clic", "lire la fiche d'un personnage"]],
+      "montre": "#groupe"
+    },
+    {
+      "id": "camera",
+      "quand": { "ecran": "combat", "main": true, "vue3d": true, "apres": ["mouvement"] },
+      "titre": "Regarder le terrain",
+      "texte": [
+        "La hauteur compte : un tireur perché ignore le couvert de sa cible. Faites le tour des ruines avant d'avancer."
+      ],
+      "touches": [["Glisser", "déplacer la carte"], ["Molette", "approcher ou reculer"], ["Q et E, ou Maj + glisser", "tourner autour"], ["0", "revenir au groupe"], ["V", "montrer les hauteurs"]]
+    },
+    {
+      "id": "pret",
+      "quand": { "ecran": "combat", "main": true, "phase": "mouvement", "aBouge": true },
+      "titre": "Finir la phase",
+      "texte": [
+        "Quand vos personnages sont en place, cliquez sur « Prêt », en haut à droite : la partie passe au temps suivant. Rien n'oblige à bouger tout le monde.",
+        "À plusieurs, la phase finit quand tous les joueurs sont prêts."
+      ],
+      "montre": "#pret"
+    },
+    {
+      "id": "charges",
+      "quand": { "ecran": "combat", "main": true, "phase": "charges", "cibleDeCharge": true },
+      "titre": "Charger",
+      "texte": [
+        "Un ennemi est à portée de charge : il est marqué sur la carte. Choisissez un personnage, puis cliquez sur cet ennemi.",
+        "Celui qui charge frappe le premier au corps à corps. Survolez l'ennemi avant de cliquer : une flèche montre le chemin."
+      ]
+    },
+    {
+      "id": "tir",
+      "quand": { "ecran": "combat", "main": true, "phase": "tir", "cibleDeTir": true },
+      "titre": "Tirer",
+      "texte": [
+        "Un de vos tireurs a un ennemi en vue. Choisissez le tireur, puis cliquez sur la cible.",
+        "Survolez d'abord l'ennemi : une bulle donne vos chances de toucher et de blesser. La distance, le couvert et le fait d'avoir bougé les font baisser."
+      ]
+    },
+    {
+      "id": "coup",
+      "quand": { "ecran": "combat", "coup": true },
+      "titre": "Le corps à corps",
+      "texte": [
+        "Vos personnages au contact d'un ennemi frappent chacun leur tour. Le panneau montre le coup et ses chances : cliquez sur la cible pour frapper.",
+        "Un champion peut d'abord choisir une capacité de mêlée dans la barre du bas."
+      ],
+      "montre": "#choix"
+    },
+    {
+      "id": "capacites",
+      "quand": { "ecran": "combat", "main": true, "capacite": true, "apres": ["pret"] },
+      "titre": "Les capacités",
+      "texte": [
+        "Chaque champion a ses capacités, dans la barre du bas quand il est choisi. Survolez-en une pour lire ce qu'elle fait, cliquez pour la préparer, puis cliquez sur la cible.",
+        "Une capacité au cadenas s'apprend en montant de niveau."
+      ],
+      "touches": [["1 à 6", "préparer une capacité"]],
+      "montre": "#barre-capacites"
+    },
+    {
+      "id": "etendard",
+      "quand": { "ecran": "combat", "main": true, "phase": "mouvement", "etendard": true, "roundMin": 2 },
+      "titre": "L'objectif en plus",
+      "texte": [
+        "Une case est marquée sur la carte, avec son nom. Y amener un de vos personnages remplit l'objectif et rapporte un bonus au camp.",
+        "Ce n'est pas obligatoire : la mission se gagne sans lui."
+      ]
+    },
+    {
+      "id": "ennemis",
+      "quand": { "ecran": "combat", "ennemis": true },
+      "titre": "Le tour des ennemis",
+      "texte": [
+        "Les ennemis jouent seuls, dans le même ordre : charges, mouvement, tir, corps à corps.",
+        "Le journal, à droite, raconte chaque jet de dés."
+      ],
+      "montre": "#journal"
+    },
+    {
+      "id": "tombe",
+      "quand": { "ecran": "combat", "tombe": true },
+      "titre": "Un des vôtres est tombé",
+      "texte": [
+        "À terre ou sonné, un personnage se remet peu à peu, au début de chacun de vos rounds.",
+        "Hors de combat, il quitte la carte. Son sort se joue au retour : le plus souvent, il s'en tire."
+      ]
+    },
+    {
+      "id": "repli",
+      "quand": { "ecran": "combat", "main": true, "mal": true },
+      "titre": "Si le combat tourne mal",
+      "texte": [
+        "« Se replier », en haut à gauche, fait quitter le combat. La mission est perdue, mais ceux qui tiennent debout rentrent saufs.",
+        "Une mission perdue se retente."
+      ],
+      "montre": "#repli"
+    },
+    {
+      "id": "fin",
+      "quand": { "ecran": "fin" },
+      "titre": "Le combat est fini",
+      "texte": [
+        "Le bouton du bas mène au retour de mission : on y règle les blessures, l'expérience et le butin."
+      ],
+      "montre": "#suite"
+    },
+    {
+      "id": "fondation",
+      "quand": { "ecran": "fondation" },
+      "titre": "Fonder le camp",
+      "texte": [
+        "Les ruines sont à vous. Donnez un nom au camp, choisissez sa place et son étendard, puis « Fonder le camp ».",
+        "Chaque place donne un premier stock différent : il est écrit à droite de son nom."
+      ]
+    },
+    {
+      "id": "joueurs",
+      "quand": { "ecran": "joueurs" },
+      "titre": "Le retour de mission",
+      "texte": [
+        "Chaque joueur a son onglet. Lancez les dés de vos personnages, faites les choix proposés, puis terminez l'onglet.",
+        "Le bouton du haut dit toujours ce qu'il reste à faire."
+      ]
+    },
+    {
+      "id": "recap",
+      "quand": { "ecran": "recap" },
+      "titre": "Le récap",
+      "texte": ["Lancez les dés du groupe : ils disent ce que la mission rapporte. Passez ensuite au partage."]
+    },
+    {
+      "id": "partage",
+      "quand": { "ecran": "partage" },
+      "titre": "Le partage",
+      "texte": ["Réglez les choix du groupe et donnez les objets trouvés à qui vous voulez, puis validez."]
+    },
+    {
+      "id": "marche",
+      "quand": { "ecran": "marche" },
+      "titre": "Le marché",
+      "texte": ["Chacun achète ou vend avec ses écus, puis termine son onglet. Rien n'oblige à dépenser."]
+    },
+    {
+      "id": "ville",
+      "quand": { "ecran": "ville" },
+      "titre": "Le camp",
+      "texte": [
+        "Lancez un premier chantier : un bâtiment qui produit rapporte à chaque retour de mission.",
+        "Vous pouvez aussi recruter des suivants. Quand tout est réglé, « Partir en mission »."
+      ]
+    },
+    {
+      "id": "carte",
+      "quand": { "ecran": "carte" },
+      "titre": "La carte du monde",
+      "texte": [
+        "Choisissez une des missions proposées. En route, le groupe peut faire des rencontres, combattre ou faire demi-tour.",
+        "Le bouton « Que faire ? », en haut à droite, vous dépanne à tout moment."
+      ],
+      "montre": "#bouton-aide"
+    }
+  ]
+}

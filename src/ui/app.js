@@ -24,6 +24,7 @@ import { EcranSalon } from './salon.js';
 import { EcranAccueil } from './accueil.js';
 import { CreationEnJeu } from './creation.js';
 import { Prologue, brancherFondation } from './fondation.js';
+import { Tutoriel } from './tutoriel.js';
 import { pourquoiPasCreer } from '../core/creation.js';
 import { brancherInventaire } from './inventaire.js';
 import { Sauvegardes, fichierTexte, lireFichier, telecharger } from './sauvegardes.js';
@@ -632,6 +633,15 @@ const prologue = new Prologue($('prologue'), {
   donnees, moi: () => MOI, creer: (id) => creation.ouvrir(id), redessiner: rafraichir, dessinerPortrait: portraitDePerso,
 }, partieDuLien ? etatInitial.campagne.graine : null);
 
+// Le tutoriel de la première mission : des conseils qui glissent depuis le bord droit (src/ui/tutoriel.js).
+// Une partie d'essai s'en passe, sauf avec ?tutoriel=oui dans l'adresse.
+const tutoriel = new Tutoriel($('tutoriel'), {
+  donnees, moi: () => MOI, redessiner: rafraichir,
+  contexte: () => ({ cache: Boolean(accueil?.ouvert || prologue.ouvert || !$('creation').hidden || ui.auto), vue3d: Boolean(plateau.trois) }),
+  montrer: (selecteur) => deblocage.montrer([selecteur]),
+  annoncer: (texte) => deblocage.annoncer(texte, 'info'),
+}, { force: parametres.has('tutoriel') ? parametres.get('tutoriel') !== 'non' : partieDuLien ? false : null });
+
 const barreCapacites = new BarreCapacites({ barre: $('barre-capacites'), bulle: $('bulle-capacite'), centre: $('centre') }, {
   etat: () => session.etat, ui, championActif, selectionne, choisirCapacite, choisir: choisirPersonnage, ouvrirFiche, redessiner, dessinerPortrait,
 });
@@ -987,7 +997,7 @@ function rafraichir() {
     vue = construireVue();
   });
   for (const [nom, afficher] of [
-    ['le prologue', () => prologue.afficher(etat)], ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['la barre du monstre', afficherMonstre], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
+    ['le prologue', () => prologue.afficher(etat)], ['le tutoriel', () => tutoriel.afficher(etat)], ['les ressources', afficherRessources], ['le bandeau', afficherBandeau], ['la barre du monstre', afficherMonstre], ['le groupe', () => panneauGroupe.afficher(etat)], ['les capacités', () => barreCapacites.afficher(etat)],
     ['la frise', afficherFrise], ['le choix du coup', afficherChoix], ['la fin du combat', afficherFin], ["l'après-mission", afficherApres], ['la carte du monde', afficherMonde], ['la création', () => creation.verifier(etat)],
     ['la fiche', () => ui.fiche && afficherFicheOuverte()], ["l'infobulle", afficherInfobulle],
   ]) prudemment(nom, () => afficher(etat));
@@ -1344,6 +1354,7 @@ function basculerMenu(ouvrir = $('menu-partie').hidden) {
   if (ouvrir) {
     ecranSalon.basculer(false);
     $('menu-son').innerHTML = htmlPotards(sons);
+    $('menu-tutoriel').checked = tutoriel.actif;
   }
 }
 /** Les étiquettes de hauteur sur la carte : touche V, ou la case du menu. */
@@ -1357,6 +1368,13 @@ $('menu-hauteurs').addEventListener('change', (e) => montrerHauteurs(e.target.ch
 
 brancherPotards($('menu-partie'), sons, () => { $('menu-son').innerHTML = htmlPotards(sons); });
 $('bouton-menu').addEventListener('click', () => basculerMenu());
+$('menu-tutoriel-texte').textContent = donnees.tutoriel.textes.menu;
+$('bouton-conseils').textContent = donnees.tutoriel.textes.relire;
+$('menu-tutoriel').addEventListener('change', (e) => tutoriel.basculer(e.target.checked));
+$('bouton-conseils').addEventListener('click', () => {
+  basculerMenu(false);
+  tutoriel.relire();
+});
 $('bouton-accueil').addEventListener('click', () => {
   basculerMenu(false);
   accueil.ouvrir();
@@ -1691,5 +1709,5 @@ if (codeDeLAdresse) {
 // Accès pour les tests de bout en bout et le débogage.
 window.garnison = {
   get session() { return session; }, donnees, nouvellePartie, plateau, joueurPeutAgir, ui, brancher, creerSalon, rejoindreSalon, quitterSalon,
-  accueil, sauvegardes,
+  accueil, sauvegardes, tutoriel,
 };

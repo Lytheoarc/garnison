@@ -4,13 +4,24 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 
 - **Jouer** : https://lytheoarc.github.io/garnison/
 - **Conception** : le GDD (document de conception) reste la seule référence. Toute décision prise ailleurs y est reportée.
+- **Reprendre le projet seul** : [`GUIDE.md`](GUIDE.md) explique comment lancer le jeu, comment il tourne, comment le modifier et le publier, sans assistant.
+
+## Lancer le jeu sur son ordinateur
+
+Avec Node.js 22 ou plus récent, sans rien installer d'autre :
+
+```
+npm start
+```
+
+Puis ouvrir http://127.0.0.1:8765. Une modification se voit en rechargeant la page.
 
 ## Ce que contient le dépôt
 
 | Dossier | Contenu |
 | --- | --- |
 | `index.html`, `style.css` | la page du jeu |
-| `styles/` | feuilles de style à part : ville dessinée, carte du monde illustrée, dés de l'après-mission |
+| `styles/` | feuilles de style à part, une par grand écran : ville, carte du monde, dés, création, fondation, tutoriel |
 | `src/core/` | les règles : état de partie, dés à graine, grille hexagonale, données, carte de combat, combat, IA |
 | `src/net/` | les sessions : boucle locale, hôte et client en pair à pair (PeerJS), protocole, transports |
 | `src/render/` | le dessin : plateau 2D, scène 3D du combat (three.js, vérifié par empreinte), personnages dessinés, icônes, sons |
@@ -19,7 +30,7 @@ Jeu de navigateur en coopération, de 2 à 6 joueurs : une garnison défend et f
 | `planche.html` | planche de contrôle des personnages, de leurs 30 variations de couleurs, des armes et des icônes |
 | `src/ui/` | les panneaux, menus et la console de développement |
 | `data/` | tous les chiffres du jeu, en tableaux modifiables sans toucher au code |
-| `tools/` | outils hors jeu : simulation du rythme de la ville, simulation des combats, dessin de la carte du monde, banc d'essai des cartes de combat |
+| `tools/` | outils hors jeu : serveur local, simulation du rythme de la ville et des combats, dessin de la carte du monde, banc d'essai des cartes de combat, entretien du code, navigateur sans fenêtre (photos d'écran, mesures) |
 | `tests/` | tests automatiques des règles et des données |
 
 ## Jouer à plusieurs
@@ -50,7 +61,7 @@ Pour rejouer un combat précis, ajoute sa graine à l'adresse du jeu : `?graine=
 
 Le banc d'essai des cartes, `node tools/banc-cartes.mjs [nombre] [lieu]`, génère des centaines de cartes de combat par lieu (300 par défaut) avec le générateur du jeu et affiche, pour chaque lieu, la part de chaque type de case, les hauteurs, la part de cases où l'on peut marcher et les cartes à problème avec leur graine (départ enfermé ou non relié, objectif inaccessible, carte presque vide ou presque bouchée) ; `--voir=graine` dessine une de ces cartes en texte.
 
-Le test `tests/navigateur.test.mjs` ouvre le jeu dans deux onglets d'un Chrome sans fenêtre (salon, siège, « Prêt », signal). Il est ignoré si Chrome ou Chromium manque ; la variable `CHROME` donne un autre chemin.
+Le test `tests/navigateur.test.mjs` ouvre le jeu dans deux onglets d'un Chrome sans fenêtre (salon, siège, « Prêt », signal). Il est ignoré si Chrome ou Chromium manque ; la variable `CHROME` donne un autre chemin. Le même navigateur sans fenêtre sert à deux outils : `npm run mesures` (poids du chargement, images par seconde, coût d'une action) et `node tools/photo.mjs ecran.png "?graine=demo&champions=4"` (photo d'un écran).
 
 L'entretien du code, `npm run entretien`, fait en une seconde le bilan de ce qui traîne : code mort, copies d'un fichier à l'autre, styles orphelins, réglages de `data/` que le code ne lit pas, gros fichiers. `CARTE-DU-CODE.md` dit où changer quoi et le rôle de chaque fichier ; `npm run carte-du-code` la remet à jour, et un test refuse une carte périmée.
 

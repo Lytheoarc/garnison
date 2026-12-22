@@ -45,6 +45,13 @@ f.querySelector('input').value = 'victoire'; f.requestSubmit();
 - Une capture seulement pour juger d'un dessin, avec `scale: 0.5`. Volet caché : la scène 3D sort noire, utiliser `?capture=1`.
 - Un parcours complet tient en un script : `victoire`, clic sur « Après la mission », `auto`, puis relever `mode` et `apres.etape` toutes les demi-secondes et `__erreurs` à la fin.
 
+## 4 bis. Sans le navigateur intégré
+
+- Une photo d'un écran : `node tools/photo.mjs ecran.png "?graine=demo&champions=4" --js "code" --pause 1500`. Le jeu est servi à part, sur un port libre : la partie de Lytheo n'est pas touchée.
+- Un parcours entier : un script qui importe `ouvrirNavigateur` (`tools/navigateur.mjs`) et `servir` (`tools/serveur.mjs`). Chaque onglet rend `evaluer`, `attendre`, `cliquer`, `photo`, `erreurs`. Modèle : `tests/navigateur.test.mjs`.
+- Le tutoriel ne se montre pas dans une partie d'essai : ajouter `&tutoriel=oui`. Son état : `garnison.tutoriel` (`suivi.vus`, `courant`).
+- Des chiffres avant et après une optimisation : `npm run mesures`.
+
 ## 5. Finir
 
 - Un essai dans le navigateur compte parmi les 5 tests de l'étape.

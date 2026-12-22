@@ -1,0 +1,48 @@
+/* Le tutoriel de la première mission : un volet posé contre le bord droit de l'écran, qui glisse
+   à l'arrivée d'un conseil et se replie dans un onglet (src/ui/tutoriel.js). */
+
+.tutoriel { position: fixed; right: 0; bottom: 1.1rem; z-index: 40; pointer-events: none; }
+.tutoriel > * { pointer-events: auto; }
+
+.tuto-carte {
+  width: min(20rem, 88vw); margin-right: 0.8rem; padding: 0.7rem 0.95rem 0.75rem;
+  font-family: var(--corps); font-size: 0.93rem; line-height: 1.45; color: var(--texte);
+  background: var(--panneau); border: 1px solid var(--accent); border-left-width: 3px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  animation: tuto-arrivee 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes tuto-arrivee { from { transform: translateX(115%); opacity: 0; } }
+
+.tuto-carte header { display: flex; align-items: center; justify-content: space-between; }
+.tuto-rang { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--discret); }
+.tuto-carte .tuto-replier { min-width: 0; padding: 0 0.4rem; font-size: 0.85rem; line-height: 1.5; color: var(--discret); background: none; border: 1px solid transparent; }
+.tuto-carte .tuto-replier:hover { color: var(--texte); border-color: var(--bord); }
+.tuto-carte h2 { margin: 0.1rem 0 0.4rem; font-family: var(--titre); font-size: 1.35rem; letter-spacing: 0.02em; color: var(--accent); }
+.tuto-carte p { margin: 0 0 0.5rem; }
+
+.tuto-touches { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.7rem; margin: 0.2rem 0 0.6rem; font-size: 0.86rem; }
+.tuto-touches dt { justify-self: start; padding: 0 0.35rem; color: var(--texte); background: rgba(0, 0, 0, 0.35); border: 1px solid var(--bord); border-radius: 3px; white-space: nowrap; }
+.tuto-touches dd { margin: 0; color: var(--discret); }
+
+.tuto-boutons { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.6rem; }
+.tuto-boutons button { min-width: 0; padding: 0.25rem 0.6rem; font-size: 0.9rem; }
+.tuto-boutons [data-tuto="compris"] { margin-left: auto; padding: 0.25rem 0.9rem; }
+.tuto-couper { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.8rem; color: var(--discret); cursor: pointer; }
+
+/* Replié : un onglet contre le bord, avec un point quand un conseil attend. */
+.tuto-onglet {
+  position: relative; padding: 0.7rem 0.3rem; writing-mode: vertical-rl;
+  font-family: var(--corps); font-size: 0.82rem; letter-spacing: 0.08em; color: var(--discret);
+  background: var(--panneau); border: 1px solid var(--bord); border-right: 0; border-radius: 4px 0 0 4px;
+}
+.tuto-onglet:hover { color: var(--texte); border-color: var(--accent); }
+.tuto-onglet.nouveau { color: var(--accent); border-color: var(--accent); }
+.tuto-onglet.nouveau::before {
+  content: ""; position: absolute; top: -0.3rem; left: -0.3rem; width: 0.6rem; height: 0.6rem; border-radius: 50%;
+  background: var(--accent); animation: tuto-point 1.4s ease-in-out infinite;
+}
+@keyframes tuto-point { 50% { transform: scale(1.5); opacity: 0.5; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tuto-carte, .tuto-onglet.nouveau::before { animation: none; }
+}
