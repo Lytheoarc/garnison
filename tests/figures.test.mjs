@@ -44,7 +44,7 @@ test('chaque archétype, ennemi et créature a son skin, ses trente couleurs et 
 test('chaque emoji des données et du code a son icône dessinée', () => {
   const racine = fileURLToPath(new URL('..', import.meta.url));
   const fichiers = ['index.html', ...readdirSync(`${racine}data`).map((f) => `data/${f}`),
-    ...['ui', 'core', 'render', 'net'].flatMap((d) => readdirSync(`${racine}src/${d}`).map((f) => `src/${d}/${f}`))].filter((f) => f !== 'src/render/icones.js');
+    ...['ui', 'core', 'render', 'net'].flatMap((d) => readdirSync(`${racine}src/${d}`, { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${d}/${f}`))].filter((f) => f !== 'src/render/icones.js');
   const sans = new Set();
   for (const f of fichiers) for (const s of signesDe(readFileSync(racine + f, 'utf8'))) if (!glypheDe(s)) sans.add(`${s} (${f})`);
   assert.deepEqual([...sans], []);
