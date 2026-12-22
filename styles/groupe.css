@@ -12,49 +12,49 @@
   min-height: 19.5rem;
   max-height: 56%;
   overflow: auto;
-  padding: 0.8rem;
-  border-left: 5px solid var(--joueur-couleur, var(--bord));
-  border-bottom: 3px double var(--bord);
-  background: linear-gradient(180deg, rgba(220, 207, 178, 0.06), rgba(220, 207, 178, 0.015));
+  padding: 0.9rem 0.9rem 0.8rem;
+  border-bottom: 3px double rgba(201, 160, 74, 0.45);
+  background: var(--velin);
 }
-.carte-tete { display: flex; gap: 0.8rem; align-items: flex-start; line-height: 1.3; }
-.portrait.grand { width: 5.2rem; height: 5.2rem; }
-.carte-choisi .portrait { border-color: var(--joueur-couleur); }
+.carte-tete { display: flex; gap: 1rem; align-items: flex-start; padding: 0.2rem 0 0 0.3rem; line-height: 1.3; }
+.portrait.grand { width: 5rem; height: 5rem; }
 .carte-nom { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
-.carte-nom strong { font-family: var(--gothique); font-size: 1.6rem; font-weight: 600; line-height: 1.1; color: var(--joueur-couleur, var(--texte)); }
+.carte-nom strong { font-family: var(--gothique); font-size: 1.7rem; font-weight: 600; line-height: 1.05; color: #efe3c6; text-shadow: 0 2px 0 #000; }
 .carte-choisi.ennemis .carte-nom strong { color: #d98a7c; }
 .carte-nom button { padding: 0.05rem 0.45rem; font-size: 0.72rem; }
 .carte-nom input { width: 100%; font: inherit; font-size: 1.15rem; padding: 0.15rem 0.4rem; background: var(--fond); color: var(--texte); border: 1px solid var(--accent); }
 .carte-surnom { font-style: italic; color: var(--accent); }
-.carte-situation { color: var(--ennemi); font-weight: 700; font-size: 0.9rem; }
+.carte-vies { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
+.carte-situation { color: #d98a7c; font-weight: 700; font-size: 0.9rem; }
 
 /* Les neuf caractéristiques, sur une ligne : le nom au-dessus, la valeur en grand. */
-.caracs { display: grid; grid-template-columns: repeat(9, 1fr); margin: 0.7rem 0; border: 1px solid var(--bord); background: rgba(0, 0, 0, 0.3); }
-.carac { display: flex; flex-direction: column; align-items: center; padding: 0.2rem 0 0.25rem; border-right: 1px solid var(--bord); line-height: 1.15; cursor: help; }
+.caracs { display: grid; grid-template-columns: repeat(9, 1fr); margin: 0.8rem 0 0.7rem; border-block: 3px double rgba(201, 160, 74, 0.4); }
+.carac { display: flex; flex-direction: column; align-items: center; padding: 0.25rem 0 0.3rem; border-right: 1px solid rgba(201, 160, 74, 0.16); line-height: 1.15; cursor: help; }
 .carac:last-child { border-right: 0; }
 .carac span { font-family: var(--titre); font-size: 0.64rem; color: var(--discret); }
-.carac b { font-size: 1.15rem; }
+.carac b { font-family: var(--gothique); font-size: 1.35rem; font-weight: 600; color: #efe3c6; }
 .carac.hausse b { color: var(--vert); }
 .carac.baisse b { color: var(--erreur); }
 
 .rayons { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.9rem; font-size: 0.88rem; line-height: 1.35; }
-.rayon h4 { margin: 0 0 0.1rem; font-family: var(--titre); font-size: 0.78rem; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--bord); }
+.rayon h4 { margin: 0 0 0.15rem; font-family: var(--titre); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rubrique); }
 .rayon ul { list-style: none; margin: 0; padding: 0; }
 .rayon .chiffres { display: block; font-size: 0.76rem; color: var(--discret); padding-left: 1.3em; }
 .carte-effets { margin: 0.6rem 0 0; padding: 0.4rem 0 0 1rem; border-top: 1px solid var(--bord); font-size: 0.8rem; }
 
 /* Les lignes du groupe et des ennemis. */
-.groupe-joueur { margin: 0.6rem 0 0.25rem; font-family: var(--titre); font-size: 0.8rem; color: var(--joueur-couleur); }
+.groupe-joueur { margin: 0.7rem 0 0.25rem; font-family: var(--titre); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--joueur-couleur); }
 .groupe-joueur:first-child { margin-top: 0; }
-.fiche { display: flex; gap: 0.6rem; align-items: center; padding: 0.35rem 0.5rem; margin-bottom: 0.3rem; border: 1px solid #2c241b; border-left: 4px solid var(--joueur-couleur, var(--joueur)); border-radius: 2px; background: rgba(220, 207, 178, 0.025); font-size: 0.85rem; line-height: 1.3; cursor: pointer; }
-.fiche.ennemis { border-left-color: var(--ennemi); }
+/* Une ligne : le médaillon, le nom, les vies. Celui qu'on a choisi s'allume. */
+.fiche { display: flex; gap: 0.75rem; align-items: center; padding: 0.32rem 0.45rem; margin-bottom: 0.1rem; font-size: 0.85rem; line-height: 1.3; cursor: pointer; }
 .fiche.suivant, .fiche.invocation { margin-left: 1rem; }
-.fiche.champion { border-left-width: 6px; }
-.fiche:hover { border-color: var(--accent); }
-.fiche.choisie { background: #2c281f; border-color: var(--texte); }
-.fiche.joueurs.choisie { border-left-color: var(--joueur-couleur); }
-.fiche.hors { opacity: 0.45; }
-.fiche.a-agir .nom-ligne::after { content: "à jouer"; margin-left: auto; font-size: 0.7rem; color: #0e0c0a; background: var(--accent); padding: 0 0.35rem; border-radius: 2px; }
+.fiche.suivant .portrait, .fiche.invocation .portrait { width: 2.1rem; height: 2.1rem; }
+.fiche strong { font-family: var(--titre); letter-spacing: 0.04em; }
+.fiche:hover strong, .fiche.choisie strong { color: #ffd9a0; }
+.fiche.choisie { background: linear-gradient(90deg, rgba(244, 146, 54, 0.16), transparent 85%); }
+.fiche.choisie .portrait { box-shadow: 0 0 0 2px var(--encre), 0 0 0 4px var(--joueur-couleur, var(--or)), 0 0 0 5px var(--encre), 0 0 14px 2px rgba(244, 150, 60, 0.85); }
+.fiche.hors { opacity: 0.45; filter: saturate(0.4); }
+.fiche.a-agir .nom-ligne::after { content: "à jouer"; margin-left: auto; font-family: var(--titre); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--or); }
 .fiche .identite { flex: 1; min-width: 0; }
 .fiche .discret b { color: var(--texte); font-weight: 400; }
 .nom-ligne { display: flex; align-items: center; gap: 0.4rem; font-size: 0.98rem; }
@@ -64,13 +64,13 @@
 .armes-courtes { display: flex; flex-wrap: wrap; gap: 0 0.7rem; font-size: 0.78rem; color: var(--discret); }
 
 /* Barre de capacités : la même hauteur et le même début de rangée pour chacun. */
-.barre-capacites { height: 6.4rem; align-items: stretch; }
-.barre-tete { width: 10rem; min-width: 10rem; overflow: hidden; }
-.barre-tete .portrait { border-color: var(--joueur-couleur); }
-.barre-tete div { min-width: 0; }
+.barre-capacites { position: relative; height: 7.7rem; align-items: stretch; border-top: 1px solid #6b5234; box-shadow: 0 -1px 0 var(--encre), inset 0 1px 0 rgba(255, 214, 160, 0.1); }
+/* Le trait de braise au-dessus de la barre : la main du champion sort du feu. */
+.barre-capacites::after { content: ""; position: absolute; left: 22%; right: 22%; top: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, #ffb35c 50%, transparent); box-shadow: 0 0 14px 2px rgba(244, 146, 54, 0.5); }
+.barre-tete { width: 12rem; min-width: 12rem; gap: 0.8rem; padding-left: 0.5rem; }
+.barre-tete strong { display: block; font-family: var(--gothique); font-size: 1.35rem; font-weight: 600; line-height: 1.05; color: #f2e6c8; text-shadow: 0 2px 0 #000; }
+.barre-tete div { min-width: 0; overflow: hidden; }
 .barre-tete .discret { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.barre-capacites .capacite { flex: 1 1 0; min-width: 0; max-width: 6.6rem; justify-content: center; overflow: hidden; }
-.barre-capacites .capacite .nom { height: 2.3em; display: flex; align-items: center; }
 
 /* Le menu de la partie et ses potards. */
 .menu-nouvelle h3 { margin: 0 0 0.4rem; font-family: var(--titre); font-size: 0.95rem; color: var(--accent); }

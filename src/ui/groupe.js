@@ -8,7 +8,7 @@ import { forceArme } from '../core/regles.js';
 import { niveauDe } from '../core/niveaux.js';
 import { CARACTERISTIQUES, NOMS_CARAC } from '../core/donnees.js';
 import { joueursDuGroupe } from '../render/couleurs.js';
-import { echapper } from './forme.js';
+import { echapper, vies } from './forme.js';
 import { htmlObjet, rayonDe } from './objets.js';
 import { ETATS, RANGS, TITRES_CARAC, texteEffet } from './textes.js';
 
@@ -127,7 +127,7 @@ export class PanneauGroupe {
     }).join('');
     li.innerHTML = `<canvas class="portrait" width="96" height="96" aria-hidden="true"></canvas>
       <div class="identite">
-        <div class="nom-ligne"><strong>${echapper(u.nom)}</strong>${niveau ? `<span class="niveau ${niveau.palier.id}" title="${niveau.palier.nom}, niveau ${niveau.niveau}">${niveau.niveau}</span>` : ''}</div>
+        <div class="nom-ligne"><strong>${echapper(u.nom)}</strong>${niveau ? `<span class="niveau ${niveau.palier.id}" title="${niveau.palier.nom}, niveau ${niveau.niveau}">${niveau.niveau}</span>` : ''}${hors ? '' : vies(u)}</div>
         <div class="discret">${[qui, situation ? `<b>${echapper(situation)}</b>` : ''].filter(Boolean).join(' · ')}</div>
         ${armes ? `<div class="armes-courtes">${armes}</div>` : ''}
       </div>`;
@@ -182,7 +182,7 @@ export class PanneauGroupe {
           ${u.surnom ? `<div class="carte-surnom">${echapper(u.surnom)}</div>` : ''}
           <div>${echapper(u.metier)}${role ? ` <span class="discret">· ${role}</span>` : ''}</div>
           ${niveau ? `<div class="discret">${niveau.palier.nom} · niveau ${niveau.niveau} · ${perso.xp} XP${niveau.prochain ? ` sur ${niveau.prochain}` : ''}</div>` : ''}
-          ${situation ? `<div class="carte-situation">${majuscule(echapper(situation))}</div>` : ''}
+          <div class="carte-vies">${vies(u)}${situation ? `<span class="carte-situation">${majuscule(echapper(situation))}</span>` : ''}</div>
         </div>
       </div>
       <div class="caracs">${cases}</div>

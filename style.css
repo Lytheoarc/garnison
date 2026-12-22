@@ -66,13 +66,11 @@ body {
   white-space: nowrap;
 }
 
-.bandeau[data-camp="joueurs"] { border-color: var(--joueur); }
-.bandeau[data-camp="ennemis"] { border-color: var(--ennemi); }
 .bandeau-camp { font-weight: 700; }
-.bandeau[data-camp="joueurs"] .bandeau-camp { color: var(--joueur); }
-.bandeau[data-camp="ennemis"] .bandeau-camp { color: var(--ennemi); }
+.bandeau[data-camp="joueurs"] .bandeau-camp { color: #1d4580; }
+.bandeau[data-camp="ennemis"] .bandeau-camp { color: #a3302a; }
 .bandeau-phase { font-weight: 600; }
-.bandeau-round { color: var(--discret); font-size: 0.9rem; }
+.bandeau-round { color: var(--trait-doux); font-size: 0.9rem; }
 
 .actions { justify-self: end; display: flex; gap: 0.5rem; }
 
@@ -107,16 +105,11 @@ button {
 }
 
 button:disabled { opacity: 0.4; cursor: default; }
-#pret.pret-final {
-  background: var(--vert);
-  border-color: var(--vert);
-  box-shadow: 0 0 0 0 rgba(127, 191, 106, 0.7);
-  animation: invite 1.6s ease-out infinite;
-}
+#pret.pret-final { animation: invite 1.6s ease-out infinite; }
 @keyframes invite {
-  0% { box-shadow: 0 0 0 0 rgba(127, 191, 106, 0.7); }
-  70% { box-shadow: 0 0 0 10px rgba(127, 191, 106, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(127, 191, 106, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(244, 146, 54, 0.8); }
+  70% { box-shadow: 0 0 0 10px rgba(244, 146, 54, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(244, 146, 54, 0); }
 }
 button.secondaire { background: transparent; color: var(--accent); }
 button.danger { background: var(--ennemi); border-color: var(--ennemi); color: var(--texte); }
@@ -185,38 +178,6 @@ button.danger { background: var(--ennemi); border-color: var(--ennemi); color: v
   line-height: 1.3;
   cursor: pointer;
 }
-.barre-capacites .capacite {
-  position: relative;
-  width: 5.4rem;
-  padding: 0.3rem 0.2rem 0.25rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  background: var(--fond);
-  color: var(--texte);
-  border: 2px solid var(--bord);
-  border-radius: 6px;
-  font-size: 0.72rem;
-  line-height: 1.15;
-  text-align: center;
-}
-.barre-capacites .capacite .icone { font-size: 1.55rem; line-height: 1.2; }
-.barre-capacites .capacite .nom { font-weight: 600; }
-.barre-capacites .capacite .moment { color: var(--discret); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.03em; }
-.barre-capacites .capacite .touche { position: absolute; top: 2px; left: 5px; color: var(--discret); font-size: 0.65rem; }
-.barre-capacites .capacite .compte {
-  position: absolute; top: 0.9rem; left: 50%; transform: translateX(-50%);
-  font-size: 1.35rem; font-weight: 800; color: var(--texte); text-shadow: 0 0 4px #000, 0 0 2px #000;
-}
-.barre-capacites .capacite .cadenas { position: absolute; top: 2px; right: 4px; font-size: 0.8rem; }
-.barre-capacites .capacite.prete { border-color: #b98ee8; box-shadow: 0 0 8px rgba(185, 142, 232, 0.55); }
-.barre-capacites .capacite.choisie { border-color: var(--texte); background: #3a2f4a; }
-.barre-capacites .capacite.passive { border-style: dashed; }
-.barre-capacites .capacite.verrou { opacity: 0.38; }
-.barre-capacites .capacite.recharge .icone, .barre-capacites .capacite.epuisee .icone { filter: grayscale(1) brightness(0.6); }
-.barre-capacites .capacite.epuisee { opacity: 0.55; }
-.barre-capacites .capacite:disabled { opacity: 0.4; }
 .bulle-capacite { max-width: 24rem; }
 .bulle-capacite div { margin-top: 0.25rem; }
 
@@ -277,8 +238,6 @@ button.choisi { background: var(--accent); color: var(--fond); }
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 
-.ecran-fin.victoire { border-color: var(--vert); }
-.ecran-fin.defaite { border-color: var(--ennemi); }
 .ecran-fin h2 { margin: 0 0 0.6rem; font-size: 1.5rem; }
 .ecran-fin ul { padding-left: 1.2rem; line-height: 1.5; }
 
@@ -289,34 +248,21 @@ button.choisi { background: var(--accent); color: var(--fond); }
   top: 1rem;
   left: 50%;
   transform: translateX(-50%);
-  width: min(40rem, 94%);
+  width: min(58rem, 96%);
   max-height: calc(100% - 2rem);
   overflow: auto;
-  padding: 1rem 1.2rem;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: var(--panneau);
+  padding: 0.8rem 1.1rem 1.1rem;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: #0d0b09;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   font-size: 0.9rem;
   line-height: 1.45;
 }
-.fiche-modale .fiche-entete { display: flex; align-items: center; gap: 0.6rem; }
-.fiche-modale .fiche-entete .fermer-fiche { order: 9; }
-.fiche-modale .fiche-entete h2 { margin: 0; font-size: 1.25rem; flex: 1; }
 .fiche-modale h3 { margin: 0.9rem 0 0.3rem; font-size: 0.95rem; color: var(--accent); }
 .fiche-modale ul { margin: 0.2rem 0; padding-left: 1.2rem; }
 .fiche-modale p { margin: 0.3rem 0; }
-.profil-ligne, .equipement { border-collapse: collapse; margin: 0.4rem 0; font-variant-numeric: tabular-nums; }
-.profil-ligne th, .profil-ligne td { padding: 0.2rem 0.55rem; border: 1px solid var(--bord); text-align: center; }
-.profil-ligne tr:first-child th { color: var(--accent); }
-.profil-ligne td { font-weight: 700; font-size: 1rem; }
-.profil-ligne tr.discret td { font-weight: 400; font-size: 0.8rem; }
-.profil-ligne th:first-child { text-align: left; font-weight: 400; color: var(--discret); }
-.profil-ligne td.bonus { color: var(--accent); }
-.profil-ligne td.hausse { color: var(--vert); }
-.profil-ligne td.baisse { color: var(--erreur); }
-.capacites td.icone-capacite { font-size: 1.4rem; text-align: center; width: 2.2rem; }
-.capacites tr.verrouillee { opacity: 0.55; }
+.equipement { border-collapse: collapse; margin: 0.4rem 0; font-variant-numeric: tabular-nums; }
 .equipement { width: 100%; font-size: 0.82rem; }
 .equipement th, .equipement td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--bord); text-align: left; vertical-align: top; }
 .equipement th { color: var(--discret); font-weight: 600; }
@@ -472,7 +418,7 @@ button.choisi { background: var(--accent); color: var(--fond); }
 .lot { display: inline-flex; align-items: center; gap: 0.25rem; margin-right: 0.9rem; }
 button.mini { min-width: 1.6rem; padding: 0 0.35rem; font-size: 0.85rem; line-height: 1.3; }
 button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
-.parts li, .objets li, .offres li, .ventes li { margin: 0.25rem 0; }
+.parts li, .objets li, .ventes li { margin: 0.25rem 0; }
 .pastille-siege { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; vertical-align: middle; }
 .bourse { margin-right: 1rem; white-space: nowrap; }
 .mort { color: var(--ennemi); font-weight: 700; }
@@ -521,14 +467,12 @@ button.mini-texte { padding: 0.05rem 0.45rem; font-size: 0.8rem; }
 .barre-ressources .gain { color: var(--vert); font-size: 0.78rem; }
 .barre-ressources .saison { color: var(--discret); border-left: 1px solid var(--bord); padding-left: 0.9rem; cursor: help; }
 
-/* ---------- Marché : rayons, objets ---------- */
+/* ---------- Forge et carte du personnage : rayons, objets (l'étal du marché est dans styles/inventaire.css) ---------- */
 .rayons { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.6rem; }
 .rayon ul { list-style: none; padding: 0; margin: 0; }
 .rayon li { margin: 0 0 0.35rem; }
-.rayon li.verrou { opacity: 0.55; }
 b.objet { cursor: help; text-decoration: underline dotted var(--discret); }
 .promotion { border-color: var(--accent); }
-.rayon .rarete { font-size: 0.75rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 3px; padding: 0 3px; }
 
 /* ---------- Carte du monde (étape 11) ---------- */
 .monde { display: grid; grid-template-columns: minmax(320px, 1.25fr) minmax(260px, 1fr); gap: 0.9rem; align-items: start; }
@@ -639,6 +583,15 @@ button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
   --sang: #a3302a;
   --fer-haut: #3a3128;
   --fer-bas: #1f1a15;
+  --encre: #0b0908;
+  --or: #c9a04a;
+  --rubrique: #d2573f;
+  /* Le vélin noirci des grandes surfaces, le parchemin clair de ce qui se lit vite. */
+  --velin: radial-gradient(80% 60% at 8% 0%, rgba(140, 78, 36, 0.2), transparent 60%), radial-gradient(ellipse at center, transparent 44%, rgba(0, 0, 0, 0.7) 100%),
+    repeating-linear-gradient(-45deg, rgba(255, 232, 196, 0.018) 0 1px, transparent 1px 5px), linear-gradient(#1e1813, #100d0a);
+  --parchemin: radial-gradient(120% 90% at 14% 0%, rgba(255, 238, 196, 0.6), transparent 58%), radial-gradient(ellipse at center, transparent 58%, rgba(98, 66, 30, 0.4) 100%), linear-gradient(#dfd2ac, #cebd93);
+  --trait: #1c1611;
+  --trait-doux: #5a4a36;
   --titre: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
@@ -649,7 +602,6 @@ button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
 .barre-ressources { border-bottom: 1px solid #000; }
 .gauche { border-right: 3px double var(--bord); }
 .cote { border-left: 3px double var(--bord); }
-.barre-capacites { border-top: 3px double var(--bord); }
 /* Le fond est au cadre, jamais au canvas : Chrome garderait pour opaque un canvas né avec un fond
    plein, et la scène 3D du dessous resterait noire. */
 .centre { background: var(--fond); }
@@ -683,16 +635,19 @@ button.petit { padding: 0.1rem 0.5rem; font-size: 0.8rem; }
   background: linear-gradient(90deg, var(--bord), transparent);
 }
 
+/* Le bandeau du tour : une bande de parchemin clair, ce qui se lit d'abord. */
 .bandeau {
   font-family: var(--titre);
-  background: #0b0907;
-  border: 1px solid var(--bord);
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 2px #000, 0 0 0 1px #000;
+  padding: 0.28rem 1.7rem 0.34rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--trait);
+  background: var(--parchemin);
+  box-shadow: 0 0 0 1px var(--encre), 0 0 0 3px #17120d, 0 0 0 4px var(--trait-doux), 0 3px 8px rgba(0, 0, 0, 0.7);
 }
 .bandeau-camp { font-variant: small-caps; letter-spacing: 0.06em; }
 
-/* Boutons de fer sombre ; l'action principale en rouge sang. */
+/* Boutons de fer sombre ; l'action principale de l'écran en braise, le danger en rouge sang. */
 button {
   font-family: var(--titre);
   letter-spacing: 0.02em;
@@ -704,34 +659,59 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--accent); color: #f1e6cc; }
 button.secondaire { background: linear-gradient(180deg, #221c16, #15110d); color: var(--accent); }
-#pret:not(.pret-final), button.danger, #lancer-mission {
+button.danger {
   background: linear-gradient(180deg, #a3302a, #6b1d19);
   border-color: #c4493a;
   color: #f1e6cc;
   text-shadow: 0 1px 0 #000;
 }
+#pret:not(.pret-final), #lancer-mission, .ecran-fin button:not(.secondaire), .apres-tete button:not(.secondaire):not(.a-voir), button.inv-poser {
+  border-color: var(--encre);
+  background: linear-gradient(#ffc77a, #ee9034 52%, #c25c18);
+  color: #2a1404;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 232, 186, 0.7);
+  box-shadow: 0 0 14px rgba(244, 146, 54, 0.45), inset 0 1px 0 rgba(255, 244, 210, 0.8), inset 0 -2px 0 rgba(110, 40, 6, 0.55);
+}
+#pret:not(.pret-final):hover:not(:disabled), #lancer-mission:hover:not(:disabled), .ecran-fin button:not(.secondaire):hover:not(:disabled), .apres-tete button:not(.secondaire):not(.a-voir):hover:not(:disabled), button.inv-poser:hover:not(:disabled) {
+  border-color: var(--encre);
+  color: #2a1404;
+  filter: brightness(1.1);
+}
 button.choisi { background: linear-gradient(180deg, #c9a25a, #8a6a32); color: #0e0c0a; }
 .barre .actions button { padding: 0.3rem 0.65rem; font-size: 0.9rem; }
 .barre .titre-jeu button, .barre .actions button { flex: none; white-space: nowrap; }
 
-/* Capacités du champion : des plaques de fer, l'icône au centre. */
-.barre-capacites .capacite {
-  background: linear-gradient(180deg, #1d1814, #0e0b09);
-  border-color: var(--bord);
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 1px #000;
-}
-.barre-capacites .capacite .nom { font-family: var(--titre); }
-
-/* Écrans par-dessus la carte : un fond vignetté, des sections à double filet. */
+/* Écrans par-dessus la carte : un fond vignetté, des feuilles de vélin noirci à filet d'or. */
 .ecran-apres { background: radial-gradient(ellipse at 50% 30%, #1d1713 0%, #0e0c0a 75%); }
-.ecran-apres section {
-  border: 1px solid var(--bord);
-  border-radius: 2px;
-  box-shadow: inset 0 0 0 3px #0e0c0a, inset 0 0 0 4px #241d16;
-  background: rgba(0, 0, 0, 0.25);
+.ecran-apres section, .ecran-fin, .panneau-choix {
+  border: 1px solid var(--encre);
+  border-radius: 0;
+  background: var(--velin);
+  outline: 1px solid rgba(201, 160, 74, 0.28);
+  outline-offset: -0.4rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
 }
-.infobulle { border-radius: 2px; box-shadow: 0 0 0 1px #000, 0 4px 12px rgba(0, 0, 0, 0.7); }
+.ecran-apres section { padding: 1rem 1.2rem; }
+/* Une feuille dans une feuille reste à plat : un simple filet la sépare. */
+.ecran-apres section section { margin: 0; padding: 0.7rem 0 0.2rem; border: 0; border-top: 1px solid rgba(201, 160, 74, 0.18); background: none; outline: 0; box-shadow: none; }
+.ecran-apres h3 { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rubrique); }
+.ecran-fin { padding: 1.4rem 1.8rem 1.6rem; }
+.ecran-fin.victoire h2 { color: #f0c070; }
+.ecran-fin.defaite h2 { color: #d98a7c; }
+.panneau-choix { padding: 1rem 1.2rem; }
+/* Les bulles : un billet de parchemin clair, le titre en rouge de rubrique. */
+.infobulle {
+  padding: 0.5rem 0.85rem 0.6rem;
+  border: 0;
+  border-radius: 0;
+  color: var(--trait);
+  background: var(--parchemin);
+  box-shadow: 0 0 0 1px var(--encre), 3px 4px 0 rgba(0, 0, 0, 0.6), 0 6px 16px rgba(0, 0, 0, 0.6);
+  line-height: 1.35;
+}
+.infobulle strong { font-family: var(--titre); letter-spacing: 0.04em; color: #9a2a1e; }
+.infobulle .discret { color: var(--trait-doux); font-style: italic; }
 
 /* Scène 3D du combat (étape 12) : le canvas three.js sous le plateau, devenu transparent. */
 .scene3d {
@@ -798,11 +778,8 @@ body { font-size: 1.04rem; }
   fill: currentColor;
   flex: none;
 }
-.barre-capacites .capacite .icone { width: 1.5em; height: 1.5em; color: var(--accent); }
-.barre-capacites .capacite.verrou .icone, .barre-capacites .capacite:disabled .icone { color: var(--discret); }
 .ressource .icone, .saison .icone { color: var(--accent); }
 #journal .icone { color: var(--discret); width: 0.95em; height: 0.95em; }
-.icone-capacite .icone { width: 1.4em; height: 1.4em; color: var(--accent); }
 /* Objet forgé : ses chevrons sous l'icône, son cran en chiffres romains. */
 .case-icone { position: relative; display: inline-block; }
 .case-icone::after { position: absolute; left: 0; right: 0.25em; bottom: -0.45em; text-align: center; font-size: 0.55em; line-height: 1; letter-spacing: -0.08em; }
@@ -819,17 +796,20 @@ body { font-size: 1.04rem; }
 .info-icone .icone { color: var(--accent); }
 
 /* Portraits des personnages (dessinés par src/render/figures.js). */
+/* Un médaillon : le visage dans un rond, cerclé de la couleur de son joueur (rouge sang pour l'ennemi). */
 .portrait {
   width: 2.5rem;
   height: 2.5rem;
   flex: none;
-  border: 1px solid var(--bord);
-  outline: 1px solid #000;
-  background: radial-gradient(circle at 50% 35%, #3a3128 0%, #16120e 85%);
+  border-radius: 50%;
+  background: radial-gradient(#5a4934, #17120d);
+  box-shadow: 0 0 0 2px var(--encre), 0 0 0 4px var(--joueur-couleur, var(--or)), 0 0 0 5px var(--encre), 0 3px 6px rgba(0, 0, 0, 0.6);
 }
-.fiche .portrait { border-color: var(--joueur-couleur, var(--sang)); }
-.figure-fiche { display: block; width: 9rem; height: 11.25rem; margin: 0 auto 0.3rem; }
-.caractere { text-align: center; font-style: italic; margin: 0 0 0.5rem; }
+.fiche.ennemis .portrait { --joueur-couleur: var(--sang); }
+/* Les vies : un losange rouge par point de vie, vide une fois perdu. */
+.vies { display: inline-flex; align-items: center; gap: 0.36rem; padding: 0 0.2rem; vertical-align: middle; }
+.vies i { width: 0.5rem; height: 0.5rem; transform: rotate(45deg); background: #c8402f; box-shadow: 0 0 0 1px var(--encre), 0 0 6px rgba(200, 64, 47, 0.7); }
+.vies i.vide { background: transparent; box-shadow: 0 0 0 1px #7a6a54; }
 
 /* ==========================================================================
    Frise avec portraits, fenêtre étroite, écran de chargement.

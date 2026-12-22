@@ -27,7 +27,13 @@
 | L'écran d'accueil (menu, nouvelle campagne, sauvegardes, réglages) | | `src/ui/accueil.js`, `styles/accueil.css` | `sons.json` (musique de l'accueil) |
 | L'image du combat (3D, lumière, décors, météo) | | `src/render/scene3d.js`, `src/render/trois.js` | `apparence.json` |
 | Animations, textes flottants, sons des coups | | `src/render/plateau.js` | `apparence.json`, `sons.json` |
-| Les personnages dessinés, les portraits | | `src/render/figures.js` (contrôle : `planche.html`) | `skins.json` |
+| Les personnages dessinés, les portraits | | `src/render/figures.js` (entrées, couleurs), `personnage.js` (du skin au personnage posé), `corps.js`, `tetes.js`, `accessoires.js`, `attirail.js` (armes), `encre.js` (la façon de peindre) ; contrôle : `planche.html` | `skins.json` |
+| Les bêtes et les monstres dessinés | | `src/render/betes.js`, `src/render/figures-monstres.js`, `src/render/trace.js` | `skins.json` |
+| Les plaques de capacité (forme, couleur et signe par usage), leurs images | | `src/ui/plaques.js`, `src/ui/barre.js`, `styles/plaques.css` ; images : `src/render/emblemes.js`, `src/render/vignettes.js` | `apparence.json` (bloc `capacites`), `capacites.tsv` |
+| La fiche d'un personnage, les cases d'objets, le vélin noirci | | `src/ui/fiche.js`, `src/ui/objets.js` (`caseObjet`), `styles/fiches.css` | |
+| La caméra du combat : tourner autour, vues rapides, personnages vus de dos | | `src/render/scene3d.js` (`regarder`, `tourner`, `figurer`), `src/ui/vues.js`, `styles/combat.css` | `apparence.json` (bloc `trois.vues`) |
+| Le vélin, le parchemin clair, le bouton de braise, les médaillons, les vies | | jetons et règles communes à la fin de `style.css` ; `vies` dans `src/ui/forme.js` ; `styles/groupe.css` | |
+| L'étal du marché (une case peinte par marchandise) | `src/core/ville.js`, `src/core/marche.js` | `sectionMarche` de `src/ui/apres-mission.js`, `styles/inventaire.css` | `armes.tsv`, `armures.tsv`, `objets.tsv` |
 | Icônes, couleurs des joueurs | | `src/render/icones.js`, `src/render/couleurs.js` | |
 | Sons et musique | | `src/render/sons.js` | `sons.json` |
 | La page : écrans, boutons, rafraîchissement | | `src/ui/app.js`, `index.html` | |
@@ -111,44 +117,53 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 
 ### src/render : dessin du combat (three.js et surcouche 2D), personnages, icônes, couleurs, sons
 
+- `accessoires.js` · Ce qu'un personnage porte en plus de son habit, à l'encre illustrée : un carquois, une sacoche, des chaînes, un collier d'os, une queue de lézard
+- `attirail.js` · Les armes et les objets tenus, à l'encre illustrée : chacun a sa forme et un détail d'histoire (une faveur au pommeau, une entaille par mort, une…
 - `batisses3d.js` · Les bâtisses de la scène en 3D : les murs et les couleurs de chacune d'après le plan du quartier (carte.batis), les toits à deux pentes posés sur…
 - `betes.js` · Les bêtes : quatre pattes aux proportions de chaque espèce, et l'araignée
+- `corps.js` · Le corps d'un personnage à l'encre illustrée : son squelette posé (gabarit, posture, pose), ses jambes, ses bras, ses mains, son habit et ce qui…
 - `couleurs.js` · Couleur de chaque joueur : un champion, ses suivants et ce qu'il appelle (limier, cadavre planté) partagent la même, pour voir d'un coup d'œil à qui…
 - `decors3d.js` · Ce qui habille chaque case de la scène en 3D : pans de mur, portes, lanternes, lattes, caisses, tombes, arbres, herbes, tonneaux… Un type de case, un…
+- `emblemes.js` · Les images des capacités, à l'encre illustrée : de petites scènes dans un carré de 80 unités centré sur l'origine
+- `encre.js` · L'encre illustrée : les outils de tracé et la façon de peindre des personnages et de leurs armes
 - `figures-monstres.js` · Les monstres des traques, un par un (data/monstres.json)
-- `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json · **gros**
+- `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json
 - `hauteurs.js` · Les hauteurs du combat, faciles à lire : une étiquette par plateau (« 4 m ») posée sur la scène, de la couleur de son liseré
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
 - `matieres3d.js` · Les matières et les formes de la scène en 3D : pierre, colombage, brique, planches, terre, pavés, eau, tuiles, peintes sur des canvas
+- `personnage.js` · Un personnage entier à l'encre illustrée : son skin, tel que l'équipement l'habille, devient une description (gabarit, habit, tête, manches, arme…
 - `plateau.js` · Dessin 2D du combat sur un canvas : terrain, hauteur, ce que les capacités posent (palissade, barricade, brume, pièges, chausse-trappes, charges de… · **gros**
 - `scene3d.js` · Scène three.js du combat : le terrain en volume (cases hexagonales, étages, murs de pierre, maisons à colombages, palissades, rochers, arbres), les… · **gros**
 - `sons.js` · Sons du jeu : de petits effets synthétisés avec WebAudio, sans aucun fichier son
 - `tenues.js` · Ce que l'équipement change au dessin d'un personnage : sans armure, une classe de joueur n'a que son linge
-- `trace.js` · Outils de tracé des figures : des formes pleines à l'ombre franche, cernées d'encre, des membres et des filets
+- `tetes.js` · La tête d'un personnage à l'encre illustrée : le visage, les cheveux, la barbe, et ce qui la coiffe
+- `trace.js` · Outils de tracé des bêtes (betes.js), des monstres (figures-monstres.js) et du mannequin (figures.js) : des formes pleines, des membres et des…
 - `trois.js` · Chargement de three.js : la bibliothèque 3D (version 0.170.0, licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte…
 - `variantes.js` · Le hasard du décor : des nombres stables tirés d'une case ou d'une graine
+- `vignettes.js` · Vignettes : l'image en couleur d'une capacité, d'une arme ou d'un objet, à l'encre illustrée, dans un carré
 
 ### src/ui : écrans, panneaux et textes de la page
 
 - `accueil.js` · Écran d'accueil : le titre sur la scène du combat assombrie, puis Continuer, Nouvelle campagne, Jouer à plusieurs, Sauvegardes (deux emplacements,…
 - `app.js` · Point d'entrée de la page : charge les données, relie la session, le plateau, les panneaux, la barre de capacités des champions, le journal de… · **gros**
 - `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
-- `barre.js` · Barre de capacités sous la carte de combat, à la manière d'un jeu de rôle tactique : le personnage, puis une plaque par capacité
+- `barre.js` · Barre de capacités sous la carte de combat, à la manière d'un jeu de rôle tactique : le personnage, puis une plaque par capacité, à la forme et à la…
 - `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
 - `creation.js` · Création d'un personnage : sa figure en pied, son nom, sa classe, ses caractéristiques avec leur +1, une qualité, un défaut et son apparence
 - `deblocage.js` · Rien ne doit bloquer un joueur : ici, tout ce qui l'aide à repartir
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
-- `fiche.js` · Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums de son peuple, valeurs de combat, capacités du champion,…
+- `fiche.js` · Fiche d'un personnage, ouverte d'un double clic
 - `fondation.js` · Les deux écrans de la première mission (data/fondation.json, règles dans src/core/fondation.js) : le prologue, avant que quiconque agisse…
 - `forme.js` · Mise en forme commune des textes courts : un titre, puis une information par pastille, chacune précédée de son icône, pour lire d'un coup d'œil
 - `groupe.js` · Panneau de gauche : la carte du personnage choisi (portrait, niveau, caractéristiques, armes rangées par corps à corps et tir, protections, sac),…
-- `inventaire.js` · Écran d'inventaire : chaque personnage d'un joueur, son portrait et son équipement rangé par emplacement, comme une feuille de bande
+- `inventaire.js` · Écran d'inventaire : chaque personnage d'un joueur, son portrait et son équipement rangé par emplacement, sur une feuille de vélin noirci
 - `journal.js` · Journal de combat : rounds, tours et phases en titres
 - `monde-dessin.js` · Les dessins de la carte du monde : une carte ancienne à l'encre sur parchemin sombre
 - `monde.js` · Écran de la carte du monde : une carte illustrée, à l'encre sur parchemin sombre (terrains dessinés case par case, lieux, le bourg au centre), les…
 - `monstre.js` · L'affichage des monstres des traques : la barre en haut du combat (points de vie à crans, coup annoncé), la bulle d'une case menacée, la page de sa…
 - `objets.js` · Les objets à l'écran : un nom en gras, et au survol ce que fait l'objet (arme, armure, objet divers, familier), précédé de son icône dessinée…
 - `piste.js` · La piste d'expérience dessinée comme sur une feuille de bande, en trois paliers : une case par point d'expérience, cochée jusqu'à l'expérience du…
+- `plaques.js` · Plaques de capacité : chaque usage (le coup, soi et les siens, l'ennemi, le terrain, une passive) a sa forme, sa couleur et son signe, et l'image de…
 - `potards.js` · Les potards du son : un volume général, puis la musique, l'ambiance et les bruitages
 - `salon.js` · Écran du salon : créer un salon ou en rejoindre un, voir qui est là, prendre un siège (un champion et ses suivants), et sauvegarder la campagne en…
 - `sauvegardes.js` · Les deux emplacements de sauvegarde du navigateur, et le fichier texte d'une campagne
@@ -159,17 +174,21 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
 - `ville-vie.js` · Ce qui fait vivre la vue de la ville : la ville haute, qui pousse sur sa colline avec le rang (une ruine au départ, une citadelle à la fin), la rive…
 - `ville.js` · Écran de la ville, dernier temps de l'après-mission
+- `vues.js` · Les vues rapides de la caméra du combat : un bouton par vue de data/apparence.json (bloc trois.vues), posé en haut à droite de la carte
 
 ### styles : feuilles de style par écran (style.css, à la racine, garde le commun)
 
 - `accueil.css` · Écran d'accueil : le titre gothique sur la scène du combat assombrie, une brume qui passe, le menu à gauche, le sous-écran choisi à droite (nouvelle…
+- `combat.css` · Ce qui se pose sur la carte de combat
 - `creation.css` · Création d'un personnage : la figure en pied à gauche, les choix à droite
 - `des.css` · Dés de l'après-mission (src/ui/des-apres.js) : des dés d'os sur fond sombre, points à l'encre
+- `fiches.css` · Vélin noirci, cases et fiche d'un personnage (src/ui/fiche.js, src/ui/objets.js)
 - `fondation.css` · La première mission : le prologue, puis la fondation du camp (src/ui/fondation.js)
 - `groupe.css` · Panneau de gauche du combat (src/ui/groupe.js) : la carte du personnage choisi, puis le groupe et les ennemis, une ligne courte chacun
-- `inventaire.css` · Inventaire : une fiche par personnage, à la manière d'une feuille de bande (portrait, puis un emplacement par ligne), et la réserve commune de la…
+- `inventaire.css` · Inventaire : une feuille de vélin noirci par personnage (portrait, puis un emplacement par ligne) et la réserve commune de la garnison
 - `monde.css` · Carte du monde illustrée (src/ui/monde.js, tracés de src/ui/monde-dessin.js) : une carte ancienne à l'encre sur parchemin sombre
 - `monstre.css` · Les traques : la barre du monstre au-dessus du plateau, son avis de prime, ses sections de fiche
+- `plaques.css` · Plaques de capacité (src/ui/plaques.js) : une tuile à la forme et à la couleur de son usage, l'image peinte dedans, la pastille de l'usage en haut à…
 - `tutoriel.css` · Le tutoriel de la première mission : un volet posé contre le bord droit de l'écran, qui glisse à l'arrivée d'un conseil et se replie dans un onglet…
 - `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
 

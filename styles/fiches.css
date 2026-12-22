@@ -1,0 +1,61 @@
+/* Vélin noirci, cases et fiche d'un personnage (src/ui/fiche.js, src/ui/objets.js). La référence :
+   une feuille sombre à filet d'or, le visage qui sort du noir, les armes en couleur dans leurs cases. */
+
+/* Une feuille de vélin noirci : un fond sombre et chaud, un filet d'or à l'intérieur. */
+.velin { position: relative; isolation: isolate; color: #e6dcc4; }
+.velin::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--velin); }
+.velin::after { content: ""; position: absolute; inset: 0.4rem; z-index: -1; pointer-events: none; border: 1px solid rgba(201, 160, 74, 0.28); }
+.rubrique { margin: 0; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rubrique); }
+
+/* Une case : l'image d'un objet sur fond sombre, dans un filet d'or. */
+.case { position: relative; flex: none; display: inline-grid; place-items: center; width: 3.5rem; height: 3.5rem; background: radial-gradient(circle at 38% 32%, #2a2119, #0c0a08 78%); box-shadow: inset 0 0 0 1px #0b0908, inset 0 0 0 2px rgba(201, 160, 74, 0.26), inset 0 0 14px rgba(0, 0, 0, 0.9); }
+.case canvas { display: block; width: 92%; height: 92%; }
+.case.vide { box-shadow: inset 0 0 0 1px #0b0908, inset 0 0 0 2px rgba(201, 160, 74, 0.12), inset 0 0 14px rgba(0, 0, 0, 0.9); }
+.case .cran { position: absolute; right: 0.25rem; bottom: 0.1rem; font-family: var(--titre); font-size: 0.72rem; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+
+/* La fiche : la carte à gauche, le détail à droite. */
+.fiche-modale .fiche-entete { display: flex; justify-content: flex-end; margin-bottom: 0.4rem; }
+.fiche-corps { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.fiche-detail > :first-child { margin-top: 0; }
+.fiche-carte { padding: 1.1rem 1.2rem 1.2rem; display: grid; gap: 0.45rem; align-content: start; }
+.fiche-carte header { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 0.5rem; }
+.fiche-carte h2 { grid-row: 1; margin: 0; font-family: var(--titre); font-size: 1.85rem; font-weight: 600; line-height: 1; color: #efe3c6; text-shadow: 0 2px 0 #000; }
+.fiche-carte header p { grid-column: 1 / -1; margin: 0.2rem 0 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--teinte) 50%, #f0e0c0); }
+.rang-fiche { grid-row: 1; grid-column: 2; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--discret); white-space: nowrap; }
+/* Le visage, en grand, sans cadre ni fond : il sort du noir. */
+.buste { display: block; width: 100%; aspect-ratio: 1; margin: -0.4rem 0 -1.1rem;
+  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 50% 44%, #000 58%, transparent 100%); mask-image: radial-gradient(ellipse 62% 64% at 50% 44%, #000 58%, transparent 100%); }
+.fiche-carte .devise { margin: 0; font-style: italic; font-size: 0.9rem; text-align: center; color: #b9aa8a; }
+.profil { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; padding: 0.25rem 0 0.2rem; text-align: center; border-block: 3px double rgba(201, 160, 74, 0.4); font-variant-numeric: tabular-nums; }
+.profil dt { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; color: var(--discret); }
+.profil dd { margin: 0; font-family: var(--titre); font-size: 1.35rem; font-weight: 600; line-height: 1.1; color: #efe3c6; }
+.profil dd.bonus { color: var(--accent); }
+.profil dd.hausse { color: var(--vert); }
+.profil dd.baisse { color: var(--erreur); }
+.profil small { display: block; font-size: 0.62rem; color: #7d7462; }
+.attirail { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.3rem; }
+.attirail > div { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 0.35rem; }
+.attirail > div + div { border-left: 1px dotted rgba(201, 160, 74, 0.32); }
+.attirail .rubrique { flex-basis: 100%; text-align: center; }
+.attirail .case { width: 3.25rem; height: 3.25rem; }
+.fiche-carte.ennemi { --teinte: var(--ennemi); }
+.fiche-carte.ennemi::after { border-color: rgba(210, 87, 63, 0.42); }
+.fiche-carte.ennemi h2 { color: #dc5a40; font-size: 1.6rem; }
+.fiche-carte.ennemi .rang-fiche { color: #dc5a40; padding: 0 0.4rem; box-shadow: inset 0 0 0 1.5px #dc5a40; rotate: 4deg; }
+
+/* Le livret des capacités, replié dans le détail. */
+.livret { margin: 0.9rem 0 0.3rem; }
+.livret summary { cursor: pointer; font-family: var(--titre); font-size: 0.95rem; font-weight: 700; color: var(--accent); }
+.savoirs { list-style: none; margin: 0.6rem 0 0.4rem; padding: 0; display: grid; gap: 0.7rem; }
+.fiche-modale .savoirs { padding-left: 0.4rem; }
+.savoirs li { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.savoirs .tuile { width: 3rem; height: 3rem; }
+.savoirs p { margin: 0.15rem 0; line-height: 1.35; }
+.savoirs small { color: var(--discret); }
+.savoirs li.a-apprendre .tuile-image { filter: saturate(0) brightness(0.4); }
+.savoirs li.a-apprendre strong, .savoirs li.a-apprendre p { color: var(--discret); }
+
+@media (max-width: 760px) {
+  .fiche-corps { grid-template-columns: minmax(0, 1fr); }
+  .fiche-carte { max-width: 22rem; justify-self: center; }
+}

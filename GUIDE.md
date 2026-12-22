@@ -99,6 +99,47 @@ Ouvrir `data/tutoriel.json` et copier un bloc de la liste `conseils`. Lui donner
 
 Ajouter une ligne au tableau (`armes.tsv`, `armures.tsv`, `batiments.tsv`) en recopiant une ligne voisine, puis changer ses valeurs. L'`id` doit être unique, en minuscules, sans espace. La colonne `codes` relie la ligne à des règles déjà écrites (`data/README.md` les liste) : un code inventé ne fait rien tant que la règle n'existe pas dans `src/core/`. `npm test` dit ce qui manque (icône inconnue, colonne vide, renvoi vers un élément absent).
 
+### Changer l'allure d'un personnage
+
+Ce que porte chaque classe, chaque ennemi et chaque créature est dans `data/skins.json` (gabarit, posture, habit, tête, accessoires, couleurs). Changer une valeur, puis recharger `planche.html` : tous les personnages y sont, avec leur équipement, leurs tenues et leurs trente couleurs.
+
+Le dessin lui-même est dans `src/render/`, une pièce par fonction :
+
+- une arme : une fonction de plus dans `ARMES` de `attirail.js` (la poignée à l'origine, la pointe vers le haut), et sa longueur dans `PORTEES` ;
+- un habit : dans `HABITS` de `corps.js`, puis ses manches et ses jambes dans `COUPES` de `personnage.js` ;
+- une coiffe ou une barbe : dans `tetes.js` ; un accessoire porté : dans `accessoires.js` ;
+- la façon de peindre (trait, ombres, lavis) : `encre.js`, pour tous les personnages à la fois.
+
+Les bêtes et les monstres ont leurs fichiers (`betes.js`, `figures-monstres.js`) et se peignent avec `trace.js`.
+
+### Changer l'image ou la couleur d'une capacité
+
+Dans la barre de combat et le livret de la fiche, une capacité est une plaque : sa forme, sa couleur et son petit signe disent son usage (le coup, soi et les siens, l'ennemi, le terrain, une passive).
+
+- La couleur et le nom d'un usage, et les cibles qui le donnent : `data/apparence.json`, bloc `capacites`. L'usage se déduit des colonnes `phase` et `cible` de `capacites.tsv` : rien à écrire par capacité.
+- L'image : une capacité montre le glyphe de sa colonne `icone`, peint à la teinte de son usage. Pour lui donner une vraie scène en couleur, ajouter une fonction à son identifiant dans `EMBLEMES` de `src/render/emblemes.js` (un carré de 80 unités centré sur l'origine).
+- La forme et le signe de chaque usage : `USAGES` de `src/ui/plaques.js` et `styles/plaques.css`.
+
+Les armes et les objets ont aussi leur image en couleur, dans une case (inventaire, râteliers de la fiche) : celle de `ARMES` ou `OBJETS` de `attirail.js` si elle existe, sinon le glyphe de leur colonne `icone`. `src/render/vignettes.js` les cadre tout seul.
+
+### Régler la caméra du combat et ses vues
+
+La caméra tourne tout autour du combat : glisser avec le bouton du milieu de la souris (ou Maj + glisser), les touches Q et E, ou les quatre boutons en haut à droite de la carte (derrière le groupe, trois quarts à gauche, trois quarts à droite, dessus). La touche 0 revient près du groupe.
+
+- Les vues : `data/apparence.json`, bloc `trois.vues.liste`. Chaque vue a un `lacet` (en degrés, compté depuis l'axe du groupe vers ses ennemis) et une `plongee`. Ajouter une ligne ajoute un bouton, sans toucher au code.
+- `duree` : le temps du passage d'une vue à l'autre. `cran` : l'angle d'un appui sur Q ou E. `profil` : les personnages se montrent toujours de côté ; quand ils regardent droit vers le fond ou vers la caméra, le groupe regarde à droite et l'ennemi à gauche.
+- Le code : `regarder`, `tourner` et `figurer` de `src/render/scene3d.js` ; les boutons dans `src/ui/vues.js`.
+
+### Reprendre le style de l'interface
+
+Trois matières, réglées une fois pour tout le jeu à la fin de `style.css` :
+
+- le **vélin noirci** (`--velin`) pour les grandes surfaces : fiches, inventaire, feuilles de l'après-mission, fin de combat ;
+- le **parchemin clair** (`--parchemin`) pour ce qui se lit vite : le bandeau du tour et les bulles ;
+- la **braise** pour le bouton de l'action principale, un seul par écran.
+
+Un portrait (`.portrait`) est un médaillon cerclé de la couleur de son joueur. Les vies sont des losanges : `vies(u)` de `src/ui/forme.js`. Une rubrique se titre en rouge (`.rubrique`, ou un `h3` dans une feuille de l'après-mission).
+
 ### Ajouter une action de jeu (du code)
 
 1. Écrire la règle dans `src/core/` : une fonction qui reçoit l'état et l'action, et rend `{ etat, evenements }`, ou `refus(etat, 'la raison')`. Copier l'état avant de le changer : les fonctions voisines montrent comment.

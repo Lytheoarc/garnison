@@ -134,3 +134,21 @@ test('décors en 3D : chaque type de case se dessine, par tous les temps, et cha
     for (const b of new Set(planDesBatisses(carte).values())) orner(scene, { ...tousLesLots, ...ton, b, carte });
   }
 });
+
+test('vues de la caméra : derrière, trois quarts gauche et droite, dessus ; les vies en losanges', async () => {
+  const { vies } = await import('../src/ui/forme.js');
+  const { vues, plongee } = apparence.trois;
+  assert.deepEqual(vues.liste.map((v) => v.id), ['derriere', 'gauche', 'droite', 'dessus']);
+  for (const v of vues.liste) {
+    assert.ok(v.nom && Math.abs(v.lacet) <= 180 && v.plongee >= plongee && v.plongee < 90, `vue ${v.id} mal réglée`);
+  }
+  // Les deux trois quarts se répondent, et seule la vue du dessus plonge plus que la caméra de départ.
+  assert.equal(vues.liste[1].lacet, -vues.liste[2].lacet);
+  assert.deepEqual(vues.liste.filter((v) => v.plongee > plongee).map((v) => v.id), ['dessus']);
+  assert.ok(vues.profil > 0 && vues.profil < 1 && vues.cran > 0 && vues.duree > 0);
+  // Un losange par point de vie, vide une fois perdu ; hors de combat, tous sont vides.
+  const losanges = (u) => [...vies(u).matchAll(/<i( class="vide")?>/g)].map((m) => (m[1] ? 0 : 1)).join('');
+  assert.equal(losanges({ profil: { PV: 3 }, pv: 2, etat: 'debout' }), '110');
+  assert.equal(losanges({ profil: { PV: 1 }, etat: 'debout' }), '1');
+  assert.equal(losanges({ profil: { PV: 2 }, pv: 2, etat: 'hors-de-combat' }), '00');
+});

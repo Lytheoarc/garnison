@@ -931,7 +931,7 @@ export class Plateau {
 
   /** Hauteur d'une figurine debout à l'écran, en pixels ; 0 en vue de dessus. */
   hautFigure() {
-    if (this.trois) return this.taille * this.apparence.trois.figures.hauteur * Math.cos(this.scene.plongee) * 1.15;
+    if (this.trois) return this.taille * this.apparence.trois.figures.hauteur * this.scene.aplomb * 1.15;
     return this.incline ? this.taille * this.apparence.figures.hauteur : 0;
   }
 

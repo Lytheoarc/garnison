@@ -21,3 +21,15 @@ export function infos(...liste) {
   const pleines = liste.flat().filter(Boolean);
   return pleines.length ? `<div class="infos">${pleines.join('')}</div>` : '';
 }
+
+/** Au-delà, les vies se lisent mieux en chiffres qu'en losanges. */
+const VIES_EN_LOSANGES = 8;
+
+/** Les vies d'un combattant : un losange par point de vie, vide une fois perdu. */
+export function vies(u) {
+  const max = u.profil.PV;
+  const reste = u.etat === 'hors-de-combat' ? 0 : Math.max(0, Math.min(max, u.pv ?? max));
+  const titre = `Points de vie : ${reste} sur ${max}`;
+  if (max > VIES_EN_LOSANGES) return `<span class="vies" title="${titre}"><i></i>${reste} sur ${max}</span>`;
+  return `<span class="vies" title="${titre}">${Array.from({ length: max }, (_, i) => `<i${i < reste ? '' : ' class="vide"'}></i>`).join('')}</span>`;
+}

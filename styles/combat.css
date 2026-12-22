@@ -1,0 +1,7 @@
+/* Ce qui se pose sur la carte de combat. Les vues rapides de la caméra (src/ui/vues.js) : une colonne
+   de petits boutons sombres en haut à droite, la carte et la place de la caméra dessinées dessus. */
+.vues { position: absolute; z-index: 3; top: 0.6rem; right: 0.6rem; display: grid; gap: 0.3rem; }
+.vues[hidden] { display: none; }
+.vues button { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 1px solid #0b0908; border-radius: 2px; background: rgba(16, 13, 10, 0.82); color: #a89a7c; box-shadow: inset 0 0 0 1px rgba(201, 160, 74, 0.26), 0 2px 5px rgba(0, 0, 0, 0.7); }
+.vues button:hover:not(:disabled) { color: #ffd9a0; border-color: #0b0908; box-shadow: inset 0 0 0 1px #ffb35c, 0 0 10px rgba(244, 146, 54, 0.5); }
+.vues svg { width: 1.5rem; height: 1.5rem; }

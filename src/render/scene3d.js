@@ -64,8 +64,11 @@ export class Scene3D {
     this.scene = new T.Scene();
     this.scene.fog = new T.Fog(this.R.brume.couleur, this.R.brume.debut, this.R.brume.fin);
     this.camera = new T.PerspectiveCamera(this.R.champ, 1, 0.5, 500);
-    this.plongee = (this.R.plongee * Math.PI) / 180;
+    this.plongee = this.assise;
     this.lacet = 0;
+    // D'où l'on est « derrière le groupe » : le lacet qui met les ennemis au fond de l'écran.
+    this.axe = 0;
+    this.visee = null;
     this.zoom = 1;
     this.recul = 30;
     this.centre = new T.Vector3();
@@ -479,7 +482,8 @@ export class Scene3D {
     this.scene.add(monde);
     this.monde = monde;
     this.boite = boite;
-    this.centre.set(milieu.x, 0, milieu.z);
+    this.milieu = new T.Vector3(milieu.x, 0, milieu.z);
+    this.centre.copy(this.milieu);
     this.cible.copy(this.centre);
     this.zoom = 1;
 
@@ -599,6 +603,7 @@ export class Scene3D {
     const zoom = this.zoom;
     const cible = this.cible.clone();
     this.zoom = 1;
+    this.centre.copy(this.milieu);
     this.cible.copy(this.centre);
     let pres = 4;
     let loin = 400;
@@ -629,7 +634,9 @@ export class Scene3D {
       yMax = Math.max(yMax, v.y);
     }
     const decalage = ((yMin + yMax) / 2) * Math.tan((this.camera.fov * Math.PI) / 360) * this.recul;
-    this.centre.z -= decalage / Math.sin(this.plongee);
+    // Vers le fond de l'écran, d'où que la caméra regarde.
+    this.centre.x -= (Math.sin(this.lacet) * decalage) / Math.sin(this.plongee);
+    this.centre.z -= (Math.cos(this.lacet) * decalage) / Math.sin(this.plongee);
     this.cible.copy(zoom === 1 ? this.centre : cible);
     this.zoom = zoom;
     this.placer();
@@ -650,7 +657,40 @@ export class Scene3D {
 
   /** Fait tourner la caméra autour du point visé (radians). */
   tourner(angle) {
+    this.visee = null;
     this.lacet += angle;
+    this.placer();
+  }
+
+  /** Tourne d'un cran vers la droite (1) ou la gauche (-1) : les touches Q et E. */
+  tournerDUnCran(sens) {
+    this.tourner((sens * this.R.vues.cran * Math.PI) / 180);
+  }
+
+  /**
+   * Mène la caméra à l'une des vues de l'apparence (bloc trois.vues) : derrière le groupe, de trois
+   * quarts à sa gauche ou à sa droite, ou au-dessus. Le lacet d'une vue se compte depuis l'axe du
+   * groupe vers ses ennemis. Rend false si la vue n'existe pas.
+   */
+  regarder(id, maintenant = performance.now()) {
+    const vue = this.R.vues.liste.find((v) => v.id === id);
+    if (!vue) return false;
+    const lacet = this.axe + (vue.lacet * Math.PI) / 180;
+    // Par le plus court chemin autour de la carte.
+    const tour = Math.atan2(Math.sin(lacet - this.lacet), Math.cos(lacet - this.lacet));
+    this.visee = { debut: maintenant, lacet: [this.lacet, this.lacet + tour], plongee: [this.plongee, (vue.plongee * Math.PI) / 180] };
+    return true;
+  }
+
+  /** Avance la caméra vers la vue demandée, s'il y en a une. */
+  animerVue(maintenant) {
+    const v = this.visee;
+    if (!v) return;
+    const k = Math.min(1, Math.max(0, (maintenant - v.debut) / this.R.vues.duree));
+    const doux = k * k * (3 - 2 * k);
+    this.lacet = v.lacet[0] + (v.lacet[1] - v.lacet[0]) * doux;
+    this.plongee = v.plongee[0] + (v.plongee[1] - v.plongee[0]) * doux;
+    if (k >= 1) this.visee = null;
     this.placer();
   }
 
@@ -668,7 +708,9 @@ export class Scene3D {
 
   /** Remet la caméra à sa place de départ, près du groupe. */
   recentrer() {
+    this.visee = null;
     this.lacet = 0;
+    this.plongee = this.assise;
     this.zoom = this.zoomDepart ?? 1;
     if (this.foyer) this.cible.set(this.foyer.x, 0, this.foyer.z);
     this.borner();
@@ -738,6 +780,16 @@ export class Scene3D {
   /** Écrasement d'un cercle posé au sol, vu de la caméra. */
   get k() {
     return Math.sin(this.plongee);
+  }
+
+  /** La plongée de départ, en radians : au-delà, les figures se couchent vers la caméra. */
+  get assise() {
+    return (this.R.plongee * Math.PI) / 180;
+  }
+
+  /** La part de sa hauteur qu'une figure debout montre à l'écran. */
+  get aplomb() {
+    return Math.cos(Math.min(this.plongee, this.assise));
   }
 
   // ---------- Marques au sol ----------
@@ -890,7 +942,7 @@ export class Scene3D {
     });
     groupe.add(bord, socle, pivot, ...anneaux);
     this.scene.add(groupe);
-    const f = { groupe, socle, bord, pivot, plan, cache, anneaux, sens: 0, phase: (hacherTexte(String(id)) % 1000) / 1000, x: null };
+    const f = { groupe, socle, bord, pivot, plan, cache, anneaux, sens: 0, regard: null, phase: (hacherTexte(String(id)) % 1000) / 1000, x: null };
     this.figures.set(id, f);
     return f;
   }
@@ -902,7 +954,10 @@ export class Scene3D {
   figurer(liste, maintenant) {
     const R = this.R;
     const t = maintenant / 1000;
+    this.animerVue(maintenant);
     const droite = { x: Math.cos(this.lacet), z: -Math.sin(this.lacet) };
+    // Sous une caméra qui plonge, les figures se couchent vers elle pour rester lisibles.
+    const penche = (R.redressement * Math.PI) / 180 + Math.max(0, this.plongee - this.assise);
     const milieu = { joueurs: { x: 0, z: 0, n: 0 }, ennemis: { x: 0, z: 0, n: 0 } };
     for (const f of liste) {
       const m = milieu[f.u.camp] ?? milieu.ennemis;
@@ -920,15 +975,22 @@ export class Scene3D {
       const couche = u.etat === 'a-terre' || u.etat === 'sonne';
 
       // Il regarde où il va ; à l'arrêt, il fait face à l'autre camp.
-      let sens = f.sens || 1;
-      const avance = f.x === null ? 0 : (d.x - f.x) * droite.x + (d.z - f.z) * droite.z;
       const autre = milieu[u.camp === 'joueurs' ? 'ennemis' : 'joueurs'];
-      if (Math.abs(avance) > 0.004) sens = avance > 0 ? 1 : -1;
-      else if (d.elan) sens = (d.elan.x - d.x) * droite.x + (d.elan.z - d.z) * droite.z >= 0 ? 1 : -1;
-      else if (!d.marche && autre.n) {
-        const vers = (autre.x / autre.n - d.x) * droite.x + (autre.z / autre.n - d.z) * droite.z;
-        if (Math.abs(vers) > 0.6 || !f.sens) sens = vers >= 0 ? 1 : -1;
-      }
+      const vers = (x, z, court) => {
+        const l = Math.hypot(x, z);
+        if (l > court) f.regard = { x: x / l, z: z / l };
+      };
+      if (f.x !== null && Math.hypot(d.x - f.x, d.z - f.z) > 0.004) vers(d.x - f.x, d.z - f.z, 0);
+      else if (d.elan) vers(d.elan.x - d.x, d.elan.z - d.z, 0);
+      else if (!d.marche && autre.n) vers(autre.x / autre.n - d.x, autre.z / autre.n - d.z, f.regard ? 0.6 : 0);
+      // Toujours de côté, pour qu'on voie son habit : tourné vers la droite ou la gauche de l'écran, là
+      // où il regarde. S'il regarde droit vers le fond ou vers la caméra, les deux camps se font face :
+      // le groupe regarde à droite, l'ennemi à gauche.
+      const cote = f.regard ? f.regard.x * droite.x + f.regard.z * droite.z : 0;
+      const parDefaut = u.camp === 'joueurs' ? 1 : -1;
+      let sens = f.sens || parDefaut;
+      if (Math.abs(cote) > R.vues.profil) sens = cote >= 0 ? 1 : -1;
+      else if (Math.abs(cote) < R.vues.profil / 2) sens = parDefaut;
       f.sens = sens;
       f.x = d.x;
       f.z = d.z;
@@ -982,7 +1044,7 @@ export class Scene3D {
 
       f.groupe.position.set(d.x, d.y, d.z);
       f.pivot.position.set(dx, 0.07 + dy, dz);
-      f.pivot.rotation.set(-(R.redressement * Math.PI) / 180, this.lacet, 0);
+      f.pivot.rotation.set(-penche, this.lacet, 0);
       const rs = R.socle * (skin.genre === 'monstre' ? R.socleMonstre : Math.min(1.12, d.echelle) * (skin.genre === 'bete' ? 1.15 : 1));
       f.socle.scale.set(rs / 0.5, 1, rs / 0.5);
       f.bord.scale.set((rs / 0.5) * 1.12, 0.6, (rs / 0.5) * 1.12);
@@ -1005,6 +1067,12 @@ export class Scene3D {
     }
     // La torche suit le groupe et vacille.
     const g = milieu.joueurs;
+    const e = milieu.ennemis;
+    if (g.n && e.n && Math.hypot(g.x / g.n - e.x / e.n, g.z / g.n - e.z / e.n) > 1.5) {
+      // Derrière le groupe : la caméra du côté opposé aux ennemis, au cran de rotation le plus proche.
+      const cran = (R.vues.cran * Math.PI) / 180;
+      this.axe = Math.round(Math.atan2(g.x / g.n - e.x / e.n, g.z / g.n - e.z / e.n) / cran) * cran;
+    }
     if (g.n) {
       this.foyer = { x: g.x / g.n, z: g.z / g.n };
       this.torche.position.lerp(this.v.set(this.foyer.x, R.torche.hauteur, this.foyer.z), 0.08);

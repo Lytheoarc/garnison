@@ -1,5 +1,5 @@
 {
-  "_aide": "Direction artistique (étape 12) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case. Le bloc « trois » règle la scène 3D : caméra (champ et plongée en degrés), hauteurs, lumières, brume du fond. Bloc trois, suite : cache (opacité de la silhouette d'un personnage caché par un décor), decors (densité des accessoires, lanternes, nombre de cheminées qui fument), miseEnScene (secousse et gros plan d'un coup, durée en millisecondes, nombre d'éclats, longueur d'une flèche), particules (nombre de flocons, feuilles ou gouttes ; poussières dans la lumière de la torche), saisons (teinte du sol et sa part, couleurs des sapins, feuillus et herbes, particules, neige) et meteo (une entrée par règle spéciale de mission : lumière, brume, particules, teinte du sol, glace).",
+  "_aide": "Direction artistique (étape 12) : tous les réglages du dessin du combat. Couleurs en #rrggbb. Les tailles se comptent en rayons de case. Le bloc « trois » règle la scène 3D : caméra (champ et plongée en degrés), hauteurs, lumières, brume du fond. Bloc trois, suite : cache (opacité de la silhouette d'un personnage caché par un décor), decors (densité des accessoires, lanternes, nombre de cheminées qui fument), miseEnScene (secousse et gros plan d'un coup, durée en millisecondes, nombre d'éclats, longueur d'une flèche), particules (nombre de flocons, feuilles ou gouttes ; poussières dans la lumière de la torche), saisons (teinte du sol et sa part, couleurs des sapins, feuillus et herbes, particules, neige) et meteo (une entrée par règle spéciale de mission : lumière, brume, particules, teinte du sol, glace). Bloc trois, vues : les vues rapides de la caméra (lacet en degrés depuis l'axe du groupe vers ses ennemis, plongée en degrés), la durée du passage de l'une à l'autre en millisecondes, le cran de rotation des touches Q et E en degrés, et profil : les personnages se montrent toujours de côté ; en deçà de cette part de regard tournée vers la droite ou la gauche de l'écran, le groupe regarde à droite et l'ennemi à gauche, pour que les deux camps se fassent face.",
   "inclinaison": 0.6,
   "hauteurParMetre": 0.24,
   "palette": {
@@ -82,6 +82,17 @@
     "champ": 30,
     "plongee": 44,
     "redressement": 30,
+    "vues": {
+      "duree": 450,
+      "cran": 30,
+      "profil": 0.2,
+      "liste": [
+        { "id": "derriere", "nom": "Vue de derrière", "lacet": 0, "plongee": 44 },
+        { "id": "gauche", "nom": "Vue de trois quarts, à gauche", "lacet": -45, "plongee": 44 },
+        { "id": "droite", "nom": "Vue de trois quarts, à droite", "lacet": 45, "plongee": 44 },
+        { "id": "dessus", "nom": "Vue du dessus", "lacet": 0, "plongee": 74 }
+      ]
+    },
     "largeurDeDepart": 24,
     "hauteurParMetre": 0.6,
     "bati": { "marche": 1, "etage": 2 },
@@ -91,7 +102,7 @@
     "marques": 0.6,
     "trait": 0.035,
     "figures": {
-      "hauteur": 1.9,
+      "hauteur": 2.3,
       "champion": 1.08,
       "suivant": 0.95,
       "invocation": 1.0,
@@ -214,6 +225,17 @@
         "glace": true,
         "particules": "neige"
       }
+    }
+  },
+  "capacites": {
+    "_aide": "Plaques de capacité : chaque usage a sa couleur et son nom. « cibles » : les cibles de capacites.tsv qui donnent cet usage ; une capacité passive a l'usage passive, et tout le reste l'usage coup. « phasesDuCoup » : jouée à l'un de ces moments, une capacité qui vise un ennemi est un coup (un tir, une attaque) et non une désignation.",
+    "phasesDuCoup": ["tir", "corps-a-corps", "charges"],
+    "usages": {
+      "coup": { "nom": "Le coup", "couleur": "#a53d27" },
+      "siens": { "nom": "Soi et les siens", "couleur": "#3c5d8e", "cibles": ["soi", "allie", "allies", "unite"] },
+      "ennemi": { "nom": "L'ennemi", "couleur": "#9a7a2a", "cibles": ["ennemi", "ennemis"] },
+      "terrain": { "nom": "Le terrain", "couleur": "#4d6e52", "cibles": ["case"] },
+      "passive": { "nom": "Passive", "couleur": "#5a5850" }
     }
   }
 }

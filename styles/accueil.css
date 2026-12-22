@@ -23,18 +23,20 @@
 .accueil.sortie { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
 @keyframes accueil-entree { from { opacity: 0; } }
 
-/* Deux nappes de brume qui dérivent lentement, sous le texte. */
+/* Deux nappes de brume qui dérivent lentement, sous le texte. La nappe tient dans l'écran et c'est
+   son fond qui glisse : plus grande que lui, elle y ferait naître des barres de défilement. */
 .accueil-brume {
   position: fixed;
-  inset: -20%;
+  inset: 0;
   pointer-events: none;
   background:
     radial-gradient(ellipse 40% 18% at 30% 70%, rgba(190, 180, 160, 0.16), transparent 70%),
     radial-gradient(ellipse 35% 14% at 70% 35%, rgba(190, 180, 160, 0.1), transparent 70%);
+  background-size: 140% 140%;
   filter: blur(24px);
   animation: accueil-brume 70s linear infinite alternate;
 }
-@keyframes accueil-brume { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+@keyframes accueil-brume { from { background-position: 15% 50%; } to { background-position: 85% 50%; } }
 
 .accueil-colonne { position: relative; display: flex; flex-direction: column; gap: 0.5rem; }
 
@@ -73,7 +75,7 @@
   border-left-color: var(--accent);
   background: linear-gradient(90deg, rgba(64, 46, 26, 0.92), rgba(22, 18, 13, 0.55));
 }
-.accueil-entree.principale { border-left-color: #c4493a; }
+.accueil-entree.principale { border-left-color: #ee9034; box-shadow: -6px 0 14px -6px rgba(244, 146, 54, 0.7); }
 .accueil-entree:disabled { opacity: 0.5; }
 .accueil-entree-nom { font-family: var(--titre); font-size: 1.25rem; letter-spacing: 0.06em; color: var(--texte); }
 .accueil-entree-aide { font-family: var(--corps); font-size: 0.86rem; color: var(--discret); }

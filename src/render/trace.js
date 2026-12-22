@@ -1,6 +1,9 @@
-// Outils de tracé des figures : des formes pleines à l'ombre franche, cernées d'encre, des membres et
-// des filets. Partagés par les personnages (figures.js), les bêtes (betes.js) et les monstres
-// (figures-monstres.js).
+// Outils de tracé des bêtes (betes.js), des monstres (figures-monstres.js) et du mannequin
+// (figures.js) : des formes pleines, des membres et des filets, peints à l'encre illustrée comme
+// les personnages (encre.js) : un clair chaud, une ombre colorée et hachurée, un trait plein d'un côté.
+
+import { melanger } from './couleurs.js';
+import { hachures } from './encre.js';
 
 export const ENCRE = '#0e0c0a';
 export const OS = '#cfc3a8';
@@ -18,29 +21,54 @@ function P(ctx, pts, ferme = true) {
   if (ferme) ctx.closePath();
 }
 
+/** Peint ce qui dépasse de la forme une fois glissée de (dx, dy) : un croissant, sur le bord opposé. */
+function croissant(ctx, tracer, dx, dy, couleur, force = 1) {
+  ctx.save();
+  ctx.translate(dx, dy);
+  tracer();
+  ctx.rect(-4000, -4000, 8000, 8000);
+  ctx.clip('evenodd');
+  ctx.globalAlpha = force;
+  ctx.fillStyle = couleur;
+  ctx.fillRect(-4000, -4000, 8000, 8000);
+  ctx.restore();
+}
+
 /**
- * Une forme pleine : sa couleur, une ombre franche du côté opposé à la lumière, un trait d'encre.
+ * Une forme pleine à l'encre illustrée, comme les personnages : un trait plein du côté de l'ombre,
+ * un clair chaud vers la torche, une ombre colorée et hachurée puis noire de l'autre côté.
  * `tracer` construit le chemin (il commence par beginPath).
  */
 export function forme(ctx, tracer, couleur, { ombre = 0.5, trait = 2.4, decal = 5 } = {}) {
+  // Vers la lumière : la torche est en haut à gauche de l'écran.
+  const lx = -0.86 * SENS;
+  const ly = -0.5;
+  if (trait) {
+    ctx.save();
+    ctx.translate(-lx * trait * 0.5, -ly * trait * 0.5);
+    tracer();
+    ctx.fillStyle = ENCRE;
+    ctx.fill();
+    ctx.restore();
+  }
   ctx.save();
   tracer();
   ctx.fillStyle = couleur;
   ctx.fill();
-  if (ombre) {
+  if (ombre && decal) {
     ctx.clip();
-    ctx.fillStyle = `rgba(8, 6, 5, ${ombre})`;
-    ctx.fillRect(-400, -400, 800, 800);
-    ctx.translate(-decal * SENS, -decal * 0.45);
-    tracer();
-    ctx.fillStyle = couleur;
-    ctx.fill();
+    const f = Math.min(1, ombre * 1.8);
+    croissant(ctx, tracer, -lx * decal * 0.7, -ly * decal * 0.7, melanger(couleur, '#ffe6b8', 0.5), 0.55);
+    croissant(ctx, tracer, lx * decal * 1.25, ly * decal * 1.25, melanger(couleur, '#191325', 0.66), 0.9 * f);
+    if (decal >= 3) croissant(ctx, tracer, lx * decal, ly * decal, hachures(ctx), 0.7 * f);
+    croissant(ctx, tracer, lx * decal * 0.5, ly * decal * 0.5, ENCRE, 0.9 * f);
+    croissant(ctx, tracer, -lx * 1.4, -ly * 1.4, '#ffd092', 0.4);
   }
   ctx.restore();
   if (trait) {
     tracer();
     ctx.strokeStyle = ENCRE;
-    ctx.lineWidth = trait;
+    ctx.lineWidth = trait * 0.5;
     ctx.lineJoin = 'round';
     ctx.stroke();
   }
@@ -49,27 +77,25 @@ export function forme(ctx, tracer, couleur, { ombre = 0.5, trait = 2.4, decal = 
 export const ell = (ctx, x, y, rx, ry, rot = 0) => () => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, TAU); };
 export const poly = (ctx, pts) => () => P(ctx, pts);
 
-/** Un membre : un trait épais cerné d'encre, un filet d'ombre sur un côté. */
+/** Un membre : un trait épais cerné d'encre, un clair du côté de la torche, l'ombre de l'autre. */
 export function membre(ctx, pts, largeur, couleur) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  P(ctx, pts, false);
-  ctx.strokeStyle = ENCRE;
-  ctx.lineWidth = largeur + 4.4;
-  ctx.stroke();
-  P(ctx, pts, false);
-  ctx.strokeStyle = couleur;
-  ctx.lineWidth = largeur;
-  ctx.stroke();
-  if (largeur >= 4) {
+  const passer = (dx, dy, style, epaisseur) => {
     ctx.save();
-    ctx.translate(largeur * 0.22 * SENS, largeur * 0.1);
+    ctx.translate(dx, dy);
     P(ctx, pts, false);
-    ctx.strokeStyle = 'rgba(8, 6, 5, 0.3)';
-    ctx.lineWidth = largeur * 0.5;
+    ctx.strokeStyle = style;
+    ctx.lineWidth = epaisseur;
     ctx.stroke();
     ctx.restore();
-  }
+  };
+  passer(0.5 * SENS, 0.4, ENCRE, largeur + 3);
+  passer(0, 0, couleur, largeur);
+  if (largeur < 4) return;
+  passer(largeur * 0.24 * SENS, largeur * 0.14, melanger(couleur, '#191325', 0.7), largeur * 0.5);
+  passer(largeur * 0.36 * SENS, largeur * 0.2, ENCRE, largeur * 0.22);
+  passer(-largeur * 0.3 * SENS, -largeur * 0.18, melanger(couleur, '#ffe6b8', 0.45), largeur * 0.24);
 }
 
 /** Un trait d'encre fin (pli, couture, cicatrice). */

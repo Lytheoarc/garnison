@@ -42,7 +42,7 @@
       "texte": [
         "La hauteur compte : un tireur perché ignore le couvert de sa cible. Faites le tour des ruines avant d'avancer."
       ],
-      "touches": [["Glisser", "déplacer la carte"], ["Molette", "approcher ou reculer"], ["Q et E, ou Maj + glisser", "tourner autour"], ["0", "revenir au groupe"], ["V", "montrer les hauteurs"]]
+      "touches": [["Glisser", "déplacer la carte"], ["Molette", "approcher ou reculer"], ["Clic du milieu + glisser", "tourner tout autour (aussi : Q et E, ou Maj + glisser)"], ["Boutons en haut à droite", "vue de derrière, de trois quarts ou du dessus"], ["0", "revenir au groupe"], ["V", "montrer les hauteurs"]]
     },
     {
       "id": "pret",

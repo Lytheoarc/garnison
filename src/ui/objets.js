@@ -12,7 +12,7 @@ export const CHIFFRES_DE_CRAN = ['', 'I', 'II', 'III'];
 const majuscule = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
 /** Ce que fait un objet, en une ou deux lignes. */
-function descriptionObjet(donnees, id) {
+export function descriptionObjet(donnees, id) {
   const arme = donnees.armes.find((a) => a.id === id);
   if (arme) {
     const force = /^\d+$/.test(String(arme.force)) ? `Force ${arme.force}` : `Force ${String(arme.force).replace('utilisateur', 'du porteur')}`;
@@ -53,4 +53,15 @@ export function htmlObjet(donnees, id) {
   // Un objet forgé : son icône porte ses chevrons, son nom reste celui de l'objet de base.
   const dessin = GLYPHES[icone] ? `<span class="case-icone${cran ? ` cran-${cran}` : ''}">${svgIcone(icone, 'icone icone-objet')}</span>` : '';
   return `<b class="objet${cran ? ` forge-${cran}` : ''}" title="${echapper(descriptionObjet(donnees, id))}">${dessin}${echapper(nomObjet(donnees, baseDe(id)))}${cran ? ` <span class="cran">${CHIFFRES_DE_CRAN[cran]}</span>` : ''}</b>`;
+}
+
+/**
+ * Une case : l'image en couleur d'un objet dans son carré, et au survol son nom et ce qu'il fait.
+ * Sans identifiant, la case est vide. L'image est peinte une fois la case dans la page (peindreVignettes).
+ */
+export function caseObjet(donnees, id, cote = 56) {
+  if (!id) return '<span class="case vide"></span>';
+  const cran = cranDe(id);
+  const nom = `${nomObjet(donnees, baseDe(id))}${cran ? ` ${CHIFFRES_DE_CRAN[cran]}` : ''}`;
+  return `<span class="case${cran ? ` forge-${cran}` : ''}" title="${echapper(`${nom} : ${descriptionObjet(donnees, id)}`)}"><canvas aria-hidden="true" data-vignette="${echapper(baseDe(id))}" data-cran="${cran}" data-glyphe="${echapper(ligneObjet(donnees, id)?.icone ?? '')}" data-cote="${cote}"></canvas>${cran ? `<span class="cran">${CHIFFRES_DE_CRAN[cran]}</span>` : ''}</span>`;
 }

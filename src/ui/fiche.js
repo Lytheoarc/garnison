@@ -1,6 +1,7 @@
-// Fiche d'un personnage, ouverte d'un double clic : profil en une ligne avec les maximums
-// de son peuple, valeurs de combat, capacités du champion, effets en cours, équipement,
-// compétences, traits et état du tour.
+// Fiche d'un personnage, ouverte d'un double clic. À gauche sa carte, sur vélin noirci : son nom, son
+// visage en grand, son profil avec les maximums de son peuple, ses armes en deux râteliers (corps à
+// corps, tir). À droite le détail : valeurs de combat, effets en cours, équipement, compétences,
+// traits, état du tour ; les capacités du champion sont rangées dans un livret qu'on déplie.
 
 import * as Q from '../core/requetes.js';
 import * as K from '../core/capacites.js';
@@ -12,6 +13,9 @@ import { htmlPiste, prochainesCases } from './piste.js';
 import { echapper, ICONE } from './forme.js';
 import { rivalDe, portrait } from '../core/rivaux.js';
 import { ficheMonstre } from './monstre.js';
+import { niveauDe } from '../core/niveaux.js';
+import { caseObjet } from './objets.js';
+import { plaqueDe } from './plaques.js';
 
 const COMPORTEMENTS = {
   brute: 'brute : charge le plus proche',
@@ -23,15 +27,31 @@ const COMPORTEMENTS = {
 
 const maj = (texte) => (texte ? texte[0].toUpperCase() + texte.slice(1) : '');
 
-function tableauProfil(u, max) {
-  const entete = CARACTERISTIQUES.map((c) => `<th title="${TITRES_CARAC[c]}">${NOMS_CARAC[c]}</th>`).join('');
-  const valeurs = CARACTERISTIQUES.map((c) => {
+/** Le profil : une colonne par caractéristique, sa valeur en grand, le maximum de son peuple dessous. */
+function profil(u, max) {
+  const colonnes = CARACTERISTIQUES.map((c) => {
     const ecart = u.base ? u.profil[c] - u.base[c] : 0;
-    if (ecart) return `<td class="${ecart > 0 ? 'hausse' : 'baisse'}" title="${u.base[c]} de base, ${ecart > 0 ? '+' : ''}${ecart} par les capacités">${u.profil[c]}</td>`;
-    return `<td${u.bonus === c ? ' class="bonus" title="+1 de recrue"' : ''}>${u.profil[c]}</td>`;
-  }).join('');
-  const maximums = max ? `<tr class="discret"><th>Maximum</th>${CARACTERISTIQUES.map((c) => `<td>${max[c]}</td>`).join('')}</tr>` : '';
-  return `<table class="profil-ligne"><tr><th></th>${entete}</tr><tr><th>Profil</th>${valeurs}</tr>${maximums}</table>`;
+    const classe = ecart ? (ecart > 0 ? 'hausse' : 'baisse') : u.bonus === c ? 'bonus' : '';
+    const pourquoi = ecart ? ` : ${u.base[c]} de base, ${ecart > 0 ? '+' : ''}${ecart} par les capacités` : u.bonus === c ? ' : +1 de recrue' : '';
+    return `<div title="${echapper(`${TITRES_CARAC[c]}${pourquoi}${max ? `. Maximum de son peuple : ${max[c]}` : ''}`)}"><dt>${NOMS_CARAC[c]}</dt><dd${classe ? ` class="${classe}"` : ''}>${u.profil[c]}</dd>${max ? `<small>${max[c]}</small>` : ''}</div>`;
+  });
+  return `<dl class="profil">${colonnes.join('')}</dl>`;
+}
+
+/** Un râtelier de la carte : son titre, ses armes, ou une case vide s'il n'en porte pas. */
+const ratelier = (donnees, titre, armes) => `<div><p class="rubrique">${titre}</p>${(armes.length ? armes : [null]).map((id) => caseObjet(donnees, id, 52)).join('')}</div>`;
+
+/** La carte du personnage : nom, visage, devise, profil, armes. `d` : { rang, classe, devise, max, teinte } ; sans teinte de joueur, c'est un ennemi. */
+function carte(etat, donnees, u, d) {
+  const armes = u.equipement.filter((id) => etat.regles.armes[id]);
+  const deTir = (id) => etat.regles.armes[id].type === 'tir';
+  return `<article class="fiche-carte velin${d.teinte ? '' : ' ennemi'}"${d.teinte ? ` style="--teinte: ${d.teinte}"` : ''}>
+    <header>${d.rang ? `<span class="rang-fiche">${echapper(d.rang)}</span>` : ''}<h2>${echapper(u.nom)}</h2><p>${echapper(d.classe)}${u.surnom ? ` · ${echapper(u.surnom)}` : ''}</p></header>
+    <canvas class="buste" width="360" height="360" aria-hidden="true"></canvas>
+    ${d.devise ? `<p class="devise">${echapper(d.devise)}</p>` : ''}
+    ${profil(u, d.max)}
+    <footer class="attirail">${ratelier(donnees, 'Corps à corps', armes.filter((id) => !deTir(id)))}${ratelier(donnees, 'Tir', armes.filter(deTir))}</footer>
+  </article>`;
 }
 
 function lignesCombat(etat, u) {
@@ -95,19 +115,18 @@ function ceTour(etat, u) {
   return marques.length ? marques.join(', ') : 'rien pour le moment';
 }
 
-/** Les six capacités d'un champion : icône, nom, moment, limite, état et effet. */
-function tableauCapacites(etat, u) {
+/** Le livret des capacités, replié : une ligne par capacité, sa plaque, son usage, son moment, sa limite et son effet. */
+function livret(etat, donnees, u, titre, note) {
   const lignes = u.capacites.map((c) => {
     const def = K.definition(etat, c.id);
     const limite = texteLimite(def, c);
-    const dispo = etatCapacite(etat, u, c.id);
-    return `<tr class="${c.debloquee ? '' : 'verrouillee'}">
-      <td class="icone-capacite">${def.icone}</td>
-      <td><strong>${echapper(def.nom)}</strong><br><span class="discret">${echapper(maj(K.PHASES_CAPACITE[def.phase]))}${limite ? ` · ${limite}` : ''}</span></td>
-      <td>${echapper(def.description)}<br><span class="discret">${echapper(maj(dispo))}</span></td>
-    </tr>`;
+    const { tuile, signe, couleur, nom } = plaqueDe(donnees.apparence.capacites, def, 48);
+    return `<li class="${c.debloquee ? '' : 'a-apprendre'}" style="--usage: ${couleur}">${tuile}
+      <div><strong>${echapper(def.nom)}</strong><span class="usage">${signe}${echapper(nom)}</span>
+      <p>${echapper(def.description)}</p>
+      <small>${echapper(maj(K.PHASES_CAPACITE[def.phase]))}${limite ? ` · ${limite}` : ''} · ${echapper(etatCapacite(etat, u, c.id))}</small></div></li>`;
   });
-  return `<table class="equipement capacites">${lignes.join('')}</table>`;
+  return `<details class="livret"><summary>${titre} <span class="discret">(${u.capacites.length})</span></summary><ul class="savoirs">${lignes.join('')}</ul><p class="discret">${note}</p></details>`;
 }
 
 /** HTML de la fiche d'un personnage. */
@@ -136,13 +155,12 @@ export function ficheHtml(etat, donnees, u) {
     const suite = [progression ? `prochain palier à ${progression.xp} XP` : '', capacite ? `prochaine case de capacité à ${capacite.xp} XP` : ''].filter(Boolean).join(', ');
     sections.push(`<div class="fiche-piste">${htmlPiste(donnees, perso)}${suite ? `<p class="discret">${suite}</p>` : ''}</div>`);
   }
-  sections.push(tableauProfil(u, max));
   if (u.bonus) sections.push(`<p class="discret">Recrue : +1 en ${NOMS_CARAC[u.bonus]} (${TITRES_CARAC[u.bonus].toLowerCase()}).</p>`);
   sections.push(`<h3>Au combat</h3><ul>${lignesCombat(etat, u).map((l) => `<li>${echapper(l)}</li>`).join('')}</ul>`);
   const effets = (u.effets ?? []).map((e) => texteEffet(etat, e)).filter(Boolean);
   if (effets.length) sections.push(`<h3>Effets en cours</h3><ul>${effets.map((l) => `<li>${l}</li>`).join('')}</ul>`);
-  if (u.capacites && u.role !== 'champion') sections.push(`<h3>Actions</h3>${tableauCapacites(etat, u)}<p class="discret">Données par ses compétences, son familier ou ses objets. Un suivant n'a pas de capacités de champion.</p>`);
-  else if (u.capacites) sections.push(`<h3>Capacités de champion</h3>${tableauCapacites(etat, u)}<p class="discret">Deux au départ ; les quatre autres se débloquent sur les cases de capacité de sa piste d'expérience (dorées), en plus des jets de progression. En essai, la console les donne toutes (« capacites »).</p>`);
+  if (u.capacites && u.role !== 'champion') sections.push(livret(etat, donnees, u, 'Actions', 'Données par ses compétences, son familier ou ses objets. Un suivant n\'a pas de capacités de champion.'));
+  else if (u.capacites) sections.push(livret(etat, donnees, u, 'Capacités de champion', 'Deux au départ ; les quatre autres se débloquent sur les cases de capacité de sa piste d\'expérience (dorées), en plus des jets de progression. En essai, la console les donne toutes (« capacites »).'));
   else if (u.role === 'suivant') sections.push('<h3>Capacités</h3><p class="discret">Un suivant n\'a pas de capacités de champion. Il garde son équipement et progresse avec l\'expérience (étape 9) ; il ne passe jamais à un autre joueur.</p>');
   sections.push(`<h3>Équipement</h3>${tableauEquipement(etat, u)}`);
   if (joueur && u.role !== 'invocation') {
@@ -170,10 +188,15 @@ export function ficheHtml(etat, donnees, u) {
   }
   sections.push(`<h3>Ce tour-ci</h3><p>${echapper(maj(ceTour(etat, u)))}.</p>`);
 
+  const niveau = perso && u.role !== 'invocation' ? niveauDe(donnees, perso) : null;
+  const laCarte = carte(etat, donnees, u, {
+    rang: joueur ? (niveau ? `Niveau ${niveau.niveau}` : '') : maj(RANGS[u.rang] ?? ''),
+    classe: joueur ? u.metier ?? modele?.nom ?? '' : modele?.faction ?? '',
+    devise: donnees.skins?.skins[u.archetype]?.caractere,
+    max,
+    teinte: siege?.couleur,
+  });
   return `
-    <div class="fiche-entete">
-      <h2>${echapper(u.nom)}${u.surnom ? ` <span class="discret">${echapper(u.surnom)}</span>` : ''}</h2>
-      <button type="button" class="secondaire fermer-fiche">Fermer</button>
-    </div>
-    ${sections.join('\n')}`;
+    <div class="fiche-entete"><button type="button" class="secondaire fermer-fiche">Fermer</button></div>
+    <div class="fiche-corps">${laCarte}<div class="fiche-detail">${sections.join('\n')}</div></div>`;
 }

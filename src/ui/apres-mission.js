@@ -13,7 +13,7 @@ import { htmlVille } from './ville.js';
 import { htmlFondation } from './fondation.js';
 import { sectionInventaire } from './inventaire.js';
 import { action, echapper, info, ICONE } from './forme.js';
-import { htmlObjet, nomObjet, CHIFFRES_DE_CRAN } from './objets.js';
+import { htmlObjet, caseObjet, nomObjet, CHIFFRES_DE_CRAN } from './objets.js';
 import { cranSuivant } from '../core/ameliorations.js';
 import { verrouDeForge } from '../core/marche.js';
 import { creerFile, htmlJet, htmlToutLancer, classeResultat, ouvrirMissionDesDes, signatureApres, retenirRendu } from './des-apres.js';
@@ -263,27 +263,30 @@ function sectionMarche(etat, donnees, siege) {
   const pour = vivants.length
     ? `<label>Acheter pour <select data-pour="marche" ${ferme ? 'disabled' : ''}>${vivants.map((p) => `<option value="${echapper(p.id)}">${echapper(p.nom)}</option>`).join('')}</select></label>`
     : '<span class="discret">aucun personnage pour acheter</span>';
-  const bouton = (modele, prix, texte = 'Acheter') => `<button type="button" class="secondaire mini-texte" data-achat="${echapper(JSON.stringify(modele))}" ${ferme || !vivants.length || prix > bourse ? 'disabled' : ''} title="${prix > bourse ? `Il manque ${prix - bourse} écus` : ''}">${texte}${prix ? ` · ${prix} écus` : ''}</button>`;
-  const offres = a.marche.offres.map((o) => `<li>${htmlObjet(donnees, o.objet)} <span class="discret">(${echapper(o.origine)})</span> ${bouton({ type: 'acheter', offre: o.id }, o.prix)}</li>`).join('');
+  const bouton = (modele, prix) => `<button type="button" class="secondaire mini-texte" data-achat="${echapper(JSON.stringify(modele))}" ${ferme || !vivants.length || prix > bourse ? 'disabled' : ''} title="${prix > bourse ? `Il manque ${prix - bourse} écus` : 'Acheter'}">${prix} écus</button>`;
+  // Une marchandise sur l'étal : son image dans sa case, son nom, puis son prix sur le bouton qui l'achète.
+  const article = (id, suite, classe = '') => `<li class="etal-article${classe}">${caseObjet(donnees, id, 52)}<span class="etal-nom">${echapper(nomObjet(donnees, id))}</span><span class="etal-prix">${suite}</span></li>`;
+  const offres = a.marche.offres.map((o) => article(o.objet, `${bouton({ type: 'acheter', offre: o.id }, o.prix)} <span class="discret">${echapper(o.origine)}</span>`)).join('');
   const ligne = (o) => {
     const prix = prixEnVille(donnees, c, o);
     const verrou = verrouMarchandise(donnees, c, o);
-    if (verrou) return `<li class="verrou">${htmlObjet(donnees, o.id)} · ${prix} écus <span class="detail">${echapper(verrou)}</span></li>`;
+    if (verrou) return article(o.id, `${prix} écus <span class="detail">${echapper(verrou)}</span>`, ' verrou');
     const rarete = typeof o.rarete === 'number' ? ` <span class="rarete">${String(o.vendu_par).endsWith(':2') ? 'très rare' : 'rare'}</span>` : '';
-    return `<li>${htmlObjet(donnees, o.id)}${rarete}${prix < o.prix ? ' <span class="rarete">remise</span>' : ''} ${bouton({ type: 'acheter', objet: o.id }, prix)}</li>`;
+    return article(o.id, `${bouton({ type: 'acheter', objet: o.id }, prix)}${rarete}${prix < o.prix ? ' <span class="rarete">remise</span>' : ''}`);
   };
   const familiers = familiersEnVente(donnees, c).map((f) => `<li>${htmlObjet(donnees, f.id)} <span class="discret">(familier)</span> ${bouton({ type: 'acheter-familier', familier: f.id }, f.prix)}</li>`).join('');
   const tout = catalogue(donnees);
-  const rayons = RAYONS.map(([titre, garde]) => `<div class="rayon"><h4>${titre}</h4><ul>${tout.filter(garde).map(ligne).join('')}</ul></div>`).join('');
+  const rayons = RAYONS.map(([titre, garde]) => `<h4 class="rubrique">${titre}</h4><ul class="etal">${tout.filter(garde).map(ligne).join('')}</ul>`).join('');
   const ventes = vivants.map((p) => {
     const objets = p.equipement.filter((id) => donnees.armes.find((k) => k.id === id)?.type !== 'naturelle');
     if (!objets.length) return '';
     return `<li>${nomPerso(etat, p.id)} : ${objets.map((id) => `<button type="button" class="secondaire mini-texte" ${ferme ? 'disabled' : action({ type: 'vendre', perso: p.id, objet: id })} title="${echapper(nomObjet(donnees, id))}">${echapper(nomObjet(donnees, id))} (${Math.floor(prixObjet(donnees, id) * donnees.apresMission.marche.venteAuPrixDe)})</button>`).join(' ')}</li>`;
   }).join('');
-  return `<section><h3>Marché <span class="discret">(pour ses personnages, avec sa bourse ; survolez un objet pour voir ce qu'il fait)</span></h3>
+  return `<section><h3>Marché</h3>
+    <p class="discret">Pour ses personnages, avec sa bourse. Survolez un objet pour voir ce qu'il fait.</p>
     <p><span class="bourse"><span class="pastille-siege" style="background: ${couleurSiege(siege)}"></span> ${echapper(nomDuSiege(etat, siege))} : <strong>${bourse}</strong> écus</span> · ${pour}</p>
-    ${offres ? `<h4>Offres du retour</h4><ul class="offres">${offres}</ul>` : ''}
-    <div class="rayons">${rayons}</div>
+    ${offres ? `<h4 class="rubrique">Offres du retour</h4><ul class="etal">${offres}</ul>` : ''}
+    ${rayons}
     ${familiers ? `<h4>Familiers en vente</h4><ul>${familiers}</ul>` : ''}
     ${sectionForge(etat, donnees, vivants, ferme)}
     <h4>Vendre (moitié prix)</h4><ul class="ventes">${ventes}</ul>

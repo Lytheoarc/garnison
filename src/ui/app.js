@@ -32,7 +32,8 @@ import { Plateau } from '../render/plateau.js';
 import { chargerThree } from '../render/trois.js';
 import { Scene3D } from '../render/scene3d.js';
 import { observerIcones } from '../render/icones.js';
-import { peindreFigure, peindrePortrait, cleDeFigure, TOILE } from '../render/figures.js';
+import { peindreFigure, peindrePortrait, cleDeFigure } from '../render/figures.js';
+import { peindreVignettes } from '../render/vignettes.js';
 import { joueursDuGroupe, couleurSiege } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
 import { brancherDes } from './des-apres.js';
@@ -50,6 +51,7 @@ import { ConsoleDeDeveloppement } from './console.js';
 import { Deblocage, etapeDe } from './deblocage.js';
 import { Journal } from './journal.js';
 import { ficheHtml } from './fiche.js';
+import { brancherVues } from './vues.js';
 import { htmlBarreMonstre, lignesMenace } from './monstre.js';
 import { ETATS, CAMPS, NOMS_PHASES, RANGS, pct, seuil, armure, titreIssue, resumeIssue, descriptionCase } from './textes.js';
 
@@ -599,6 +601,7 @@ function peindrePortraits(ecran, etat) {
     if (p) portraitDePerso(canvas, p);
   }
   for (const canvas of ecran.querySelectorAll('canvas[data-portrait-ennemi]')) dessinerPortrait(canvas, { archetype: canvas.dataset.portraitEnnemi, camp: 'ennemis', nom: '', etat: 'debout' });
+  peindreVignettes(ecran);
 }
 
 // ---------- Panneau du groupe et barre des capacités ----------
@@ -644,6 +647,7 @@ const tutoriel = new Tutoriel($('tutoriel'), {
 
 const barreCapacites = new BarreCapacites({ barre: $('barre-capacites'), bulle: $('bulle-capacite'), centre: $('centre') }, {
   etat: () => session.etat, ui, championActif, selectionne, choisirCapacite, choisir: choisirPersonnage, ouvrirFiche, redessiner, dessinerPortrait,
+  reglages: donnees.apparence.capacites,
 });
 
 /** Clic sur une capacité : la préparer (ciblage), la confirmer, ou la choisir pour le coup en cours. */
@@ -925,23 +929,12 @@ function afficherFicheOuverte() {
   panneau.innerHTML = ficheHtml(session.etat, donnees, u);
   panneau.hidden = false;
   panneau.querySelector('.fermer-fiche').addEventListener('click', fermerFiche);
-  // Le personnage en pied, en tête de sa fiche.
+  // Son visage en grand sur sa carte, puis les images de ses armes et de ses capacités.
   if (donnees.skins) {
-    const figure = document.createElement('canvas');
-    figure.className = 'figure-fiche';
-    figure.width = TOILE.largeur * 3;
-    figure.height = TOILE.hauteur * 3;
-    peindreFigure(figure.getContext('2d'), donnees.skins, u, { echelle: 3 });
-    const skin = donnees.skins.skins[u.archetype];
-    if (skin?.caractere) figure.title = skin.caractere;
-    panneau.querySelector('.fermer-fiche').after(figure);
-    if (skin?.caractere) {
-      const mot = document.createElement('p');
-      mot.className = 'discret caractere';
-      mot.textContent = skin.caractere;
-      figure.after(mot);
-    }
+    const buste = panneau.querySelector('.buste');
+    peindrePortrait(buste.getContext('2d'), donnees.skins, u, buste.width);
   }
+  peindreVignettes(panneau);
 }
 
 // ---------- Rafraîchissement ----------
@@ -1449,6 +1442,7 @@ document.fonts?.ready.then(() => {
 etapeDeChargement('Préparation de la scène');
 chargerThree().then((three) => {
   plateau.scene = new Scene3D(three, $('scene3d'), donnees.apparence, donnees.skins, { capture: parametres.has('capture') });
+  brancherVues($('vues'), plateau, donnees.apparence.trois.vues);
   // La carte graphique peut lâcher la scène (veille, mémoire) : le combat continue en 2D, puis la 3D revient.
   plateau.scene.surPanne = () => {
     placerLaScene();
@@ -1463,8 +1457,9 @@ chargerThree().then((three) => {
   .then(() => Promise.race([document.fonts?.ready, new Promise((fin) => setTimeout(fin, 1500))]))
   .then(finirChargement);
 
-// Caméra de la scène : la molette approche vers le point visé, glisser déplace la carte, Maj +
-// glisser (ou Q et E) fait tourner, les flèches déplacent, la touche 0 revient près du groupe.
+// Caméra de la scène : la molette approche vers le point visé, glisser déplace la carte, glisser avec
+// le bouton du milieu (ou Maj + glisser, ou Q et E) fait tourner tout autour, les flèches déplacent, la touche 0 revient près du groupe.
+// Les boutons de vue (src/ui/vues.js) mènent derrière le groupe, de trois quarts ou au-dessus.
 $('plateau').addEventListener('wheel', (evenement) => {
   if (!plateau.trois) return;
   evenement.preventDefault();
@@ -1474,10 +1469,14 @@ $('plateau').addEventListener('wheel', (evenement) => {
 let gesteDeCamera = null;
 $('plateau').addEventListener('pointerdown', (evenement) => {
   if (!plateau.trois) return;
-  // Glisser : déplacer la carte ; avec Maj : tourner autour. Un simple clic reste un ordre.
+  // Glisser : déplacer la carte ; avec le bouton du milieu, ou Maj : tourner tout autour. Un simple clic reste un ordre.
   if (evenement.button === 1) evenement.preventDefault();
-  gesteDeCamera = { genre: evenement.shiftKey ? 'tour' : 'glisse', x: evenement.clientX, y: evenement.clientY, bouge: 0 };
+  gesteDeCamera = { genre: evenement.shiftKey || evenement.button === 1 ? 'tour' : 'glisse', x: evenement.clientX, y: evenement.clientY, bouge: 0 };
   $('plateau').setPointerCapture(evenement.pointerId);
+});
+// Le bouton du milieu fait tourner la caméra : le navigateur ne lance pas son défilement automatique.
+$('plateau').addEventListener('mousedown', (evenement) => {
+  if (evenement.button === 1 && plateau.trois) evenement.preventDefault();
 });
 $('plateau').addEventListener('pointermove', (evenement) => {
   if (!gesteDeCamera) return;
@@ -1500,8 +1499,8 @@ document.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || !plateau.trois) return;
   const pas = 60;
   if (e.key === '0') plateau.scene.recentrer();
-  else if (e.key === 'q' || e.key === 'Q') plateau.scene.tourner(-Math.PI / 6);
-  else if (e.key === 'e' || e.key === 'E') plateau.scene.tourner(Math.PI / 6);
+  else if (e.key === 'q' || e.key === 'Q') plateau.scene.tournerDUnCran(-1);
+  else if (e.key === 'e' || e.key === 'E') plateau.scene.tournerDUnCran(1);
   else if (e.key === 'ArrowLeft') plateau.scene.glisser(pas, 0);
   else if (e.key === 'ArrowRight') plateau.scene.glisser(-pas, 0);
   else if (e.key === 'ArrowUp') plateau.scene.glisser(0, pas);
