@@ -2,4 +2,4 @@
 
 La liste à cocher est ici : https://claude.ai/artifact/5drBmqXCpRNRySN8uK7UYZ
 
-Mise à jour le 13 décembre 2026. Ce fichier ne garde que le lien : le document fait foi.
+Mise à jour le 22 décembre 2026. Ce fichier ne garde que le lien : le document fait foi.
