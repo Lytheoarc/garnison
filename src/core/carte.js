@@ -104,12 +104,13 @@ class FileParCout {
  * options.interdites : cases où l'on ne peut pas entrer du tout.
  * options.grimpeur : l'escalade ne demande pas de test.
  * options.leger : arbres, ruines et murets ne coûtent que 1 m ; options.sauteur : chaque pas coûte 1 m, sans test.
+ * options.mouvement : son mouvement ; une échelle d'un étage au plus n'en coûte jamais davantage.
  * options.remise : mètres offerts sur ce que le terrain difficile et l'escalade coûtent en plus.
  * options.surcouts : Map clé → mètres en plus pour entrer sur la case (chausse-trappes).
  * Rend une Map clé → { q, r, cout, tests, precedent, pas }.
  */
 export function chemins(carte, regles, depart, budget, options = {}) {
-  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false, surcouts = null, remise = 0 } = options;
+  const { bloquees = new Set(), arretSeulement = new Set(), interdites = new Set(), grimpeur = false, leger = false, sauteur = false, surcouts = null, remise = 0, mouvement = Infinity } = options;
   const origine = cle(depart.q, depart.r);
   const resultat = new Map([[origine, { q: depart.q, r: depart.r, cout: 0, tests: 0, precedent: null, pas: null, remise }]]);
   const file = new FileParCout();
@@ -128,6 +129,8 @@ export function chemins(carte, regles, depart, budget, options = {}) {
       if (sauteur) p = { cout: 1, test: null, hauteur: p.hauteur };
       // Coureur des bois : arbres, ruines et murets ne coûtent que 1 m.
       else if (leger && p.hauteur === 0 && TERRAIN_LEGER.has(typeCase(carte, v.q, v.r))) p = { ...p, cout: 1 };
+      // Les plus lents montent aussi une échelle : ils y passent tout leur mouvement.
+      else if (!p.test && Math.abs(p.hauteur) > mouvement && Math.abs(p.hauteur) <= regles.etage) p = { ...p, cout: Math.max(regles.cases[typeCase(carte, v.q, v.r)].cout, mouvement) };
       // Bouc des montagnes : les premiers mètres de trop du terrain difficile sont offerts.
       const offert = Math.min(courant.remise, Math.max(0, p.cout - 1));
       const cout = courant.cout + p.cout - offert + (surcouts?.get(k) ?? 0);
@@ -158,8 +161,9 @@ export function etapesVers(resultat, k) {
 /**
  * Distance de marche approximative de chaque case aux `sources` (plusieurs départs à la fois).
  * Les combattants ne bloquent pas ; un passage qui demande un test compte 2 m de plus. Une paroi plus
- * haute que `monteeMax`, ce qu'on parcourt en un tour, ne se grimpe pas : on en fait le tour. On n'arrive
- * à une source que par une case au contact : être au pied de son mur n'approche pas d'elle.
+ * haute que `monteeMax`, ce qu'on parcourt en un tour, ne se grimpe pas : on en fait le tour, ou l'on prend
+ * une échelle d'un étage, à la portée de tous. On n'arrive à une source que par une case au contact : être
+ * au pied de son mur n'approche pas d'elle.
  */
 export function champ(carte, regles, sources, monteeMax = Infinity) {
   const dist = new Map();
@@ -178,7 +182,7 @@ export function champ(carte, regles, sources, monteeMax = Infinity) {
       if (!tv || regles.cases[tv].cout == null) continue;
       if (c.cout === 0 && !seTouchent(carte, regles, v, c)) continue;
       const p = pas(carte, regles, v, c);
-      if (!p || p.hauteur > monteeMax) continue;
+      if (!p || (p.hauteur > monteeMax && (p.test || p.hauteur > regles.etage))) continue;
       const cout = c.cout + p.cout + (p.test ? 2 : 0);
       const k = cle(v.q, v.r);
       if (dist.has(k) && dist.get(k) <= cout) continue;

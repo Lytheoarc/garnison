@@ -100,7 +100,7 @@ function deciderMouvement(etat, u, style) {
 function champVers(etat, u, adversaires) {
   const jusqua = (montee) => carte.champ(Q.carteDe(etat), etat.regles, adversaires, montee);
   if (Q.optionsDeMarche(u).sauteur) return jusqua(Infinity);
-  const champ = jusqua(Math.max(u.profil.MV, etat.regles.etage));
+  const champ = jusqua(u.profil.MV);
   return champ.has(cle(u.q, u.r)) ? champ : jusqua(Math.max(u.profil.MV, Q.porteeDeCourse(etat, u)));
 }
 

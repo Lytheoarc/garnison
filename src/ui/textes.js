@@ -88,7 +88,7 @@ export function descriptionCase(etat, q, r) {
   if (aUneEchelle(etat.carte, q, r)) {
     // Elle mène au palier le plus proche, comme on la voit dressée sur la carte.
     const ecarts = voisins(q, r).filter((v) => typeCase(etat.carte, v.q, v.r)).map((v) => Math.abs(hauteurCase(etat.carte, v.q, v.r) - h)).filter((e) => e > etat.regles.marche);
-    lignes.push(`<strong>Échelle</strong> : on monte et on descend sans test (${ecarts.length ? Math.min(...ecarts) : h || etat.regles.etage} m de mouvement).`);
+    lignes.push(`<strong>Échelle</strong> : on monte et on descend sans test (${ecarts.length ? Math.min(...ecarts) : h || etat.regles.etage} m de mouvement, ou tout le sien pour qui en a moins).`);
   }
   if (vue.brouillard?.has(`${q},${r}`)) lignes.push('<strong>Fumée</strong> : personne ne voit à travers ni ne tire dedans, sauf au contact.');
   const piege = Q.piegeSur(etat, q, r);

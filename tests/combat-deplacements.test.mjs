@@ -133,6 +133,22 @@ test('ligne de vue : derrière un mur, ni charge ni tir', () => {
   assert.equal(Q.analyseTir(etat, p, e).raison, 'hors de vue');
 });
 
+test('échelle de 3 m : les plus lents la montent et la descendent en y passant tout leur mouvement, même près d\'un ennemi', () => {
+  // Un ennemi à moins de 6 m : personne ne court. Le nain fait 2 m par tour, le spadassin 3.
+  const portee = (qui, depart, hauteur = 3) => {
+    const carte = cartePlate(24, 24, { '12,11': { h: hauteur, echelle: true }, '12,10': { h: hauteur } });
+    const etat = combatDEssai([unite('joueurs', qui, ...depart), unite('ennemis', 'affame', 16, 12)], { carte });
+    const cases = Q.casesDeplacement(etat, trouver(etat, 'p1'));
+    return (c, l) => cases.get(`${pos(c, l).q},${pos(c, l).r}`)?.cout ?? null;
+  };
+  assert.equal(portee('nain-prospecteur', [12, 12])(12, 11), 2, 'du pied de l\'échelle');
+  assert.equal(portee('nain-prospecteur', [12, 11])(12, 12), 2, 'et pour redescendre');
+  assert.equal(portee('nain-prospecteur', [12, 12])(12, 10), null, 'il ne lui reste rien pour avancer');
+  assert.equal(portee('nain-prospecteur', [12, 13])(12, 11), null, 'il faut partir du pied');
+  assert.equal(portee('spadassin', [12, 12])(12, 11), 3, 'les autres paient toujours la hauteur');
+  assert.equal(portee('nain-prospecteur', [12, 12], 4)(12, 11), null, 'plus d\'un étage reste trop haut');
+});
+
 test('escalade : test d\'Initiative ; raté, le personnage reste au pied du mur', () => {
   const speciales = {};
   for (let c = 9; c <= 15; c++) speciales[`${c},10`] = { h: 3 };

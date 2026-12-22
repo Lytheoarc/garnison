@@ -281,9 +281,10 @@ export function pourquoiImmobile(etat, u) {
 /**
  * Options de chemin propres au personnage : grimpeur (compétence Grimpeur) ; Coureur d'égouts et Bond
  * passent arbres, ruines et murets pour 1 m ; Bouc des montagnes : des mètres offerts en terrain difficile.
+ * Son mouvement plafonne ce que lui coûte une échelle.
  */
 export function optionsDeMarche(u) {
-  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), sauteur: aAtout(u, 'vol'), leger: Boolean(u.tour?.bond), remise: atout(u, 'montagne') };
+  return { grimpeur: Boolean(u.grimpeur) || aAtout(u, 'grimpeur'), sauteur: aAtout(u, 'vol'), leger: Boolean(u.tour?.bond), remise: atout(u, 'montagne'), mouvement: u.profil.MV };
 }
 
 export const peutBouger = (etat, u) => pourquoiImmobile(etat, u) === null;
