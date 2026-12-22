@@ -122,6 +122,18 @@ Dans la barre de combat et le livret de la fiche, une capacité est une plaque :
 
 Les armes et les objets ont aussi leur image en couleur, dans une case (inventaire, râteliers de la fiche) : celle de `ARMES` ou `OBJETS` de `attirail.js` si elle existe, sinon le glyphe de leur colonne `icone`. `src/render/vignettes.js` les cadre tout seul.
 
+### Changer la ville dessinée
+
+La ville de l'après-mission est une peinture à l'encre, de nuit ou par un jour de cendre. Tout est mesuré en centimètres : un homme fait 180, et la même carte sert aux trois étapes (le camp, le village, la ville), qui la montrent de plus ou moins loin.
+
+- Déplacer un bâtiment, un quartier, les passants : `src/render/ville/plan.js`. `PARCELLES` donne la place de chaque bâtiment (x, y, et l'étape où sa parcelle apparaît), `ANCRES` celle du nom de chaque quartier, `ETAPES` le cadre de chaque étape et la ligne de l'enceinte, au fond.
+- Changer le dessin d'un bâtiment : `src/render/ville/batisses.js`, une recette par `id` de `data/batiments.tsv`, avec son niveau 1 et son niveau 2. Un bâtiment sans recette prend l'allure d'une maison. Les murs sont dans `enceinte.js`, le petit décor dans `objets.js`, les maisons des habitants dans `logis.js`.
+- Ajouter un habitant ou changer sa tenue : `src/render/ville/habitants.js`. `HABITANTS` les décrit comme les skins de `data/skins.json`, `GENS_DES_BATISSES` dit qui se tient devant quel bâtiment, `PASSANTS` dans quel ordre ils arrivent.
+- Changer la nuit, le jour de cendre, les lueurs : `HEURES` dans `src/render/ville/peinture.js`.
+- Ce qui se lit et se clique par-dessus (noms des quartiers, marques, bouton de l'heure) : `src/ui/ville-vue.js` et `styles/ville.css`.
+
+Pour juger du résultat sans jouer une campagne : `npm start`, nouvelle campagne, puis `victoire` dans la console du jeu.
+
 ### Régler la caméra du combat et ses vues
 
 La caméra tourne tout autour du combat : glisser avec le bouton du milieu de la souris (ou Maj + glisser), les touches Q et E, ou les quatre boutons en haut à droite de la carte (derrière le groupe, trois quarts à gauche, trois quarts à droite, dessus). La touche 0 revient près du groupe.

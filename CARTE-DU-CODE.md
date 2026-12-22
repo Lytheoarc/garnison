@@ -141,6 +141,16 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `trois.js` · Chargement de three.js : la bibliothèque 3D (version 0.170.0, licence MIT) est rangée dans le dépôt, sous vendor/three, et vérifiée par son empreinte…
 - `variantes.js` · Le hasard du décor : des nombres stables tirés d'une case ou d'une graine
 - `vignettes.js` · Vignettes : l'image en couleur d'une capacité, d'une arme ou d'un objet, à l'encre illustrée, dans un carré
+- `ville/batisses.js` · Les bâtisses du jeu, à l'encre : une par bâtiment de data/batiments.tsv, sous le même identifiant
+- `ville/enceinte.js` · L'enceinte de la ville, toujours au fond de la vue : des piquets et une corde au camp, la palissade et sa porte, puis la muraille, ses tours et son…
+- `ville/habitants.js` · Les habitants de la ville : des gens de métier et des passants, dessinés avec l'outil des personnages (src/render/figures.js) pour qu'ils aient la…
+- `ville/logis.js` · Le logis : une maison paramétrée, de face (pignon) ou de côté (le toit nous fait face), à pans de bois ou en pierre, avec ou sans étage
+- `ville/objets.js` · Les objets de la ville à l'encre : le camp (tentes, feu, étendard, charrette), la place (puits, étals, lanternes, brasero), le décor (sapins,…
+- `ville/outils.js` · Les outils communs aux dessins de la ville à l'encre (objets.js, logis.js, batisses.js, enceinte.js) : les matières, ce qui brille par soi-même,…
+- `ville/peinture.js` · La peinture de la ville à l'encre
+- `ville/plan.js` · Le plan de la ville à l'encre : où se tient chaque chose
+- `ville/scene.js` · La scène de la ville : de la description de l'écran (src/ui/ville.js) à la liste de ce qu'il faut peindre
+- `ville/terrain.js` · Le sol de la ville à l'encre : l'herbe, le sous-bois derrière l'enceinte, la terre battue de la place et ses sentes, le pavé quand la ville est grande
 
 ### src/ui : écrans, panneaux et textes de la page
 
@@ -170,9 +180,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `secours.js` · Le secours montré au joueur (src/core/secours.js) : un volontaire quand son champion est mort et que personne ne peut le remplacer, une évasion quand…
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
 - `tutoriel.js` · Le tutoriel de la première mission : un conseil à la fois, dans un volet qui glisse depuis le bord droit de l'écran
-- `ville-batisses.js` · Les bâtisses de la ville, dessinées à l'encre : aplats sourds, ombre franche à gauche (la lune est à droite), fenêtres et lanternes chaudes
-- `ville-dessin.js` · La vue dessinée de la ville : le bourg de nuit, en vue cavalière, à l'encre et en aplats sourds
-- `ville-vie.js` · Ce qui fait vivre la vue de la ville : la ville haute, qui pousse sur sa colline avec le rang (une ruine au départ, une citadelle à la fin), la rive…
+- `ville-vue.js` · La vue de la ville à l'écran : une toile peinte à l'encre (src/render/ville/), et par-dessus ce qui se lit et se clique : le nom de la ville, le nom…
 - `ville.js` · Écran de la ville, dernier temps de l'après-mission
 - `vues.js` · Les vues rapides de la caméra du combat : un bouton par vue de data/apparence.json (bloc trois.vues), posé en haut à droite de la carte
 
@@ -190,7 +198,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `monstre.css` · Les traques : la barre du monstre au-dessus du plateau, son avis de prime, ses sections de fiche
 - `plaques.css` · Plaques de capacité (src/ui/plaques.js) : une tuile à la forme et à la couleur de son usage, l'image peinte dedans, la pastille de l'usage en haut à…
 - `tutoriel.css` · Le tutoriel de la première mission : un volet posé contre le bord droit de l'écran, qui glisse à l'arrivée d'un conseil et se replie dans un onglet…
-- `ville.css` · Vue dessinée de la ville (src/ui/ville-dessin.js) : le bourg de nuit, à l'encre
+- `ville.css` · Vue de la ville (src/ui/ville-vue.js) : une toile peinte à l'encre (src/render/ville/), de nuit ou par un jour de cendre
 
 ### tools : outils à lancer avec node : simulations, bancs d’essai, entretien
 

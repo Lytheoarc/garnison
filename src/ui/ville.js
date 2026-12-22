@@ -1,9 +1,9 @@
-// Écran de la ville (étape 10), dernier temps de l'après-mission. Une vue dessinée de Krähenfurt :
-// les quartiers dans l'enceinte, la place de la garnison au centre, les fermes, les chantiers et le
-// cimetière hors les murs. Un clic sur une zone ouvre son panneau : construire et améliorer ses
+// Écran de la ville (étape 10), dernier temps de l'après-mission. Une vue de la ville peinte à l'encre,
+// de nuit ou par un jour de cendre : l'enceinte au fond, la place de la garnison et son feu au centre,
+// les quartiers autour. Un clic sur une zone ouvre son panneau : construire et améliorer ses
 // bâtiments, engager des recrues et promouvoir un suivant (garnison), ou lire les tombes
 // (cimetière). L'écran lit l'état et envoie des actions ; les règles viennent du moteur
-// (src/core/ville.js), le tracé de src/ui/ville-dessin.js.
+// (src/core/ville.js), la vue de src/ui/ville-vue.js et la peinture de src/render/ville/.
 
 import { archetypesDeChampion } from '../core/mission.js';
 import { etatBatiment, batimentsV1, niveauSuivant, nomNiveau, placesDeGarnison, suivantsDe, texteRessources, coutRecrue, pourquoiPasDEngager, siegesSansChampion, disponibles, prixGuilde, tauxDeTroc, sommeCode, aCode, estFonde, nomDeLaVille } from '../core/ville.js';
@@ -17,7 +17,8 @@ import { htmlSecours } from './secours.js';
 import { htmlObjet } from './objets.js';
 import { action, echapper, info, infos, ICONE } from './forme.js';
 import { etendardDe } from './fondation.js';
-import { dessinVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-dessin.js';
+import { vueVille, legendeVille, vignetteBatiment, croixDessinee } from './ville-vue.js';
+import { GLYPHES } from '../render/icones.js';
 
 
 // Les zones de la ville, dans l'ordre du plan : les quartiers, la place, la chronique, le cimetière.
@@ -42,9 +43,9 @@ function pourLeDessin(donnees, c, b) {
 }
 
 /**
- * La vue dessinée de la ville, en SVG : chaque zone est un coin du bourg, ses bâtiments debout y sont
- * tracés (niveau 1, puis plus grands au niveau 2), les autres laissent une parcelle. Ici on ne fait
- * que décrire la ville ; le tracé vient de src/ui/ville-dessin.js.
+ * La vue de la ville : chaque quartier a son coin, ses bâtiments debout y sont peints (niveau 1, puis
+ * plus grands et en dur au niveau 2), les autres laissent une parcelle. Ici on ne fait que décrire la
+ * ville ; la vue vient de src/ui/ville-vue.js.
  */
 function plan(etat, donnees, ouvert) {
   const c = etat.campagne;
@@ -75,10 +76,14 @@ function plan(etat, donnees, ouvert) {
     zones[z.id] = { titre: z.titre ?? z.id, lignes, batiments: propres ? [] : ici.map((b) => pourLeDessin(donnees, c, b)) };
   }
   const niveau = (id) => (c.ville.batiments[id] ?? 0);
-  return dessinVille({
+  const etendard = estFonde(c) ? etendardDe(donnees, c.ville.etendard) : null;
+  return vueVille({
     nom: nomDeLaVille(donnees, c),
+    numero: c.numero,
     site: c.ville.site,
-    etendard: estFonde(c) ? etendardDe(donnees, c.ville.etendard) : null,
+    etendard: etendard && { fond: etendard.fond, signe: etendard.signe, glyphe: GLYPHES[etendard.embleme] },
+    // Le groupe se tient autour du feu : de quoi peindre chacun (src/render/figures.js).
+    groupe: c.personnages.filter((p) => p.etat === 'actif').map((p) => ({ archetype: p.archetype, nom: p.nom, surnom: p.surnom, visage: p.visage, apparence: p.apparence, equipement: p.equipement, camp: 'joueurs' })),
     nomRang: nomNiveau(donnees, c.ville.niveau),
     rang: Math.max(0, donnees.economie.niveaux.findIndex((n) => n.id === c.ville.niveau)),
     ouvert,

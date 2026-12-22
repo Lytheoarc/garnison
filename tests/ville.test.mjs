@@ -6,6 +6,7 @@ import { appliquer, creerPartie } from '../src/core/etat.js';
 import { actionParDefaut } from '../src/core/apres-mission.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
 import { htmlVille } from '../src/ui/ville.js';
+import { batimentsV1 } from '../src/core/ville.js';
 import { donnees, jusquAuCombat, essaiQui } from './outils-combat.mjs';
 
 const faire = (etat, action) => {
@@ -70,18 +71,47 @@ test('champion mort : un suivant est promu avec les capacités de sa classe ; un
   assert.equal(e.campagne.personnages.find((p) => p.id === recrue.id).champion, promu.id);
 });
 
-test('vue de la ville : chaque rang et chaque saison se dessinent, la colline se bâtit, les trophées pendent au rempart', () => {
+test('vue de la ville : chaque rang et chaque saison se composent, en trois étapes, les trophées pendent au rempart', () => {
   const e = jusquALaVille(jouerJusquALaFin(creerPartie(donnees, { graine: 'vue', champions: 2, suivants: 1 })).etat);
   const { rythme, niveaux } = donnees.economie;
-  const tailles = niveaux.map((n, rang) => {
+  const etapes = niveaux.map((n, rang) => {
     const k = structuredClone(e);
     k.campagne.ville.niveau = n.id;
     k.campagne.numero = 1 + (rang % 4) * rythme.missionsParSaison;
     k.campagne.trophees = Object.keys(donnees.monstres.liste).slice(0, rang).map((monstre) => ({ monstre, nom: 'Lothar', mission: 3, lieu: 'les bois' }));
-    const svg = htmlVille(k, donnees);
-    assert.doesNotMatch(svg, /NaN|undefined|null/, `rang ${rang}`);
-    assert.equal(svg.split('class="trophee"').length - 1, rang);
-    return svg.length;
+    const html = htmlVille(k, donnees);
+    assert.doesNotMatch(html, /NaN|undefined|null/, `rang ${rang}`);
+    assert.equal(html.split('class="trophee"').length - 1, rang);
+    // Chaque zone garde son accroche : c'est elle que l'écran écoute pour ouvrir un panneau.
+    for (const zone of ['Fermes', 'Chantiers', 'Artisans', 'Militaire', 'Garnison', 'Marché', 'Sanctuaire', 'Conseil', 'Remparts', 'Chronique', 'Cimetière']) assert.match(html, new RegExp(`class="etiquette" data-quartier="${zone}"`), `${zone} au rang ${rang}`);
+    return Number(html.match(/vue-ville etape-(\d)/)[1]);
   });
-  for (let i = 1; i < tailles.length; i++) assert.ok(tailles[i] > tailles[i - 1], `le rang ${i} n'ajoute rien à la vue`);
+  assert.deepEqual(etapes, [0, 1, 1, 2, 2, 2], 'le camp, puis le village (hameau, village), puis la ville (bourg, ville, cité)');
+});
+
+test('plan de la ville : chaque bâtiment a sa parcelle dans son quartier, les défenses sont au fond, les passants ne se ressemblent pas', async () => {
+  const { composerVille } = await import('../src/render/ville/scene.js');
+  const { PARCELLES, ETAPES } = await import('../src/render/ville/plan.js');
+  const { ENCEINTE } = await import('../src/render/ville/enceinte.js');
+  const { aSonDessin } = await import('../src/render/ville/batisses.js');
+  const enceinte = new Set(['palissade', 'murailles', 'tour-de-guet']);
+  const v1 = batimentsV1(donnees);
+  for (const b of v1) {
+    assert.ok(enceinte.has(b.id) || PARCELLES[b.id], `${b.nom} n'a pas de parcelle (src/render/ville/plan.js)`);
+    assert.ok(enceinte.has(b.id) || aSonDessin(b.id), `${b.nom} n'a pas de dessin (src/render/ville/batisses.js)`);
+  }
+  // Deux bâtiments d'un même quartier sont voisins ; l'enceinte passe derrière tout le monde.
+  const zones = {};
+  for (const b of v1) (zones[b.quartier] ??= { titre: b.quartier, lignes: [], batiments: [] }).batiments.push({ id: b.id, nom: b.nom, classe: 'debout', niveau: 1, bulle: b.nom });
+  for (const [rang, murs] of [[0, 'rien'], [2, 'bois'], [4, 'pierre']]) {
+    const scene = composerVille({ rang, murs, zones, tombes: [], trophees: [] });
+    const murailles = scene.choses.filter((c) => Object.values(ENCEINTE).includes(c.objet) && c.objet !== ENCEINTE.tourDeGuet);
+    const batis = scene.reperes.parcelles.filter((p) => p.id && !enceinte.has(p.id));
+    assert.ok(batis.length >= 8, `rang ${rang} : ${batis.length} bâtiments montrés`);
+    if (murs !== 'rien') assert.ok(murailles.length >= 3, `rang ${rang} : l'enceinte manque`);
+    for (const m of murailles) for (const p of batis) assert.ok(m.y < p.y1, `rang ${rang} : ${p.id} est derrière l'enceinte`);
+    for (const p of batis) assert.ok(p.y1 > ETAPES[scene.etape].mur, `${p.id} est hors les murs`);
+    const passants = new Set(scene.choses.filter((c) => c.personnage?.habitant).map((c) => `${c.personnage.habitant}.${c.personnage.variation}`));
+    assert.ok(passants.size >= [10, 18, 24][scene.etape], `rang ${rang} : ${passants.size} allures de passants`);
+  }
 });

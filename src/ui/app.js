@@ -34,6 +34,7 @@ import { Scene3D } from '../render/scene3d.js';
 import { observerIcones } from '../render/icones.js';
 import { peindreFigure, peindrePortrait, cleDeFigure } from '../render/figures.js';
 import { peindreVignettes } from '../render/vignettes.js';
+import { peindreVille } from './ville-vue.js';
 import { joueursDuGroupe, couleurSiege } from '../render/couleurs.js';
 import { htmlApres } from './apres-mission.js';
 import { brancherDes } from './des-apres.js';
@@ -1036,6 +1037,7 @@ function afficherApres(etat) {
   ecran.innerHTML = htmlApres(etat, donnees, { onglet: ongletApres, quartier: quartierVille, moi });
   peindrePortraits(ecran, etat);
   ecran.hidden = false;
+  peindreVille(ecran, donnees); // une fois l'écran montré : la vue se peint à sa largeur
   ecran.scrollTop = haut;
 }
 

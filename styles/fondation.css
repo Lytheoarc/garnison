@@ -13,7 +13,7 @@
 .prologue [data-prologue] { padding: 0.45rem 1.2rem; font-size: 1.05rem; }
 
 .fondation { display: grid; grid-template-columns: minmax(11rem, 17rem) 1fr; gap: 2rem; max-width: 60rem; margin: 0.5rem auto; }
-.fondation-etendard svg { display: block; width: 100%; max-height: 62vh; }
+.fondation-etendard canvas { display: block; width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
 .fondation-nom { display: block; color: var(--discret); }
 .fondation-nom input { display: block; width: 100%; margin-top: 0.3rem; padding: 0.3rem 0.5rem; font-family: var(--titre); font-size: 1.5rem; color: var(--texte); background: var(--fond); border: 1px solid var(--bord); }
 .ecran-apres .fondation h3 { margin: 1.3rem 0 0.5rem; }
@@ -32,5 +32,5 @@
 
 @media (max-width: 1100px) {
   .fondation { grid-template-columns: 1fr; }
-  .fondation-etendard svg { max-height: 14rem; }
+  .fondation-etendard canvas { max-height: 14rem; }
 }

@@ -8,7 +8,7 @@ import { nomDuSiege } from '../core/sieges.js';
 import { pourquoiPasCreer } from '../core/creation.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { GLYPHES } from '../render/icones.js';
-import { etendard } from './ville-vie.js';
+import { toileEtendard } from './ville-vue.js';
 
 // Ce que ce joueur a choisi sans l'avoir encore validé, pour la campagne affichée.
 let brouillon = { campagne: null };
@@ -37,7 +37,7 @@ export function htmlFondation(etat, donnees) {
   const emblemes = f.emblemes.map((k) => choix('embleme', k, 'embleme', `aria-label="${echapper(k.nom)}" title="${echapper(k.nom)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHES[k.id]}"/></svg>`)).join('');
   const aPlusieurs = new Set(etat.campagne.sieges.map((k) => k.joueur)).size > 1;
   const corps = `<div class="fondation">
-      <div class="fondation-etendard"><svg viewBox="-40 -106 80 114" role="img" aria-label="L'étendard du camp">${etendard(0, 0, 1, etendardDe(donnees, b))}</svg></div>
+      <div class="fondation-etendard">${toileEtendard(etendardDe(donnees, b))}</div>
       <div>
         <label class="fondation-nom">Nom du camp <input id="camp-nom" maxlength="22" autocomplete="off" spellcheck="false" value="${echapper(b.nom)}"></label>
         <h3>Sa place</h3><div class="fondation-places">${places}</div>
