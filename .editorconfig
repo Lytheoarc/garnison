@@ -1,0 +1,14 @@
+# Réglages lus par la plupart des éditeurs de texte (VS Code, avec l'extension EditorConfig).
+# Ils évitent surtout qu'un éditeur remplace les tabulations des tableaux .tsv par des espaces.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+
+[*.tsv]
+indent_style = tab
+trim_trailing_whitespace = false

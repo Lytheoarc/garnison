@@ -47,3 +47,16 @@ test('aucun terme protégé dans les fichiers texte', () => {
 test('la page du jeu existe', () => {
   assert.ok(existsSync(join(RACINE, 'index.html')));
 });
+
+test('les guides disent vrai : les commandes et les fichiers qu\'ils citent existent', () => {
+  const scripts = JSON.parse(readFileSync(join(RACINE, 'package.json'), 'utf8')).scripts;
+  for (const guide of ['GUIDE.md', 'README.md', 'CLAUDE.md']) {
+    const texte = readFileSync(join(RACINE, guide), 'utf8');
+    for (const [, nom] of texte.matchAll(/npm run ([a-z-]+)/g)) assert.ok(scripts[nom], `${guide} : « npm run ${nom} » n'existe pas dans package.json`);
+    for (const nom of ['start', 'test']) if (texte.includes(`npm ${nom}`)) assert.ok(scripts[nom], `${guide} : « npm ${nom} »`);
+    // Les chemins écrits entre accents graves : `src/ui/app.js`, `data/armes.tsv`, `tools/photo.mjs`…
+    for (const [, chemin] of texte.matchAll(/`((?:src|data|tools|tests|styles|vendor|polices|\.claude|\.github)\/[\w./-]+?)\/?`/g)) {
+      assert.ok(existsSync(join(RACINE, chemin)), `${guide} : ${chemin} n'existe pas`);
+    }
+  }
+});
