@@ -26,10 +26,22 @@ export function hacherTexte(texte = '') {
   return h >>> 0;
 }
 
-/** Le skin d'un personnage : celui de son archétype, sinon celui par défaut de son camp. */
+/** Le rang d'un personnage numéroté parmi ceux de son nom : « Pillard 1 » vaut 0, « Pillard 2 » vaut 1 ; sans numéro, 0. */
+const rangDe = (u) => Math.max(0, Number(u.nom?.match(/(\d+)$/)?.[1] ?? 1) - 1);
+/** Ceux qui viennent à plusieurs sous le même nom : les ennemis, et ce qu'un champion appelle. */
+const enNombre = (u) => u.camp === 'ennemis' || u.role === 'invocation';
+
+/**
+ * Le skin d'un personnage : celui de son archétype, sinon celui par défaut de son camp. Les ennemis
+ * d'un même type ne se ressemblent pas : le premier garde l'allure du skin, chacun des suivants prend
+ * une de ses `variantes` (skins.json), à tour de rôle.
+ */
 export function skinDe(skins, u) {
   const id = skins.skins[u.archetype] ? u.archetype : u.camp === 'ennemis' ? skins.defauts.ennemi : skins.defauts.joueur;
-  const skin = { id, ...skins.skins[id] };
+  let skin = { id, ...skins.skins[id] };
+  const autres = skin.variantes ?? [];
+  const variante = autres.length && enNombre(u) ? rangDe(u) % (autres.length + 1) : 0;
+  if (variante) skin = { ...skin, ...autres[variante - 1], variante };
   return u.apparence ? { ...skin, extras: extrasChoisis(skins, skin, u.apparence) } : skin;
 }
 
@@ -69,7 +81,7 @@ export function variationDe(skins, u) {
   const n = skins.variations.nombre;
   if (Number.isInteger(u.apparence?.etoffe)) return u.apparence.etoffe % n;
   if (Number.isInteger(u.variation)) return ((u.variation % n) + n) % n;
-  if (u.camp === 'ennemis' || u.role === 'invocation') return Math.max(0, Number(u.nom?.match(/(\d+)$/)?.[1] ?? 1) - 1) % n;
+  if (enNombre(u)) return rangDe(u) % n;
   return hacherTexte(u.visage ?? `${u.nom}|${u.surnom ?? ''}`) % n;
 }
 
@@ -96,7 +108,8 @@ export function paletteDe(skins, skin, variation = 0, apparence = null) {
 /** Ce qui change le dessin d'un personnage : skin, variation, équipement. */
 export function cleDeFigure(skins, u) {
   const a = u.apparence;
-  return `${skinDe(skins, u).id}|${variationDe(skins, u)}${a ? `|${[a.peau, a.cheveux, a.coupe, a.barbe].join('.')}` : ''}|${(u.equipement ?? []).join('+')}${u.monstre?.brisees ? `|${u.monstre.brisees}` : ''}`;
+  const skin = skinDe(skins, u);
+  return `${skin.id}.${skin.variante ?? 0}|${variationDe(skins, u)}${a ? `|${[a.peau, a.cheveux, a.coupe, a.barbe].join('.')}` : ''}|${(u.equipement ?? []).join('+')}${u.monstre?.brisees ? `|${u.monstre.brisees}` : ''}`;
 }
 
 // ---------- Le mannequin d'entraînement ----------

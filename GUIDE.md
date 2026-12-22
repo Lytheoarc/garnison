@@ -103,6 +103,8 @@ Ajouter une ligne au tableau (`armes.tsv`, `armures.tsv`, `batiments.tsv`) en re
 
 Ce que porte chaque classe, chaque ennemi et chaque créature est dans `data/skins.json` (gabarit, posture, habit, tête, accessoires, couleurs). Changer une valeur, puis recharger `planche.html` : tous les personnages y sont, avec leur équipement, leurs tenues et leurs trente couleurs.
 
+Pour que les ennemis d'un même type ne se ressemblent pas, un skin peut porter des `variantes` : une liste d'autres allures, où l'on n'écrit que ce qui change (`gabarit`, `posture`, `habit`, `tete`, `extras`). « Pillard 1 » garde l'allure du skin, « Pillard 2 » prend la première variante, et ainsi de suite, puis on recommence. Ajouter une ligne à la liste suffit ; un test refuse une pièce que le dessin ne connaît pas. En bas de `planche.html`, choisir l'ennemi pour voir ses allures défiler.
+
 Le dessin lui-même est dans `src/render/`, une pièce par fonction :
 
 - une arme : une fonction de plus dans `ARMES` de `attirail.js` (la poignée à l'origine, la pointe vers le haut), et sa longueur dans `PORTEES` ;

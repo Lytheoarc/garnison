@@ -26,7 +26,7 @@
 </head>
 <body>
 <h1>Planche des personnages</h1>
-<p>Chaque skin de <code>data/skins.json</code>, dessiné avec l'équipement de départ de son archétype. Changer une couleur ou un accessoire dans le fichier, recharger la page : le résultat est là. En bas, les trente variations de couleurs du skin choisi.</p>
+<p>Chaque skin de <code>data/skins.json</code>, dessiné avec l'équipement de départ de son archétype. Changer une couleur ou un accessoire dans le fichier, recharger la page : le résultat est là. En bas, les trente variations de couleurs du skin choisi ; pour un ennemi, ses autres allures (<code>variantes</code>) y passent à tour de rôle, comme en combat.</p>
 <h2>Le groupe</h2>
 <div class="grille" id="joueurs"></div>
 <h2>La tenue, de rien au dernier cran <label>de la classe <select id="choix-tenue"></select></label></h2>
@@ -103,7 +103,8 @@ for (const id of Object.keys(fiches)) choix.add(new Option(fiches[id].nom, id));
 function variations() {
   const zone = document.getElementById('variations');
   zone.replaceChildren();
-  for (let v = 0; v < skins.variations.nombre; v++) zone.append(toile(fiches[choix.value], v));
+  // Numérotés comme en combat (« Pillard 1 », « Pillard 2 ») : un ennemi change aussi d'allure d'un numéro au suivant.
+  for (let v = 0; v < skins.variations.nombre; v++) zone.append(toile({ ...fiches[choix.value], nom: `${fiches[choix.value].nom} ${v + 1}` }, v));
 }
 choix.value = 'pillard';
 choix.addEventListener('change', variations);
