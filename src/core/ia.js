@@ -73,7 +73,7 @@ function deciderMouvement(etat, u, style) {
   const ctx = {
     adversaires,
     allies: Q.presents(etat, u.camp).filter((a) => a.id !== u.id && Q.actif(a)),
-    champ: carte.champ(Q.carteDe(etat), etat.regles, adversaires, Q.optionsDeMarche(u).sauteur ? Infinity : Math.max(u.profil.MV, Q.porteeDeCourse(etat, u))),
+    champ: champVers(etat, u, adversaires),
     tireur: Boolean(Q.armeDeTir(etat, u)),
   };
   let choix = style;
@@ -94,15 +94,26 @@ function deciderMouvement(etat, u, style) {
 }
 
 /**
- * Au pied d'une paroi, à portée de charge d'un adversaire qu'il ne voit pas : il ne pourrait jamais le
- * charger. La case la plus proche d'où il le verra, ou null s'il n'est pas dans ce cas.
+ * Les distances jusqu'au contact des adversaires, par des montées à sa mesure : en marchant, car près d'un
+ * ennemi on ne court pas. Si rien n'y mène ainsi, il compte sur une course pour grimper plus haut.
+ */
+function champVers(etat, u, adversaires) {
+  const jusqua = (montee) => carte.champ(Q.carteDe(etat), etat.regles, adversaires, montee);
+  if (Q.optionsDeMarche(u).sauteur) return jusqua(Infinity);
+  const champ = jusqua(Math.max(u.profil.MV, etat.regles.etage));
+  return champ.has(cle(u.q, u.r)) ? champ : jusqua(Math.max(u.profil.MV, Q.porteeDeCourse(etat, u)));
+}
+
+/**
+ * Au pied d'une paroi, près d'un adversaire perché qu'il ne peut pas charger d'ici (il ne le voit pas, ou
+ * le chemin est trop long) : la case la plus proche d'où il le pourra, ou null s'il n'est pas dans ce cas.
  */
 function posteDeCharge(etat, u, portee, ctx) {
-  const charge = Q.porteeDeCharge(etat, u);
-  const proches = ctx.adversaires.filter((a) => distance(a, u) <= charge);
-  const enVue = (n) => proches.some((a) => distance(a, n) <= charge && carte.voit(Q.vuePour(etat, u), etat.regles, n, a));
-  if (!proches.length || enVue(u)) return null;
-  const postes = [...portee.values()].filter((n) => !n.tests && enVue(n));
+  const hauteur = (c) => carte.hauteurCase(etat.carte, c.q, c.r);
+  const proches = ctx.adversaires.filter((a) => distance(a, u) <= Q.porteeDeCharge(etat, u) && Math.abs(hauteur(a) - hauteur(u)) > Q.C(etat).contact.ecart);
+  const peutCharger = (n) => Q.ciblesCharge(etat, { ...u, q: n.q, r: n.r }).length > 0;
+  if (!proches.length || peutCharger(u)) return null;
+  const postes = [...portee.values()].filter((n) => !n.tests && peutCharger(n));
   const ecart = (n) => Math.min(...proches.map((a) => distance(a, n))) + distanceChamp(ctx, n) * 0.1;
   return postes.length ? postes.reduce((a, b) => (ecart(b) < ecart(a) ? b : a)) : null;
 }

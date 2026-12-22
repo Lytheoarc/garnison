@@ -80,6 +80,8 @@ export function descriptionCase(etat, q, r) {
   if (h > 0) {
     if (etat.carte.terrasses) lignes.push(`<strong>Terrasse à ${h} m</strong> : on passe d'un palier à l'autre à pied, sans test.`);
     else lignes.push(`<strong>Étage de ${h} m</strong> : on voit par-dessus les obstacles bas ; y monter sans échelle demande un test d'Initiative, en sauter aussi (une chute fait ${etat.regles.combat.chute.coups} coups de Force ${h}, sans armure).`);
+    const { contact } = etat.regles.combat;
+    if (h > contact.ecart) lignes.push(`<strong>Corps à corps</strong> : on ne frappe pas à plus de ${contact.ecart} m au-dessus ou au-dessous de soi, sauf d'un bout à l'autre d'une échelle.`);
     const { ecart } = etat.regles.combat.surplomb ?? {};
     if (h >= ecart) lignes.push(`<strong>Tir de haut</strong> : d'ici, le couvert de ceux qui sont ${ecart} m plus bas ne compte pas.`);
   }

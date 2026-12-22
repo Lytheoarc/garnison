@@ -100,9 +100,12 @@ export function caseLibre(etat, q, r, sauf = null) {
   return !occupees(etat, sauf).has(cle(q, r));
 }
 
-/** Ennemis présents sur une case voisine, quel que soit leur état. */
+/** Deux combattants (ou deux cases) assez proches pour se frapper : voisins, et à peu près à la même hauteur. */
+export const seTouchent = (etat, a, b) => carte.seTouchent(etat.carte, etat.regles, a, b);
+
+/** Ennemis présents sur une case voisine, à portée de coup, quel que soit leur état. */
 export function ennemisAuContact(etat, u) {
-  return etat.combattants.filter((e) => e.camp !== u.camp && surCarte(e) && distance(e, u) === 1);
+  return etat.combattants.filter((e) => e.camp !== u.camp && surCarte(e) && seTouchent(etat, e, u));
 }
 
 /** Pris dans un corps à corps : au contact d'au moins un ennemi présent. */
@@ -126,7 +129,7 @@ export function casesAuContact(etat, camp, sauf = null) {
   const zone = new Set();
   for (const e of presents(etat, camp)) {
     if (e.id === sauf) continue;
-    for (const v of voisins(e.q, e.r)) zone.add(cle(v.q, v.r));
+    for (const v of voisins(e.q, e.r)) if (seTouchent(etat, v, e)) zone.add(cle(v.q, v.r));
   }
   return zone;
 }
@@ -323,7 +326,7 @@ export const peutCharger = (etat, u) => pourquoiPasDeCharge(etat, u) === null;
  * `sauteur` : Saut du loup, chaque pas coûte 1 m sans test.
  */
 function cheminDeCharge(etat, u, e, budget, { sauteur = false } = {}) {
-  const contact = new Set(voisins(e.q, e.r).map((v) => cle(v.q, v.r)));
+  const contact = new Set(voisins(e.q, e.r).filter((v) => seTouchent(etat, v, e)).map((v) => cle(v.q, v.r)));
   const interdites = casesAuContact(etat, campAdverse(u.camp));
   for (const k of contact) interdites.delete(k);
   const res = carte.chemins(carteDe(etat), etat.regles, u, budget, {

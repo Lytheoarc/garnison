@@ -10,6 +10,7 @@
   "cache": { "portee": 6, "_aide": "Chat-ombre : au-delà de cette distance (en mètres), on ne peut ni viser ni charger un personnage caché." },
   "hauteurDesYeux": 1,
   "surplomb": { "ecart": 2, "_aide": "Tirer de haut (12 décembre) : un tireur plus haut que sa cible d'au moins cet écart, en mètres, ignore son couvert." },
+  "contact": { "ecart": 1, "echelle": 3, "_aide": "Corps à corps et hauteur (22 décembre) : deux voisins ne peuvent se frapper, se retenir ou se charger que si leurs cases diffèrent d'au plus « ecart » mètres. D'un bout à l'autre d'une échelle, on se bat jusqu'à « echelle » mètres." },
   "course": {
     "multiplicateur": 1.5,
     "avecSprint": 2,

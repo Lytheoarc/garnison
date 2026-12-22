@@ -846,7 +846,7 @@ export function frapper(x, u, cibleChoisie, { attaquesEnPlus = 0, forceEnPlus = 
   let cible = cibleChoisie;
   for (let i = 0; i < n; i++) {
     if (!Q.actif(u) || !Q.surCarte(u)) break;
-    if (!cible || !Q.surCarte(cible) || distance(cible, u) !== 1) {
+    if (!cible || !Q.surCarte(cible) || !Q.seTouchent(s, cible, u)) {
       const autres = Q.ennemisAuContact(s, u);
       if (!autres.length) break;
       cible = choisirCibleMelee(s, u, autres);
@@ -914,7 +914,7 @@ function attaqueDe(x, u, cibleVisee, arme, options = {}) {
       e.parade = { des, contre: de, ok: reussie };
       if (reussie) {
         // Riposte : chaque coup paré en rend un aussitôt.
-        if (!riposte && aEffet(cible, 'riposte') && Q.actif(cible) && Q.surCarte(u) && distance(cible, u) === 1) {
+        if (!riposte && aEffet(cible, 'riposte') && Q.actif(cible) && Q.surCarte(u) && Q.seTouchent(s, cible, u)) {
           ev.push({ type: 'riposte', id: cible.id, cible: u.id });
           attaque(x, cible, u, Q.armesMelee(s, cible)[0], { riposte: true });
         }

@@ -2,7 +2,7 @@
 // couvert. 1 case = 1 mètre ; un étage vaut 3 m. Les cartes sortent de src/core/generation.js.
 // La carte se range dans l'état de partie sous forme de tableaux, ligne par ligne.
 
-import { cle, versAxial, versDecale, voisins, ligne, dansLaCarte } from './hex.js';
+import { cle, distance, versAxial, versDecale, voisins, ligne, dansLaCarte } from './hex.js';
 
 /** Types de cases lisibles par le moteur, tirés de data/generation-cartes.json. */
 export function normaliserTypes(cases) {
@@ -69,6 +69,17 @@ export function pas(carte, regles, de, vers) {
   if (dh > 0) return { cout: Math.max(t.cout, dh), test: echelle ? null : 'escalade', hauteur: dh };
   if (echelle) return { cout: Math.max(t.cout, -dh), test: null, hauteur: dh };
   return { cout: t.cout, test: 'saut', hauteur: dh };
+}
+
+/**
+ * Deux cases voisines sont-elles au contact ? Au-delà d'un petit écart de hauteur (combat.json, contact),
+ * les coups ne portent plus : il faut monter. Une échelle fait exception, on s'y bat d'un bout à l'autre.
+ */
+export function seTouchent(carte, regles, a, b) {
+  if (distance(a, b) !== 1) return false;
+  const { ecart, echelle } = regles.combat.contact;
+  const dh = Math.abs(hauteurCase(carte, a.q, a.r) - hauteurCase(carte, b.q, b.r));
+  return dh <= ecart || (dh <= echelle && (aUneEchelle(carte, a.q, a.r) || aUneEchelle(carte, b.q, b.r)));
 }
 
 /** File de priorité pour des coûts entiers : un seau par valeur. */
@@ -147,7 +158,8 @@ export function etapesVers(resultat, k) {
 /**
  * Distance de marche approximative de chaque case aux `sources` (plusieurs départs à la fois).
  * Les combattants ne bloquent pas ; un passage qui demande un test compte 2 m de plus. Une paroi plus
- * haute que `monteeMax`, ce qu'on parcourt en un tour, ne se grimpe pas : on en fait le tour.
+ * haute que `monteeMax`, ce qu'on parcourt en un tour, ne se grimpe pas : on en fait le tour. On n'arrive
+ * à une source que par une case au contact : être au pied de son mur n'approche pas d'elle.
  */
 export function champ(carte, regles, sources, monteeMax = Infinity) {
   const dist = new Map();
@@ -164,6 +176,7 @@ export function champ(carte, regles, sources, monteeMax = Infinity) {
     for (const v of voisins(c.q, c.r)) {
       const tv = typeCase(carte, v.q, v.r);
       if (!tv || regles.cases[tv].cout == null) continue;
+      if (c.cout === 0 && !seTouchent(carte, regles, v, c)) continue;
       const p = pas(carte, regles, v, c);
       if (!p || p.hauteur > monteeMax) continue;
       const cout = c.cout + p.cout + (p.test ? 2 : 0);

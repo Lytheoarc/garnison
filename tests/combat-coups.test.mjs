@@ -143,6 +143,18 @@ test('à terre : touché d\'office, et une blessure le met hors de combat ; sonn
   assert.equal(r2.etat.issue.butin, 2);
 });
 
+test('corps à corps et hauteur : 1 m d\'écart au plus, ou une échelle ; au-delà, ni coup, ni zone de contact, ni tir empêché', () => {
+  const face = (h, echelle = false) => combatDEssai([unite('joueurs', 'tireur', 12, 12), unite('ennemis', 'pillard', 13, 12)], { carte: cartePlate(24, 24, { '12,12': { h, echelle } }) });
+  const auContact = (etat) => etat.combattants.map((u) => Q.auContact(etat, u));
+  assert.deepEqual([face(0), face(1), face(3, true)].map(auContact), [[true, true], [true, true], [true, true]]);
+  assert.deepEqual([face(2), face(3), face(6, true)].map(auContact), [[false, false], [false, false], [false, false]]);
+  const [bas, haut] = [face(1), face(3)];
+  assert.equal(Q.detailsTir(bas, ...bas.combattants).impossible, 'au corps à corps');
+  assert.equal(Q.detailsTir(haut, ...haut.combattants).impossible, undefined, 'du toit, il tire sur celui qui est au pied');
+  assert.equal(Q.analyseCharge(haut, ...haut.combattants).option.tests, 1, 'pour le charger, il doit sauter du toit');
+  assert.ok(!Q.casesAuContact(haut, 'joueurs').has(`${haut.combattants[1].q},${haut.combattants[1].r}`), 'on passe librement au pied du mur');
+});
+
 test('plusieurs ennemis au contact : le joueur choisit sa cible quand vient son coup', () => {
   const etat = combatDEssai([
     unite('joueurs', 'spadassin', 12, 20), unite('joueurs', 'spadassin', 4, 20),

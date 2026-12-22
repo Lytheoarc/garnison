@@ -145,9 +145,9 @@ test('brute hors de portée de charge : elle court vers le groupe', () => {
   assert.equal(distance(trouver(apres, 'e1'), trouver(apres, 'p1')), 15);
 });
 
-test('brute au pied d\'une paroi, sans voir sa cible perchée deux cases plus loin : elle se place pour la voir, puis charge', () => {
-  // L'arche : un palier à 3 m, une échelle, et la cible juste derrière, invisible depuis le palier.
-  const arche = cartePlate(24, 24, { '10,12': { h: 3, echelle: true }, '11,12': { h: 6, echelle: true }, '12,12': { h: 6 }, '13,12': { h: 6 }, '14,12': { h: 6 } });
+test('brute au pied d\'une paroi, sans voir sa cible perchée deux cases plus loin : elle prend du recul pour la voir, puis charge', () => {
+  // L'arche : deux cases à 3 m, une échelle, et la cible juste derrière, invisible depuis le pied de l'échelle.
+  const arche = cartePlate(24, 24, { '9,12': { h: 3, echelle: true }, '10,12': { h: 3 }, '11,12': { h: 6, echelle: true }, '12,12': { h: 6 }, '13,12': { h: 6 }, '14,12': { h: 6 } });
   let etat = combatDEssai([unite('joueurs', 'penitent', 12, 12, { pv: 30 }), unite('ennemis', 'pillard', 10, 12)], { carte: arche });
   let contact = false;
   for (let i = 0; i < 400 && !contact && !etat.issue && etat.round <= 4; i++) {
@@ -155,6 +155,18 @@ test('brute au pied d\'une paroi, sans voir sa cible perchée deux cases plus lo
     contact = Q.auContact(etat, etat.combattants[0]);
   }
   assert.ok(contact, 'l\'ennemi reste au pied de la paroi');
+});
+
+test('brute sous une cible perchée hors d\'atteinte : elle fait le tour jusqu\'à l\'échelle au lieu de rester au pied du mur', () => {
+  // Un toit de 5 m au-dessus d'elle ; l'échelle monte à l'autre bout, par un palier à 3 m.
+  const cases = {};
+  for (let c = 8; c <= 15; c++) for (const l of [11, 12, 13]) cases[`${c},${l}`] = { h: 5 };
+  Object.assign(cases, { '16,12': { h: 3, echelle: true }, '15,12': { h: 5, echelle: true } });
+  let etat = combatDEssai([unite('joueurs', 'penitent', 10, 12, { pv: 30 }), unite('ennemis', 'pillard', 10, 15)], { carte: cartePlate(24, 24, cases) });
+  for (let i = 0; i < 600 && !Q.auContact(etat, etat.combattants[0]) && !etat.issue && etat.round <= 8; i++) {
+    etat = etat.attente === 'joueurs' ? appliquer(etat, { type: 'pret', joueur: 'j1' }).etat : jouerUnPas(etat).etat;
+  }
+  assert.ok(Q.auContact(etat, etat.combattants[0]), 'l\'ennemi n\'est jamais monté');
 });
 
 test('poussé du bord d\'un toit : il tombe, et la chute compte la hauteur', () => {

@@ -341,7 +341,7 @@ const EFFETS_DES_CAPACITES = {
     const avant = { q: al.q, r: al.r };
     reculer(x, u, def.valeur, def.id);
     const place = [...Q.casesAuContact(x.s, u.camp)].map((k) => k.split(',').map(Number)).map(([q, r]) => ({ q, r }))
-      .filter((c) => distance(c, u) === 1 && Q.caseLibre(x.s, c.q, c.r, al.id))
+      .filter((c) => Q.seTouchent(x.s, c, u) && Q.caseLibre(x.s, c.q, c.r, al.id))
       .sort((p, q) => distance(p, avant) - distance(q, avant))[0];
     if (place) teleporter(x, al, place, 'brancard');
   },
@@ -436,7 +436,7 @@ export const COUPS_SPECIAUX = {
   balayage: (x, u) => {
     const autour = Q.ennemisAuContact(x.s, u);
     autour.forEach((e, i) => {
-      if (!Q.actif(u) || !Q.surCarte(e) || distance(e, u) !== 1) return;
+      if (!Q.actif(u) || !Q.surCarte(e) || !Q.seTouchent(x.s, e, u)) return;
       if (e.etat === 'debout' && testInitiative(x, e, 'balayage')) return;
       attaque(x, u, e, Q.armesMelee(x.s, u)[0], { numero: i + 1, sur: autour.length });
     });
@@ -450,14 +450,14 @@ export const COUPS_SPECIAUX = {
   machoire: (x, u, def, cible) => {
     frapper(x, u, cible);
     const autres = Q.ennemisAuContact(x.s, u);
-    const visee = cible && Q.surCarte(cible) && distance(cible, u) === 1 ? cible : autres[0];
+    const visee = cible && Q.surCarte(cible) && Q.seTouchent(x.s, cible, u) ? cible : autres[0];
     if (visee && Q.actif(u)) attaque(x, u, visee, Q.armesMelee(x.s, u)[0], { blesserSur: def.valeur, sansArmure: K.a(def, 'sans-armure') });
   },
   'danse-des-lames': (x, u) => {
     const autour = Q.ennemisAuContact(x.s, u);
     const arme = Q.armesMelee(x.s, u)[0];
     autour.forEach((e, i) => {
-      if (Q.actif(u) && Q.surCarte(e) && distance(e, u) === 1) attaque(x, u, e, arme, { numero: i + 1, sur: autour.length });
+      if (Q.actif(u) && Q.surCarte(e) && Q.seTouchent(x.s, e, u)) attaque(x, u, e, arme, { numero: i + 1, sur: autour.length });
     });
   },
   'coup-de-queue': (x, u, def) => { for (const e of Q.ennemisAuContact(x.s, u)) repousser(x, u, e, K.nb(def, 'recul', 1)); },

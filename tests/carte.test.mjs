@@ -124,6 +124,10 @@ test('mini-villes : chaque quartier a ses bâtisses, ses hauteurs, et chaque cas
     for (const b of c.batis) genres.add(b.genre);
     assert.ok(Math.max(...c.h) >= 2, `${nom} : tout est au ras du sol`);
     for (const t of c.types) assert.ok(regles.cases[t], `${nom} : type de case inconnu « ${t} »`);
+    const praticable = (k) => regles.cases[carte.typeCase(c, k.q, k.r)]?.cout != null;
+    for (const k of toutesLesCases(c)) if (carte.hauteurCase(c, k.q, k.r) >= 2 && praticable(k)) {
+      assert.ok(voisins(k.q, k.r).some((v) => praticable(v) && carte.seTouchent(c, regles, v, k)), `${nom} : personne ne peut frapper celui qui se tient en ${k.q},${k.r}`);
+    }
   }
   assert.ok(liste.length >= 10, 'dix quartiers au moins');
   assert.ok(genres.size >= 14, `seulement ${genres.size} sortes de bâtisses : ${[...genres].join(', ')}`);
@@ -145,7 +149,7 @@ test('lieux en défense : la rivière traverse toute la carte avec son pont, le 
   }
 });
 
-test('hauteurs : vignoble en trois paliers, aqueduc à 6 m, tour à 9 m ; tout se rejoint sans test, par montées de 3 m au plus', () => {
+test('hauteurs : vignoble en trois paliers, aqueduc à 6 m, tour à 9 m ; tout se rejoint sans test, par montées de 2 m au plus', () => {
   const sommets = { 'vignoble-en-terrasses': 3, 'aqueduc-en-ruine': 6, 'tour-en-ruine': 9 };
   for (const [id, sommet] of Object.entries(sommets)) for (const deploiement of ['face', 'defense']) for (const [largeur, hauteur] of [[20, 23], [30, 30], [43, 50]]) for (let i = 0; i < 8; i++) {
     const nom = `${id}-${deploiement}-${largeur}x${hauteur}-${i}`;
@@ -157,7 +161,7 @@ test('hauteurs : vignoble en trois paliers, aqueduc à 6 m, tour à 9 m ; tout s
       const k = file.pop();
       for (const v of voisins(k.q, k.r)) {
         const p = carte.pas(c, regles, k, v);
-        if (!p || p.test || Math.abs(p.hauteur) > 3 || vues.has(cle(v.q, v.r))) continue;
+        if (!p || p.test || Math.abs(p.hauteur) > 2 || vues.has(cle(v.q, v.r))) continue;
         vues.add(cle(v.q, v.r));
         file.push(v);
       }

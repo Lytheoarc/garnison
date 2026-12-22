@@ -146,6 +146,11 @@ export function batisses(o) {
         poser(x.c, x.l, 'escalier', 1);
         for (const [c, l] of cotes(x.c, x.l)) if (type(c, l) === 'cheminee') poser(c, l, 'toit', hauteur(c, l));
       }
+      // Des cheminées n'enferment pas un bout de toit : personne ne pourrait y déloger celui qui s'y tient.
+      for (const { c, l } of cases) {
+        const deplain = cotes(c, l).filter(([x, y]) => dans(lot, x, y) && Math.abs(hauteur(x, y) - hauteur(c, l)) <= 1);
+        if (type(c, l) === 'toit' && deplain.length && deplain.every(([x, y]) => type(x, y) === 'cheminee')) poser(...deplain[0], 'toit', hauteur(...deplain[0]));
+      }
     },
     // Un grenier sur pilotis : un plancher à 2 m, un escalier à chaque bout.
     grenier(lot) {
