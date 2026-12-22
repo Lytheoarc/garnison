@@ -5,10 +5,12 @@ import { creerPartie, appliquer } from '../src/core/etat.js';
 import { distance, versDecale } from '../src/core/hex.js';
 import { jouerJusquALaFin, jouerUnPas } from '../src/core/autojeu.js';
 import { decider } from '../src/core/ia.js';
+import { ouvrir } from '../src/core/combat.js';
+import { pousserLeLong } from '../src/core/combat-capacites.js';
 import * as Q from '../src/core/requetes.js';
 import { budgetDeMenace, composerBande } from '../src/core/mission.js';
 import { Tirage } from '../src/core/des.js';
-import { donnees, combatDEssai, unite, cartePlate, aleaPour, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
+import { donnees, combatDEssai, unite, cartePlate, pos, aleaPour, jouer, avancerJusqua, trouver } from './outils-combat.mjs';
 
 /** Passe le tour des joueurs sans rien faire et laisse jouer les ennemis. */
 function tourEnnemi(etat) {
@@ -141,6 +143,27 @@ test('brute hors de portée de charge : elle court vers le groupe', () => {
   const etat = combatDEssai([unite('joueurs', 'spadassin', 12, 22), unite('ennemis', 'affame', 12, 2)]);
   const { etat: apres } = tourEnnemi(etat);
   assert.equal(distance(trouver(apres, 'e1'), trouver(apres, 'p1')), 15);
+});
+
+test('brute au pied d\'une paroi, sans voir sa cible perchée deux cases plus loin : elle se place pour la voir, puis charge', () => {
+  // L'arche : un palier à 3 m, une échelle, et la cible juste derrière, invisible depuis le palier.
+  const arche = cartePlate(24, 24, { '10,12': { h: 3, echelle: true }, '11,12': { h: 6, echelle: true }, '12,12': { h: 6 }, '13,12': { h: 6 }, '14,12': { h: 6 } });
+  let etat = combatDEssai([unite('joueurs', 'penitent', 12, 12, { pv: 30 }), unite('ennemis', 'pillard', 10, 12)], { carte: arche });
+  let contact = false;
+  for (let i = 0; i < 400 && !contact && !etat.issue && etat.round <= 4; i++) {
+    etat = etat.attente === 'joueurs' ? appliquer(etat, { type: 'pret', joueur: 'j1' }).etat : jouerUnPas(etat).etat;
+    contact = Q.auContact(etat, etat.combattants[0]);
+  }
+  assert.ok(contact, 'l\'ennemi reste au pied de la paroi');
+});
+
+test('poussé du bord d\'un toit : il tombe, et la chute compte la hauteur', () => {
+  const toit = cartePlate(24, 24, { '10,12': { h: 3 }, '11,12': { h: 3 } });
+  const x = ouvrir(combatDEssai([unite('joueurs', 'penitent', 10, 12), unite('ennemis', 'pillard', 11, 12, { pv: 30 })], { carte: toit }));
+  const [u, cible] = x.s.combattants;
+  pousserLeLong(x, u, cible, [pos(12, 12), pos(13, 12)], 2, 'repousse');
+  assert.equal(x.ev.find((v) => v.type === 'chute')?.hauteur, 3);
+  assert.deepEqual([cible.q, cible.r], [pos(12, 12).q, pos(12, 12).r], 'il s\'arrête au pied du mur');
 });
 
 test('chef : reste en retrait de ses affamés, hors de portée de charge', () => {

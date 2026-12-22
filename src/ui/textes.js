@@ -5,6 +5,7 @@ import * as R from '../core/regles.js';
 import * as Q from '../core/requetes.js';
 import * as K from '../core/capacites.js';
 import { NOMS_PHASES } from '../core/combat.js';
+import { voisins } from '../core/hex.js';
 import { typeCase, hauteurCase, aUneEchelle } from '../core/carte.js';
 import { texteMods } from '../core/effets.js';
 
@@ -77,11 +78,16 @@ export function descriptionCase(etat, q, r) {
     lignes.push(`<strong>${t.nom[0].toUpperCase()}${t.nom.slice(1)}</strong> : ${details.join(', ')}`);
   }
   if (h > 0) {
-    lignes.push(`<strong>Étage de ${h} m</strong> : on voit par-dessus les obstacles bas ; y monter sans échelle demande un test d'Initiative, en sauter aussi (une chute fait ${etat.regles.combat.chute.coups} coups de Force ${h}, sans armure).`);
+    if (etat.carte.terrasses) lignes.push(`<strong>Terrasse à ${h} m</strong> : on passe d'un palier à l'autre à pied, sans test.`);
+    else lignes.push(`<strong>Étage de ${h} m</strong> : on voit par-dessus les obstacles bas ; y monter sans échelle demande un test d'Initiative, en sauter aussi (une chute fait ${etat.regles.combat.chute.coups} coups de Force ${h}, sans armure).`);
     const { ecart } = etat.regles.combat.surplomb ?? {};
     if (h >= ecart) lignes.push(`<strong>Tir de haut</strong> : d'ici, le couvert de ceux qui sont ${ecart} m plus bas ne compte pas.`);
   }
-  if (aUneEchelle(etat.carte, q, r)) lignes.push(`<strong>Échelle</strong> : on monte et on descend sans test (${h || etat.regles.etage} m de mouvement).`);
+  if (aUneEchelle(etat.carte, q, r)) {
+    // Elle mène au palier le plus proche, comme on la voit dressée sur la carte.
+    const ecarts = voisins(q, r).filter((v) => typeCase(etat.carte, v.q, v.r)).map((v) => Math.abs(hauteurCase(etat.carte, v.q, v.r) - h)).filter((e) => e > etat.regles.marche);
+    lignes.push(`<strong>Échelle</strong> : on monte et on descend sans test (${ecarts.length ? Math.min(...ecarts) : h || etat.regles.etage} m de mouvement).`);
+  }
   if (vue.brouillard?.has(`${q},${r}`)) lignes.push('<strong>Fumée</strong> : personne ne voit à travers ni ne tire dedans, sauf au contact.');
   const piege = Q.piegeSur(etat, q, r);
   if (piege) lignes.push('<strong>Piège à loup</strong> : caché aux ennemis ; le premier qui y passe s\'arrête et tombe à terre.');

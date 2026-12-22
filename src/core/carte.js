@@ -146,9 +146,10 @@ export function etapesVers(resultat, k) {
 
 /**
  * Distance de marche approximative de chaque case aux `sources` (plusieurs départs à la fois).
- * Les combattants ne bloquent pas ; un passage qui demande un test compte 2 m de plus.
+ * Les combattants ne bloquent pas ; un passage qui demande un test compte 2 m de plus. Une paroi plus
+ * haute que `monteeMax`, ce qu'on parcourt en un tour, ne se grimpe pas : on en fait le tour.
  */
-export function champ(carte, regles, sources) {
+export function champ(carte, regles, sources, monteeMax = Infinity) {
   const dist = new Map();
   const file = new FileParCout();
   for (const s of sources) {
@@ -164,7 +165,7 @@ export function champ(carte, regles, sources) {
       const tv = typeCase(carte, v.q, v.r);
       if (!tv || regles.cases[tv].cout == null) continue;
       const p = pas(carte, regles, v, c);
-      if (!p) continue;
+      if (!p || p.hauteur > monteeMax) continue;
       const cout = c.cout + p.cout + (p.test ? 2 : 0);
       const k = cle(v.q, v.r);
       if (dist.has(k) && dist.get(k) <= cout) continue;

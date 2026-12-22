@@ -12,7 +12,7 @@ import { aAtout } from './atouts.js';
 import { effet, effetsDe, aEffet, aCapacite, ajouterEffet, retirerEffet, modsDe } from './effets.js';
 import {
   ouvrir, fermer, tourVide, parcourir, seDesengager, chargerUnite, prendreLaFuite, tirerUnite, frapper, attaque,
-  sonner, toucheDirecte, horsDeCombat, testSangFroid, testInitiative,
+  sonner, chute, toucheDirecte, horsDeCombat, testSangFroid, testInitiative,
 } from './combat.js';
 
 /** Une capacité utilisée hors du corps à corps : contrôles, puis effet. */

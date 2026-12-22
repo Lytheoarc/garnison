@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Tirage, graine } from '../src/core/des.js';
-import { cle, distance, ligne, versDecale } from '../src/core/hex.js';
+import { cle, distance, ligne, toutesLesCases, versDecale, voisins } from '../src/core/hex.js';
 import * as carte from '../src/core/carte.js';
 import * as generation from '../src/core/generation.js';
 import { preparerRegles, coteDeCarte } from '../src/core/mission.js';
@@ -142,5 +142,29 @@ test('lieux en défense : la rivière traverse toute la carte avec son pont, le 
     }
     if (reglages.batiments[0] > 0) assert.ok(c.types.includes('ruine'), `${nom} : aucune maison`);
     if (id === 'col-de-montagne') assert.ok(c.types.filter((t) => regles.cases[t].cout == null).length < 0.5 * largeur * hauteur, `${nom} : col bouché`);
+  }
+});
+
+test('hauteurs : vignoble en trois paliers, aqueduc à 6 m, tour à 9 m ; tout se rejoint sans test, par montées de 3 m au plus', () => {
+  const sommets = { 'vignoble-en-terrasses': 3, 'aqueduc-en-ruine': 6, 'tour-en-ruine': 9 };
+  for (const [id, sommet] of Object.entries(sommets)) for (const deploiement of ['face', 'defense']) for (const [largeur, hauteur] of [[20, 23], [30, 30], [43, 50]]) for (let i = 0; i < 8; i++) {
+    const nom = `${id}-${deploiement}-${largeur}x${hauteur}-${i}`;
+    const { carte: c, bandes } = generation.genererCarte(new Tirage(graine(nom)), { ...donnees.generationCartes.lieux[id], largeur, hauteur, deploiement }, regles);
+    assert.equal(Math.max(...c.h), sommet, `${nom} : sommet`);
+    const depart = pos(Math.floor(largeur / 2), bandes.joueurs[0]);
+    const vues = new Set([cle(depart.q, depart.r)]);
+    for (const file = [depart]; file.length;) {
+      const k = file.pop();
+      for (const v of voisins(k.q, k.r)) {
+        const p = carte.pas(c, regles, k, v);
+        if (!p || p.test || Math.abs(p.hauteur) > 3 || vues.has(cle(v.q, v.r))) continue;
+        vues.add(cle(v.q, v.r));
+        file.push(v);
+      }
+    }
+    for (const k of toutesLesCases(c)) {
+      if (carte.hauteurCase(c, k.q, k.r) === 0 || regles.cases[carte.typeCase(c, k.q, k.r)].cout == null) continue;
+      assert.ok(vues.has(cle(k.q, k.r)), `${nom} : case haute hors d'atteinte en ${k.q},${k.r}`);
+    }
   }
 });

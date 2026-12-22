@@ -353,7 +353,7 @@ export class Scene3D {
       const gelee = glace && (type === 'eau' || type === 'eau-profonde');
       if (type === 'eau' && !gelee) haut -= 0.1;
       if (type === 'eau-profonde' && !gelee) haut -= 0.2;
-      let dessus = h > 0 && ['sol', 'chemin', 'rocher', 'muret', 'palissade'].includes(type) ? A.dessus.etage : A.dessus[type] ?? A.dessus.sol;
+      let dessus = h > 0 && !carte.terrasses && ['sol', 'chemin', 'rocher', 'muret', 'palissade'].includes(type) ? A.dessus.etage : A.dessus[type] ?? A.dessus.sol;
       if (gelee) dessus = A.dessus.glace ?? dessus;
       dessus = teinter(dessus, (NATURELS[type] ?? 0) * (h > 0 ? 0.6 : 1));
       const tapis = type === 'eau' || type === 'eau-profonde' ? (gelee ? sols : eaux) : PAVES.has(type) ? pavages : sols;
@@ -370,7 +370,7 @@ export class Scene3D {
         for (const d of [-0.52, 0.52]) boites.ajouter(this.matrice(x + Math.sin(sens) * d, haut, z + Math.cos(sens) * d, 1.9, 0.05, 0.05, sens), '#33261a');
       } else if (h > R.bati.marche) {
         // Un étage : les murs de la bâtisse, niveau par niveau, et son plancher par-dessus.
-        const roche = type === 'sol' || (!bati && type !== 'plancher' && type !== 'muret');
+        const roche = carte.terrasses || type === 'sol' || (!bati && type !== 'plancher' && type !== 'muret');
         const corps = roche ? murs : lots[bati?.murs ?? 'maisons'];
         const niveau = roche || bati?.murs === 'murs' ? h : R.bati.etage;
         for (let n = h; n > 0; n -= niveau) corps.ajouter(this.matrice(x, n * hm - 0.04, z, 0.995, Math.min(n, niveau) * hm, 0.995), nuance(roche ? pierre : bati?.teinte ?? '#d9cfb9', c.q, c.r, 2));

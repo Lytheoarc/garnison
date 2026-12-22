@@ -9,13 +9,15 @@ import { batirQuartier } from './quartiers.js';
 /**
  * Génère une carte de combat (diversité des cartes, 9 décembre). Paramètres : largeur et hauteur
  * (ou cote), deploiement (« face » ou « defense » : le groupe au centre, l'ennemi par deux bords),
- * distance entre les camps, tour, batiments [min, max], arbres, rochers, murets, bloquantesMax, et
+ * distance entre les camps, tour (true, ou { etages } pour une grande tour éventrée), paliers
+ * ({ nombre, hauteur } : le terrain monte en terrasses), batiments [min, max], arbres, rochers, murets, bloquantesMax, et
  * elements, posés dans l'ordre : riviere, foret, bosquets, flaques, falaises, enceinte, rangees,
  * aqueduc, rue, quartier (voir data/generation-cartes.json). Rend { carte, bandes } ; en défense,
- * bandes.ennemis2 est le second bord d'où arrive l'ennemi.
+ * bandes.ennemis2 est le second bord d'où arrive l'ennemi. `carte.terrasses` : ses hauteurs sont du
+ * terrain, pas des étages.
  */
 export function genererCarte(tirage, parametres, regles) {
-  const { cote = 24, tour = false, batiments = [1, 2], arbres = 0.05, rochers = 0.03, murets = 2, elements = [], deploiement = 'face', bloquantesMax = 0.3 } = parametres;
+  const { cote = 24, tour = false, paliers = null, batiments = [1, 2], arbres = 0.05, rochers = 0.03, murets = 2, elements = [], deploiement = 'face', bloquantesMax = 0.3 } = parametres;
   const L = parametres.largeur ?? cote;
   const H = parametres.hauteur ?? cote;
   const carte = { largeur: L, hauteur: H, types: new Array(L * H).fill('sol'), h: new Array(L * H).fill(0), acces: {} };
@@ -45,6 +47,8 @@ export function genererCarte(tirage, parametres, regles) {
   const etendues = deploiement === 'defense' ? [[haut, bandes.joueurs[0] - 2], [bandes.joueurs[1] + 2, bas]] : [[haut, bas]];
   const occupees = new Set();
   const occuper = (c, l) => { const a = versAxial(c, l); occupees.add(cle(a.q, a.r)); };
+  const elever = (c, l, type, h) => { poser(c, l, type); carte.h[idx(c, l)] = h; occuper(c, l); };
+  const echelle = (c, l) => { const a = versAxial(c, l); carte.acces[cle(a.q, a.r)] = 'echelle'; };
   // Les cases à `r` pas ou moins d'un centre, en colonnes et lignes.
   const autour = (c, l, r) => {
     const a = versAxial(c, l);
@@ -164,20 +168,31 @@ export function genererCarte(tirage, parametres, regles) {
         }
       }
     },
-    // Un aqueduc : une ligne d'arches qu'on parcourt par le dessus, une échelle à chaque bout.
+    // Un aqueduc rompu : des tronçons qu'on parcourt par le dessus, des brèches où l'on passe à pied.
+    // Un bout de chaque tronçon s'est affaissé : ses éboulis font un palier à mi-hauteur, car une
+    // échelle d'un seul tenant serait plus haute que ce qu'on grimpe en un tour.
     aqueduc(e) {
-      const l = ligneAuMilieu(1);
-      const c0 = tirage.entre(1, 3);
-      const c1 = L - 1 - tirage.entre(1, 3);
-      for (let c = c0; c <= c1; c++) {
-        carte.h[idx(c, l)] = e.hauteur ?? regles.etage;
-        occuper(c, l);
+      const [a, b] = etendues.length > 1 ? tirage.choisir(etendues) : etendues[0];
+      const l = tirage.entre(a + 1, Math.max(a + 1, b - 1));
+      const sommet = e.hauteur ?? 2 * regles.etage;
+      const palier = e.palier ?? Math.ceil(sommet / 2);
+      const [court, long] = e.troncon ?? [5, 8];
+      carte.batis ??= [];
+      for (let c0 = tirage.entre(1, 3); c0 + court < L; c0 += entre(e.breche ?? [2, 3])) {
+        const c1 = Math.min(L - 2, c0 + tirage.entre(court, long) - 1);
+        const gauche = tirage.entre(0, 1) === 0;
+        const [bout, suivante] = gauche ? [c0, c0 + 1] : [c1, c1 - 1];
+        for (let c = c0; c <= c1; c++) {
+          elever(c, l, c !== suivante && tirage.nombre() < (e.parapets ?? 0.2) ? 'muret' : 'terrasse', sommet);
+        }
+        elever(bout, l, 'ruine', palier);
+        echelle(bout, l);
+        echelle(suivante, l);
+        carte.batis.push({ c0, c1, l0: l, l1: l, genre: 'aqueduc' });
+        c0 = c1 + 1;
       }
-      for (let c = c0 + 3; c < c1 - 2; c += tirage.entre(4, 6)) carte.h[idx(c, l)] = 0;
-      for (const c of [c0, c1]) {
-        const a = versAxial(c, l);
-        carte.acces[cle(a.q, a.r)] = 'echelle';
-      }
+      // Rien n'encombre les brèches.
+      for (let c = 0; c < L; c++) if (libre(c, l)) poser(c, l, 'chemin');
     },
     // Un quartier en ruine : des rangées de maisons, des rues, une place (src/core/quartiers.js).
     quartier(e) {
@@ -199,8 +214,34 @@ export function genererCarte(tirage, parametres, regles) {
     ELEMENTS[nom]?.(reglage === true ? {} : reglage);
   }
 
-  // La tour en ruine : un étage, une échelle tournée vers les joueurs.
-  if (tour) {
+  // La grande tour éventrée : ses étages s'enroulent autour du centre, chacun ouvert sur le ciel. Une
+  // échelle mène au premier, puis une à chaque étage, à l'abri à l'intérieur.
+  if (tour?.etages > 1) {
+    const [cc, lc] = [Math.floor(L / 2) + tirage.entre(-4, 4), Math.floor((haut + bas) / 2)];
+    const milieu = versAxial(cc, lc);
+    const interieur = voisins(milieu.q, milieu.r).map((v) => { const o = versDecale(v.q, v.r); return [o.colonne, o.ligne]; });
+    const dansLaTour = autour(cc, lc, 2);
+    const sens = tirage.choisir([-1, 1]);
+    // Le tour d'une case autour du centre, de 0 à 1. Le premier étage est toujours devant, du côté du bas
+    // de la carte : les autres montent derrière lui sans le cacher. Le centre est au dernier.
+    const tourDe = ([c, l]) => ((sens * (Math.atan2(l - lc, c + (l & 1) / 2 - cc - (lc & 1) / 2) - Math.PI / 2)) / (2 * Math.PI) + 0.5 / tour.etages + 2) % 1;
+    const etageDe = (k) => (k[0] === cc && k[1] === lc ? tour.etages : 1 + Math.floor(tourDe(k) * tour.etages));
+    const estDedans = ([c, l]) => interieur.some(([x, y]) => x === c && y === l);
+    for (const k of dansLaTour) {
+      const x = tirage.nombre();
+      const bord = !estDedans(k) && !(k[0] === cc && k[1] === lc);
+      elever(...k, bord && x < 0.4 ? 'muret' : bord && x < 0.55 ? 'ruine' : 'plancher', etageDe(k) * regles.etage);
+    }
+    const monter = (cases) => { if (cases.length) { const k = tirage.choisir(cases); poser(...k, 'plancher'); echelle(...k); } };
+    // La première, au milieu du premier étage, loin des parois ; les autres, contre l'étage du dessous.
+    const premier = dansLaTour.filter((k) => !estDedans(k) && etageDe(k) === 1);
+    const ecart = (k) => Math.abs(tourDe(k) * tour.etages - 0.5);
+    monter(premier.toSorted((a, b) => ecart(a) - ecart(b)).slice(0, 2));
+    const cotes = ([c, l]) => { const a = versAxial(c, l); return voisins(a.q, a.r).map((v) => { const o = versDecale(v.q, v.r); return [o.colonne, o.ligne]; }); };
+    for (let n = 2; n <= tour.etages; n++) monter(interieur.filter((k) => etageDe(k) === n && cotes(k).some((v) => dansLaTour.some(([c, l]) => c === v[0] && l === v[1]) && etageDe(v) === n - 1)));
+    (carte.batis ??= []).push({ c0: cc - 2, c1: cc + 2, l0: lc - 2, l1: lc + 2, genre: 'tour' });
+  } else if (tour) {
+    // La petite tour en ruine : un étage, une échelle tournée vers les joueurs.
     const centre = versAxial(Math.floor(L / 2) + tirage.entre(-4, 4), Math.floor((haut + bas) / 2));
     const bloc = [centre, ...voisins(centre.q, centre.r)];
     for (const c of bloc) {
@@ -210,8 +251,8 @@ export function genererCarte(tirage, parametres, regles) {
       carte.h[idx(o.colonne, o.ligne)] = regles.etage;
       occupees.add(cle(c.q, c.r));
     }
-    const echelle = bloc.slice(1).reduce((a, b) => (b.r > a.r || (b.r === a.r && b.q < a.q) ? b : a));
-    carte.acces[cle(echelle.q, echelle.r)] = 'echelle';
+    const pied = bloc.slice(1).reduce((a, b) => (b.r > a.r || (b.r === a.r && b.q < a.q) ? b : a));
+    carte.acces[cle(pied.q, pied.r)] = 'echelle';
   }
 
   // Maisons en ruine : murs autour, gravats dedans, deux brèches.
@@ -305,6 +346,25 @@ export function genererCarte(tirage, parametres, regles) {
       if (regles.cases[t].cout == null) poser(c, l, ouvrir(t));
       carte.h[idx(c, l)] = 0;
     }
+  }
+
+  // Le terrain en terrasses : entre les camps, il monte par paliers jusqu'à une crête et redescend
+  // pareil de l'autre côté. Tout ce qui est posé dessus monte avec lui.
+  if (paliers) {
+    const { nombre, hauteur: marche } = paliers;
+    for (const [a, b] of etendues) {
+      const profondeur = Math.max(1, Math.floor((b - a + 1) / (2 * nombre - 1)));
+      // Les terrasses ondulent d'une ligne au plus, si elles sont assez profondes pour qu'on ne saute jamais un palier.
+      let ecart = 0;
+      for (let c = 0; c < L; c++) {
+        if (profondeur > 1 && tirage.entre(1, 5) === 1) ecart = Math.max(-1, Math.min(1, ecart + tirage.choisir([-1, 1])));
+        for (let l = a; l <= b; l++) {
+          const rang = 1 + Math.floor(Math.max(0, Math.min(l - a + ecart, b - l - ecart)) / profondeur);
+          carte.h[idx(c, l)] += Math.min(nombre, rang) * marche;
+        }
+      }
+    }
+    carte.terrasses = true;
   }
   return { carte, bandes };
 }

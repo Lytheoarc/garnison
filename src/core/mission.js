@@ -347,7 +347,7 @@ export function creerMission(donnees, options = {}) {
   const praticable = (k) => {
     if (!atteintes.has(cle(k.q, k.r))) return false;
     const type = typeCase(carte, k.q, k.r);
-    return type && regles.cases[type]?.cout != null && !prises.has(cle(k.q, k.r)) && hauteurCase(carte, k.q, k.r) === 0;
+    return type && regles.cases[type]?.cout != null && !prises.has(cle(k.q, k.r)) && (carte.terrasses || hauteurCase(carte, k.q, k.r) === 0);
   };
   const cotEnnemi = () => {
     const libres = toutesLesCases(carte).filter((k) => praticable(k) && !dans(k.r, bandes.ennemis) && !dans(k.r, bandes.joueurs));

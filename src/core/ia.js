@@ -73,7 +73,7 @@ function deciderMouvement(etat, u, style) {
   const ctx = {
     adversaires,
     allies: Q.presents(etat, u.camp).filter((a) => a.id !== u.id && Q.actif(a)),
-    champ: carte.champ(Q.carteDe(etat), etat.regles, adversaires),
+    champ: carte.champ(Q.carteDe(etat), etat.regles, adversaires, Q.optionsDeMarche(u).sauteur ? Infinity : Math.max(u.profil.MV, Q.porteeDeCourse(etat, u))),
     tireur: Boolean(Q.armeDeTir(etat, u)),
   };
   let choix = style;
@@ -88,8 +88,23 @@ function deciderMouvement(etat, u, style) {
     const v = noter(etat, u, n, ctx);
     if (v > note + 1e-9) { meilleur = n; note = v; }
   }
+  if (meilleur === ici && noter === NOTES.brute) meilleur = posteDeCharge(etat, u, portee, ctx) ?? ici;
   if (meilleur === ici) return null;
   return { type: 'deplacer', id: u.id, q: meilleur.q, r: meilleur.r };
+}
+
+/**
+ * Au pied d'une paroi, à portée de charge d'un adversaire qu'il ne voit pas : il ne pourrait jamais le
+ * charger. La case la plus proche d'où il le verra, ou null s'il n'est pas dans ce cas.
+ */
+function posteDeCharge(etat, u, portee, ctx) {
+  const charge = Q.porteeDeCharge(etat, u);
+  const proches = ctx.adversaires.filter((a) => distance(a, u) <= charge);
+  const enVue = (n) => proches.some((a) => distance(a, n) <= charge && carte.voit(Q.vuePour(etat, u), etat.regles, n, a));
+  if (!proches.length || enVue(u)) return null;
+  const postes = [...portee.values()].filter((n) => !n.tests && enVue(n));
+  const ecart = (n) => Math.min(...proches.map((a) => distance(a, n))) + distanceChamp(ctx, n) * 0.1;
+  return postes.length ? postes.reduce((a, b) => (ecart(b) < ecart(a) ? b : a)) : null;
 }
 
 const distanceChamp = (ctx, n) => ctx.champ.get(cle(n.q, n.r)) ?? 99;

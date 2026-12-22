@@ -155,7 +155,7 @@ export function sangFroid(etat, u) {
 
 /** Dans les ruines ou dans un bâtiment (une ruine, ou un étage) : Combattant de fosse. */
 function dansLesRuines(etat, u) {
-  return carte.typeCase(carteDe(etat), u.q, u.r) === 'ruine' || carte.hauteurCase(etat.carte, u.q, u.r) > 0;
+  return carte.typeCase(carteDe(etat), u.q, u.r) === 'ruine' || (!etat.carte.terrasses && carte.hauteurCase(etat.carte, u.q, u.r) > 0);
 }
 
 // ---------- Équipement ----------

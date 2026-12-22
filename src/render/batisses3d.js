@@ -62,7 +62,7 @@ const BOIS = ['#8a6a48', '#75583c', '#9a7a56'];
 const PIERRES = ['#7a7062', '#6b6152', '#7f7a70'];
 const TOITS = ['#7a4432', '#6a3c38', '#50505e', '#735238', '#4f5a4c'];
 const MURS = {
-  tour: [['murs', PIERRES]], chapelle: [['murs', ['#8a8274', '#7f7a70']]], moulin: [['maisons', ['#e2dac6', '#d9cfb9']]],
+  tour: [['murs', PIERRES]], aqueduc: [['murs', PIERRES]], chapelle: [['murs', ['#8a8274', '#7f7a70']]], moulin: [['maisons', ['#e2dac6', '#d9cfb9']]],
   grenier: [['bardages', BOIS]], halle: [['bardages', BOIS]], atelier: [['briques', BRIQUES], ['murs', PIERRES]],
   gradins: [['murs', PIERRES], ['maisons', ENDUITS], ['briques', BRIQUES]], jardin: [['murs', PIERRES]], cimetiere: [['murs', PIERRES]],
 };
@@ -220,6 +220,21 @@ export function orner(scene, o) {
   if (b.genre === 'tour' && sommet >= 4) {
     const coin = enHaut.filter((k) => k.type === 'muret').sort((m, n) => m.z - n.z)[0] ?? enHaut[0];
     banniere(scene, { boites, ailes, x: coin.x, y: coin.y, z: coin.z, couleur: COULEURS_DE_BANNIERE[b.sort % 4], haut: 2.1 });
+  } else if (b.genre === 'aqueduc') {
+    // Une arcade aveugle sur chaque face : un pilier à chaque jointure, une arche d'ombre entre deux, une
+    // corniche dessous le passage. On ne passe pas sous les arches, elles sont murées.
+    for (const k of cases) {
+      const teinte = (n) => nuance(PIERRES[b.sort % PIERRES.length], k.c, k.l, n);
+      const [large, retrait] = [1.12, 0.5];
+      for (const face of [-1, 1]) {
+        const z = k.z + face * 0.93;
+        const cintre = Math.max(0.5, k.y - retrait - large / 2);
+        boites.ajouter(scene.matrice(k.x, 0, z + face * 0.06, large, cintre, 0.05), '#17130f');
+        tonneaux.ajouter(scene.matrice(k.x, cintre, z + face * 0.06 - 0.025, large / 0.4, 0.12, large / 0.4, 0, Math.PI / 2), '#17130f');
+        blocs.ajouter(scene.matrice(k.x, k.y - 0.3, z, 1.74, 0.26, 0.36), teinte(4));
+        for (const bout of k.c === b.c1 ? [-1, 1] : [-1]) blocs.ajouter(scene.matrice(k.x + bout * 0.866, 0, z - face * 0.05, 0.46, k.y - 0.3, 0.42), teinte(5));
+      }
+    }
   } else if (b.genre === 'moulin' && sommet >= 4) {
     // Les ailes tournent le dos à la lune : une croix de toile sur la façade, devant.
     const f = devant(enHaut);

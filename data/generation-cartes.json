@@ -478,11 +478,12 @@
     },
     "vignoble-en-terrasses": {
       "nom": "Vignoble en terrasses",
-      "element": "trois paliers de 1 m reliés par des escaliers, rangs de vigne",
+      "element": "trois paliers de 1 m qui montent jusqu'à une crête entre les camps, rangs de vigne ; un palier se franchit à pied",
       "batiments": [0, 1],
       "arbres": 0.1,
       "rochers": 0.02,
       "murets": 6,
+      "paliers": { "nombre": 3, "hauteur": 1 },
       "echelleProfondeur": 1.1,
       "elements": [
         {
@@ -535,25 +536,25 @@
     },
     "aqueduc-en-ruine": {
       "nom": "Aqueduc en ruine",
-      "element": "arches de 6 m de haut qu'on parcourt par le dessus",
+      "element": "tronçons d'arches de 6 m de haut qu'on parcourt par le dessus ; on y monte par les éboulis d'un bout, à 3 m, puis par une échelle",
       "batiments": [0, 1],
       "arbres": 0.05,
       "rochers": 0.05,
       "murets": 2,
       "elements": [
         {
-          "aqueduc": {}
+          "aqueduc": { "hauteur": 6, "palier": 3, "troncon": [5, 8], "breche": [2, 3], "parapets": 0.2 }
         }
       ]
     },
     "tour-en-ruine": {
       "nom": "Tour en ruine",
-      "element": "une tour de trois étages au centre domine la carte",
+      "element": "une tour éventrée de trois étages (3, 6 et 9 m) au centre domine la carte, une échelle par étage",
       "batiments": [1, 1],
       "arbres": 0.04,
       "rochers": 0.05,
       "murets": 3,
-      "tour": true
+      "tour": { "etages": 3 }
     },
     "camp-de-brigands": {
       "nom": "Camp de brigands",
@@ -627,7 +628,7 @@
       { "id": "halles", "nom": "Les Halles", "poids": 2, "carte": { "batiments": [0, 0], "arbres": 0, "rochers": 0, "murets": 0, "bloquantesMax": 0.45, "elements": [{ "quartier": { "rues": [2, 2], "ilot": { "largeur": [5, 8], "profondeur": [4, 5] }, "etage": 2, "poids": { "halle": 3, "atelier": 4, "auberge": 2, "grenier": 3, "bloc": 2, "maison": 1 }, "reperes": ["halle", "auberge"], "encombrement": 0.12, "passerelles": 0.5 } }] } }
     ]
   },
-  "_aideDiversite": "Diversité des cartes (9 décembre) : la taille suit le groupe, puis le lieu (echelleLargeur, echelleProfondeur) et la variation au hasard ; chaque lieu pose ses éléments dans l'ordre : riviere (profonde, largeur, ponts, largeurPont), foret (part, densite), bosquets (nombre, rayon, densite, type), flaques (part, rayon, type), falaises (passage, en mètres, élargi pour qu'elles ne couvrent pas plus de partMax de la carte), enceinte (type, autour : ennemis, joueurs ou centre, portes, largeur), rangees (type, nombre, longueur, ecart), aqueduc, rue, quartier (voir quartiers). bloquantesMax relève la part de cases infranchissables (30 % d'ordinaire).",
+  "_aideDiversite": "Diversité des cartes (9 décembre) : la taille suit le groupe, puis le lieu (echelleLargeur, echelleProfondeur) et la variation au hasard ; chaque lieu pose ses éléments dans l'ordre : riviere (profonde, largeur, ponts, largeurPont), foret (part, densite), bosquets (nombre, rayon, densite, type), flaques (part, rayon, type), falaises (passage, en mètres, élargi pour qu'elles ne couvrent pas plus de partMax de la carte), enceinte (type, autour : ennemis, joueurs ou centre, portes, largeur), rangees (type, nombre, longueur, ecart), aqueduc (hauteur et palier en mètres, troncon et breche en cases, parapets), rue, quartier (voir quartiers). bloquantesMax relève la part de cases infranchissables (30 % d'ordinaire). En dehors des éléments, tour : true pour une petite tour d'un étage, ou { etages } pour une grande tour éventrée. paliers (nombre, hauteur en mètres) : le terrain monte en terrasses jusqu'à une crête entre les camps ; 1 m se franchit à pied (marche).",
   "variation": {
     "largeur": [0.85, 1.25],
     "profondeur": [0.9, 1.12]
