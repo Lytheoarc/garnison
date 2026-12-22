@@ -5,11 +5,13 @@
   "description": "Jeu de navigateur en coopération : une garnison fait grandir son avant-poste.",
   "type": "module",
   "scripts": {
+    "start": "node tools/serveur.mjs",
     "test": "node --test",
+    "entretien": "node tools/entretien.mjs",
+    "carte-du-code": "node tools/entretien.mjs --carte",
+    "mesures": "node tools/mesures.mjs",
     "simulation": "node tools/simulation-rythme.mjs",
     "carte": "node tools/dessiner-carte.mjs",
-    "robot": "node tools/robot.mjs",
-    "entretien": "node tools/entretien.mjs",
-    "carte-du-code": "node tools/entretien.mjs --carte"
+    "robot": "node tools/robot.mjs"
   }
 }
