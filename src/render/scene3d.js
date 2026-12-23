@@ -921,6 +921,14 @@ export class Scene3D {
     return t;
   }
 
+  /** Enlève une figurine de la table et rend ses matières. */
+  retirerFigure(id) {
+    const f = this.figures.get(id);
+    this.scene.remove(f.groupe);
+    for (const m of [f.flanc, f.ombre, f.plan, f.cache, ...f.anneaux]) m.material.dispose();
+    this.figures.delete(id);
+  }
+
   creerFigure(id) {
     const T = this.T;
     const groupe = new T.Group();
@@ -951,7 +959,7 @@ export class Scene3D {
     piece.add(socle, pivot);
     groupe.add(ombre, piece, ...anneaux);
     this.scene.add(groupe);
-    const f = { groupe, piece, socle, flanc, pivot, plan, cache, ombre, anneaux, sens: 0, regard: null, phase: (hacherTexte(String(id)) % 1000) / 1000, x: null, penche: 0, couche: null, arrivee: null };
+    const f = { groupe, piece, socle, flanc, pivot, plan, cache, ombre, anneaux, sens: 0, regard: null, phase: (hacherTexte(String(id)) % 1000) / 1000, x: null, penche: 0, couche: null, arrivee: null, mort: false, eteint: 0, recul: 0 };
     this.figures.set(id, f);
     return f;
   }
@@ -960,7 +968,8 @@ export class Scene3D {
    * Met les personnages à jour. liste : [{ u, x, y, z, couleur, echelle, fait, anneaux: [{ couleur, rayon }],
    * choc (0 à 1 pendant un coup reçu, sinon null), elan ({ x, z, k } vers la cible, sinon null), marche
    * (en route), vol (0 posée, 1 portée), posee (0 à 1 juste après qu'on l'a posée, sinon null),
-   * tombe (0 à 1 quand elle quitte la partie, sinon null) }].
+   * tombe (0 à 1 pendant qu'elle s'effondre, sinon null), mort (couchée pour de bon), recul (de combien
+   * la pousser vers le fond de sa case) }].
    */
   figurer(liste, maintenant) {
     const R = this.R;
@@ -975,6 +984,7 @@ export class Scene3D {
     const penche = (R.redressement * Math.PI) / 180 + Math.max(0, this.plongee - this.assise);
     const milieu = { joueurs: { x: 0, z: 0, n: 0 }, ennemis: { x: 0, z: 0, n: 0 } };
     for (const f of liste) {
+      if (f.mort) continue;
       const m = milieu[f.u.camp] ?? milieu.ennemis;
       m.x += f.x;
       m.z += f.z;
@@ -986,14 +996,20 @@ export class Scene3D {
       const { u } = d;
       vus.add(u.id);
       let f = this.figures.get(u.id);
+      // Nouvelle mission : le mort d'hier ne se relève pas, une autre figurine prend sa place.
+      if (f?.mort && u.etat !== 'hors-de-combat') {
+        this.retirerFigure(u.id);
+        f = null;
+      }
       if (!f) {
         // Une figurine qui arrive est posée sur la table, l'une après l'autre.
         f = this.creerFigure(u.id);
-        if (!this.calme) f.arrivee = maintenant + nouvelles++ * 45;
+        if (!this.calme && !d.mort) f.arrivee = maintenant + nouvelles++ * 45;
       }
       const skin = skinDe(this.skins, u);
       const allure = { ...this.skins.defauts.allure, ...(skin.allure ?? {}) };
-      const aTerre = u.etat === 'a-terre' || u.etat === 'sonne';
+      f.mort = !!d.mort;
+      const aTerre = f.mort || u.etat === 'a-terre' || u.etat === 'sonne';
       const voyage = f.x === null ? 0 : (d.x - f.x) * droite.x + (d.z - f.z) * droite.z;
 
       // Il regarde où il va ; à l'arrêt, il fait face à l'autre camp.
@@ -1006,14 +1022,15 @@ export class Scene3D {
       const poussee = d.marche && d.vol === 0 && !this.calme;
       if (!poussee && f.x !== null && Math.hypot(d.x - f.x, d.z - f.z) > 0.004) vers(d.x - f.x, d.z - f.z, 0);
       else if (d.elan) vers(d.elan.x - d.x, d.elan.z - d.z, 0);
-      else if (!d.marche && autre.n) vers(autre.x / autre.n - d.x, autre.z / autre.n - d.z, f.regard ? 0.6 : 0);
+      else if (!d.marche && !f.mort && autre.n) vers(autre.x / autre.n - d.x, autre.z / autre.n - d.z, f.regard ? 0.6 : 0);
       // Toujours de côté, pour qu'on voie son habit : tourné vers la droite ou la gauche de l'écran, là
       // où il regarde. S'il regarde droit vers le fond ou vers la caméra, les deux camps se font face :
       // le groupe regarde à droite, l'ennemi à gauche.
       const cote = f.regard ? f.regard.x * droite.x + f.regard.z * droite.z : 0;
       const parDefaut = u.camp === 'joueurs' ? 1 : -1;
       let sens = f.sens || parDefaut;
-      if (Math.abs(cote) > R.vues.profil) sens = cote >= 0 ? 1 : -1;
+      if (f.mort) sens = f.sens || parDefaut;
+      else if (Math.abs(cote) > R.vues.profil) sens = cote >= 0 ? 1 : -1;
       else if (Math.abs(cote) < R.vues.profil / 2) sens = parDefaut;
       f.sens = sens;
       f.x = d.x;
@@ -1052,7 +1069,12 @@ export class Scene3D {
         const force = 1 - d.choc;
         incline += (Math.sin(d.choc * 15) * 1.6 + 0.5) * F.tangue * force * sens * calme;
         f.plan.material.color.setRGB(1, 1 - 0.65 * force, 1 - 0.7 * force);
-      } else f.plan.material.color.setScalar(d.fait ? R.figures.fait : 1);
+      } else {
+        // Un mort s'éteint peu à peu, pour qu'on ne le prenne pas pour un vivant à terre.
+        const eteint = f.mort || (tombe !== null && !u.leurre) ? 1 : 0;
+        f.eteint = f.couche === null ? eteint : f.eteint + (eteint - f.eteint) * Math.min(1, pas * 3);
+        f.plan.material.color.setScalar((d.fait ? R.figures.fait : 1) * (1 - (1 - F.mort) * f.eteint));
+      }
       if (d.elan) {
         // Un coup porté : on la soulève à peine et on la cogne contre sa cible.
         const l = Math.hypot(d.elan.x - d.x, d.elan.z - d.z) || 1;
@@ -1067,12 +1089,22 @@ export class Scene3D {
       else if (f.couche === null) f.couche = aTerre ? 1 : 0;
       else f.couche = Math.min(1, Math.max(0, f.couche + (aTerre ? pas / 0.38 : -pas / 0.3)));
       const bascule = chute(f.couche);
-      incline += bascule * F.couche * sens;
-      const recentre = bascule * R.figures.hauteur * d.echelle * 0.36 * sens;
-      dx += recentre * droite.x;
-      dz += recentre * droite.z;
-      // Hors de combat, on la retire de la table.
-      const retiree = tombe === null ? 0 : Math.max(0, (tombe - 0.55) / 0.45);
+      // Un humain tombe de côté ; une bête ou un monstre, plus long que haut, se couche sur le flanc,
+      // vers la caméra, jusqu'à ce que son dos touche la table.
+      const flanc = skin.genre === 'bete' || skin.genre === 'monstre';
+      // Un monstre remplit toute sa toile, un humain n'en prend qu'une partie.
+      const long = R.figures.hauteur * d.echelle * (skin.genre === 'monstre' ? TOILE.piedsY / TOILE.unite : 1);
+      const recentre = bascule * long * 0.36;
+      if (!flanc) incline += bascule * F.couche * sens;
+      dx += recentre * (flanc ? -Math.sin(this.lacet) : sens * droite.x);
+      dz += recentre * (flanc ? -Math.cos(this.lacet) : sens * droite.z);
+      const verse = flanc ? bascule * (Math.PI / 2 + Math.atan2(profond, long)) : 0;
+      // Reculée vers le fond de sa case quand un vivant s'y tient ou qu'un autre mort y est déjà.
+      f.recul += ((d.recul ?? 0) - f.recul) * Math.min(1, pas * 6);
+      dx -= Math.sin(this.lacet) * f.recul;
+      dz -= Math.cos(this.lacet) * f.recul;
+      // Un mort reste sur la table ; un leurre détruit, on l'enlève.
+      const retiree = tombe === null || !u.leurre ? 0 : Math.max(0, (tombe - 0.55) / 0.45);
       dy += retiree ** 2 * 1.6;
       if (f.arrivee !== null) {
         const k = (maintenant - f.arrivee) / 260;
@@ -1081,26 +1113,26 @@ export class Scene3D {
         else incline += tangage((k - 1) / 1.2) * F.tangue * sens;
         if (k > 2.3) f.arrivee = null;
       }
-      // Un leurre est translucide ; celui qui tombe s'efface.
-      const transparent = !!u.leurre || tombe !== null;
+      // Un leurre est translucide, et s'efface quand il tombe.
+      const transparent = !!u.leurre;
       if (f.plan.material.transparent !== transparent) {
         f.plan.material.transparent = transparent;
         f.plan.material.needsUpdate = true;
       }
-      f.plan.material.opacity = tombe !== null ? 1 - retiree : u.leurre ? 0.6 : 1;
-      f.cache.visible = tombe === null;
+      f.plan.material.opacity = u.leurre ? 0.6 * (1 - retiree) : 1;
+      f.cache.visible = tombe === null && !f.mort;
       f.cache.scale.copy(f.plan.scale);
       if (retiree > 0.75) f.piece.visible = false;
 
       // Penchée, elle repose sur l'arête de son socle.
       const angle = incline * RAD;
       f.groupe.position.set(d.x, d.y, d.z);
-      f.piece.position.set(dx, dy + Math.abs(Math.sin(angle)) * rs, dz);
-      f.pivot.rotation.set(-penche, this.lacet, angle);
-      f.socle.rotation.set(-penche * bascule, this.lacet, angle);
+      f.piece.position.set(dx, dy + Math.abs(Math.sin(angle)) * rs + Math.sin(verse) * profond, dz);
+      f.pivot.rotation.set(flanc ? verse - penche * (1 - bascule) : -penche, this.lacet, angle);
+      f.socle.rotation.set(flanc ? verse : -penche * bascule, this.lacet, angle);
       f.socle.scale.set(rs / 0.5, 1, profond / 0.5);
       f.plan.position.y = f.cache.position.y = F.socle * 0.9;
-      f.flanc.material.color.set(d.fait ? melanger(d.couleur, this.encre, 0.5) : d.couleur);
+      f.flanc.material.color.set(melanger(d.couleur, this.encre, Math.max(d.fait ? 0.5 : 0, 0.6 * f.eteint)));
       // L'ombre s'éloigne et pâlit quand la figurine monte, s'allonge quand elle est couchée.
       const haut = Math.min(1, dy);
       f.ombre.position.set(dx + haut * 0.3, 0.02, dz + haut * 0.12);
@@ -1117,12 +1149,7 @@ export class Scene3D {
         a.scale.set(s, 1, s);
       });
     }
-    for (const [id, f] of this.figures) {
-      if (vus.has(id)) continue;
-      this.scene.remove(f.groupe);
-      for (const m of [f.flanc, f.ombre, f.plan, f.cache, ...f.anneaux]) m.material.dispose();
-      this.figures.delete(id);
-    }
+    for (const id of [...this.figures.keys()]) if (!vus.has(id)) this.retirerFigure(id);
     // La torche suit le groupe et vacille.
     const g = milieu.joueurs;
     const e = milieu.ennemis;

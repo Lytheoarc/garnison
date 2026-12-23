@@ -51,7 +51,7 @@
     "cases": 0.55,
     "figures": 1.6
   },
-  "_aideFigurines": "Les personnages sont des figurines sur socle (src/render/figurine.js). leve, repose : millisecondes pour soulever et reposer une figurine ; parCase : millisecondes par case portée ; pousse : par case quand on la pousse ; haut : à quelle hauteur on la porte, en largeurs de socle ; penche : degrés dont elle penche en voyageant ; tangue : degrés dont elle tangue une fois posée ou touchée ; couche : degrés quand elle est à terre ; socle : épaisseur ; vie : 0 pour une figurine immobile, 1 pour qu'elle respire.",
+  "_aideFigurines": "Les personnages sont des figurines sur socle (src/render/figurine.js). leve, repose : millisecondes pour soulever et reposer une figurine ; parCase : millisecondes par case portée ; pousse : par case quand on la pousse ; haut : à quelle hauteur on la porte, en largeurs de socle ; penche : degrés dont elle penche en voyageant ; tangue : degrés dont elle tangue une fois posée ou touchée ; couche : degrés quand elle est à terre ; mort : clarté d'un mort resté couché sur le terrain (1 : comme un vivant) ; socle : épaisseur ; vie : 0 pour une figurine immobile, 1 pour qu'elle respire.",
   "figurines": {
     "leve": 150,
     "repose": 130,
@@ -61,6 +61,7 @@
     "penche": 10,
     "tangue": 8,
     "couche": 93,
+    "mort": 0.5,
     "socle": 0.27,
     "vie": 0
   },

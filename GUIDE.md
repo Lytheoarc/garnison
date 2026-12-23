@@ -121,6 +121,7 @@ Tout est dans `data/apparence.json`, bloc `figurines`. Les durées sont en milli
 - plus rapide ou plus lent : `parCase` (chaque case portée), `leve` et `repose` (soulever, reposer) ;
 - plus haut : `haut`. Plus penché en voyage : `penche`. Plus de tangage à l'arrivée et sous un coup : `tangue` ;
 - un socle plus épais : `socle`. Plus large : bloc `trois`, `socle` (rayon, une case fait 1 de côté), `socleMonstre`, et `socleBete` (de combien il s'allonge sous une bête) ;
+- les morts, qui restent couchés sur le terrain jusqu'à la fin du combat, plus clairs ou plus sombres : `mort` ;
 - des personnages qui respirent au lieu de figurines immobiles : `vie` à 1.
 
 La forme du socle et sa terre sont dessinées dans `src/render/figurine.js`.

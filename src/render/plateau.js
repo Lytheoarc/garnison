@@ -18,7 +18,7 @@ import { joueursDuGroupe, assombrir, voile, melanger, eclaircir } from './couleu
 import { Hauteurs } from './hauteurs.js';
 import { tracerIcone, enTete } from './icones.js';
 import { peindreFigure, cleDeFigure, TOILE, hacherTexte } from './figures.js';
-import { avancee, dureePortee, surLeChemin } from './figurine.js';
+import { avancee, dureePortee, mortsSurTable, surLeChemin } from './figurine.js';
 
 // Le fond des cases selon leur type (diversité des cartes, 9 décembre).
 const FONDS = {
@@ -106,7 +106,7 @@ function nomCourt(u, vue) {
 }
 
 // Le rythme des figurines quand la page n'a pas de réglages (vue de dessus seule).
-const DE_BASE = { leve: 120, repose: 120, parCase: 80, pousse: 95, haut: 0.6 };
+const DE_BASE = { leve: 120, repose: 120, parCase: 80, pousse: 95, haut: 0.6, mort: 0.5 };
 
 /** Le son d'un coup selon ce qu'il fait (voir data/sons.json). */
 const SON_DU_COUP = { sang: 'coup-chair', etincelles: 'coup-metal', poussiere: 'coup-sourd', rate: 'coup-rate', feu: 'explosion' };
@@ -407,7 +407,7 @@ export class Plateau {
           // Le personnage reste visible jusqu'au coup qui le met hors de combat.
           if (p && t > 0) this.animations.push({ type: 'fantome', id: e.id, ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
           if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
-          // En 3D, il s'effondre puis s'efface.
+          // En 3D, il s'effondre et reste couché ; un leurre s'efface.
           if (p) this.animations.push({ type: 'tombe', id: e.id, ...p, debut: maintenant + t, duree: 950, son: 'chute' });
           texte(e.id, 'Hors de combat', COULEURS.rouge);
           t += 350;
@@ -620,6 +620,7 @@ export class Plateau {
 
     // Personnages : en vue inclinée, des figurines debout, dessinées du fond vers l'avant.
     const presents = etat.combattants.filter((u) => u.etat !== 'hors-de-combat' && u.etat !== 'enfui');
+    if (!trois) this.poserMorts(etat, presents, maintenant);
     if (trois) this.figurerSurScene(etat, vue, presents, maintenant);
     else if (this.incline) {
       const places = presents.map((u) => ({ u, y: this.positionAffichee(u, maintenant).y })).sort((a, b) => a.y - b.y);
@@ -730,8 +731,11 @@ export class Plateau {
     // Celui qui tombe reste debout jusqu'au coup qui l'abat.
     const chutes = new Map(this.animations.filter((a) => a.type === 'tombe' && maintenant < a.debut + a.duree).map((a) => [a.id, Math.max(0, (maintenant - a.debut) / a.duree)]));
     const fantomes = new Set([...this.animations.filter((a) => a.type === 'fantome' && enCours(a)).map((a) => a.id), ...chutes.keys()]);
-    const montres = [...presents, ...etat.combattants.filter((u) => fantomes.has(u.id) && !presents.includes(u))];
+    const morts = mortsSurTable(etat.combattants, presents);
+    const montres = [...presents, ...etat.combattants.filter((u) => (fantomes.has(u.id) || morts.has(u.id)) && !presents.includes(u))];
     const liste = montres.map((u) => {
+      // Mort et déjà tombé : il ne porte plus aucune marque, et le coup reçu sur sa case n'est pas pour lui.
+      const mort = morts.has(u.id) && !fantomes.has(u.id);
       const p = this.positionGlissee(u, maintenant, (q, r) => this.scene.monde3d(q, r));
       const joueur = u.camp === 'joueurs';
       const chef = u.comportement === 'chef' || u.rang === 'chef';
@@ -745,16 +749,18 @@ export class Plateau {
       if (vue.choix?.has(u.id)) anneaux.push({ couleur: COULEURS.cibleTir, rayon: 0.94, pulse: true });
       if (vue.capacite?.unites?.has(u.id)) anneaux.push({ couleur: COULEURS.capacite, rayon: 0.9 });
       if (vue.capacite?.touches?.has(u.id)) anneaux.push({ couleur: COULEURS.capacite, rayon: 0.8 });
-      if (chef && anneaux.length < 3) anneaux.push({ couleur: '#f0d27a', rayon: 0.74 });
+      if (mort) anneaux.length = 0;
+      else if (chef && anneaux.length < 3) anneaux.push({ couleur: '#f0d27a', rayon: 0.74 });
       else if (u.rang === 'heros' && anneaux.length < 3) anneaux.push({ couleur: '#c9c4b8', rayon: 0.74 });
-      const impact = this.animations.find((a) => a.type === 'impact' && enCours(a) && a.q === u.q && a.r === u.r);
+      const impact = !mort && this.animations.find((a) => a.type === 'impact' && enCours(a) && a.q === u.q && a.r === u.r);
       const elan = this.animations.find((a) => a.type === 'elan' && enCours(a) && a.id === u.id);
       const pose = this.animations.find((a) => a.type === 'pose' && enCours(a) && a.id === u.id);
       const cible = elan && this.scene.monde3d(elan.vers.q, elan.vers.r);
       return {
         u, x: p.x, y: p.y, z: p.z, marche: !!p.marche, vol: p.vol, posee: pose ? (maintenant - pose.debut) / pose.duree : null, echelle,
         couleur: joueur ? groupe.get(u.id)?.couleur ?? COULEURS.joueur : this.apparence.palette.sang,
-        fait: !!(u.tour && (u.tour.bouge || u.tour.tire)),
+        fait: !mort && !!(u.tour && (u.tour.bouge || u.tour.tire)),
+        mort, recul: morts.get(u.id) ?? 0,
         anneaux: anneaux.slice(0, 3),
         choc: impact ? (maintenant - impact.debut) / impact.duree : null,
         elan: elan ? { x: cible.x, z: cible.z, k: (maintenant - elan.debut) / elan.duree } : null,
@@ -772,7 +778,7 @@ export class Plateau {
     const acteur = liste.find((d) => d.marche || d.elan);
     if (acteur) this.scene.suivreAction(acteur.x, acteur.z);
     for (const d of liste) {
-      if (d.tombe !== null) continue;
+      if (d.tombe !== null || d.mort) continue;
       const pieds = this.scene.projeter(d.x, d.y, d.z);
       const couche = d.u.etat === 'a-terre' || d.u.etat === 'sonne';
       const tete = this.scene.projeter(d.x, d.y + d.vol * this.figurines.haut + (couche ? 1.15 : R.figures.hauteur * d.echelle * 1.08), d.z);
@@ -1430,6 +1436,37 @@ export class Plateau {
       ctx.strokeText(etat, x + t * 0.55, sommet + t * 0.3);
       ctx.fillStyle = COULEURS.rouge;
       ctx.fillText(etat, x + t * 0.55, sommet + t * 0.3);
+    }
+  }
+
+  /** Sans la 3D : les morts restés sur la table, couchés et éteints, sous les vivants, sans nom ni marque. */
+  poserMorts(etat, presents, maintenant) {
+    const ctx = this.ctx;
+    const t = this.taille;
+    const groupe = joueursDuGroupe(etat);
+    const morts = mortsSurTable(etat.combattants, presents);
+    for (const u of etat.combattants) {
+      if (!morts.has(u.id) || this.animations.some((a) => a.type === 'fantome' && a.id === u.id && maintenant < a.debut + a.duree)) continue;
+      const p = this.pixel(u.q, u.r);
+      const y = p.y - t * morts.get(u.id) * this.k;
+      const joueur = u.camp === 'joueurs';
+      ctx.save();
+      ctx.globalAlpha = this.figurines.mort;
+      this.cercle(p.x, y, t * 0.5);
+      ctx.fillStyle = assombrir(joueur ? groupe.get(u.id)?.couleur ?? COULEURS.joueur : COULEURS.ennemi, 0.5);
+      ctx.fill();
+      if (this.incline && this.skins) this.figureDessinee(u, p.x, y, t * this.apparence.figures.hauteur * 0.8, true, joueur ? 1 : -1);
+      else {
+        ctx.strokeStyle = COULEURS.texte;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const s of [-1, 1]) {
+          ctx.moveTo(p.x - t * 0.24, y - s * t * 0.24);
+          ctx.lineTo(p.x + t * 0.24, y + s * t * 0.24);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 

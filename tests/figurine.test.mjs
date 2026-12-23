@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { donnees } from './outils-combat.mjs';
-import { avancee, chute, dureePortee, surLeChemin, tangage } from '../src/render/figurine.js';
+import { avancee, chute, dureePortee, mortsSurTable, surLeChemin, tangage } from '../src/render/figurine.js';
 
 const F = donnees.apparence.figurines;
 
@@ -30,4 +30,16 @@ test('portée, une figurine part et arrive posée, voyage en l\'air et n\'est ja
   assert.deepEqual(surLeChemin([places[0]], 0), places[0]);
   // Le tangage s'éteint, la chute finit couchée.
   assert.deepEqual([tangage(null), tangage(0), tangage(1), chute(0), chute(1)], [0, 0, 0, 0, 1]);
+});
+
+test('les morts restent où ils sont tombés, et laissent la place au vivant qui se tient sur leur case', () => {
+  const debout = { id: 'a', etat: 'debout', q: 2, r: 3 };
+  const mort = (id, q, r, plus = {}) => ({ id, etat: 'hors-de-combat', q, r, ...plus });
+  const tous = [debout, mort('b', 2, 3), mort('c', 5, 5), mort('d', 5, 5), mort('e', 7, 7, { leurre: true }), { id: 'f', etat: 'enfui', q: 0, r: 0 }, mort('g', null, null)];
+  const morts = mortsSurTable(tous, [debout]);
+  assert.deepEqual([...morts.keys()], ['b', 'c', 'd'], 'ni les vivants, ni qui a fui, ni un leurre détruit, ni qui n\'a pas de case');
+  assert.ok(morts.get('b') > 0, 'un vivant est sur sa case : il recule');
+  assert.equal(morts.get('c'), 0);
+  assert.ok(morts.get('d') > 0, 'deux morts sur une case ne se confondent pas');
+  assert.ok(Math.max(...morts.values()) < 1, 'aucun ne sort de sa case');
 });

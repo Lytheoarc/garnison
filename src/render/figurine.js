@@ -1,7 +1,7 @@
 // Tout le monde est une figurine de jeu de plateau : un personnage peint, debout sur un socle à la
 // couleur de son camp. Ce fichier dessine ce socle (en volume pour la scène 3D, à plat pour les
 // écrans) et dit comment une figurine bouge : une main la soulève, la porte et la repose ; poussée,
-// elle glisse ; touchée, elle tangue ; à terre, elle est couchée. Réglages : bloc « figurines » de
+// elle glisse ; touchée, elle tangue ; à terre, elle est couchée ; morte, elle le reste. Réglages : bloc « figurines » de
 // data/apparence.json. Aucune règle ici, et aucun jet : seulement des places et des angles.
 
 import { melanger, eclaircir } from './couleurs.js';
@@ -63,6 +63,26 @@ export function chute(k) {
   if (k <= 0) return 0;
   if (k < 0.6) return (k / 0.6) ** 2;
   return k < 1 ? 1 - 0.09 * Math.sin(((k - 0.6) / 0.4) * Math.PI) : 1;
+}
+
+/**
+ * Les morts restent sur la table, couchés là où ils sont tombés. Rend une Map : id du mort → de combien
+ * le reculer vers le fond de sa case (en côtés de case), pour laisser la place au vivant qui s'y tient
+ * et ne pas empiler deux morts. `presents` : ceux qui jouent encore. Qui a fui n'est plus là, et un
+ * leurre détruit n'est pas un mort.
+ */
+export function mortsSurTable(combattants, presents) {
+  const occupees = new Set(presents.map((u) => `${u.q},${u.r}`));
+  const dessus = new Map();
+  const morts = new Map();
+  for (const u of combattants) {
+    if (u.etat !== 'hors-de-combat' || u.leurre || u.q === null || u.q === undefined) continue;
+    const ici = `${u.q},${u.r}`;
+    const rang = dessus.get(ici) ?? 0;
+    dessus.set(ici, rang + 1);
+    morts.set(u.id, Math.min(0.9, (occupees.has(ici) ? 0.5 : 0) + rang * 0.35));
+  }
+  return morts;
 }
 
 // ---------- Le socle en volume ----------
