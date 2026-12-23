@@ -51,6 +51,19 @@
     "cases": 0.55,
     "figures": 1.6
   },
+  "_aideFigurines": "Les personnages sont des figurines sur socle (src/render/figurine.js). leve, repose : millisecondes pour soulever et reposer une figurine ; parCase : millisecondes par case portée ; pousse : par case quand on la pousse ; haut : à quelle hauteur on la porte, en largeurs de socle ; penche : degrés dont elle penche en voyageant ; tangue : degrés dont elle tangue une fois posée ou touchée ; couche : degrés quand elle est à terre ; socle : épaisseur ; vie : 0 pour une figurine immobile, 1 pour qu'elle respire.",
+  "figurines": {
+    "leve": 150,
+    "repose": 130,
+    "parCase": 80,
+    "pousse": 95,
+    "haut": 0.62,
+    "penche": 10,
+    "tangue": 8,
+    "couche": 93,
+    "socle": 0.27,
+    "vie": 0
+  },
   "figures": {
     "hauteur": 1.6,
     "champion": 1.2,
@@ -98,7 +111,8 @@
     "bati": { "marche": 1, "etage": 2 },
     "hauteurs": { "marche": "#8d8468", "niveaux": ["#d8b25c", "#f0863c", "#f6ead0"], "echelle": "#e2b65e", "eclat": 0.035, "etiquetteDes": 2 },
     "socle": 0.52,
-    "socleMonstre": 0.86,
+    "socleMonstre": 1.14,
+    "socleBete": 1.5,
     "marques": 0.6,
     "trait": 0.035,
     "figures": {

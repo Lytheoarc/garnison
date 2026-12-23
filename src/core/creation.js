@@ -1,14 +1,14 @@
-// Création des personnages (13 décembre). Un joueur choisit le nom, la classe, l'apparence, la
-// caractéristique qui reçoit le +1 de départ et une partie de ses traits ; le sort tire le reste. Les
-// choix servent au lancement d'une campagne (mission.creerMission, option champions) et, à
-// plusieurs, au premier tour de la première mission : chacun y refait son champion. Les nombres
-// viennent de data/creation.json, les apparences de data/skins.json.
+// Création des personnages (13 décembre). Un joueur choisit le nom, la classe, l'apparence et la
+// caractéristique qui reçoit le +1 de départ. Ses qualités et ses défauts, jamais : le sort les tire,
+// et l'écran ne les montre qu'une fois le personnage créé (src/ui/sort.js). Les choix servent au lancement d'une campagne (mission.creerMission, option champions) et, à
+// plusieurs, au premier tour de la première mission : chacun y refait son champion. Les apparences
+// viennent de data/skins.json.
 
 import { graine as graineDe, Tirage } from './des.js';
 import { refus } from './regles.js';
 import { ouvrir, fermer } from './combat.js';
 import { archetypesDeChampion, combattantDeCampagne, creerRecrue, profilDe } from './mission.js';
-import { personnageDe, traitsDuGenre } from './campagne.js';
+import { personnageDe } from './campagne.js';
 import { nomPropre } from './noms.js';
 
 const LISTES = { etoffe: 'etoffes', peau: 'peaux', cheveux: 'cheveux', coupe: 'coupes', barbe: 'barbes' };
@@ -33,18 +33,16 @@ function lireApparence(donnees, brut) {
 }
 
 /**
- * Les choix d'un joueur, vérifiés : { archetype, nom, bonus, traits: { positif, negatif }, apparence }.
- * `brut` : un identifiant de classe, ou { archetype, nom, bonus, qualite, defaut, etoffe, peau,
- * cheveux, coupe, barbe }. Ce qui manque ou n'existe pas reste au sort (null, '' ou liste vide).
+ * Les choix d'un joueur, vérifiés : { archetype, nom, bonus, apparence }. `brut` : un identifiant de
+ * classe, ou { archetype, nom, bonus, etoffe, peau, cheveux, coupe, barbe }. Ce qui manque ou
+ * n'existe pas reste au sort (null ou '').
  */
 export function lireChoix(donnees, regles, brut) {
   const k = brut && typeof brut === 'object' ? brut : { archetype: brut };
-  const trait = (genre, id) => traitsDuGenre(donnees, genre).filter((x) => x.id === id).map((x) => x.id).slice(0, donnees.creation.choisis[genre]);
   return {
     archetype: archetypesDeChampion(donnees, regles).find((a) => a.id === k.archetype)?.id ?? null,
     nom: nomPropre(k.nom),
     bonus: donnees.combat.bonusRecrue.includes(k.bonus) ? k.bonus : null,
-    traits: { positif: trait('positif', k.qualite), negatif: trait('negatif', k.defaut) },
     apparence: lireApparence(donnees, k),
   };
 }
@@ -64,8 +62,9 @@ export function pourquoiPasCreer(etat, persoId) {
 }
 
 /**
- * Un joueur refait son champion : même place, mêmes suivants, même bourse. Le sort de ce
- * personnage vient de la graine de la campagne : le refaire dix fois donne dix fois les mêmes dés.
+ * Un joueur refait son champion : même place, mêmes suivants, même bourse, et les qualités et défauts
+ * que le sort lui a déjà donnés : on ne le refait pas pour en avoir de meilleurs. Le reste vient de la
+ * graine de la campagne : le refaire dix fois donne dix fois les mêmes dés.
  */
 export function creerPersonnage(etat, action, donnees) {
   if (!donnees) return refus(etat, 'les tables de la création manquent');
@@ -82,6 +81,7 @@ export function creerPersonnage(etat, action, donnees) {
   const x = ouvrir(etat);
   const { personnages } = x.s.campagne;
   const neuf = personnageDe(t, donnees, regles, recrue, { id: avant.id, siege: avant.siege, joueur: avant.joueur, role: 'champion', toutes: avant.capacites.every((k) => k.debloquee) });
+  neuf.traits = [...avant.traits];
   personnages[personnages.findIndex((p) => p.id === avant.id)] = neuf;
   const i = x.s.combattants.findIndex((u) => u.id === avant.id);
   const { q, r } = x.s.combattants[i];
@@ -106,8 +106,6 @@ export function choixAuSort(t, donnees, regles, pris = { classes: [], noms: [] }
     archetype,
     nom: un(donnees.noms.prenoms, pris.noms),
     bonus: un(bonusPossibles(donnees, classes.find((a) => a.id === archetype))),
-    qualite: un(traitsDuGenre(donnees, 'positif')).id,
-    defaut: un(traitsDuGenre(donnees, 'negatif')).id,
     etoffe: t.entre(0, apparence.etoffes.length - 1),
     peau: t.entre(0, apparence.peaux.length - 1),
     cheveux: t.entre(0, apparence.cheveux.length - 1),
@@ -117,10 +115,9 @@ export function choixAuSort(t, donnees, regles, pris = { classes: [], noms: [] }
 }
 
 /** Les choix qui redonnent un champion tel qu'il est : de quoi ouvrir sa création. */
-export function choixDe(donnees, p) {
-  const trait = (genre) => traitsDuGenre(donnees, genre).find((k) => p.traits.includes(k.id))?.id ?? null;
+export function choixDe(p) {
   return {
-    archetype: p.archetype, nom: p.nom, bonus: p.bonus, qualite: trait('positif'), defaut: trait('negatif'),
+    archetype: p.archetype, nom: p.nom, bonus: p.bonus,
     etoffe: null, peau: null, cheveux: null, coupe: null, barbe: null, ...p.apparence,
   };
 }

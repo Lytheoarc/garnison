@@ -19,7 +19,7 @@ const ACTIONS_DES_CLIENTS = new Set([
 const CHAMPS = [
   'id', 'cible', 'q', 'r', 'capacite', 'pret', 'replier', 'choix', 'option', 'siege', 'perso', 'nom', 'a', 'objet', 'offre', 'familier',
   'de', 'vers', 'ecus', 'batiment', 'recrue', 'champion', 'suivant', 'classe', 'donne', 'recoit', 'fois', 'route',
-  'archetype', 'bonus', 'qualite', 'defaut', 'etoffe', 'peau', 'cheveux', 'coupe', 'barbe',
+  'archetype', 'bonus', 'etoffe', 'peau', 'cheveux', 'coupe', 'barbe',
   'site', 'couleur', 'embleme',
 ];
 const TEXTE_MAX = 80;

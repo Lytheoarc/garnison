@@ -37,12 +37,8 @@
 .creation-profil b { font-size: 1.15rem; }
 .creation-profil button:disabled { opacity: 0.55; }
 
-.creation-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-.creation-liste { display: grid; gap: 0.25rem; }
-.creation-liste button { display: block; padding: 0.25rem 0.5rem; text-align: left; letter-spacing: 0; }
-.creation-liste b { font-family: var(--titre); font-size: 0.92rem; }
-.creation-liste small { display: block; font-family: var(--corps); font-size: 0.8rem; color: var(--discret); }
 
+.creation-sort { margin: 1.2rem 0 0; padding: 0.6rem 0.8rem; font-style: italic; color: var(--discret); border-left: 2px solid var(--accent); background: rgba(0, 0, 0, 0.25); }
 .creation-apparence { display: grid; gap: 0.45rem; }
 .creation-apparence > div { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; }
 .creation-apparence > div > div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -53,8 +49,6 @@
 .creation button[aria-pressed]:hover:not(:disabled) { border-color: #8a6f42; }
 .creation button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: rgba(201, 162, 90, 0.14); }
 .creation button[aria-pressed="true"] b { color: var(--accent); }
-.creation .creation-liste button.negatif[aria-pressed="true"] { border-color: #c4493a; box-shadow: 0 0 0 1px #c4493a; background: rgba(196, 73, 58, 0.14); }
-.creation .creation-liste button.negatif[aria-pressed="true"] b { color: #e08b7c; }
 
 /* Nouvelle campagne : un médaillon par champion, le choisi s'ouvre dessous. */
 .groupe-creation { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 1rem; }
@@ -82,6 +76,5 @@
   .creation { grid-template-columns: 1fr; }
   .creation-figure { position: static; }
   .creation-figure canvas { width: 12rem; margin: 0 auto; }
-  .creation-traits { grid-template-columns: 1fr; }
   .creation-classes { grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); }
 }

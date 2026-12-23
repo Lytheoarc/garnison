@@ -27,6 +27,8 @@
 | L'écran d'accueil (menu, nouvelle campagne, sauvegardes, réglages) | | `src/ui/accueil.js`, `styles/accueil.css` | `sons.json` (musique de l'accueil) |
 | L'image du combat (3D, lumière, décors, météo) | | `src/render/scene3d.js`, `src/render/trois.js` | `apparence.json` |
 | Animations, textes flottants, sons des coups | | `src/render/plateau.js` | `apparence.json`, `sons.json` |
+| Le socle des figurines, leur façon de se déplacer et de tomber | | `src/render/figurine.js` (formes et rythme), `figurer` dans `src/render/scene3d.js` | `apparence.json` (bloc `figurines`) |
+| La création d'un personnage, les cartes du sort | `src/core/creation.js`, `personnageDe` dans `src/core/campagne.js` | `src/ui/creation.js`, `src/ui/sort.js`, `styles/creation.css`, `styles/fondation.css` | `creation.json`, `traits.tsv`, `skins.json` (bloc `apparence`) |
 | Les personnages dessinés, les portraits | | `src/render/figures.js` (entrées, couleurs), `personnage.js` (du skin au personnage posé), `corps.js`, `tetes.js`, `accessoires.js`, `attirail.js` (armes), `encre.js` (la façon de peindre) ; contrôle : `planche.html` | `skins.json` |
 | Les bêtes et les monstres dessinés | | `src/render/betes.js`, `src/render/figures-monstres.js`, `src/render/trace.js` | `skins.json` |
 | Les plaques de capacité (forme, couleur et signe par usage), leurs images | | `src/ui/plaques.js`, `src/ui/barre.js`, `styles/plaques.css` ; images : `src/render/emblemes.js`, `src/render/vignettes.js` | `apparence.json` (bloc `capacites`), `capacites.tsv` |
@@ -128,6 +130,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `encre.js` · L'encre illustrée : les outils de tracé et la façon de peindre des personnages et de leurs armes
 - `figures-monstres.js` · Les monstres des traques, un par un (data/monstres.json)
 - `figures.js` · Figures dessinées : chaque archétype, chaque type d'ennemi et chaque créature a son personnage, peint sur un canvas 2D à partir de data/skins.json
+- `figurine.js` · Tout le monde est une figurine de jeu de plateau : un personnage peint, debout sur un socle à la couleur de son camp
 - `hauteurs.js` · Les hauteurs du combat, faciles à lire : une étiquette par plateau (« 4 m ») posée sur la scène, de la couleur de son liseré
 - `icones.js` · Icônes dessinées : des silhouettes pleines, à l'encre, à la place des emojis
 - `matieres3d.js` · Les matières et les formes de la scène en 3D : pierre, colombage, brique, planches, terre, pavés, eau, tuiles, peintes sur des canvas
@@ -159,7 +162,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `apres-mission.js` · Écran d'après-mission : un onglet par joueur (blessures graves, expérience et piste, choix, marché pour ses personnages), le récap pour tout le…
 - `barre.js` · Barre de capacités sous la carte de combat, à la manière d'un jeu de rôle tactique : le personnage, puis une plaque par capacité, à la forme et à la…
 - `console.js` · Console de développement (réservée à l'hôte une fois le réseau branché)
-- `creation.js` · Création d'un personnage : sa figure en pied, son nom, sa classe, ses caractéristiques avec leur +1, une qualité, un défaut et son apparence
+- `creation.js` · Création d'un personnage : sa figure en pied, son nom, sa classe, ses caractéristiques avec leur +1 et son apparence
 - `deblocage.js` · Rien ne doit bloquer un joueur : ici, tout ce qui l'aide à repartir
 - `des-apres.js` · Dés de l'après-mission : les jets sont déjà tirés par le moteur
 - `fiche.js` · Fiche d'un personnage, ouverte d'un double clic
@@ -178,6 +181,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `salon.js` · Écran du salon : créer un salon ou en rejoindre un, voir qui est là, prendre un siège (un champion et ses suivants), et sauvegarder la campagne en…
 - `sauvegardes.js` · Les deux emplacements de sauvegarde du navigateur, et le fichier texte d'une campagne
 - `secours.js` · Le secours montré au joueur (src/core/secours.js) : un volontaire quand son champion est mort et que personne ne peut le remplacer, une évasion quand…
+- `sort.js` · Ce que le sort réserve à chacun : une fois les personnages créés, leurs qualités et leurs défauts, tirés par le moteur (campagne.js, personnageDe),…
 - `textes.js` · Textes de l'interface : états, seuils de dés avec leur chance, issue du combat, terrain
 - `tutoriel.js` · Le tutoriel de la première mission : un conseil à la fois, dans un volet qui glisse depuis le bord droit de l'écran
 - `ville-vue.js` · La vue de la ville à l'écran : une toile peinte à l'encre (src/render/ville/), et par-dessus ce qui se lit et se clique : le nom de la ville, le nom…
@@ -232,6 +236,7 @@ Les rôles sont tenus : le moteur (`src/core`) ne touche jamais la page ; l'inte
 - `entretien.test.mjs` · Entretien du code : la carte du code suit le code, et rien de mort ne traîne
 - `etat.test.mjs` · État de partie : création, actions refusées, dés dans l'état, sauvegarde et boucle locale
 - `figures.test.mjs` · Direction artistique : chaque personnage, chaque ennemi et chaque créature a son skin et se dessine avec son équipement
+- `figurine.test.mjs` · Les figurines (src/render/figurine.js) : on les porte d'une case à l'autre, on les pousse, on les couche
 - `fin-v1.test.mjs` · Fin de la V1 : cartes variées, objectifs de mission, duel, effets des bâtiments
 - `forge.test.mjs` · Équipement évolutif : un objet forgé est un objet à part entière, la Forge le fait passer d'un cran au suivant, et ses effets comptent au combat
 - `hex.test.mjs` · Grille hexagonale : distances, voisins, conversions, portée

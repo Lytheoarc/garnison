@@ -41,6 +41,11 @@
       { "type": "sine", "f": [90, 28], "duree": 0.6, "gain": 0.55 },
       { "type": "bruit", "debut": 0.05, "duree": 0.4, "gain": 0.2, "filtre": 2500, "passe": "bande", "q": 1 }
     ],
+    "figurine": [
+      { "type": "bruit", "duree": 0.03, "gain": 0.3, "filtre": 1500, "passe": "bande", "q": 2 },
+      { "type": "sine", "f": [310, 180], "duree": 0.05, "gain": 0.2 },
+      { "type": "sine", "f": [120, 80], "duree": 0.07, "gain": 0.18 }
+    ],
     "chute": [
       { "type": "bruit", "duree": 0.14, "gain": 0.4, "filtre": 450 },
       { "type": "sine", "f": [95, 42], "duree": 0.22, "gain": 0.4 },
@@ -53,6 +58,10 @@
     "tour-ennemis": [
       { "type": "sine", "f": [392, 392], "duree": 0.12, "gain": 0.3 },
       { "type": "sine", "f": [311, 311], "debut": 0.1, "duree": 0.22, "gain": 0.3 }
+    ],
+    "carte": [
+      { "type": "bruit", "duree": 0.06, "gain": 0.25, "attaque": 0.02, "filtre": 2600, "passe": "bande", "q": 0.8 },
+      { "type": "bruit", "debut": 0.07, "duree": 0.03, "gain": 0.35, "filtre": 1400 }
     ],
     "pret": [
       { "type": "triangle", "f": [880, 880], "duree": 0.06, "gain": 0.2 }

@@ -18,6 +18,7 @@ import { joueursDuGroupe, assombrir, voile, melanger, eclaircir } from './couleu
 import { Hauteurs } from './hauteurs.js';
 import { tracerIcone, enTete } from './icones.js';
 import { peindreFigure, cleDeFigure, TOILE, hacherTexte } from './figures.js';
+import { avancee, dureePortee, surLeChemin } from './figurine.js';
 
 // Le fond des cases selon leur type (diversité des cartes, 9 décembre).
 const FONDS = {
@@ -63,8 +64,6 @@ const COULEURS = {
   champion: '#e9d9a6',
 };
 
-const MS_PAR_CASE = 85;
-
 /** Vrai si (x, y) est dans le polygone convexe donné (coins dans l'ordre). */
 function dansPolygone(x, y, points) {
   let signe = 0;
@@ -106,12 +105,16 @@ function nomCourt(u, vue) {
   return u.nom.length > 16 ? `${u.nom.slice(0, 15)}…` : u.nom;
 }
 
+// Le rythme des figurines quand la page n'a pas de réglages (vue de dessus seule).
+const DE_BASE = { leve: 120, repose: 120, parCase: 80, pousse: 95, haut: 0.6 };
+
 /** Le son d'un coup selon ce qu'il fait (voir data/sons.json). */
 const SON_DU_COUP = { sang: 'coup-chair', etincelles: 'coup-metal', poussiere: 'coup-sourd', rate: 'coup-rate', feu: 'explosion' };
 
 export class Plateau {
   /** apparence : les réglages de data/apparence.json ; sans eux, seule la vue de dessus existe. */
   constructor(canvas, apparence = null, skins = null) {
+    this.figurines = apparence?.figurines ?? DE_BASE;
     // skins : data/skins.json ; avec eux, la vue inclinée montre les personnages dessinés.
     this.skins = skins;
     this.images = new Map();
@@ -309,16 +312,14 @@ export class Plateau {
     for (const e of evenements) {
       switch (e.type) {
         case 'deplacement': {
-          const duree = e.mode === 'grappin' ? Math.max(250, e.metres * 45) : (e.chemin.length - 1) * MS_PAR_CASE;
-          this.animations.push({ type: 'glisse', id: e.id, chemin: e.chemin, debut: maintenant + t, duree });
+          const duree = this.deplacer(e.id, e.chemin, maintenant + t, e.mode === 'grappin' ? { duree: Math.max(320, e.metres * 45) } : {});
           if (e.mode === 'grappin') this.animations.push({ type: 'corde', de: e.chemin[0], vers: e.chemin.at(-1), debut: maintenant + t, duree });
           t += duree;
           break;
         }
         case 'tas-charge': texte(etat.combattants.find((u) => u.nom === e.nom)?.id, `+${e.n}`, COULEURS.capacite); t += 200; break;
         case 'repousse': {
-          const duree = (e.chemin.length - 1) * MS_PAR_CASE;
-          if (duree) this.animations.push({ type: 'glisse', id: e.cible, chemin: e.chemin, debut: maintenant + t, duree });
+          const duree = this.deplacer(e.cible, e.chemin, maintenant + t, { poussee: true });
           texte(e.cible, 'Repoussé', COULEURS.cibleTir);
           t += duree + 150;
           break;
@@ -342,8 +343,7 @@ export class Plateau {
         case 'potion': texte(e.id, `Potion ${e.de}`, COULEURS.capacite); t += 250; break;
         case 'permutation': texte(e.id, 'Permute', COULEURS.capacite); texte(e.cible, 'Permute', COULEURS.capacite); t += 300; break;
         case 'attire': {
-          const duree = (e.chemin.length - 1) * MS_PAR_CASE;
-          if (duree) this.animations.push({ type: 'glisse', id: e.cible, chemin: e.chemin, debut: maintenant + t, duree });
+          const duree = this.deplacer(e.cible, e.chemin, maintenant + t, { poussee: true });
           texte(e.cible, 'Attiré', COULEURS.cibleTir);
           t += duree + 150;
           break;
@@ -408,7 +408,7 @@ export class Plateau {
           if (p && t > 0) this.animations.push({ type: 'fantome', id: e.id, ...p, camp: u?.camp, couleur: u?.camp === 'joueurs' ? joueursDuGroupe(etat).get(u.id)?.couleur : null, debut: maintenant, duree: t });
           if (p) this.animations.push({ type: 'croix', ...p, debut: maintenant + t, duree: 900 });
           // En 3D, il s'effondre puis s'efface.
-          if (p) this.animations.push({ type: 'tombe', id: e.id, ...p, debut: maintenant + t, duree: 800, son: 'chute' });
+          if (p) this.animations.push({ type: 'tombe', id: e.id, ...p, debut: maintenant + t, duree: 950, son: 'chute' });
           texte(e.id, 'Hors de combat', COULEURS.rouge);
           t += 350;
           break;
@@ -432,6 +432,20 @@ export class Plateau {
     }
     this.lancerBoucle();
     return t;
+  }
+
+  /**
+   * Une figurine change de place : on la porte (elle se soulève, voyage, se repose avec un petit
+   * bruit de bois), ou on la pousse au ras du sol. Rend la durée du trajet, en millisecondes.
+   */
+  deplacer(id, chemin, debut, { poussee = false, duree = null } = {}) {
+    const n = chemin.length - 1;
+    if (n < 1) return 0;
+    const F = this.figurines;
+    const ms = duree ?? (poussee ? n * F.pousse : dureePortee(F, n));
+    this.animations.push({ type: 'glisse', id, chemin, debut, duree: ms, poussee });
+    this.animations.push({ type: 'pose', id, ...chemin.at(-1), debut: debut + ms, duree: 260, poussee, son: 'figurine' });
+    return ms;
   }
 
   /** Temps restant avant la fin de toutes les animations, en millisecondes. */
@@ -491,22 +505,16 @@ export class Plateau {
 
   /**
    * La place d'un personnage, le long de son chemin tant qu'il glisse. `place(q, r)` rend la place
-   * d'une case (à l'écran, ou dans la scène 3D) ; `marche` dit s'il est en train de glisser.
+   * d'une case (à l'écran, ou dans la scène 3D) ; `marche` dit s'il est en route, `vol` s'il est
+   * soulevé (0 posé, 1 porté).
    */
   positionGlissee(u, maintenant, place) {
     // La plus ancienne glissade pas encore terminée décide de la position.
     const enCours = this.animations.filter((a) => a.type === 'glisse' && a.id === u.id).sort((a, b) => a.debut - b.debut);
-    if (!enCours.length) return place(u.q, u.r);
+    if (!enCours.length) return { ...place(u.q, u.r), vol: 0 };
     const a = enCours[0];
-    const k = Math.min(1, Math.max(0, (maintenant - a.debut) / Math.max(1, a.duree)));
-    const n = a.chemin.length - 1;
-    const i = Math.min(n - 1, Math.floor(k * n));
-    const f = k * n - i;
-    const p0 = place(a.chemin[i].q, a.chemin[i].r);
-    const p1 = place(a.chemin[Math.min(n, i + 1)].q, a.chemin[Math.min(n, i + 1)].r);
-    const p = { marche: maintenant >= a.debut };
-    for (const c of Object.keys(p0)) p[c] = p0[c] + (p1[c] - p0[c]) * f;
-    return p;
+    const { s, vol } = avancee(this.figurines, a.chemin.length - 1, maintenant - a.debut, a.duree, a.poussee);
+    return { ...surLeChemin(a.chemin.map((c) => place(c.q, c.r)), s), marche: maintenant >= a.debut, vol: this.scene?.calme ? 0 : vol };
   }
 
   // ---------- Dessin ----------
@@ -659,7 +667,12 @@ export class Plateau {
         if (k <= 1) tirs.push({ de: { ...de, y: de.y + haut }, vers: { ...vers, y: vers.y + haut }, k });
       } else if (a.type === 'projectile') this.projectile(a, k);
       else if (a.type === 'corde' && k < 1) this.corde(a);
-      else if (a.type === 'impact' && trois) this.impactSurScene(a, k);
+      else if (a.type === 'pose' && trois && !a.joue) {
+        // Un peu de poussière sous le socle qu'on repose.
+        a.joue = true;
+        const p = this.scene.monde3d(a.q, a.r);
+        this.scene.eclat(p.x, p.y + 0.1, p.z, 'poussiere', a.poussee ? 6 : 3);
+      } else if (a.type === 'impact' && trois) this.impactSurScene(a, k);
       else if (a.type === 'impact') this.impact(a, k);
       else if (a.type === 'croix') this.croix(a, k);
       else if (a.type === 'fantome' && k < 1 && !trois) this.rond(a.q, a.r, 0.6, a.couleur ?? (a.camp === 'joueurs' ? COULEURS.joueur : COULEURS.ennemi));
@@ -736,9 +749,10 @@ export class Plateau {
       else if (u.rang === 'heros' && anneaux.length < 3) anneaux.push({ couleur: '#c9c4b8', rayon: 0.74 });
       const impact = this.animations.find((a) => a.type === 'impact' && enCours(a) && a.q === u.q && a.r === u.r);
       const elan = this.animations.find((a) => a.type === 'elan' && enCours(a) && a.id === u.id);
+      const pose = this.animations.find((a) => a.type === 'pose' && enCours(a) && a.id === u.id);
       const cible = elan && this.scene.monde3d(elan.vers.q, elan.vers.r);
       return {
-        u, x: p.x, y: p.y, z: p.z, marche: !!p.marche, echelle,
+        u, x: p.x, y: p.y, z: p.z, marche: !!p.marche, vol: p.vol, posee: pose ? (maintenant - pose.debut) / pose.duree : null, echelle,
         couleur: joueur ? groupe.get(u.id)?.couleur ?? COULEURS.joueur : this.apparence.palette.sang,
         fait: !!(u.tour && (u.tour.bouge || u.tour.tire)),
         anneaux: anneaux.slice(0, 3),
@@ -761,7 +775,7 @@ export class Plateau {
       if (d.tombe !== null) continue;
       const pieds = this.scene.projeter(d.x, d.y, d.z);
       const couche = d.u.etat === 'a-terre' || d.u.etat === 'sonne';
-      const tete = this.scene.projeter(d.x, d.y + (couche ? 0.6 : R.figures.hauteur * d.echelle * 1.08), d.z);
+      const tete = this.scene.projeter(d.x, d.y + d.vol * this.figurines.haut + (couche ? 1.15 : R.figures.hauteur * d.echelle * 1.08), d.z);
       this.etiquetteSurScene(d.u, pieds, tete, nomCourt(d.u, vue), etat.regles, d.couleur, vue.selection === d.u.id || vue.montre === d.u.id);
     }
   }
@@ -772,7 +786,7 @@ export class Plateau {
     const A = this.apparence;
     const t = this.taille;
     const police = this.police;
-    this.nommer(nom, pieds.x, pieds.y + t * 0.5, u.camp === 'joueurs' ? teinte : '#d98a7c', choisi);
+    this.nommer(nom, pieds.x, pieds.y + t * 0.72, u.camp === 'joueurs' ? teinte : '#d98a7c', choisi);
     const icones = [...new Set((u.effets ?? []).map((e) => regles?.capacites?.[e.source]?.icone).filter(Boolean))].slice(0, 3);
     if (icones.length && t >= 9) {
       icones.forEach((icone, i) => this.icone(icone, tete.x + (i - (icones.length - 1) / 2) * t * 0.55, tete.y, Math.max(11, t * 0.5), A.palette.os));
@@ -1357,7 +1371,9 @@ export class Plateau {
     const F = A.figures;
     const encre = A.palette.encre;
     const t = this.taille;
-    const { x, y } = this.positionAffichee(u, maintenant);
+    const { x, y: sol, vol } = this.positionAffichee(u, maintenant);
+    // Le dessus du socle : au-dessus de la case de son épaisseur, et plus haut quand on le porte.
+    const y = sol - t * (0.14 + vol * this.figurines.haut);
     const joueur = u.camp === 'joueurs';
     const fait = u.tour && (u.tour.bouge || u.tour.tire);
     const chef = u.comportement === 'chef' || u.rang === 'chef';
@@ -1367,11 +1383,17 @@ export class Plateau {
     const couche = u.etat === 'a-terre' || u.etat === 'sonne';
     const H = t * F.hauteur * echelle;
 
-    this.anneauxDeVue(u, vue, x, y);
+    this.anneauxDeVue(u, vue, x, sol);
 
     // Ombre et socle à la couleur du joueur.
-    const rs = t * 0.5 * Math.min(1.15, echelle);
-    this.ombre(x, y, rs * 1.1);
+    const rs = t * 0.5 * (u.monstre ? 1.7 : Math.min(1.15, echelle));
+    this.ombre(x, sol, rs * 1.1);
+    this.cercle(x, y + t * 0.14, rs * 1.1);
+    ctx.fillStyle = encre;
+    ctx.fill();
+    this.cercle(x, y + t * 0.08, rs * 1.04);
+    ctx.fillStyle = melanger(couleur, encre, 0.35);
+    ctx.fill();
     this.cercle(x, y, rs);
     ctx.fillStyle = melanger(couleur, encre, 0.55);
     ctx.fill();
@@ -1391,7 +1413,7 @@ export class Plateau {
     }
     ctx.restore();
 
-    this.nommer(nom, x, y + t * 0.5, joueur ? teinte : '#d98a7c', vue.selection === u.id || vue.montre === u.id);
+    this.nommer(nom, x, sol + t * 0.5, joueur ? teinte : '#d98a7c', vue.selection === u.id || vue.montre === u.id);
     ctx.strokeStyle = encre;
 
     // Effets en cours au-dessus de la tête (trois au plus), marques d'état.

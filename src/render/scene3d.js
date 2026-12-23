@@ -1,7 +1,6 @@
 // Scène three.js du combat (direction artistique, étape 12) : le terrain en volume (cases
 // hexagonales, étages, murs de pierre, maisons à colombages, palissades, rochers, arbres), les
-// personnages dessinés (src/render/figures.js) debout dans la scène comme des figurines de
-// papier, une lumière de lune, une torche qui suit le groupe et un fond de silhouettes dans la
+// personnages dessinés (src/render/figures.js) debout sur le socle d'une figurine de jeu (figurine.js), une lumière de lune, une torche qui suit le groupe et un fond de silhouettes dans la
 // brume. Encre autour des volumes, ombres franches en trois tons. Les accessoires (tonneaux,
 // caisses, lanternes, tombes, buissons, cheminées qui fument), les saisons (teinte du sol, neige,
 // feuilles, lucioles), la météo des règles spéciales (pluie, brouillard, nuit), les éclats d'un
@@ -18,6 +17,7 @@ import { garnirCase } from './decors3d.js';
 import { matieres, geometries } from './matieres3d.js';
 import { hacher, tirage, TAU } from './variantes.js';
 import { peindreFigure, cleDeFigure, skinDe, hacherTexte, TOILE } from './figures.js';
+import { chute, formesDuSocle, peindreTerre, tangage } from './figurine.js';
 
 const BASE = 0.8; // épaisseur de terre sous le niveau zéro
 const BLOQUANTS = new Set(['mur', 'batiment']);
@@ -125,11 +125,14 @@ export class Scene3D {
     contour.rotateX(-Math.PI / 2);
     const anneau = new T.RingGeometry(0.62, 0.74, 40);
     anneau.rotateX(-Math.PI / 2);
-    const socle = new T.CylinderGeometry(0.5, 0.56, 0.07, 28);
-    socle.translate(0, 0.035, 0);
+    const rond = new T.CircleGeometry(0.5, 28);
+    rond.rotateX(-Math.PI / 2);
     const plan = new T.PlaneGeometry(TOILE.largeur, TOILE.hauteur);
     plan.translate(0, TOILE.piedsY - TOILE.hauteur / 2, 0);
-    this.formes = { hexa, contour, anneau, socle, plan };
+    this.formes = { hexa, contour, anneau, rond, plan, ...formesDuSocle(T, apparence.figurines.socle) };
+    // Le pied noir et la terre du socle sont les mêmes pour tous ; seule la couleur du flanc change.
+    this.pied = this.pochoir(new T.MeshBasicMaterial({ color: this.encre, side: T.DoubleSide }), 0);
+    this.terre = this.pochoir(new T.MeshBasicMaterial({ map: this.texture(128, 128, peindreTerre), side: T.DoubleSide }), 0);
   }
 
   // ---------- Outils ----------
@@ -901,8 +904,8 @@ export class Scene3D {
   // ---------- Personnages ----------
 
   /** La texture d'un personnage : peinte une fois par skin, variation, équipement, sens et posture. */
-  textureDe(u, sens, couche, pose = 'repos') {
-    const cle = `${cleDeFigure(this.skins, u)}|${sens}|${couche ? 1 : 0}|${pose}`;
+  textureDe(u, sens, pose = 'repos') {
+    const cle = `${cleDeFigure(this.skins, u)}|${sens}|${pose}`;
     let t = this.textures.get(cle);
     if (t) return t;
     const T = this.T;
@@ -910,7 +913,7 @@ export class Scene3D {
     const c = document.createElement('canvas');
     c.width = TOILE.largeur * E;
     c.height = TOILE.hauteur * E;
-    peindreFigure(c.getContext('2d'), this.skins, u, { echelle: E, sens, couche, pose });
+    peindreFigure(c.getContext('2d'), this.skins, u, { echelle: E, sens, pose });
     t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 4;
@@ -921,11 +924,16 @@ export class Scene3D {
   creerFigure(id) {
     const T = this.T;
     const groupe = new T.Group();
-    const socle = new T.Mesh(this.formes.socle, this.pochoir(new T.MeshBasicMaterial({ color: '#888888' }), 0));
-    const bord = new T.Mesh(this.formes.socle, this.pochoir(new T.MeshBasicMaterial({ color: this.encre }), 0));
-    bord.scale.set(1.12, 0.6, 1.12);
+    // Le socle et le personnage ne font qu'une pièce : on ne bouge jamais l'un sans l'autre.
+    const piece = new T.Group();
+    const socle = new T.Group();
+    const flanc = new T.Mesh(this.formes.flanc, this.pochoir(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), 0));
+    socle.add(new T.Mesh(this.formes.pied, this.pied), flanc, new T.Mesh(this.formes.dessus, this.terre));
     const pivot = new T.Group();
-    pivot.rotation.order = 'YXZ';
+    socle.rotation.order = pivot.rotation.order = 'YXZ';
+    // Son ombre reste sur la table quand on la soulève.
+    const ombre = new T.Mesh(this.formes.rond, new T.MeshBasicMaterial({ color: '#000000', transparent: true, depthWrite: false }));
+    ombre.renderOrder = 200;
     const plan = new T.Mesh(this.formes.plan, this.pochoir(new T.MeshBasicMaterial({ alphaTest: 0.45, side: T.DoubleSide, transparent: false }), 0));
     // La silhouette : le même dessin, teinté, tracé seulement là où un décor le cache.
     const cache = new T.Mesh(this.formes.plan, new T.MeshBasicMaterial({
@@ -940,20 +948,27 @@ export class Scene3D {
       a.renderOrder = 400 + i;
       return a;
     });
-    groupe.add(bord, socle, pivot, ...anneaux);
+    piece.add(socle, pivot);
+    groupe.add(ombre, piece, ...anneaux);
     this.scene.add(groupe);
-    const f = { groupe, socle, bord, pivot, plan, cache, anneaux, sens: 0, regard: null, phase: (hacherTexte(String(id)) % 1000) / 1000, x: null };
+    const f = { groupe, piece, socle, flanc, pivot, plan, cache, ombre, anneaux, sens: 0, regard: null, phase: (hacherTexte(String(id)) % 1000) / 1000, x: null, penche: 0, couche: null, arrivee: null };
     this.figures.set(id, f);
     return f;
   }
 
   /**
    * Met les personnages à jour. liste : [{ u, x, y, z, couleur, echelle, fait, anneaux: [{ couleur, rayon }],
-   * choc (0 à 1 pendant un coup reçu, sinon null), elan ({ x, z } vers la cible, sinon null), marche (bool) }].
+   * choc (0 à 1 pendant un coup reçu, sinon null), elan ({ x, z, k } vers la cible, sinon null), marche
+   * (en route), vol (0 posée, 1 portée), posee (0 à 1 juste après qu'on l'a posée, sinon null),
+   * tombe (0 à 1 quand elle quitte la partie, sinon null) }].
    */
   figurer(liste, maintenant) {
     const R = this.R;
+    const F = this.A.figurines;
+    const RAD = Math.PI / 180;
     const t = maintenant / 1000;
+    const pas = Math.min(0.1, Math.max(0, t - (this.tempsFigures ?? t)));
+    this.tempsFigures = t;
     this.animerVue(maintenant);
     const droite = { x: Math.cos(this.lacet), z: -Math.sin(this.lacet) };
     // Sous une caméra qui plonge, les figures se couchent vers elle pour rester lisibles.
@@ -966,13 +981,20 @@ export class Scene3D {
       m.n++;
     }
     const vus = new Set();
+    let nouvelles = 0;
     for (const d of liste) {
       const { u } = d;
       vus.add(u.id);
-      const f = this.figures.get(u.id) ?? this.creerFigure(u.id);
+      let f = this.figures.get(u.id);
+      if (!f) {
+        // Une figurine qui arrive est posée sur la table, l'une après l'autre.
+        f = this.creerFigure(u.id);
+        if (!this.calme) f.arrivee = maintenant + nouvelles++ * 45;
+      }
       const skin = skinDe(this.skins, u);
       const allure = { ...this.skins.defauts.allure, ...(skin.allure ?? {}) };
-      const couche = u.etat === 'a-terre' || u.etat === 'sonne';
+      const aTerre = u.etat === 'a-terre' || u.etat === 'sonne';
+      const voyage = f.x === null ? 0 : (d.x - f.x) * droite.x + (d.z - f.z) * droite.z;
 
       // Il regarde où il va ; à l'arrêt, il fait face à l'autre camp.
       const autre = milieu[u.camp === 'joueurs' ? 'ennemis' : 'joueurs'];
@@ -980,7 +1002,9 @@ export class Scene3D {
         const l = Math.hypot(x, z);
         if (l > court) f.regard = { x: x / l, z: z / l };
       };
-      if (f.x !== null && Math.hypot(d.x - f.x, d.z - f.z) > 0.004) vers(d.x - f.x, d.z - f.z, 0);
+      // Poussé, il ne se retourne pas : on ne pousse pas une figurine par le visage.
+      const poussee = d.marche && d.vol === 0 && !this.calme;
+      if (!poussee && f.x !== null && Math.hypot(d.x - f.x, d.z - f.z) > 0.004) vers(d.x - f.x, d.z - f.z, 0);
       else if (d.elan) vers(d.elan.x - d.x, d.elan.z - d.z, 0);
       else if (!d.marche && autre.n) vers(autre.x / autre.n - d.x, autre.z / autre.n - d.z, f.regard ? 0.6 : 0);
       // Toujours de côté, pour qu'on voie son habit : tourné vers la droite ou la gauche de l'écran, là
@@ -998,7 +1022,7 @@ export class Scene3D {
       // La pose : il frappe au milieu de son élan, il plie sous le coup qu'il reçoit.
       const tombe = d.tombe ?? null;
       const pose = d.elan && d.elan.k > 0.2 && d.elan.k < 0.9 ? 'attaque' : d.choc !== null && d.choc !== undefined && d.choc < 0.75 ? 'blesse' : 'repos';
-      const texture = this.textureDe(u, sens, couche || (tombe !== null && tombe > 0.35), couche || tombe !== null ? 'repos' : pose);
+      const texture = this.textureDe(u, sens, aTerre || tombe !== null ? 'repos' : pose);
       for (const m of [f.plan.material, f.cache.material]) {
         if (m.map === texture) continue;
         m.map = texture;
@@ -1006,29 +1030,56 @@ export class Scene3D {
       }
       f.cache.material.color.set(eclaircir(d.couleur, 0.25));
       const echelle = (R.figures.hauteur * d.echelle) / TOILE.unite;
-      const souffle = couche ? 0 : Math.sin((t * allure.rythme + f.phase) * TAU);
+      const souffle = aTerre ? 0 : F.vie * Math.sin((t * allure.rythme + f.phase) * TAU);
       f.plan.scale.set(echelle, echelle * (1 + allure.souffle * souffle), echelle);
-      f.plan.rotation.z = couche ? 0 : Math.sin((t * allure.rythme * 0.5 + f.phase) * TAU) * allure.balance * 2.2;
+      // Le rayon du socle ; sous une bête il s'allonge dans le sens du corps, comme sous un cavalier.
+      const profond = skin.genre === 'monstre' ? R.socleMonstre : R.socle * Math.min(1.12, d.echelle);
+      const rs = profond * (skin.genre === 'bete' ? R.socleBete : 1);
 
-      // Un coup reçu : la figure tremble et rougit ; un coup porté : elle s'élance vers sa cible.
+      // Tout ce qui bouge bouge d'une pièce. « incline » : l'angle dans le plan de l'image, en degrés,
+      // positif quand la tête part à gauche.
       let dx = 0;
       let dz = 0;
-      let dy = d.marche ? Math.abs(Math.sin(t * 13 + f.phase * 6)) * 0.1 : 0;
-      const clair = d.fait ? R.figures.fait : 1;
+      let dy = d.vol * F.haut;
+      let incline = F.vie * Math.sin((t * allure.rythme * 0.5 + f.phase) * TAU) * allure.balance * 126;
+      const calme = this.calme ? 0 : 1;
+      // Portée, on la tient par la tête : elle penche vers où elle va. Poussée, la tête reste en arrière.
+      const vise = d.marche && Math.abs(voyage) > 0.002 ? -Math.sign(voyage) * (d.vol > 0 ? 1 : -1) * F.penche * calme : 0;
+      f.penche += (vise - f.penche) * Math.min(1, pas * 14);
+      incline += f.penche + tangage(d.posee) * F.tangue * sens * calme;
       if (d.choc !== null && d.choc !== undefined) {
+        // Un coup reçu : elle rougit et tangue sur son socle, comme si on l'avait heurtée du doigt.
         const force = 1 - d.choc;
-        dx += Math.sin(d.choc * 46) * 0.1 * force * droite.x;
-        dz += Math.sin(d.choc * 46) * 0.1 * force * droite.z;
+        incline += (Math.sin(d.choc * 15) * 1.6 + 0.5) * F.tangue * force * sens * calme;
         f.plan.material.color.setRGB(1, 1 - 0.65 * force, 1 - 0.7 * force);
-      } else {
-        f.plan.material.color.setScalar(clair);
-      }
+      } else f.plan.material.color.setScalar(d.fait ? R.figures.fait : 1);
       if (d.elan) {
+        // Un coup porté : on la soulève à peine et on la cogne contre sa cible.
         const l = Math.hypot(d.elan.x - d.x, d.elan.z - d.z) || 1;
-        const pas = Math.sin(d.elan.k * Math.PI) * 0.45;
-        dx += ((d.elan.x - d.x) / l) * pas;
-        dz += ((d.elan.z - d.z) / l) * pas;
-        dy += Math.sin(d.elan.k * Math.PI) * 0.08;
+        const force = Math.sin(d.elan.k * Math.PI);
+        dx += ((d.elan.x - d.x) / l) * force * 0.5;
+        dz += ((d.elan.z - d.z) / l) * force * 0.5;
+        dy += force * 0.12;
+        incline -= sens * force * F.penche * 1.2 * calme;
+      }
+      // À terre, elle est couchée sur le côté ; elle se relève comme elle est tombée.
+      if (tombe !== null) f.couche = Math.max(f.couche ?? 0, Math.min(1, tombe / 0.4));
+      else if (f.couche === null) f.couche = aTerre ? 1 : 0;
+      else f.couche = Math.min(1, Math.max(0, f.couche + (aTerre ? pas / 0.38 : -pas / 0.3)));
+      const bascule = chute(f.couche);
+      incline += bascule * F.couche * sens;
+      const recentre = bascule * R.figures.hauteur * d.echelle * 0.36 * sens;
+      dx += recentre * droite.x;
+      dz += recentre * droite.z;
+      // Hors de combat, on la retire de la table.
+      const retiree = tombe === null ? 0 : Math.max(0, (tombe - 0.55) / 0.45);
+      dy += retiree ** 2 * 1.6;
+      if (f.arrivee !== null) {
+        const k = (maintenant - f.arrivee) / 260;
+        f.piece.visible = k > 0;
+        if (k < 1) dy += (1 - Math.max(0, k) ** 2) * 1.5;
+        else incline += tangage((k - 1) / 1.2) * F.tangue * sens;
+        if (k > 2.3) f.arrivee = null;
       }
       // Un leurre est translucide ; celui qui tombe s'efface.
       const transparent = !!u.leurre || tombe !== null;
@@ -1036,19 +1087,26 @@ export class Scene3D {
         f.plan.material.transparent = transparent;
         f.plan.material.needsUpdate = true;
       }
-      f.plan.material.opacity = tombe !== null ? Math.max(0, 1 - Math.max(0, tombe - 0.45) / 0.55) : u.leurre ? 0.6 : 1;
+      f.plan.material.opacity = tombe !== null ? 1 - retiree : u.leurre ? 0.6 : 1;
       f.cache.visible = tombe === null;
       f.cache.scale.copy(f.plan.scale);
-      f.cache.rotation.z = f.plan.rotation.z;
-      if (tombe !== null) dy -= tombe * 0.05;
+      if (retiree > 0.75) f.piece.visible = false;
 
+      // Penchée, elle repose sur l'arête de son socle.
+      const angle = incline * RAD;
       f.groupe.position.set(d.x, d.y, d.z);
-      f.pivot.position.set(dx, 0.07 + dy, dz);
-      f.pivot.rotation.set(-penche, this.lacet, 0);
-      const rs = R.socle * (skin.genre === 'monstre' ? R.socleMonstre : Math.min(1.12, d.echelle) * (skin.genre === 'bete' ? 1.15 : 1));
-      f.socle.scale.set(rs / 0.5, 1, rs / 0.5);
-      f.bord.scale.set((rs / 0.5) * 1.12, 0.6, (rs / 0.5) * 1.12);
-      f.socle.material.color.set(d.fait ? melanger(d.couleur, this.encre, 0.5) : d.couleur);
+      f.piece.position.set(dx, dy + Math.abs(Math.sin(angle)) * rs, dz);
+      f.pivot.rotation.set(-penche, this.lacet, angle);
+      f.socle.rotation.set(-penche * bascule, this.lacet, angle);
+      f.socle.scale.set(rs / 0.5, 1, profond / 0.5);
+      f.plan.position.y = f.cache.position.y = F.socle * 0.9;
+      f.flanc.material.color.set(d.fait ? melanger(d.couleur, this.encre, 0.5) : d.couleur);
+      // L'ombre s'éloigne et pâlit quand la figurine monte, s'allonge quand elle est couchée.
+      const haut = Math.min(1, dy);
+      f.ombre.position.set(dx + haut * 0.3, 0.02, dz + haut * 0.12);
+      f.ombre.rotation.y = this.lacet;
+      f.ombre.scale.set((rs / 0.5) * (1.28 + bascule * 1.1), 1, (profond / 0.5) * 1.28);
+      f.ombre.material.opacity = f.piece.visible ? 0.5 * (1 - haut * 0.45) * (1 - retiree) : 0;
       f.anneaux.forEach((a, i) => {
         const marque = d.anneaux[i];
         a.visible = !!marque;
@@ -1062,7 +1120,7 @@ export class Scene3D {
     for (const [id, f] of this.figures) {
       if (vus.has(id)) continue;
       this.scene.remove(f.groupe);
-      for (const m of [f.socle, f.bord, f.plan, f.cache, ...f.anneaux]) m.material.dispose();
+      for (const m of [f.flanc, f.ombre, f.plan, f.cache, ...f.anneaux]) m.material.dispose();
       this.figures.delete(id);
     }
     // La torche suit le groupe et vacille.

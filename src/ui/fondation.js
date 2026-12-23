@@ -1,6 +1,6 @@
 // Les deux écrans de la première mission (data/fondation.json, règles dans src/core/fondation.js) :
 // le prologue, avant que quiconque agisse (l'histoire, ce qu'il y a à faire, le groupe, et « Créer »
-// pour chacun), puis la fondation, une fois les ruines prises (nom, place et étendard du camp).
+// pour chacun, puis les cartes du sort), et la fondation, une fois les ruines prises (nom, place et étendard du camp).
 
 import { action, echapper } from './forme.js';
 import { estFonde, texteRessources } from '../core/ville.js';
@@ -9,6 +9,7 @@ import { pourquoiPasCreer } from '../core/creation.js';
 import { couleurSiege } from '../render/couleurs.js';
 import { GLYPHES } from '../render/icones.js';
 import { toileEtendard } from './ville-vue.js';
+import { clicDuSort, htmlSort, peindreSort } from './sort.js';
 
 // Ce que ce joueur a choisi sans l'avoir encore validé, pour la campagne affichée.
 let brouillon = { campagne: null };
@@ -61,17 +62,24 @@ export function brancherFondation(ecran, redessiner) {
   ecran.addEventListener('keydown', (e) => { if (e.target.id === 'camp-nom') e.stopPropagation(); });
 }
 
-/** Le panneau qui ouvre la campagne. `api` : { donnees, moi(), creer(persoId), redessiner(), dessinerPortrait(canvas, p) }. */
+/** Le panneau qui ouvre la campagne. `api` : { donnees, moi(), creer(persoId), redessiner(), dessinerPortrait(canvas, p), dessinerFigure(ctx, u, options), son(nom) }. */
 export class Prologue {
   /** `vue` : la graine d'une campagne dont le prologue ne se montre pas (une partie d'essai). */
   constructor(panneau, api, vue = null) {
     this.panneau = panneau;
     this.api = api;
     this.vue = vue;
+    this.sort = null; // la campagne dont on découvre les qualités et les défauts
     panneau.addEventListener('click', (e) => {
       const b = e.target.closest('button');
+      if (this.sort) clicDuSort(panneau, e.target, () => api.son('carte'));
       if (b?.dataset.prologue === 'commencer') {
+        this.sort = this.campagne;
+        api.redessiner();
+        panneau.scrollTop = 0;
+      } else if (b?.dataset.prologue === 'partir') {
         this.vue = this.campagne;
+        this.sort = null;
         api.redessiner();
       } else if (b?.dataset.creerPerso) api.creer(b.dataset.creerPerso);
     });
@@ -81,11 +89,26 @@ export class Prologue {
   afficher(etat) {
     const c = etat.campagne;
     const champions = (c?.personnages ?? []).filter((p) => p.role === 'champion');
+    const miens = champions.filter((p) => p.joueur === this.api.moi());
+    // Qui regarde sans champion n'a pas de cartes à retourner.
+    if (c && this.sort === c.graine && !miens.length) {
+      this.vue = c.graine;
+      this.sort = null;
+    }
     const ouvert = Boolean(c) && !estFonde(c) && this.vue !== c.graine && champions.some((p) => !pourquoiPasCreer(etat, p.id));
     this.ouvert = ouvert;
     this.panneau.hidden = !ouvert;
     if (!ouvert) return;
     this.campagne = c.graine;
+    if (this.sort === c.graine) {
+      // Une fois les cartes posées, une mise à jour de la partie ne les remet pas face cachée.
+      const cles = miens.map((p) => `${p.id}${p.nom}${p.archetype}`).join('|');
+      if (this.panneau.firstElementChild?.dataset.cles === cles) return;
+      this.panneau.innerHTML = htmlSort(this.api.donnees, miens);
+      this.panneau.firstElementChild.dataset.cles = cles;
+      peindreSort(this.panneau, this.api.dessinerFigure, miens);
+      return;
+    }
     const { prologue } = this.api.donnees.fondation;
     // Seul, on vient de créer tout son groupe à l'accueil ; un ami qui arrive, lui, a son champion à faire.
     const geste = c.joueurs.length > 1 ? 'Créer' : 'Modifier';
@@ -103,7 +126,7 @@ export class Prologue {
       <ol>${prologue.etapes.map((t) => `<li>${echapper(t)}</li>`).join('')}</ol>
       <h3>Le groupe</h3>
       <ul class="prologue-groupe">${groupe}</ul>
-      <div class="boutons"><button type="button" data-prologue="commencer">Entrer dans les ruines</button></div></div>`;
+      <div class="boutons"><button type="button" data-prologue="commencer">${echapper(this.api.donnees.creation.sort.bouton)}</button></div></div>`;
     for (const canvas of this.panneau.querySelectorAll('canvas')) this.api.dessinerPortrait(canvas, c.personnages.find((p) => p.id === canvas.dataset.portraitPerso));
   }
 }

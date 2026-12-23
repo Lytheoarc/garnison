@@ -66,7 +66,7 @@ export function choixVisibles(skins, archetype) {
   const visage = !['lezard', 'cagoule'].includes(skin.tete);
   const barbe = skins.apparence.barbes.find((k) => k.extras.some((x) => skin.extras?.includes(x)));
   return {
-    etoffe: true, peau: !skin.peau && visage, cheveux: visage, coupe: visage && skin.tete !== 'voile', barbe: visage,
+    etoffe: skin.teinture !== false, peau: !skin.peau && visage, cheveux: visage, coupe: visage && skin.tete !== 'voile', barbe: visage,
     defaut: { coupe: skin.tete === 'oreilles' ? 'longue' : 'courte', barbe: barbe?.id ?? 'rase' },
   };
 }

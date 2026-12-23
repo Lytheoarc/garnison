@@ -1,11 +1,14 @@
 {
-  "_aide": "Création d'un personnage (13 décembre). Le joueur choisit le nom, la classe, l'apparence, la caractéristique qui reçoit le +1 de départ (combat.json, bonusRecrue), puis « choisis » : combien de ses traits de départ (apres-mission.json, traits.depart) il choisit lui-même ; le sort tire les autres. Tout ce qu'il laisse au hasard se tire comme avant. Les choix d'apparence sont dans skins.json (apparence).",
-  "choisis": { "positif": 1, "negatif": 1 },
+  "_aide": "Création d'un personnage (13 décembre). Le joueur choisit le nom, la classe, l'apparence et la caractéristique qui reçoit le +1 de départ (combat.json, bonusRecrue). Ses qualités et ses défauts sont tirés au sort (apres-mission.json, traits.depart : combien ; traits.tsv : lesquels) et ne se découvrent qu'après, sur des cartes à retourner (« sort »). Les choix d'apparence sont dans skins.json (apparence).",
   "textes": {
     "titre": "Crée ton personnage",
-    "qualite": "Une qualité, choisie par toi. Le sort lui en donne une seconde.",
-    "defaut": "Un défaut, que tu assumes. Le sort en ajoute un autre.",
     "bonus": "Une caractéristique gagne +1 dès le départ.",
+    "traits": "Ses qualités et ses défauts ? Le sort s'en charge. Tu les découvriras juste avant de partir.",
     "armure": "Au départ, il n'a que son linge et ses armes. L'armure s'achète ou se trouve."
+  },
+  "sort": {
+    "titre": "Ce que le sort leur réserve",
+    "texte": "Personne ne choisit son caractère. Retourne les cartes : deux qualités et deux défauts chacun, dans le désordre.",
+    "bouton": "Découvrir leur caractère"
   }
 }

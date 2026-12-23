@@ -114,6 +114,23 @@ Le dessin lui-même est dans `src/render/`, une pièce par fonction :
 
 Les bêtes et les monstres ont leurs fichiers (`betes.js`, `figures-monstres.js`) et se peignent avec `trace.js`.
 
+### Changer le socle ou les déplacements des figurines
+
+Tout est dans `data/apparence.json`, bloc `figurines`. Les durées sont en millisecondes, les angles en degrés.
+
+- plus rapide ou plus lent : `parCase` (chaque case portée), `leve` et `repose` (soulever, reposer) ;
+- plus haut : `haut`. Plus penché en voyage : `penche`. Plus de tangage à l'arrivée et sous un coup : `tangue` ;
+- un socle plus épais : `socle`. Plus large : bloc `trois`, `socle` (rayon, une case fait 1 de côté), `socleMonstre`, et `socleBete` (de combien il s'allonge sous une bête) ;
+- des personnages qui respirent au lieu de figurines immobiles : `vie` à 1.
+
+La forme du socle et sa terre sont dessinées dans `src/render/figurine.js`.
+
+### Changer la création d'un personnage
+
+- les qualités et les défauts : `data/traits.tsv`. Combien chacun en reçoit : `traits.depart` dans `data/apres-mission.json` ;
+- les textes de l'écran et des cartes : `data/creation.json` ;
+- les couleurs proposées : `data/skins.json`, bloc `apparence`. Une classe qui porte `"teinture": false` n'a pas de choix d'étoffe, parce que la couleur ne se verrait pas sur elle.
+
 ### Changer l'image ou la couleur d'une capacité
 
 Dans la barre de combat et le livret de la fiche, une capacité est une plaque : sa forme, sa couleur et son petit signe disent son usage (le coup, soi et les siens, l'ennemi, le terrain, une passive).

@@ -1,16 +1,17 @@
 // Création d'un personnage (13 décembre) : sa figure en pied, son nom, sa classe, ses
-// caractéristiques avec leur +1, une qualité, un défaut et son apparence. Le même éditeur sert à la
-// nouvelle campagne (accueil.js) et, à plusieurs, au premier tour de la première mission. Les règles
+// caractéristiques avec leur +1 et son apparence. Ses qualités et ses défauts n'y sont pas : le sort
+// les tire, et ils se découvrent après (sort.js). Le même éditeur sert à la nouvelle campagne (accueil.js) et, à plusieurs, au premier tour de la première mission. Les règles
 // sont dans src/core/creation.js : ici, on ne fait que montrer et rendre des choix.
 
 import { echapper } from './forme.js';
 import { htmlObjet } from './objets.js';
 import { CARACTERISTIQUES, NOMS_CARAC, lireListe } from '../core/donnees.js';
 import { graine as graineDe, Tirage } from '../core/des.js';
-import { traitsDuGenre } from '../core/campagne.js';
 import { profilDe } from '../core/mission.js';
 import { bonusPossibles, choixAuSort, choixDe, pourquoiPasCreer } from '../core/creation.js';
 import { choixVisibles, paletteDe, skinDe, TOILE } from '../render/figures.js';
+import { peindreFigurine } from '../render/figurine.js';
+import { couleurSiege } from '../render/couleurs.js';
 
 const ECHELLE = 3;
 
@@ -52,8 +53,10 @@ export class EditeurDePersonnage {
     });
   }
 
-  montrer(choix) {
+  /** `siege` : sa place dans le groupe, qui donne la couleur de son socle. */
+  montrer(choix, siege = 1) {
     this.choix = choix;
+    this.siege = siege;
     this.dessiner();
   }
 
@@ -67,6 +70,8 @@ export class EditeurDePersonnage {
     } else if (cle === 'armure') this.armure = !this.armure;
     else {
       this.choix[cle] = /^\d+$/.test(valeur) ? Number(valeur) : valeur;
+      // L'étoffe ne se voit que sur un personnage habillé : on le montre tel qu'il sera.
+      if (cle === 'etoffe') this.armure = true;
       // Une autre classe n'a pas les mêmes maximums : le +1 repart au hasard s'il ne tient plus.
       const classe = this.api.donnees.archetypes.find((a) => a.id === this.choix.archetype);
       const possibles = bonusPossibles(this.api.donnees, classe);
@@ -102,41 +107,14 @@ export class EditeurDePersonnage {
         <ul class="creation-capacites">${this.htmlCapacites(classe)}</ul>
         <h3>Point fort <small>${echapper(textes.bonus)}</small></h3>
         <div class="creation-profil">${this.htmlProfil(classe)}</div>
-        <div class="creation-traits">
-          <div><h3>Qualité <small>${echapper(textes.qualite)}</small></h3>${this.htmlTraits('positif', 'qualite')}</div>
-          <div><h3>Défaut <small>${echapper(textes.defaut)}</small></h3>${this.htmlTraits('negatif', 'defaut')}</div>
-        </div>
         <h3>Apparence</h3>
         <div class="creation-apparence">${this.htmlApparence(classe)}</div>
+        <p class="creation-sort">${echapper(textes.traits)}</p>
       </div>`;
-    this.dessinerEnPied(this.element.querySelector('.creation-figure canvas'), figureDe(donnees, k, this.armure));
+    peindreFigurine(this.element.querySelector('.creation-figure canvas'), this.api.dessinerFigure, TOILE, figureDe(donnees, k, this.armure), couleurSiege(this.siege));
     for (const canvas of this.element.querySelectorAll('canvas[data-classe]')) {
       this.api.dessinerPortrait(canvas, { ...figureDe(donnees, { ...k, archetype: canvas.dataset.classe }, true) });
     }
-  }
-
-  /** La figure en pied, agrandie jusqu'à remplir son cadre : un nain y tient autant de place qu'un ogre. */
-  dessinerEnPied(canvas, u) {
-    const brouillon = document.createElement('canvas');
-    brouillon.width = TOILE.largeur * ECHELLE;
-    brouillon.height = TOILE.hauteur * ECHELLE;
-    const ctx = brouillon.getContext('2d', { willReadFrequently: true });
-    this.api.dessinerFigure(ctx, u, { echelle: ECHELLE });
-    const { data, width, height } = ctx.getImageData(0, 0, brouillon.width, brouillon.height);
-    const cadre = { g: width, d: 0, h: height, b: 0 };
-    for (let y = 0; y < height; y += 2) {
-      for (let x = 0; x < width; x += 2) {
-        if (data[(y * width + x) * 4 + 3] < 40) continue;
-        cadre.g = Math.min(cadre.g, x);
-        cadre.d = Math.max(cadre.d, x);
-        cadre.h = Math.min(cadre.h, y);
-        cadre.b = Math.max(cadre.b, y);
-      }
-    }
-    if (cadre.d <= cadre.g) return;
-    const [l, h] = [cadre.d - cadre.g, cadre.b - cadre.h];
-    const zoom = Math.min((canvas.width * 0.86) / l, (canvas.height * 0.84) / h);
-    canvas.getContext('2d').drawImage(brouillon, cadre.g, cadre.h, l, h, (canvas.width - l * zoom) / 2, canvas.height * 0.93 - h * zoom, l * zoom, h * zoom);
   }
 
   htmlClasses() {
@@ -158,10 +136,6 @@ export class EditeurDePersonnage {
       return `<button type="button" data-creer="bonus:${c}" aria-pressed="${choisi}" ${possibles.includes(c) ? '' : 'disabled'} title="${possibles.includes(c) ? '+1 ici' : 'ne peut pas recevoir le +1'}">
         <small>${NOMS_CARAC[c] ?? c}</small><b>${profil[c] + (choisi ? 1 : 0)}</b></button>`;
     }).join('');
-  }
-
-  htmlTraits(genre, cle) {
-    return `<div class="creation-liste">${traitsDuGenre(this.api.donnees, genre).map((t) => `<button type="button" class="${genre}" data-creer="${cle}:${t.id}" aria-pressed="${this.choix[cle] === t.id}"><b>${echapper(t.nom)}</b><small>${echapper(t.effet)}</small></button>`).join('')}</div>`;
   }
 
   /** Les pastilles montrent la couleur qu'elles donnent, calculée comme le dessin. */
@@ -210,7 +184,7 @@ export class CreationEnJeu {
     this.panneau.innerHTML = `<div class="cadre"><h2>${echapper(this.api.donnees.creation.textes.titre)}</h2><div class="creation-pied">
       <button type="button" class="secondaire" data-creation="fermer">Garder ${echapper(p.nom)} tel quel</button>
       <button type="button" data-creation="valider">Prendre ce personnage</button></div></div>`;
-    this.editeur.montrer(choixDe(this.api.donnees, p));
+    this.editeur.montrer(choixDe(p), p.siege);
     this.panneau.querySelector('h2').after(this.editeur.element);
     this.panneau.hidden = false;
     this.editeur.element.querySelector('input').focus({ preventScroll: true });

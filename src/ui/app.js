@@ -634,7 +634,7 @@ const creation = new CreationEnJeu($('creation'), {
 
 // L'histoire, le but et le groupe, avant la première mission ; une partie d'essai s'en passe.
 const prologue = new Prologue($('prologue'), {
-  donnees, moi: () => MOI, creer: (id) => creation.ouvrir(id), redessiner: rafraichir, dessinerPortrait: portraitDePerso,
+  donnees, moi: () => MOI, creer: (id) => creation.ouvrir(id), redessiner: rafraichir, dessinerPortrait: portraitDePerso, dessinerFigure, son: (nom) => sons.jouer(nom),
 }, partieDuLien ? etatInitial.campagne.graine : null);
 
 // Le tutoriel de la première mission : des conseils qui glissent depuis le bord droit (src/ui/tutoriel.js).

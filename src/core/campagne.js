@@ -11,11 +11,11 @@ import { FORMAT } from './migration.js';
 /** Les traits qu'un tirage peut donner, d'un genre ('positif' ou 'negatif'). */
 export const traitsDuGenre = (donnees, genre) => donnees.traits.filter((t) => t.genre === genre && t.tirage === 'oui');
 
-/** Tire `combien` traits d'un genre, sans doublon avec ceux qu'il a déjà. */
-function tirerTraits(t, donnees, genre, combien, deja = []) {
+/** Tire `combien` traits différents d'un genre. */
+function tirerTraits(t, donnees, genre, combien) {
   const pris = [];
   for (let i = 0; i < combien; i++) {
-    const libres = traitsDuGenre(donnees, genre).filter((x) => !deja.includes(x.id) && !pris.includes(x.id));
+    const libres = traitsDuGenre(donnees, genre).filter((x) => !pris.includes(x.id));
     if (!libres.length) break;
     pris.push(t.choisir(libres).id);
   }
@@ -26,11 +26,7 @@ function tirerTraits(t, donnees, genre, combien, deja = []) {
 export function personnageDe(t, donnees, regles, recrue, { id, siege, joueur, role, champion = null, toutes = false }) {
   const archetype = donnees.archetypes.find((a) => a.id === recrue.archetype);
   const depart = donnees.apresMission.traits.depart;
-  // Les traits choisis à la création d'abord (creation.js), puis ceux que le sort tire.
-  const traits = ['positif', 'negatif'].flatMap((genre) => {
-    const choisis = recrue.traitsChoisis?.[genre] ?? [];
-    return [...choisis, ...tirerTraits(t, donnees, genre, depart[genre] - choisis.length, choisis)];
-  });
+  const traits = ['positif', 'negatif'].flatMap((genre) => tirerTraits(t, donnees, genre, depart[genre]));
   const p = {
     id, siege, joueur, role, champion,
     nom: recrue.nom, surnom: recrue.surnom, visage: recrue.visage, archetype: recrue.archetype, metier: recrue.metier, peuple: archetype?.peuple ?? 'humain',

@@ -34,3 +34,33 @@
   .fondation { grid-template-columns: 1fr; }
   .fondation-etendard canvas { max-height: 14rem; }
 }
+
+/* Les cartes du sort : les qualités et les défauts de chacun, face cachée (src/ui/sort.js). */
+.prologue.sort { max-width: 78rem; }
+.ecran-apres .sort-groupe { display: grid; grid-template-columns: repeat(auto-fit, minmax(33rem, 1fr)); gap: 0.6rem; margin: 0.8rem 0; padding: 0; list-style: none; }
+.sort-groupe li { display: grid; grid-template-columns: 5.8rem minmax(0, 1fr); align-items: end; gap: 0.9rem; padding: 0.4rem 0.8rem 0.6rem; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--bord); }
+.sort-groupe canvas { width: 100%; }
+.sort-groupe p { margin: 0 0 0.3rem; }
+.sort .boutons { position: sticky; bottom: 0; padding: 0.6rem 0; background: linear-gradient(transparent, #0e0c0a 35%); }
+.sort-groupe strong { font-family: var(--titre); font-size: 1.3rem; color: var(--joueur-couleur); }
+.sort-cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; perspective: 50rem; }
+.sort .carte-sort { position: relative; min-width: 0; height: 6.9rem; padding: 0; background: none; border: 0; box-shadow: none; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.3, 0.1, 0.2, 1.2); }
+.sort .carte-sort:hover:not(.vue) { transform: translateY(-0.3rem) rotateY(12deg); }
+.sort .carte-sort.vue { transform: rotateY(180deg); cursor: default; }
+.carte-dos, .carte-face { position: absolute; inset: 0; border: 1px solid #000; border-radius: 4px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.carte-dos {
+  background: radial-gradient(circle at 50% 50%, #7a2721 0 13%, #14100c 14% 17%, transparent 18%),
+    repeating-linear-gradient(45deg, rgba(201, 162, 90, 0.16) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(-45deg, rgba(201, 162, 90, 0.16) 0 1px, transparent 1px 9px), #221a13;
+  box-shadow: inset 0 0 0 3px #14100c, inset 0 0 0 4px #7d6233, 0 3px 6px rgba(0, 0, 0, 0.6);
+}
+.carte-face { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.4rem 0.4rem; text-align: center; white-space: normal; letter-spacing: 0; line-height: 1.25; color: #2a2017; background: linear-gradient(#dccfa9, #c4b184); transform: rotateY(180deg); box-shadow: inset 0 0 0 3px rgba(42, 32, 23, 0.18), 0 3px 6px rgba(0, 0, 0, 0.6); }
+.carte-face small { font-family: var(--titre); font-size: 0.8rem; letter-spacing: 0.05em; }
+.carte-face b { font-family: var(--titre); font-size: 1.12rem; }
+.carte-face span { font-family: var(--corps); font-size: 0.82rem; }
+.carte-face.positif small { color: #3c5a2a; }
+.carte-face.negatif small { color: #8e2018; }
+.carte-face.positif { border-top: 4px solid #4e7336; }
+.carte-face.negatif { border-top: 4px solid #8e2018; }
+@media (prefers-reduced-motion: reduce) { .sort .carte-sort { transition: none; } }
+@media (max-width: 700px) { .ecran-apres .sort-groupe { grid-template-columns: 1fr; } .sort-groupe li { grid-template-columns: 5rem minmax(0, 1fr); } .sort-cartes { grid-template-columns: 1fr 1fr; } }

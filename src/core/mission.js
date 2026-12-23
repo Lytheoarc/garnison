@@ -152,7 +152,7 @@ export function creerRecrue(t, donnees, archetype, pris = { prenoms: new Set() }
   pris.prenoms.add(prenom);
   return {
     nom: choix?.nom || prenom, surnom: '', visage: `${prenom}|${archetype.id}`, archetype: archetype.id, metier: archetype.nom, profil, bonus, equipement: lireListe(archetype.equipement),
-    ...(choix ? { traitsChoisis: choix.traits, ...(choix.apparence ? { apparence: choix.apparence } : {}) } : {}),
+    ...(choix?.apparence ? { apparence: choix.apparence } : {}),
   };
 }
 

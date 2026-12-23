@@ -12,12 +12,13 @@ import { etatBatiment, estFonde, nomDeLaVille } from '../src/core/ville.js';
 import { migrer } from '../src/core/migration.js';
 import { htmlApres } from '../src/ui/apres-mission.js';
 import { htmlMonde } from '../src/ui/monde.js';
+import { htmlSort } from '../src/ui/sort.js';
 
-const MOI = { archetype: 'sergent', nom: '  Brune<b>haut  ', bonus: 'FOR', qualite: 'hardi', defaut: 'cupide', etoffe: 2, peau: 1, cheveux: 4, coupe: 'chauve', barbe: 'longue' };
+const MOI = { archetype: 'sergent', nom: '  Brune<b>haut  ', bonus: 'FOR', etoffe: 2, peau: 1, cheveux: 4, coupe: 'chauve', barbe: 'longue' };
 const champions = (etat) => etat.campagne.personnages.filter((p) => p.role === 'champion');
 
 test('un personnage créé garde tous ses choix, le sort tire le reste, et un choix impossible est ignoré', () => {
-  const etat = creerPartie(donnees, { graine: 'creation', champions: [MOI, { archetype: 'licorne', nom: '<>', bonus: 'PV', qualite: 'cupide', defaut: 'engelures', etoffe: 99, barbe: 'toString' }] });
+  const etat = creerPartie(donnees, { graine: 'creation', champions: [MOI, { archetype: 'licorne', nom: '<>', bonus: 'PV', etoffe: 99, barbe: 'toString' }] });
   const [p, q] = champions(etat);
   const classe = donnees.archetypes.find((a) => a.id === 'sergent');
   assert.deepEqual([p.nom, p.archetype, p.bonus, p.profil.FOR], ['Brunebhaut', 'sergent', 'FOR', classe.FOR + 1]);
@@ -30,7 +31,9 @@ test('un personnage créé garde tous ses choix, le sort tire le reste, et un ch
     assert.deepEqual(genres, ['negatif', 'negatif', 'positif', 'positif']);
     assert.equal(new Set(k.traits).size, 4);
   }
-  assert.ok(p.traits.includes('hardi') && p.traits.includes('cupide'));
+  // Personne ne choisit ses qualités ni ses défauts : les demander ne change rien au tirage.
+  const demande = creerPartie(donnees, { graine: 'creation', champions: [{ ...MOI, qualite: 'hardi', defaut: 'cupide' }, 'hasard'] });
+  assert.deepEqual(champions(demande)[0].traits, p.traits);
   // Le second n'a rien demandé de possible : tout vient du sort.
   assert.ok(donnees.archetypes.some((a) => a.id === q.archetype) && donnees.noms.prenoms.includes(q.nom));
   assert.ok(donnees.combat.bonusRecrue.includes(q.bonus) && !q.traits.includes('engelures') && !q.apparence);
@@ -50,11 +53,28 @@ test('à plusieurs, chacun crée son champion avant que la première mission com
   const [avant, apres] = [depart, etat].map((e) => e.combattants.find((u) => u.id === autre.id));
   assert.deepEqual([p.id, p.siege, p.joueur, p.archetype], [autre.id, autre.siege, 'j2', 'sergent']);
   assert.deepEqual([apres.q, apres.r, apres.archetype, Object.keys(apres.tour)], [avant.q, avant.r, 'sergent', Object.keys(avant.tour)]);
-  assert.deepEqual(champions(appliquer(etat, recue, donnees).etat)[1].traits, p.traits, 'recommencer ne relance pas les dés');
+  for (const archetype of ['sergent', 'ogre']) {
+    assert.deepEqual(champions(appliquer(etat, { ...recue, archetype }, donnees).etat)[1].traits, autre.traits, 'refaire son personnage ne relance pas ses qualités et ses défauts');
+  }
   // Dès qu'il a bougé, c'est trop tard.
   const bouge = structuredClone(etat);
   bouge.combattants.find((u) => u.id === autre.id).tour.bouge = true;
   assert.match(appliquer(bouge, recue, donnees).evenements[0].raison, /déjà agi/);
+});
+
+test('les cartes du sort : tous les traits de chacun, mêlés, et rien d\'annoncé avant de les retourner', () => {
+  const etat = creerPartie(donnees, { graine: 'cartes', champions: 6 });
+  const html = htmlSort(donnees, champions(etat));
+  const lignes = html.split('<li ').slice(1);
+  assert.equal(lignes.length, 6);
+  const ordres = lignes.map((ligne, i) => {
+    const ids = [...ligne.matchAll(/data-trait="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual([...ids].sort(), [...champions(etat)[i].traits].sort());
+    return ids.map((id) => donnees.traits.find((t) => t.id === id).genre[0]).join('');
+  });
+  assert.ok(new Set(ordres).size > 1, 'la place d\'une carte ne dit pas si c\'est une qualité');
+  assert.equal(html.match(/aria-label="Carte face cachée"/g).length, 24);
+  assert.match(html, /data-prologue="partir" disabled/);
 });
 
 /** Le premier combat, terminé d'office, puis l'après-mission menée jusqu'à l'étape voulue. */

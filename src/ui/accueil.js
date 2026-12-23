@@ -126,7 +126,7 @@ export class EcranAccueil {
       ${vues[this.vue] ? `<div class="accueil-vue">${vues[this.vue]()}</div>` : ''}`;
     this.panneau.classList.toggle('large', this.vue === 'nouvelle');
     if (this.vue === 'nouvelle') {
-      this.editeur.montrer(this.nouvelle.groupe[this.nouvelle.choisi]);
+      this.editeur.montrer(this.nouvelle.groupe[this.nouvelle.choisi], this.nouvelle.choisi + 1);
       this.panneau.querySelector('#creation-ici').append(this.editeur.element);
       this.afficherGroupe();
     }
@@ -213,7 +213,7 @@ export class EcranAccueil {
       n.groupe.splice(n.choisi, 1);
       n.choisi = Math.min(n.choisi, n.groupe.length - 1);
     } else n.choisi = Number(quoi);
-    this.editeur.montrer(n.groupe[n.choisi]);
+    this.editeur.montrer(n.groupe[n.choisi], n.choisi + 1);
     this.afficherGroupe();
   }
 
