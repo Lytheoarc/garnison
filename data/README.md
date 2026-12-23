@@ -16,7 +16,7 @@ Tous les chiffres du jeu sont ici, hors du code. Les tableaux `.tsv` s'affichent
 | [`armures.tsv`](armures.tsv) | armures et boucliers : prix, sauvegarde, règles, codes lus par le combat |
 | [`batiments.tsv`](batiments.tsv) | les 39 bâtiments par palier de ville (37 dans la V1) : coûts, production par mission, effets |
 | [`economie.json`](economie.json) | départ, entretien, Bois brûlé en hiver, chantiers, seuils des niveaux, fourchettes de récompense, exploration, saisons |
-| [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux et les routes en jours ; image : [`carte-du-monde.svg`](carte-du-monde.svg) |
+| [`carte-du-monde.json`](carte-du-monde.json) | les 24 lieux de la carte fixe, leurs anneaux, les routes en jours (dessinées en pointillés rouges entre les lieux connus) et les rivières (`rivieres` : un nom et un cours en lieues, pour le dessin seulement) ; image de relecture : [`carte-du-monde.svg`](carte-du-monde.svg), refaite par `npm run carte` |
 | [`generation-cartes.json`](generation-cartes.json) | règles de génération des cartes de combat et réglages de chacun des 24 types de lieux (et de la ville défendue) : taille (`echelleLargeur`, `echelleProfondeur`, `variation`), éléments (`elements` : rivière et ponts, forêt, bosquets, flaques, falaises, enceinte, rangées, aqueduc, rue), types de cases (pont, chemin, roseaux) |
 | [`combat.json`](combat.json) | règles chiffrées du combat : rounds, course, charge, seuils de toucher, de blesser et d'armure, coup critique, jet de blessure, déroute, fuite, chute, bonus des recrues |
 | [`missions.json`](missions.json) | missions écrites à la main : la mission 1 « Ouvrir le camp » (bande ennemie, budget de menace, carte, récompense) |

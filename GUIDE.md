@@ -136,6 +136,16 @@ La ville de l'après-mission est une peinture à l'encre, de nuit ou par un jour
 
 Pour juger du résultat sans jouer une campagne : `npm start`, nouvelle campagne, puis `victoire` dans la console du jeu.
 
+### Changer la carte du monde
+
+La carte est dessinée à l'encre sur un parchemin clair, que le noir mange là où le groupe ne connaît rien. Elle se dessine à partir des données : pas d'image à refaire.
+
+- Déplacer un lieu, ajouter une route ou changer le cours d'une rivière : `data/carte-du-monde.json` (x vers l'est, y vers le sud, en lieues, la ville au centre). Un gué, un bac ou un pont doit rester sur un point du cours d'une rivière : un test le vérifie. `npm run carte` refait l'image de relecture `data/carte-du-monde.svg`.
+- Changer le terrain autour d'un lieu : `terrainDesLieux` dans `data/monde.json`.
+- Changer le dessin d'un relief, d'un lieu, du bourg, des sceaux, du bord brûlé : `src/ui/monde-dessin.js`. `VIGNETTES` a un dessin par lieu, `VIGNETTE_DU_GENRE` dit lequel prend chaque genre de lieu, `BOURGS` celui de la ville à ses trois étapes.
+- Changer les couleurs et les épaisseurs : `styles/monde.css`, les variables en tête du fichier d'abord.
+- Changer le cadrage, les étiquettes, ce qui est montré : `plan` dans `src/ui/monde.js`. `CADRE_MINI` règle de combien la carte se rapproche.
+
 ### Régler la caméra du combat et ses vues
 
 La caméra tourne tout autour du combat : glisser avec le bouton du milieu de la souris (ou Maj + glisser), les touches Q et E, ou les quatre boutons en haut à droite de la carte (derrière le groupe, trois quarts à gauche, trois quarts à droite, dessus). La touche 0 revient près du groupe.

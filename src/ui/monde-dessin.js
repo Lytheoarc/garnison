@@ -1,7 +1,8 @@
-// Les dessins de la carte du monde : une carte ancienne à l'encre sur parchemin sombre. Chaque
-// fonction rend un morceau de SVG (du texte), sans rien savoir des règles. Les couleurs et les
-// traits sont dans styles/monde.css ; ici, seulement les tracés. Tout ce qui varie d'une case à
-// l'autre sort de ses coordonnées (alea) : la même carte se redessine toujours à l'identique.
+// Les dessins de la carte du monde : une carte à l'encre sur un parchemin clair, que le noir mange là
+// où le groupe n'est jamais allé. Chaque fonction rend un morceau de SVG (du texte), sans rien
+// savoir des règles. Les couleurs et les épaisseurs sont dans styles/monde.css ; ici, seulement les
+// tracés. Tout ce qui varie d'une case à l'autre sort de ses coordonnées (alea) : la même carte se
+// redessine toujours à l'identique.
 
 import { GLYPHES } from '../render/icones.js';
 
@@ -19,292 +20,307 @@ export function alea(q, r, k = 0) {
 }
 
 const trace = (classe, d) => `<path class="${classe}" d="${d}"/>`;
-const polygone = (x, y, points) => `M${points.map(([a, b]) => `${n(x + a)} ${n(y + b)}`).join('L')}z`;
-const ovale = (cx, cy, rx, ry) => `M${n(cx - rx)} ${n(cy)}a${n(rx)} ${n(ry)} 0 1 0 ${n(2 * rx)} 0a${n(rx)} ${n(ry)} 0 1 0 ${n(-2 * rx)} 0z`;
+const pt = (x, y) => `${n(x)} ${n(y)}`;
+/** Une ligne brisée qui passe par chaque point [x, y]. */
+const ligne = (...pts) => `M${pts.map(([a, b]) => pt(a, b)).join('L')}`;
+const ovale = (cx, cy, rx, ry = rx) => `M${pt(cx - rx, cy)}a${n(rx)} ${n(ry)} 0 1 0 ${n(2 * rx)} 0a${n(rx)} ${n(ry)} 0 1 0 ${n(-2 * rx)} 0z`;
 
 // ---------- Les terrains ----------
 
-/** Un sapin : trois étages de branches et un bout de tronc. (x, y) est le pied, h la hauteur ; `fin` ajoute les petits traits. */
-function sapin(x, y, h, fin) {
-  const w = h * 0.36;
-  const droite = [[0, -h], [0.6 * w, -0.64 * h], [0.3 * w, -0.64 * h], [0.85 * w, -0.36 * h], [0.45 * w, -0.36 * h], [w, -0.1 * h]];
-  const gauche = droite.slice(1).reverse().map(([a, b]) => [-a, b]);
-  return trace('d-sapin', `${polygone(x, y, [...droite, ...gauche])}M${n(x)} ${n(y - 0.1 * h)}V${n(y)}`)
-    + (fin ? trace('d-fin', `M${n(x + 0.12 * w)} ${n(y - 0.5 * h)}l${n(0.3 * w)} ${n(0.1 * h)}M${n(x + 0.2 * w)} ${n(y - 0.24 * h)}l${n(0.4 * w)} ${n(0.1 * h)}`) : '');
+// Chaque relief est posé sur sa case, un peu bousculé, et la déborde volontiers : les cases du bas
+// passent devant celles du haut. (x, y) est le centre de la case, T sa taille.
+
+/** Un sapin plein d'encre : trois étages de branches et un bout de tronc. (x, y) est le pied, h la hauteur. */
+function sapin(x, y, h) {
+  const l = 0.42 * h;
+  const etages = [[-l, 0], [-0.3 * l, -0.34 * h], [-0.7 * l, -0.34 * h], [-0.15 * l, -0.66 * h], [-0.45 * l, -0.66 * h], [0, -h], [0.45 * l, -0.66 * h], [0.15 * l, -0.66 * h], [0.7 * l, -0.34 * h], [0.3 * l, -0.34 * h], [l, 0]];
+  return `${ligne(...etages.map(([a, b]) => [x + a, y + b]))}zM${pt(x - 0.04 * h, y)}v${n(0.14 * h)}h${n(0.08 * h)}v${n(-0.14 * h)}z`;
 }
 
-/** Un feuillu : une couronne en trois bosses sur un tronc. */
-function feuillu(x, y, h, fin) {
-  const r = h * 0.42;
-  const cy = y - h * 0.62;
-  const couronne = `M${n(x - 0.95 * r)} ${n(cy + 0.35 * r)}A${n(0.55 * r)} ${n(0.55 * r)} 0 0 1 ${n(x - 0.6 * r)} ${n(cy - 0.6 * r)}A${n(0.65 * r)} ${n(0.65 * r)} 0 0 1 ${n(x + 0.5 * r)} ${n(cy - 0.7 * r)}A${n(0.6 * r)} ${n(0.6 * r)} 0 0 1 ${n(x + 0.95 * r)} ${n(cy + 0.3 * r)}A${n(1.3 * r)} ${n(1.3 * r)} 0 0 1 ${n(x - 0.95 * r)} ${n(cy + 0.35 * r)}z`;
-  return trace('d-trait', `M${n(x)} ${n(y)}V${n(cy + 0.5 * r)}`) + trace('d-feuillu', couronne)
-    + (fin ? trace('d-fin', `M${n(x + 0.2 * r)} ${n(cy - 0.25 * r)}q${n(0.35 * r)} ${n(0.2 * r)} ${n(0.3 * r)} ${n(0.6 * r)}`) : '');
-}
+/** La couronne d'un feuillu, d'un seul geste. (x, y) est le pied du tronc, e l'échelle (1 : 40 de haut). */
+const couronne = (x, y, e) => `M${pt(x - 16 * e, y - 14 * e)}q${n(-4 * e)} ${n(-22 * e)} ${n(16 * e)} ${n(-26 * e)}q${n(22 * e)} ${n(2 * e)} ${n(16 * e)} ${n(24 * e)}q${n(-16 * e)} ${n(10 * e)} ${n(-32 * e)} ${n(2 * e)}z`;
 
-/** Une colline : une bosse, hachurée sur son versant à l'ombre. */
-function colline(x, y, w, h, fin) {
-  return trace('d-colline', `M${n(x - w)} ${n(y)}Q${n(x - 0.35 * w)} ${n(y - 1.7 * h)} ${n(x + 0.25 * w)} ${n(y - 0.55 * h)}Q${n(x + 0.6 * w)} ${n(y - 0.05 * h)} ${n(x + w)} ${n(y)}`)
-    + (fin ? trace('d-fin', `M${n(x - 0.02 * w)} ${n(y - 0.72 * h)}l${n(0.12 * w)} ${n(0.34 * h)}M${n(x + 0.2 * w)} ${n(y - 0.5 * h)}l${n(0.12 * w)} ${n(0.3 * h)}M${n(x + 0.42 * w)} ${n(y - 0.3 * h)}l${n(0.1 * w)} ${n(0.2 * h)}`) : '');
-}
+/** Trois brins d'herbe. */
+const herbe = (x, y, e) => ligne([x - 5 * e, y], [x - 7 * e, y - 7 * e]) + ligne([x, y], [x, y - 9 * e]) + ligne([x + 5 * e, y], [x + 8 * e, y - 7 * e]);
 
-/** Une montagne : une cime dentelée, un versant dans l'ombre, un peu de neige. */
-function montagne(x, y, w, h, fin) {
-  return trace('d-montagne', polygone(x, y, [[-w, 0], [-0.42 * w, -0.6 * h], [-0.3 * w, -0.52 * h], [-0.08 * w, -h], [0.12 * w, -0.72 * h], [0.26 * w, -0.82 * h], [0.55 * w, -0.4 * h], [w, 0]]))
-    + trace('d-ombre', polygone(x, y, [[-0.08 * w, -h], [0.12 * w, -0.72 * h], [0.26 * w, -0.82 * h], [0.55 * w, -0.4 * h], [w, 0], [0.3 * w, 0], [0.14 * w, -0.34 * h], [0.02 * w, -0.6 * h]]))
-    + trace('d-neige', polygone(x, y, [[-0.08 * w, -h], [-0.27 * w, -0.7 * h], [-0.15 * w, -0.75 * h], [-0.06 * w, -0.62 * h], [0.03 * w, -0.76 * h]]))
-    + (fin ? trace('d-fin', `M${n(x - 0.5 * w)} ${n(y - 0.3 * h)}l${n(0.1 * w)} ${n(0.22 * h)}M${n(x - 0.3 * w)} ${n(y - 0.34 * h)}l${n(0.08 * w)} ${n(0.2 * h)}`) : '');
-}
+/** Où poser le relief d'une case : son centre, bousculé d'une fraction de sa taille. */
+const pose = (q, r, x, y, T, bas) => [x + (alea(q, r, 2) - 0.5) * 0.55 * T, y + bas * T + (alea(q, r, 3) - 0.5) * 0.45 * T];
 
-/** Une touffe d'herbe ou de bruyère : trois brins. */
-const touffe = (x, y, h) => `M${n(x - 0.45 * h)} ${n(y - 0.75 * h)}L${n(x)} ${n(y)}V${n(y - h)}M${n(x)} ${n(y)}l${n(0.5 * h)} ${n(-0.7 * h)}`;
-
-/** Une pierre posée. */
-const pierre = (x, y, t) => polygone(x, y, [[-t, 0], [-0.6 * t, -0.8 * t], [0.3 * t, -t], [t, -0.3 * t], [0.9 * t, 0]]);
-
-/** Une ligne de vagues. */
-function vagues(x, y, w, creux) {
-  const pas = w / 4;
-  return `M${n(x - w)} ${n(y)}q${n(pas / 2)} ${n(-creux)} ${n(pas)} 0${`t${n(pas)} 0`.repeat(7)}`;
-}
-
-function dessinForet(q, r, x, y, T, fin) {
-  // Les bois vont par bosquets : ici plutôt des sapins, là plutôt des feuillus.
-  const sombre = alea(Math.floor((q + r / 2) / 3), Math.floor(r / 3), 5) < 0.55;
-  const places = [[-0.46, -0.08], [0.44, -0.2], [0, 0.52], [-0.04, -0.58]].slice(0, alea(q, r, 1) < 0.55 ? 4 : 3);
-  return places
-    .map(([a, b], i) => ({ x: x + (a + (alea(q, r, 10 + i) - 0.5) * 0.26) * T, y: y + (b + (alea(q, r, 20 + i) - 0.5) * 0.22) * T, h: (0.78 + alea(q, r, 30 + i) * 0.3) * T, sapin: (alea(q, r, 40 + i) < 0.84) === sombre }))
-    .sort((a, b) => a.y - b.y)
-    .map((a) => (a.sapin ? sapin(a.x, a.y, a.h, fin) : feuillu(a.x, a.y, a.h * 0.86, fin)))
-    .join('');
+function dessinForet(q, r, x, y, T) {
+  const a = alea(q, r, 1);
+  const [cx, pied] = pose(q, r, x, y, T, 0.5);
+  if (a < 0.06) return ''; // une clairière
+  if (a < 0.22) {
+    const e = ((1.2 + 0.6 * alea(q, r, 4)) * T) / 40;
+    return trace('d-trait', `M${pt(cx - 2 * e, pied)}v${n(-14 * e)}`) + trace('d-feuillu', couronne(cx, pied, e));
+  }
+  const voisin = alea(q, r, 5) < 0.4 ? sapin(cx + (alea(q, r, 6) < 0.5 ? -0.62 : 0.62) * T, pied - 0.3 * T, (1 + 0.5 * alea(q, r, 7)) * T) : '';
+  return trace('d-plein', voisin + sapin(cx, pied, (1.45 + 1.1 * alea(q, r, 4)) * T));
 }
 
 function dessinPlaine(q, r, x, y, T, fin) {
-  // Les champs se serrent autour du bourg (au centre de la carte) et se font rares au loin.
+  // Les champs se serrent autour du bourg (au centre de la carte) et disparaissent au loin.
   const loin = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
-  const champs = loin <= 3 ? 0.42 : loin <= 5 ? 0.22 : 0.09;
-  const v = alea(q, r, 1) - champs + 0.3;
-  const dx = (alea(q, r, 2) - 0.5) * 0.3 * T;
-  const dy = (alea(q, r, 3) - 0.5) * 0.3 * T;
-  if (v < 0.3) {
+  const a = alea(q, r, 1);
+  const [cx, cy] = pose(q, r, x, y, T, 0);
+  if (loin > 1 && loin <= 5 && a < (loin <= 3 ? 0.36 : 0.18)) {
     // Un champ : une parcelle et ses sillons, couchés d'un côté ou de l'autre.
     const pente = (alea(q, r, 4) < 0.5 ? -1 : 1) * (0.1 + alea(q, r, 5) * 0.14) * T;
     const w = 0.56 * T;
-    const sillons = [-0.36, -0.18, 0, 0.18, 0.36].map((k) => `M${n(x + dx - w)} ${n(y + dy + k * T - pente)}L${n(x + dx + w)} ${n(y + dy + k * T + pente)}`).join('');
-    const parcelle = polygone(x + dx, y + dy, [[-w, -0.45 * T - pente], [w, -0.45 * T + pente], [w, 0.45 * T + pente], [-w, 0.45 * T - pente]]);
-    return trace(alea(q, r, 6) < 0.5 ? 'd-champ' : 'd-champ ble', parcelle) + trace('d-fin', sillons);
+    const sillons = [-0.3, -0.1, 0.1, 0.3].map((k) => ligne([cx - w, cy + k * T - pente], [cx + w, cy + k * T + pente])).join('');
+    return trace('d-champ', `${ligne([cx - w, cy - 0.45 * T - pente], [cx + w, cy - 0.45 * T + pente], [cx + w, cy + 0.45 * T + pente], [cx - w, cy + 0.45 * T - pente])}z`) + (fin ? trace('d-fin', sillons) : '');
   }
-  if (v < 0.62) {
-    const brins = touffe(x + dx - 0.3 * T, y + dy + 0.1 * T, 0.2 * T) + (alea(q, r, 6) < 0.6 ? touffe(x + dx + 0.34 * T, y + dy - 0.22 * T, 0.17 * T) : '');
-    return trace('d-fin', brins);
-  }
-  if (v < 0.7) return feuillu(x + dx, y + dy + 0.4 * T, 0.72 * T, fin);
-  if (v < 0.78) {
-    // Deux meules de foin.
-    const meule = (a, b, t) => `M${n(a - t)} ${n(b)}q${n(t * 0.1)} ${n(-1.5 * t)} ${n(t)} ${n(-1.6 * t)}q${n(t * 0.9)} ${n(0.1 * t)} ${n(t)} ${n(1.6 * t)}z`;
-    return trace('d-meule', meule(x + dx - 0.25 * T, y + dy + 0.2 * T, 0.2 * T)) + trace('d-meule', meule(x + dx + 0.28 * T, y + dy + 0.3 * T, 0.16 * T));
-  }
-  return v < 0.9 ? trace('d-fin', `M${n(x + dx)} ${n(y + dy)}h${n(0.14 * T)}M${n(x + dx + 0.3 * T)} ${n(y + dy + 0.24 * T)}h${n(0.12 * T)}M${n(x + dx - 0.34 * T)} ${n(y + dy + 0.3 * T)}h${n(0.12 * T)}`) : '';
+  return fin && a > 0.72 ? trace('d-fin', herbe(cx, cy + 0.2 * T, 0.056 * T)) : '';
 }
 
 function dessinColline(q, r, x, y, T, fin) {
-  const dx = (alea(q, r, 2) - 0.5) * 0.24 * T;
-  const fond = alea(q, r, 1) < 0.6 ? colline(x + dx + 0.34 * T, y - 0.12 * T, 0.42 * T, 0.36 * T, fin) : '';
-  const brins = alea(q, r, 3) < 0.35 ? trace('d-fin', touffe(x + dx - 0.5 * T, y + 0.55 * T, 0.15 * T)) : '';
-  return fond + colline(x + dx - 0.1 * T, y + 0.38 * T, (0.58 + alea(q, r, 4) * 0.12) * T, (0.42 + alea(q, r, 5) * 0.14) * T, fin) + brins;
+  const a = alea(q, r, 1);
+  const [cx, pied] = pose(q, r, x, y, T, 0.4);
+  if (a < 0.28) return fin && a < 0.12 ? trace('d-fin', herbe(cx, pied, 0.056 * T)) : '';
+  // Deux bosses d'un trait, le versant à l'ombre hachuré.
+  const l = (1.3 + 0.85 * alea(q, r, 4)) * T;
+  const bosses = `M${pt(cx - l, pied)}q${n(0.5 * l)} ${n(-0.95 * l)} ${n(l)} ${n(-0.5 * l)}q${n(0.6 * l)} ${n(-0.1 * l)} ${n(l)} ${n(0.5 * l)}`;
+  const hachures = ligne([cx - 0.5 * l, pied - 0.17 * T], [cx - 0.2 * l, pied - 0.42 * l]) + ligne([cx - 0.25 * l, pied - 0.17 * T], [cx + 0.02 * l, pied - 0.38 * l]);
+  return trace('d-colline', bosses) + (fin ? trace('d-fin', hachures) : '');
 }
 
 function dessinMontagne(q, r, x, y, T, fin) {
-  const dx = (alea(q, r, 2) - 0.5) * 0.2 * T;
-  const cote = alea(q, r, 3) < 0.5 ? -1 : 1;
-  const fond = alea(q, r, 1) < 0.55 ? montagne(x + dx + cote * 0.42 * T, y + 0.05 * T, 0.42 * T, 0.7 * T, fin) : '';
-  return fond + montagne(x + dx - cote * 0.08 * T, y + 0.5 * T, (0.66 + alea(q, r, 4) * 0.14) * T, (1.05 + alea(q, r, 5) * 0.3) * T, fin);
+  const a = alea(q, r, 1);
+  const [cx, pied] = pose(q, r, x, y, T, 0.6);
+  // Une case sur deux porte une cime, les autres un éboulis ou rien : les cimes débordent largement.
+  if (a < 0.44) return a < 0.2 ? '' : trace('d-roc', `M${pt(cx - 0.45 * T, pied)}q${n(0.45 * T)} ${n(-0.75 * T)} ${n(0.95 * T)} 0z`);
+  const h = (2.5 + 2.3 * alea(q, r, 4)) * T;
+  const l = 0.62 * h;
+  const s = [cx + (alea(q, r, 5) - 0.5) * 0.55 * T, pied - h];
+  const [gauche, droite, arete] = [[cx - l, pied], [cx + 0.9 * l, pied], [cx + 0.1 * l, pied - 0.55 * h]];
+  const vers = (p, t) => [s[0] + (p[0] - s[0]) * t, s[1] + (p[1] - s[1]) * t];
+  // Le versant au jour, le versant dans l'ombre, puis le contour et l'arête.
+  let d = trace('d-face', `${ligne(gauche, s, droite)}z`) + trace('d-ombre', `${ligne(gauche, s, [cx - 0.1 * l, pied - 0.4 * h], [cx + 0.05 * l, pied])}z`);
+  if (h > 3.9 * T) {
+    // Les plus hautes gardent de la neige sous la cime.
+    const [p1, p2] = [vers(droite, 0.3), vers(arete, 0.66)];
+    d += trace('d-neige', `${ligne(s, p1, [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 - 0.07 * h], p2)}z`);
+  }
+  d += trace('d-gros', ligne(gauche, s, droite)) + trace('d-trait', ligne(s, arete, [cx + 0.32 * l, pied - 0.3 * h]));
+  if (fin) d += trace('d-fin', [1, 2, 3, 4].map((k) => ligne([cx + 0.2 * l * k, pied - 0.17 * T], [cx + 0.2 * l * k - 0.45 * T, pied - h * (0.5 - 0.09 * k)])).join(''));
+  return d;
 }
 
-function dessinMarais(q, r, x, y, T, fin) {
-  const dx = (alea(q, r, 2) - 0.5) * 0.3 * T;
-  const dy = (alea(q, r, 3) - 0.5) * 0.2 * T;
-  const v = alea(q, r, 1);
-  let dessin = '';
-  if (v < 0.36) dessin += trace('d-mare', ovale(x + dx + 0.1 * T, y + dy + 0.28 * T, 0.5 * T, 0.17 * T));
-  dessin += trace('d-eau', vagues(x + dx - 0.1 * T, y + dy - 0.3 * T, 0.3 * T, 0.1 * T) + (v > 0.2 ? vagues(x + dx + 0.2 * T, y + dy + 0.34 * T, 0.3 * T, 0.1 * T) : ''));
-  if (alea(q, r, 4) < 0.68) {
-    // Des roseaux : des tiges et leurs massettes.
-    const pied = [x - dx - 0.25 * T, y + dy + 0.18 * T];
-    const tiges = [[-0.14, 0.52], [0, 0.68], [0.15, 0.46]].slice(0, alea(q, r, 5) < 0.5 ? 2 : 3);
-    dessin += trace('d-trait', tiges.map(([a, h]) => `M${n(pied[0] + a * T)} ${n(pied[1])}v${n(-h * T)}`).join(''))
-      + trace('d-massette', tiges.map(([a, h]) => ovale(pied[0] + a * T, pied[1] - h * T, 0.045 * T, 0.12 * T)).join(''));
-  }
-  return dessin;
+/** Une touffe de roseaux et sa massette, les pieds dans l'eau. e : l'échelle ; penche : de 0 à 1. */
+function roseaux(x, y, e, penche) {
+  const tiges = [-9, 0, 8].map((dx) => ligne([x + dx * e, y], [x + (dx + (penche - 0.5) * 6) * e, y - (16 + penche * 10) * e])).join('');
+  return [tiges, ovale(x - 9 * e, y - (20 + penche * 8) * e, 2.6 * e, 6 * e)];
+}
+const eauDormante = (x, y, e) => ligne([x - 26 * e, y + 6 * e], [x - 6 * e, y + 6 * e]) + ligne([x + 4 * e, y + 11 * e], [x + 30 * e, y + 11 * e]);
+
+function dessinMarais(q, r, x, y, T) {
+  const e = 0.056 * T;
+  const [cx, cy] = pose(q, r, x, y, T, 0.25);
+  const eau = trace('d-eau', eauDormante(cx, cy, e));
+  if (alea(q, r, 1) < 0.3) return eau;
+  const [tiges, massette] = roseaux(cx, cy, e, alea(q, r, 4));
+  return trace('d-trait', tiges) + trace('d-plein', massette) + eau;
 }
 
-function dessinLande(q, r, x, y, T, fin) {
-  const v = alea(q, r, 1);
-  const p = (k, e) => (alea(q, r, k) - 0.5) * e * T;
-  let dessin = trace('d-bruyere', touffe(x - 0.36 * T + p(2, 0.3), y - 0.1 * T + p(3, 0.3), 0.22 * T) + touffe(x + 0.34 * T + p(4, 0.3), y + 0.36 * T + p(5, 0.2), 0.2 * T) + (v < 0.5 ? touffe(x + 0.1 * T + p(6, 0.3), y - 0.42 * T + p(7, 0.2), 0.18 * T) : ''));
-  if (v > 0.3) dessin += trace('d-pierre', pierre(x + 0.24 * T + p(8, 0.3), y - 0.02 * T + p(9, 0.3), (0.13 + alea(q, r, 10) * 0.08) * T));
-  if (v > 0.62) dessin += trace('d-pierre', pierre(x - 0.2 * T + p(11, 0.3), y + 0.46 * T + p(12, 0.16), 0.11 * T));
-  if (alea(q, r, 13) < 0.09) {
-    // Un arbre mort, de loin en loin.
-    const [a, b] = [x - 0.05 * T + p(14, 0.3), y + 0.2 * T];
-    dessin += trace('d-trait', `M${n(a)} ${n(b)}v${n(-0.7 * T)}M${n(a)} ${n(b - 0.34 * T)}l${n(-0.24 * T)} ${n(-0.26 * T)}M${n(a)} ${n(b - 0.48 * T)}l${n(0.22 * T)} ${n(-0.24 * T)}`);
-  }
-  return dessin;
+function dessinLande(q, r, x, y, T) {
+  const a = alea(q, r, 1);
+  const e = 0.056 * T;
+  const [cx, cy] = pose(q, r, x, y, T, 0.2);
+  const cailloux = trace('d-points', [0, 1, 2, 3].map((k) => ovale(cx + (-14 + 9 * k + 4 * a) * e, cy - (k % 2) * 6 * e, 1.7 * e)).join(''));
+  // Un arbre mort ici, une pierre là.
+  if (a > 0.74) return cailloux + trace('d-trait', ligne([cx, cy], [cx + 2 * e, cy - 18 * e], [cx - 7 * e, cy - 28 * e]) + ligne([cx + 2 * e, cy - 16 * e], [cx + 10 * e, cy - 26 * e]));
+  if (a < 0.25) return cailloux + trace('d-roc', `M${pt(cx - 8 * e, cy + 4 * e)}q${n(8 * e)} ${n(-12 * e)} ${n(17 * e)} 0z`);
+  return cailloux;
 }
 
 const TERRAINS = { foret: dessinForet, plaine: dessinPlaine, colline: dessinColline, montagne: dessinMontagne, marais: dessinMarais, lande: dessinLande };
 
 /**
  * Le dessin à l'encre d'une case, selon son terrain : (x, y) est son centre, T sa taille. `fin` :
- * avec les petits traits (hachures, plis), à laisser de côté quand la carte montre loin.
+ * avec les petits traits (hachures, herbes), à laisser de côté quand la carte montre loin.
  */
 export function dessinTerrain(terrain, q, r, x, y, T, fin = true) {
   return TERRAINS[terrain]?.(q, r, x, y, T, fin) ?? '';
 }
 
-/** Un nuage dessiné, pour les terres que personne n'a encore vues. */
-export function dessinNuage(q, r, x, y, T) {
-  const t = (0.75 + alea(q, r, 2) * 0.5) * T;
-  const [a, b] = [x + (alea(q, r, 3) - 0.5) * 0.5 * T, y + (alea(q, r, 4) - 0.5) * 0.4 * T];
-  const corps = `M${n(a - 1.1 * t)} ${n(b + 0.3 * t)}a${n(0.36 * t)} ${n(0.36 * t)} 0 0 1 ${n(0.3 * t)} ${n(-0.62 * t)}a${n(0.5 * t)} ${n(0.5 * t)} 0 0 1 ${n(0.86 * t)} ${n(-0.26 * t)}a${n(0.42 * t)} ${n(0.42 * t)} 0 0 1 ${n(0.7 * t)} ${n(0.2 * t)}a${n(0.34 * t)} ${n(0.34 * t)} 0 0 1 ${n(0.3 * t)} ${n(0.68 * t)}z`;
-  return trace('d-nuage', corps) + trace('d-nuage-pli', `M${n(a - 0.5 * t)} ${n(b + 0.02 * t)}q${n(0.3 * t)} ${n(-0.3 * t)} ${n(0.56 * t)} ${n(-0.04 * t)}M${n(a + 0.22 * t)} ${n(b + 0.04 * t)}q${n(0.2 * t)} ${n(-0.2 * t)} ${n(0.42 * t)} 0`);
+// ---------- Les rivières et les chemins ----------
+
+/**
+ * Le cours d'une rivière, avec ses méandres : entre deux points donnés, un point de plus toutes les
+ * quatre cases environ, poussé d'un côté puis de l'autre. `points` : des { x, y } ; T : la taille d'une case.
+ */
+export function meandres(points, T) {
+  const cours = [];
+  points.forEach((b, k) => {
+    const a = cours.at(-1);
+    if (!a) return cours.push(b);
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    if (!long) return null;
+    const pas = Math.max(1, Math.round(long / (4.5 * T)));
+    for (let j = 1; j < pas; j++) {
+      const cote = ((k + j) % 2 ? 0.75 : -0.75) * T;
+      cours.push({ x: a.x + ((b.x - a.x) * j) / pas - ((b.y - a.y) / long) * cote, y: a.y + ((b.y - a.y) * j) / pas + ((b.x - a.x) / long) * cote });
+    }
+    return cours.push(b);
+  });
+  return cours;
+}
+
+/** Une courbe lisse qui passe par chaque point { x, y }. */
+function lisse(p) {
+  let d = `M${pt(p[0].x, p[0].y)}`;
+  for (let i = 0; i + 1 < p.length; i++) {
+    const [avant, a, b, apres] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]];
+    d += `C${pt(a.x + (b.x - avant.x) / 6, a.y + (b.y - avant.y) / 6)} ${pt(b.x - (apres.x - a.x) / 6, b.y - (apres.y - a.y) / 6)} ${pt(b.x, b.y)}`;
+  }
+  return d;
+}
+
+/** Une rivière : ses rives à l'encre, son eau, un reflet en pointillés. `cours` vient de meandres. */
+export function dessinRiviere(cours, T, nom) {
+  const d = lisse(cours);
+  const trait = (classe, largeur, tirets = '') => `<path class="${classe}" d="${d}" style="stroke-width:${n(largeur * T)}px${tirets}"/>`;
+  return `<g class="riviere"><title>${nom}</title>${trait('riviere-rive', 0.74)}${trait('riviere-eau', 0.46)}${trait('riviere-reflet', 0.11, `;stroke-dasharray:${n(0.8 * T)} ${n(1.25 * T)}`)}</g>`;
+}
+
+/** Les chemins entre les lieux connus : des pointillés rouges, un peu courbes, comme tracés à main levée. `paires` : des [a, b] en { x, y }. */
+export function dessinChemins(paires, u) {
+  const d = paires.map(([a, b]) => `M${pt(a.x, a.y)}Q${pt((a.x + b.x) / 2 + (b.y - a.y) * 0.12, (a.y + b.y) / 2 - (b.x - a.x) * 0.12)} ${pt(b.x, b.y)}`).join('');
+  return d ? `<path class="chemins" d="${d}" style="stroke-width:${n(1.5 * u)}px;stroke-dasharray:${n(0.2 * u)} ${n(4.8 * u)}"/>` : '';
 }
 
 // ---------- Les lieux ----------
 
-// Chaque dessin tient dans une boîte de 24 de large, le sol à y = 6. Une lettre donne la matière :
-// i trait d'encre, f trait fin, m mur clair, g pierre grise, b bois, t toit, v feuillage, o ouverture
-// sombre, e eau (trait), l eau (nappe), n neige ou sel, a accent (fanion, feu), c chemin.
-const VAGUES_BAS = 'M-12 5q1.500-2.200 3 0t3 0 3 0 3 0 3 0 3 0 3 0 3 0';
-const VAGUES_HAUT = 'M-12 -1q1.500-2.200 3 0t3 0 3 0 3 0 3 0 3 0 3 0 3 0';
-const sapinLieu = (x, h) => {
-  const w = h * 0.36;
-  return ['v', `M${x} ${n(6 - h)}l${n(0.6 * w)} ${n(0.36 * h)}h${n(-0.3 * w)}l${n(0.55 * w)} ${n(0.28 * h)}h${n(-0.4 * w)}l${n(0.55 * w)} ${n(0.26 * h)}h${n(-2 * w)}l${n(0.55 * w)} ${n(-0.26 * h)}h${n(-0.4 * w)}l${n(0.55 * w)} ${n(-0.28 * h)}h${n(-0.3 * w)}zM${x} ${n(6 - 0.1 * h)}V6`];
+// Chaque vignette est dessinée autour de son pied (0, 0), large d'une cinquantaine d'unités ; elle
+// est posée à l'échelle voulue par dessinLieu. Une lettre donne la matière : m mur clair, o pan dans
+// l'ombre (sans trait), x pan sombre cerné, r rouge (toit, fanion, toile), e encre pleine (porte,
+// sapin), t trait, f trait fin, eau, p roche, g glace, s sel, t5 et t9 gros traits, arc et
+// arc-clair (le pont), grain (le raisin), braise (un feu).
+const forme = (classe, ...pts) => [classe, `${ligne(...pts)}z`];
+const baton = (classe, ...pts) => [classe, ligne(...pts)];
+const porte = (x, l, h) => ['e', `M${x - l} 0v${-h}q${l} ${-1.35 * l} ${2 * l} 0v${h}z`];
+const maisonnette = (x, y, l = 22, h = 14) => [
+  forme('m', [x - l / 2, y], [x + l / 2, y], [x + l / 2, y - h], [x - l / 2, y - h]),
+  forme('o', [x - l / 2, y], [x - 1, y], [x - 1, y - h], [x - l / 2, y - h]),
+  forme('r', [x - l / 2 - 4, y - h], [x + l / 2 + 4, y - h], [x + 1, y - h - 16]),
+];
+const tour = (x) => [
+  forme('m', [x, 0], [x + 16, 0], [x + 16, -52], [x, -52]),
+  forme('o', [x, 0], [x + 7, 0], [x + 7, -52], [x, -52]),
+  forme('r', [x - 4, -52], [x + 20, -52], [x + 8, -78]),
+];
+const touffe = (x, y, penche) => {
+  const [tiges, massette] = roseaux(x, y, 1, penche);
+  return [['f', tiges], ['e', massette], ['eau', eauDormante(x, y, 1)]];
 };
 
-const LIEUX = {
-  bourg: [
-    ['t', 'M-9 -3l3.500-4.500 3.500 4.500zM3 -3l3-4 3 4z'],
-    ['m', 'M-2 -3v-8h4v8z'], ['t', 'M-3.200 -11l3.200-6 3.200 6z'], ['i', 'M0 -17v-4.500'], ['a', 'M0 -21.500l5 1.500-5 1.500z'],
-    ['m', 'M-13 6V-3h4v1.500h3V-3h4v1.500h4V-3h4v1.500h3V-3h4V6z'],
-    ['m', 'M-16 6V-8h5V6z'], ['t', 'M-17 -8l3.500-6 3.500 6z'], ['m', 'M11 6V-8h5V6z'], ['t', 'M10 -8l3.500-6 3.500 6z'],
-    ['o', 'M-2.500 6V2a2.500 2.500 0 015 0v4zM-14 -5h1v3h-1zM13 -5h1v3h-1z'],
-    ['f', 'M-11 2h5M-9 4h4M5 2h5M4 4h4'],
+const VIGNETTES = {
+  // Les trois âges du bourg des joueurs : le camp, le village, la ville close.
+  camp: [
+    forme('r', [-26, 0], [-4, 0], [-15, -24]), forme('m', [4, 2], [28, 2], [16, -22]), forme('o', [4, 2], [16, 2], [16, -22]),
+    baton('t', [-15, -24], [-15, -32]), baton('t', [0, 0], [0, -44]), forme('r', [1, -43], [19, -38], [1, -31]),
+    baton('f', [-34, 4], [-34, -9]), baton('f', [-30, 5], [-30, -8]), baton('f', [33, 5], [33, -8]), baton('f', [37, 4], [37, -9]),
+    ['braise', ovale(-1, 5, 3.2, 2.2)],
   ],
+  village: [
+    ...maisonnette(-25, 1, 22, 14), ...maisonnette(25, 3, 20, 12),
+    forme('m', [-10, 0], [10, 0], [10, -18], [0, -32], [-10, -18]), forme('o', [-10, 0], [0, 0], [0, -32], [-10, -18]),
+    baton('t', [0, -32], [0, -48]), baton('t', [-5, -42], [5, -42]), porte(0, 3.5, 6),
+    baton('f', [-42, 6], [-42, -6]), baton('f', [-38, 7], [-38, -5]), baton('f', [40, 7], [40, -5]), baton('f', [44, 6], [44, -6]),
+  ],
+  ville: [
+    forme('m', [-40, 0], [40, 0], [40, -30], [-40, -30]), forme('o', [-40, 0], [-4, 0], [-4, -30], [-40, -30]),
+    ...tour(-40), ...tour(26),
+    forme('m', [-12, -30], [14, -30], [14, -62], [-12, -62]), forme('r', [-16, -62], [18, -62], [1, -92]),
+    porte(0, 7, 14), baton('t', [1, -92], [1, -116]), forme('r', [2, -114], [24, -108], [2, -100]),
+  ],
+  maisons: [...maisonnette(-14, 0, 22, 14), ...maisonnette(13, 3, 20, 12)],
+  ruine: [
+    forme('m', [-14, 0], [14, 0], [14, -12], [8, -22], [4, -14], [-2, -30], [-8, -18], [-14, -26]),
+    forme('o', [-14, 0], [-2, 0], [-2, -30], [-8, -18], [-14, -26]), porte(6, 4, 7),
+  ],
+  tour: [forme('m', [-9, 0], [9, 0], [8, -36], [2, -30], [-3, -42], [-8, -34]), forme('o', [-9, 0], [-1, 0], [-3, -42], [-8, -34]), baton('t', [3, -12], [3, -20])],
+  fort: [
+    forme('m', [-22, 0], [22, 0], [22, -22], [-22, -22]), forme('o', [-22, 0], [-2, 0], [-2, -22], [-22, -22]),
+    ...[-22, -11, 0, 11].map((k) => forme(k < 0 ? 'x' : 'm', [k, -22], [k + 6, -22], [k + 6, -29], [k, -29])), porte(0, 5, 9),
+  ],
+  chapelle: [
+    forme('m', [-12, 0], [12, 0], [12, -16], [0, -32], [-12, -16]), forme('o', [-12, 0], [0, 0], [0, -32], [-12, -16]),
+    baton('t', [0, -32], [0, -50]), baton('t', [-6, -43], [6, -43]),
+  ],
+  moulin: [
+    forme('m', [-9, 0], [9, 0], [6, -28], [-6, -28]), forme('o', [-9, 0], [-1, 0], [-1, -28], [-6, -28]),
+    baton('t', [-22, -46], [22, -12]), baton('t', [20, -48], [-20, -10]),
+  ],
+  tombes: [
+    ...[[-14, 0], [0, -5], [13, 1]].map(([dx, dy]) => ['m', `M${dx - 5} ${dy}v-13q5 -8 10 0v13z`]),
+    baton('t', [24, 2], [25, -20]), baton('t', [18, -13], [31, -14]),
+  ],
+  pont: [['arc', 'M-26 0q26 -28 52 0'], ['arc-clair', 'M-26 0q26 -28 52 0'], baton('t', [-10, -8], [-10, 5]), baton('t', [10, -8], [10, 5])],
+  bac: [forme('m', [-18, 0], [18, 0], [13, 8], [-13, 8]), baton('t', [0, 0], [0, -24]), forme('r', [1, -23], [16, -18], [1, -10])],
   gue: [
-    ['i', 'M8 -1v-6'], ['v', 'M8 -15c-5 0-6.500 5-5.500 9.500 1-2 2-2 2.500 0 .500-2.200 1.500-2.200 2.300 0 .700-2.200 1.700-2.200 2.400 0 .700-2 1.800-2 2.800 0 1.500-4.500.500-9.500-4.500-9.500z'],
-    ['e', VAGUES_HAUT], ['e', VAGUES_BAS],
-    ['g', 'M-9 2a2.200 1.300 0 104.400 0 2.200 1.300 0 10-4.400 0zM-3 1.500a2.200 1.300 0 104.400 0 2.200 1.300 0 10-4.400 0zM3.200 2.300a2.200 1.300 0 104.400 0 2.200 1.300 0 10-4.400 0z'],
+    ...[[-18, 4], [-4, -1], [10, 5], [22, 0]].map(([dx, dy]) => ['m', ovale(dx, dy, 7, 3.5)]),
+    ['x', 'M-8 -8q-2 -24 10 -30q16 2 12 22q-10 8 -22 8z'],
   ],
-  'moulin-abandonne': [
-    ['m', 'M-4.500 6l1.500-12h6l1.500 12z'], ['t', 'M-4 -6l4-4.500 4 4.500z'], ['o', 'M-1.200 6V2.500h2.400V6zM-.800 -3h1.600v2h-1.600z'],
-    ['b', 'M-10.500 -13.200l1.800-2.300 6.200 4.800-1.800 2.300zM8.600 -15.800l2.300 1.800-4.800 6.200-2.300-1.800z'],
-    ['i', 'M0 -7.500l-9.500-7.200M0 -7.500l9-9M0 -7.500l9 6.500M0 -7.500l-6 6.500'],
+  mine: [forme('p', [-24, 0], [-8, -30], [8, -34], [26, 0]), porte(0, 9, 12), baton('t', [-12, 0], [-11, -16], [12, -16], [12, 0])],
+  grotte: [forme('g', [-24, 0], [-12, -28], [0, -20], [10, -36], [26, 0]), porte(0, 9, 10)],
+  col: [
+    forme('p', [-34, 0], [-16, -40], [-2, 0]), forme('p', [2, 0], [18, -46], [36, 0]),
+    baton('t', [0, 0], [0, -22]), forme('r', [1, -22], [13, -18], [1, -13]),
   ],
-  'chapelle-en-ruine': [
-    ['m', 'M-11 6V-1l2-2.500 2 3 2.500-2H-1V6z'], ['m', 'M-1 6V-5l5-6.500 5 6.500V6z'],
-    ['o', 'M2.500 6V1.500a1.500 1.500 0 013 0V6zM3 -5a1 1 0 102 0 1 1 0 10-2 0zM-8 1.500h1.500v3H-8z'],
-    ['i', 'M4 -11.500v-6.500M1.800 -15.500h4.400'], ['g', 'M-14 6l1-2 2 .500.500 1.500zM10 6l.500-1.500 2-.500 1 2z'],
+  repaire: [
+    forme('m', [-22, 0], [-2, 0], [-12, -22]), forme('x', [0, 3], [24, 3], [12, -18]),
+    baton('t', [-12, -22], [-12, -36]), forme('e', [-11, -36], [2, -32], [-11, -27]),
   ],
-  'lisiere-de-foret': [sapinLieu(-1, 19), sapinLieu(-7.5, 14), sapinLieu(5.5, 15.5), ['b', 'M10 6V3.500h3V6z']],
-  'bac-sur-la-riviere': [
-    ['e', VAGUES_HAUT], ['i', 'M-13 1v-9M13 2v-9'], ['f', 'M-13 -7.500L-1 -9.500 13 -6.500'],
-    ['b', 'M-9 -1.500h16l-2.500 4.500h-11z'], ['i', 'M-1 -1.500v-8'], ['m', 'M1.500 -1.500v-3h3.500v3z'], ['e', VAGUES_BAS],
+  arbre: [baton('t', [-2, 0], [-2, -14]), ['x', couronne(0, 0, 1)], ['e', sapin(22, 2, 34)]],
+  vigne: [0, 9, 18].flatMap((dy) => [
+    baton('t', [-22 + dy / 2, -dy], [22 - dy / 2, -dy]),
+    ...[-14, -4, 6].map((dx) => ['grain', ovale(dx + dy / 3, -dy - 5, 3)]),
+  ]),
+  sel: [forme('s', [-22, 0], [-2, 0], [-2, -10], [-22, -10]), forme('s', [2, 3], [24, 3], [24, -7], [2, -7]), forme('s', [-6, -14], [8, -14], [1, -30])],
+  arches: [baton('t9', [-30, -26], [18, -26]), ...[-26, -10, 6].map((dx) => ['t5', `M${dx} 0v-22M${dx + 12} 0v-22`]), baton('t', [26, 0], [28, -14])],
+  pilotis: [...maisonnette(-12, -10, 18, 11), ...maisonnette(12, -8, 18, 11), ...[-18, -6, 6, 18].map((dx) => baton('t', [dx, -9], [dx, 6]))],
+  bataille: [
+    baton('t', [-14, 0], [-6, -34]), baton('t', [2, 2], [-2, -28]), baton('t', [14, 0], [12, -30]),
+    forme('r', [-5, -30], [10, -26], [-4, -20]), ['m', ovale(-16, 4, 5)],
   ],
-  'village-pille': [
-    ['m', 'M-11.500 6V0h8v6z'], ['t', 'M-13 0l5.500-5.500 5.500 5.500z'], ['m', 'M1 6v-7h9.500v7z'],
-    ['i', 'M-.500 -1l6.200-6.500 6.300 6.500M2.800 -4.500h5.800M5.700 -7.500v6.500'], ['f', 'M6.500 -9c-2-2 2-3 0-5s2-3 0-5'],
-    ['o', 'M-8.500 6V3h2v3zM4.500 6V2.500H7V6z'],
-  ],
-  'relais-de-poste': [
-    ['m', 'M0 -8v-3.500h2.500v3.500z'], ['m', 'M-10 6v-8H3v8z'], ['t', 'M-12 -2l3-6.500H2l3 6.500z'],
-    ['o', 'M-5 6V1.500h3V6zM-.500 0h2v2h-2zM-8.500 0h2v2h-2z'], ['i', 'M8 6V-9h6'], ['a', 'M9.800 -8h4.200v4.200H9.800z'],
-  ],
-  pont: [
-    ['m', 'M-13 -1q13-7 26 0v3.500h-3a3.500 4 0 00-7 0h-6a3.500 4 0 00-7 0h-3z'], ['i', 'M-13 -3.500q13-7 26 0'],
-    ['f', 'M-6 -3.500v2M0 -4.800v2M6 -3.500v2'], ['e', VAGUES_BAS],
-  ],
-  'champ-de-bataille-oublie': [
-    ['i', 'M-7 6V-6.500M-9.800 -3h5.600M2.500 6L6 -11M-1 6v-16.500'], ['g', 'M6.300 -12.500l-2 3.600 2.800.600zM8 6a3 3 0 016 0z'],
-    ['t', 'M-1 -10.500h-7l1.800 2-1.800 2 2.200 1.500-1.200 2h6z'], ['f', 'M-12 -13l1.500 1 1.500-1M8.500 -16l1.500 1 1.500-1M11 -9.500l1.200.800 1.200-.800'],
-  ],
-  saline: [
-    ['l', 'M-13 6l3-5.500h8.500l-3 5.500zM-2 6l3-5.500h8.500l-3 5.500z'], ['n', 'M-9.500 -1.500l3-5 3 5zM1 -2.500l3.500-6 3.500 6z'],
-    ['i', 'M11 6V-6'], ['f', 'M9 -6h4M9.500 -6v2M11 -6v2M12.500 -6v2'],
-  ],
-  'vignoble-en-terrasses': [
-    ['m', 'M-2.500 -6.500v-4h5v4z'], ['t', 'M-3.700 -10.500l3.700-3.700 3.700 3.700z'],
-    ['i', 'M-13 6q13-4.500 26 0M-10.500 1q10.500-3.800 21 0M-7.500 -4q7.500-3.200 15 0'],
-    ['f', 'M-8.500 4.300v-3.200M-3 3.400v-3.200M3 3.400v-3.200M8.500 4.300v-3.200M-5.500 -.700v-3.200M0 -1.400v-3.200M5.500 -.700v-3.200'],
-    ['v', 'M-9.600 1a1.100 1.100 0 102.200 0 1.100 1.100 0 10-2.200 0zM-4.100 .100a1.100 1.100 0 102.200 0 1.100 1.100 0 10-2.200 0zM1.900 .100a1.100 1.100 0 102.200 0 1.100 1.100 0 10-2.200 0zM7.400 1a1.100 1.100 0 102.200 0 1.100 1.100 0 10-2.200 0z'],
-  ],
-  'domaine-de-chasse': [
-    sapinLieu(9.5, 15), ['b', 'M-10 6v-7.500H3V6z'], ['t', 'M-12 -1.500L-3.500 -9.500 5 -1.500z'], ['o', 'M-5 6V1.500h3V6z'],
-    ['f', 'M-3.500 -2.500v-2.500c-2.200 0-3.200-1-3.200-2.800M-3.500 -5c2.200 0 3.200-1 3.200-2.800M-5.200 -5.600v-1.600M-1.800 -5.600v-1.600'],
-  ],
-  'foire-aux-bestiaux': [
-    ['n', 'M-12 6l5.500-10.500L-1 6z'], ['f', 'M-8.800 0L-9.500 6M-4.200 0l.700 6'], ['o', 'M-7.500 6l1-4.500 1 4.500z'], ['i', 'M-6.500 -4.500v-4'], ['a', 'M-6.500 -8.500l3.500 1.100-3.500 1.100z'],
-    ['t', 'M0 6l6-12.500L12 6z'], ['o', 'M5 6l1-5.500L7 6z'], ['i', 'M6 -6.500V-11'], ['a', 'M6 -11l3.500 1.100-3.500 1.100z'],
-  ],
-  'tour-en-ruine': [
-    ['m', 'M-5 6V-9l2.500 1.500 1.500-4.500 2 3.500 2-1.500 2 4.500V6z'], ['o', 'M-1 -4.500h2v3.500h-2zM-1.500 6V2.500a1.500 1.500 0 013 0V6z'],
-    ['f', 'M2.200 -2l1.300 2-1 2.200M-3.500 -6l1 1.500'], ['g', 'M6 6l1.500-2.500 2.500 1 1 1.500zM-10 6l1-1.800 2.200.300.800 1.500z'],
-  ],
-  'mine-effondree': [
-    ['g', 'M-13.500 6c2-8.500 6.500-13.500 12.500-13.500S10.500 -2.500 13.500 6z'], ['o', 'M-4 6v-7h8v7z'],
-    ['b', 'M-6.500 6V-3.500h13V6h-2.300V-1.200h-8.400V6z'], ['b', 'M-3.800 6l5.300-6.200 1.400 1-4.400 5.200z'],
-    ['g', 'M.500 6l.800-1.800 2 .300.700 1.500z'], ['f', 'M-10 0l1.500 2.500M9.500 -1l-1 2'],
-  ],
-  cimetiere: [
-    ['f', 'M-13 6h26'], ['g', 'M-10.500 6V.500a2.700 2.700 0 015.400 0V6zM3 6V2a2.200 2.200 0 014.400 0v4z'], ['f', 'M-9 1.500h2.400M-7.800 .300v3'],
-    ['i', 'M-1.500 6V-6M-4.800 -2.500h6.600M11 6v-9.500l-2.800-3.200M11 -3.500l3-3.800M11 -1l-2.200-1.500'],
-  ],
-  'aqueduc-en-ruine': [
-    ['m', 'M-14 6V-6.500H7v3.200l-2 1 1 2.300H4V6H1V1a2.500 2.500 0 00-5 0v5h-3V1a2.500 2.500 0 00-5 0v5z'], ['f', 'M-14 -4.300H6'],
-    ['m', 'M9 6v-7l1.500-1.200 1.500 2.200v6z'], ['g', 'M5.500 6l.800-1.500 1.500.300.400 1.200z'],
-  ],
-  'village-sur-pilotis': [
-    ['i', 'M-7.500 4.500v-6.500M-1 4.500v-6.500M5.500 4.500v-6.500'], ['b', 'M-10.500 -2h19v-1.800h-19z'], ['b', 'M-7.500 -3.800v-5h9.500v5z'],
-    ['t', 'M-9.500 -8.800l7-6.200 7 6.200z'], ['o', 'M-4 -3.800v-3.200h2.200v3.200z'], ['e', VAGUES_BAS], ['f', 'M10.500 4v-7.500M12.500 4v-5.500'],
-  ],
-  'col-de-montagne': [
-    ['g', 'M-14 6l8.500-18.500 5 10.500L0 6z'], ['g', 'M-2 6l2-7.500 6-9.500 8.500 17z'],
-    ['n', 'M-5.500 -12.500l-2.400 5.300 2.300-1.300 1.700 1.500 1-1.500zM6 -11l-2.600 4.100 2.400-.800 1.600 1.600 1.400-1.200z'],
-    ['f', 'M-3.500 -5l1.800 5.500M8.500 -4.500l2.800 6.500M10.800 -2l1.800 3.500'], ['c', 'M-1 6c-1.200-3 1.200-4.500 0-7.500'],
-  ],
-  'fort-abandonne': [
-    ['g', 'M-13 6V-4h3v1.500h3V-4h3v1.500h2l1 2.200 2-1 1 2.800h2V6z'], ['g', 'M5.500 6V-10.500h2.300v1.700h1.900v-1.700H12V6z'],
-    ['o', 'M-6.500 6V1.500a2 2 0 014 0V6zM8.300 -5.500h1v3.200h-1z'], ['i', 'M8.700 -10.500V-15'], ['f', 'M-11 1h4M-10 3.500h3M8.700 -15l3 2'],
-  ],
-  'foret-petrifiee': [
-    ['p', 'M-7 6V-5M-7 -1l-3.500-4M-7 -3l3-3.500M-7 -5l-1.500-4M-7 -5l2-4M4 6V-8M4 -2l-4-4M4 -5l4-4M4 -8l-2-4.500M4 -8l2.500-4M8 -9l.500-3'],
-    ['g', 'M-2.500 6l1-2.500 2.500-.500 1.500 3zM9 6l1-2 2 .500.800 1.500z'],
-  ],
-  marais: [
-    ['l', 'M-12 3.500a7.500 2.600 0 1015 0 7.500 2.600 0 10-15 0z'], ['i', 'M-7 3V-6M-4 3V-8.500M-1 3v-8'],
-    ['b', 'M-7.800 -6a.800 2 0 101.600 0 .800 2 0 10-1.600 0zM-4.800 -8.500a.800 2 0 101.600 0 .800 2 0 10-1.600 0zM-1.800 -5a.800 2 0 101.600 0 .800 2 0 10-1.600 0z'],
-    ['i', 'M9 6V-5l-3-3.200M9 -2.500l3.200-3.200'], ['e', 'M4 6q1.500-2 3 0t3 0 3 0'],
-  ],
-  'camp-de-brigands': [
-    ['m', 'M-13 6l6.500-11L0 6z'], ['o', 'M-8 6l1.500-5.500L-5 6z'], ['f', 'M-6.500 -5l-1-2M-6.500 -5l1-2'],
-    ['t', 'M4 6l4.500-8.500L13 6z'], ['i', 'M13.500 6V-12'], ['t', 'M13.500 -12l-5.500 1.600 5.500 2.200z'],
-    ['i', 'M-.500 6l4.500-1.500M-.500 4.500l4.500 1.500'], ['a', 'M1.800 0c1.200 1.600 2 2.500 2 3.700a2 2 0 01-4 0c0-1.200.800-2.100 2-3.700z'],
-  ],
-  'grotte-de-glace': [
-    ['g', 'M-13.500 6c1-9.500 5-15.500 12.500-15.500 8 0 12.500 6 14.500 15.500z'], ['o', 'M-6.500 6c0-6.500 2.200-9.500 6-9.500s6 3 6 9.500z'],
-    ['n', 'M-5 -1.500l1 4.500 1-5.300zM-1.800 -3.300l1.200 5.800 1.200-5.800zM1.700 -2.700l1 4.700 1.100-4zM-6.500 -7c2.500-2.500 8.500-3.200 13 .500-3.200-1-4.500 1-6.500 0s-3.500 0-6.500-.500z'],
-  ],
-  defaut: [['m', 'M-3.500 6v-9h7v9z'], ['t', 'M-4.700 -3l4.700-5.500 4.700 5.500z'], ['o', 'M-1 6V2.500h2V6z']],
+  pierres: [[-12, 30], [2, 40], [15, 26]].flatMap(([dx, h]) => [
+    baton('t5', [dx, 0], [dx + 1, -h]), baton('t', [dx + 1, -h * 0.6], [dx - 8, -h * 0.9]), baton('t', [dx + 1, -h * 0.5], [dx + 8, -h * 0.75]),
+  ]),
+  roseaux: [...touffe(-10, 0, 0.9), ...touffe(14, 3, 0.4)],
+  tentes: [forme('r', [-24, 0], [-2, 0], [-13, -24]), forme('m', [2, 2], [26, 2], [14, -22]), baton('t', [-13, -24], [-13, -32]), baton('t', [14, -22], [14, -30])],
 };
 
+// Quelle vignette pour quel genre de lieu (les genres : data/generation-cartes.json).
+const VIGNETTE_DU_GENRE = {
+  gue: 'gue', 'moulin-abandonne': 'moulin', 'chapelle-en-ruine': 'chapelle', 'lisiere-de-foret': 'arbre', 'bac-sur-la-riviere': 'bac',
+  'village-pille': 'maisons', 'relais-de-poste': 'maisons', pont: 'pont', 'champ-de-bataille-oublie': 'bataille', saline: 'sel',
+  'vignoble-en-terrasses': 'vigne', 'domaine-de-chasse': 'maisons', 'foire-aux-bestiaux': 'tentes', 'tour-en-ruine': 'tour',
+  'mine-effondree': 'mine', cimetiere: 'tombes', 'aqueduc-en-ruine': 'arches', 'village-sur-pilotis': 'pilotis', 'col-de-montagne': 'col',
+  'fort-abandonne': 'fort', 'foret-petrifiee': 'pierres', marais: 'roseaux', 'camp-de-brigands': 'repaire', 'grotte-de-glace': 'grotte',
+};
+// Le bourg des joueurs, à chacune de ses trois étapes (src/render/ville/plan.js, etapeDuRang) : sa
+// vignette, l'échelle qui lui garde à peu près la même largeur, puis sa demi-largeur et sa hauteur
+// une fois posé à l'échelle 1.
+const BOURGS = [['camp', 1.25, 24, 29], ['village', 1, 23, 26], ['ville', 0.8, 19, 47]];
 
-const groupe = (traces, x, y, e, classe) => `<g class="${classe}" transform="translate(${n(x)} ${n(y)}) scale(${e.toFixed(3)})">${traces.map(([k, d]) => `<path class="l-${k}" d="${d}"/>`).join('')}</g>`;
+const groupe = (traces, x, y, e, classe, filtre = '') => `<g class="${classe}" transform="translate(${n(x)} ${n(y)}) scale(${e.toFixed(3)})"${filtre}>${traces.map(([k, d]) => `<path class="l-${k}" d="${d}"/>`).join('')}</g>`;
+const TREMBLE = ' filter="url(#carte-plume-lieu)"';
 
-/** Le petit dessin d'un lieu selon son genre, posé en (x, y), à l'échelle e (1 : 24 de large). */
-export const dessinLieu = (genre, x, y, e) => groupe(LIEUX[genre] ?? LIEUX.defaut, x, y, e, 'dessin-lieu');
+/** La vignette d'un lieu selon son genre, posée sur son pied (x, y), à l'échelle e (1 : 24 de large). */
+export const dessinLieu = (genre, x, y, e) => groupe(VIGNETTES[VIGNETTE_DU_GENRE[genre]] ?? VIGNETTES.ruine, x, y, 0.5 * e, 'dessin-lieu', TREMBLE);
 
-/** Le bourg des joueurs : une enceinte, deux tours, un clocher et son fanion. */
-export const dessinBourg = (x, y, e) => groupe(LIEUX.bourg, x, y, e, 'dessin-lieu dessin-bourg');
+/** Le bourg des joueurs, à son étape (0 le camp, 1 le village, 2 la ville close), large de 34 à l'échelle 1. */
+export function dessinBourg(etape, x, y, e) {
+  const [vignette, taille] = BOURGS[etape] ?? BOURGS[0];
+  return groupe(VIGNETTES[vignette], x, y, 0.5 * taille * e, 'dessin-lieu dessin-bourg', TREMBLE);
+}
+
+/** La place que prend le bourg à son étape : [demi-largeur, hauteur], à l'échelle 1. */
+export const encombrementBourg = (etape) => (BOURGS[etape] ?? BOURGS[0]).slice(2);
+
+/** Le sceau de cire d'une mission proposée, centré en (x, y), à l'échelle e (1 : 42 de large) ; son numéro se pose par-dessus. */
+export const dessinSceau = (x, y, e) => `<g class="sceau" transform="translate(${n(x)} ${n(y)}) scale(${e.toFixed(3)})"><path class="sceau-cire" d="M0 -21q9 2 15 -6q4 10 13 11q-6 9 -1 18q-10 1 -12 11q-8 -6 -17 -2q-1 -10 -11 -13q7 -8 2 -17q10 -1 11 -12z"/><circle class="sceau-coeur" r="12.5"/></g>`;
 
 /** Le pion du groupe : une bannière plantée sur son socle. (x, y) est le pied. */
 export function dessinPion(x, y, e) {
@@ -315,6 +331,30 @@ export function dessinPion(x, y, e) {
     ['f', 'M2.500 -17.800h4M2.500 -15h3'],
     ['pomme', 'M-1.500 -21.500a1.500 1.500 0 103 0 1.500 1.500 0 10-3 0z'],
   ], x, y, e, 'dessin-pion');
+}
+
+// ---------- L'inconnu ----------
+
+/**
+ * Le noir de l'inconnu : trois bords déchirés autour de ce que le groupe connaît (R cases autour de
+ * (cx, cy)), du voile au noir plein. Rend le masque à ranger dans les réserves ; le noir lui-même est
+ * un rectangle qui porte mask="url(#carte-connu)". `ouvertures` : des tracés noirs en plus, là où
+ * le noir s'écarte (une route qui sort des terres connues). `zone` : les x, y, width, height de la carte.
+ */
+export function masqueDuConnu(zone, cx, cy, R, T, ouvertures = '') {
+  const bord = (ecart, pas, couche) => {
+    let d = '';
+    for (let i = 0; i * pas < 2 * Math.PI; i++) {
+      const [c, s] = [Math.cos(i * pas), Math.sin(i * pas)];
+      // Combien de cases parcourt un pas dans cette direction : le bord suit l'hexagone des cases connues.
+      const [qf, rf] = [(Math.sqrt(3) / 3) * c - s / 3, (2 / 3) * s];
+      const cases = Math.max(0, R + ecart + (alea(i, couche, 103) - 0.5) * 2.2 + Math.sin(i * pas * 5) * 0.8);
+      const rayon = (cases * T * 2) / (Math.abs(qf) + Math.abs(rf) + Math.abs(qf + rf));
+      d += `${i ? 'L' : 'M'}${pt(cx + c * rayon, cy + s * rayon)}`;
+    }
+    return `${d}z`;
+  };
+  return `<mask id="carte-connu" maskUnits="userSpaceOnUse" ${zone}><rect ${zone} fill="#fff"/><path d="${bord(2.9, 0.05, 3)}" fill="#ccc"/><path d="${bord(1.7, 0.07, 2)}" fill="#8c8c8c"/><path d="${bord(0.6, 0.09, 1)}" fill="#000"/>${ouvertures}</mask>`;
 }
 
 // ---------- L'habillage ----------
@@ -377,24 +417,51 @@ export function echelle(x, y, pas, cases, u, legende) {
     <text class="echelle-legende" x="${n(x + (cases * pas) / 2)}" y="${n(y - 3.5 * u)}" style="font-size:${n(8.5 * u)}px;stroke-width:${n(2.4 * u)}px">${legende}</text></g>`;
 }
 
-/** Les filtres et dégradés de la carte : lavis fondu, grain du parchemin, tremblé de la plume, ombre des bords. */
-export function reserves(x, y, l, h, T, u) {
+/** Le bord brûlé de la carte : le parchemin s'arrête en dents noires avant le cadre (x, y, l, h), sous un premier voile. */
+export function bordBrule(x, y, l, h, u) {
+  const dents = (fond, relief, pas, couche) => {
+    const cotes = [[x, y, 1, 0, l], [x + l, y, 0, 1, h], [x + l, y + h, -1, 0, l], [x, y + h, 0, -1, h]];
+    const pts = cotes.flatMap(([a, b, dx, dy, long], c) => Array.from({ length: Math.ceil(long / (pas * u)) }, (_, i) => {
+      const [t, creux] = [Math.min(long, (i + 0.5 * alea(i, c, couche)) * pas * u), (fond + relief * alea(i, c, couche + 1) ** 2) * u];
+      return [a + dx * t - dy * creux, b + dy * t + dx * creux];
+    }));
+    return `M${pt(x, y)}H${n(x + l)}V${n(y + h)}H${n(x)}z${ligne(...pts)}z`;
+  };
+  return `<path class="brule voile" fill-rule="evenodd" d="${dents(15, 26, 13, 71)}"/><path class="brule" fill-rule="evenodd" d="${dents(10, 17, 9, 81)}"/>`;
+}
+
+/** Les taches du parchemin : des auréoles claires et brunes, fondues, semées dans le cadre (x, y, l, h). */
+export function taches(x, y, l, h) {
+  return Array.from({ length: 14 }, (_, i) => {
+    const [a, b, c, d, e] = [1, 2, 3, 4, 5].map((k) => alea(i, k, 55));
+    return `<ellipse class="${i % 3 ? 'tache-brune' : 'tache-claire'}" cx="${n(x + a * l)}" cy="${n(y + b * h)}" rx="${n((0.04 + 0.13 * c) * l)}" ry="${n((0.03 + 0.09 * d) * l)}" opacity="${(0.06 + 0.1 * e).toFixed(2)}"/>`;
+  }).join('');
+}
+
+/**
+ * Les filtres et dégradés de la carte : lavis fondu, taches et grain du parchemin, tremblé de la
+ * plume (sur toute la carte, et sur une seule vignette), ombre des bords. `masque` : le masque du
+ * connu, s'il reste de l'inconnu (masqueDuConnu).
+ */
+export function reserves(x, y, l, h, T, u, masque = '') {
   const zone = `filterUnits="userSpaceOnUse" x="${n(x)}" y="${n(y)}" width="${n(l)}" height="${n(h)}"`;
+  const tremble = `<feTurbulence type="fractalNoise" baseFrequency="${(0.045 / u).toFixed(4)}" numOctaves="2" seed="3" result="bruit"/><feDisplacementMap in="SourceGraphic" in2="bruit" scale="${n(1.9 * u)}" xChannelSelector="R" yChannelSelector="G"/>`;
   return `<defs>
-    <filter id="carte-lavis" ${zone}><feGaussianBlur stdDeviation="${n(T * 0.42)}"/></filter>
+    <filter id="carte-lavis" ${zone}><feGaussianBlur stdDeviation="${n(T * 0.5)}"/></filter>
+    <filter id="carte-flou" ${zone}><feGaussianBlur stdDeviation="${n(0.016 * l)}"/></filter>
     <filter id="carte-grain" ${zone} color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="${(0.011 / u).toFixed(4)}" numOctaves="5" seed="11" result="taches"/>
-      <feColorMatrix in="taches" type="matrix" values="0 0 0 0 0.07  0 0 0 0 0.05  0 0 0 0 0.02  1.25 0 0 0 -0.47"/>
+      <feTurbulence type="fractalNoise" baseFrequency="${(0.011 / u).toFixed(4)} ${(0.026 / u).toFixed(4)}" numOctaves="4" seed="11" result="taches"/>
+      <feColorMatrix in="taches" type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.16  0 0 0 0 0.07  1.1 0 0 0 -0.4"/>
     </filter>
     <filter id="carte-fibres" ${zone} color-interpolation-filters="sRGB">
       <feTurbulence type="fractalNoise" baseFrequency="${(0.5 / u).toFixed(4)} ${(0.09 / u).toFixed(4)}" numOctaves="2" seed="4"/>
       <feColorMatrix type="matrix" values="0 0 0 0 0.9  0 0 0 0 0.82  0 0 0 0 0.62  0.9 0 0 0 -0.36"/>
     </filter>
-    <filter id="carte-plume" ${zone}>
-      <feTurbulence type="fractalNoise" baseFrequency="${(0.045 / u).toFixed(4)}" numOctaves="2" seed="3" result="bruit"/>
-      <feDisplacementMap in="SourceGraphic" in2="bruit" scale="${n(1.5 * u)}" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <radialGradient id="carte-ombre" cx="50%" cy="48%" r="72%"><stop offset="0.55" stop-color="#0c0906" stop-opacity="0"/><stop offset="1" stop-color="#0c0906" stop-opacity="0.72"/></radialGradient>
-    <radialGradient id="carte-halo"><stop offset="0" stop-color="#7a6947" stop-opacity="0.95"/><stop offset="0.62" stop-color="#75643f" stop-opacity="0.72"/><stop offset="1" stop-color="#6b5b40" stop-opacity="0"/></radialGradient>
+    <filter id="carte-plume" ${zone} color-interpolation-filters="sRGB">${tremble}</filter>
+    <filter id="carte-plume-lieu" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">${tremble}</filter>
+    <radialGradient id="carte-parchemin" gradientUnits="userSpaceOnUse" cx="${n(x + l / 2)}" cy="${n(y + h / 2)}" r="${n(0.78 * Math.max(l, h))}"><stop offset="0" stop-color="#ccb07a"/><stop offset="0.6" stop-color="#b5945c"/><stop offset="1" stop-color="#5e4526"/></radialGradient>
+    <radialGradient id="carte-ombre" cx="50%" cy="48%" r="72%"><stop offset="0.6" stop-color="#0c0906" stop-opacity="0"/><stop offset="1" stop-color="#0c0906" stop-opacity="0.6"/></radialGradient>
+    <radialGradient id="carte-halo"><stop offset="0" stop-color="#cdb98c" stop-opacity="0.95"/><stop offset="0.62" stop-color="#c9b384" stop-opacity="0.75"/><stop offset="1" stop-color="#c3ab7b" stop-opacity="0"/></radialGradient>
+    ${masque}
   </defs>`;
 }

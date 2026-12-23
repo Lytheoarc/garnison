@@ -5,6 +5,8 @@ import { appliquer, creerPartie } from '../src/core/etat.js';
 import { actionParDefaut } from '../src/core/apres-mission.js';
 import { carteDuMonde } from '../src/core/monde.js';
 import { jouerJusquALaFin } from '../src/core/autojeu.js';
+import { htmlMonde } from '../src/ui/monde.js';
+import { dessinLieu } from '../src/ui/monde-dessin.js';
 import { donnees, jusquAuCombat } from './outils-combat.mjs';
 
 const faire = (etat, action) => {
@@ -37,4 +39,26 @@ test('carte du monde : 3 missions proposées, un trajet case par case, puis le c
   if (combat.campagne.numero === 2) assert.equal(combat.mission.lieuId, offres[0].lieuId, 'le combat se joue au lieu choisi');
   const retour = faire(jouerJusquALaFin(combat).etat, { type: 'apres-mission' });
   assert.equal(retour.campagne.voyage, null, 'le retour se fait seul');
+});
+
+test('carte dessinée : à chaque rang elle se compose, l\'inconnu est noir au camp, les sceaux et les rivières sont à leur place', () => {
+  let e = faire(jouerJusquALaFin(creerPartie(donnees, { graine: 'monde-1', champions: 2, suivants: 1 })).etat, { type: 'apres-mission' });
+  while (e.apres.etape !== 'ville') e = faire(e, actionParDefaut(e));
+  e = faire(e, { type: 'mission-suivante' });
+  const compte = (html, motif) => html.split(motif).length - 1;
+  for (const { id } of donnees.economie.niveaux) {
+    const etat = structuredClone(e);
+    etat.campagne.ville.niveau = id;
+    const html = htmlMonde(etat, donnees);
+    assert.doesNotMatch(html, /NaN|undefined|Infinity/, `${id} : un tracé cassé`);
+    assert.equal(compte(html, 'class="sceau"'), 3, `${id} : un sceau par mission proposée`);
+    assert.equal(compte(html, 'class="riviere"'), donnees.carteDuMonde.rivieres.length);
+    if (id === 'camp') assert.match(html, /mask="url\(#carte-connu\)"/, 'au camp, le noir mange les terres inconnues');
+  }
+  // Un gué, un bac, un pont sont au bord de l'eau ; chaque genre de lieu a sa vignette (sinon : la ruine).
+  const { lieux, rivieres } = donnees.carteDuMonde;
+  for (const l of lieux.filter(({ type }) => ['gue', 'bac-sur-la-riviere', 'pont'].includes(type))) {
+    assert.ok(rivieres.some((r) => r.cours.some(([x, y]) => x === l.x && y === l.y)), `${l.nom} : aucune rivière n'y passe`);
+  }
+  for (const { type, nom } of lieux) assert.notEqual(dessinLieu(type, 0, 0, 1), dessinLieu('inconnu', 0, 0, 1), `${nom} : pas de vignette pour « ${type} »`);
 });

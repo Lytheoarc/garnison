@@ -52,6 +52,11 @@ for (const n of carte.nations) {
   const [x, y] = positionsNations[n.direction] ?? [0, 0];
   morceaux.push(`<text x="${px(x)}" y="${px(y)}" fill="#8f86a8" font-size="13" text-anchor="middle" font-style="italic">${echapper(n.nom)}</text>`);
 }
+for (const r of carte.rivieres ?? []) {
+  morceaux.push(`<polyline points="${r.cours.map(([x, y]) => `${px(x)},${px(y)}`).join(' ')}" fill="none" stroke="#4f6f8a" stroke-width="4" stroke-linejoin="round"/>`);
+  const [x, y] = r.cours[1];
+  morceaux.push(`<text x="${px(x) + 8}" y="${px(y) - 6}" fill="#7f9fba" font-size="11" font-style="italic">${echapper(r.nom)}</text>`);
+}
 for (const [a, b, j] of carte.routes) {
   const la = parId.get(a);
   const lb = parId.get(b);
@@ -69,5 +74,5 @@ morceaux.push(`<text x="${px(0)}" y="${px(0) + 26}" fill="#c9a25a" font-size="14
 morceaux.push('</svg>');
 
 await writeFile(new URL('../data/carte-du-monde.svg', import.meta.url), morceaux.join('\n') + '\n');
-console.log(`data/carte-du-monde.svg écrite : ${carte.lieux.length} lieux, ${carte.routes.length} routes.`);
+console.log(`data/carte-du-monde.svg écrite : ${carte.lieux.length} lieux, ${carte.routes.length} routes, ${(carte.rivieres ?? []).length} rivières.`);
 for (const l of carte.lieux) console.log(`${l.nom.padEnd(26)} anneau ${l.anneau}  ${jours.get(l.id)} jour(s)`);
